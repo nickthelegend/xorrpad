@@ -13,7 +13,10 @@ const here = fileURLToPath(new URL(".", import.meta.url)),
 await mkdir(out, { recursive: true });
 const frames = await mkdtemp(resolve(repo, "exports/turntable-"));
 let browser;
-const snapshot = await captureScreen();
+// --keep-screen re-renders the model around the committed screen snapshot instead of capturing a new quote.
+const snapshot = process.argv.includes("--keep-screen")
+  ? JSON.parse(await readFile(resolve(out, "SCREEN-SNAPSHOT.json"), "utf8"))
+  : await captureScreen();
 await writeFile(
   resolve(out, "SCREEN-SNAPSHOT.json"),
   JSON.stringify(snapshot, null, 2) + "\n",
@@ -96,6 +99,13 @@ try {
     }
     await page.screenshot({ path: resolve(out, file), omitBackground: !dark });
     console.log("Rendered " + file);
+  }
+  // --stills-only stops after the six stills (a quick look while tuning materials); the full run writes everything.
+  if (process.argv.includes("--stills-only")) {
+    await browser.close();
+    await rm(frames, { recursive: true, force: true });
+    server.close();
+    process.exit(0);
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
   for (let i = 0; i < 180; i++) {

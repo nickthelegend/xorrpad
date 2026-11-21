@@ -1,6 +1,8 @@
 # True CAD studio renders
 
 `npm ci --prefix tools/render3d`, then `node tools/render3d/render.mjs`.
+`--keep-screen` reuses the committed SCREEN-SNAPSHOT.json instead of capturing a
+new quote; `--stills-only` stops after the six stills.
 The headless three.js/Playwright scene binds only 127.0.0.1:8724, loads the real
 meshopt/WebP GLB, renders six 2400×1800 stills, then 180 evenly spaced angles
 into six-second, 1920×1080, 30 fps MP4 and WebM files with a poster. Every output
@@ -8,8 +10,12 @@ is in desk/app/public/media/pad, with dimensions/provenance in RENDERS.json.
 These are **true renders from the real parametric CAD**, not product photographs
 or generated replacement geometry. Transparent stills retain actual alpha.
 
-The night ground is #030304, cobalt #2f5bff and lavender #b7a6ff provide studio
-rims, and lime #c8f53c supplies the small glint. A shadow-receiving plane anchors
+The night ground is #030304, an azure #2a6bff and a sky #7fb4ff light provide
+studio rims, and an ice-white #e6f0ff supplies the small glint. The model is blue
+only: the keycaps use the blue family in `desk/app/src/three/cap-palette.mjs`
+(ice caps with cobalt legends, cobalt, sky and navy caps), written into both GLBs
+by `node tools/render3d/blue-caps.mjs` (JSON chunk only; geometry bytes untouched)
+and re-applied by `bake-quality.mjs`. A shadow-receiving plane anchors
 the model. Lighting uses a local RoomEnvironment; no network HDRI is required.
 The turntable evaluates angle `2π * frame / 180`, excluding the duplicate endpoint,
 so the step across the loop boundary is the same as every other frame.
