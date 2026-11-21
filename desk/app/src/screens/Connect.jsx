@@ -75,7 +75,7 @@ export function Connect() {
           <div className="pairing-copy">
             <span
               className="badge"
-              style={identity && !identity.verified ? { color: "var(--bad)", borderColor: "var(--bad)" } : undefined}
+              style={identity ? (identity.verified ? { color: "var(--accent)" } : { color: "var(--bad)", borderColor: "var(--bad)" }) : undefined}
               role="status"
             >
               {!found.length && (
@@ -180,7 +180,7 @@ export function Connect() {
                   </p>
                   <span
                     className="badge"
-                    style={!attestation.verified ? { color: "var(--bad)", borderColor: "var(--bad)" } : undefined}
+                    style={attestation.verified ? { color: "var(--accent)" } : { color: "var(--bad)", borderColor: "var(--bad)" }}
                     role="status"
                   >
                     {attestation.label}

@@ -3,11 +3,11 @@ import { GlobalSignals } from "./signals";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/plus-jakarta-sans";
 import "./style.css";
 import { Provider, useDesk, Field, Sheet, State } from "./core";
 import { Device } from "./screens/Device";
 import { Icon } from "./brand/Icon";
+import { XorrWordmark } from "./brand/XorrMark";
 const screens = [
   "Device",
   "Abilities",
@@ -71,9 +71,7 @@ function App() {
       </a>
       <header className="app-header">
         <a className="wordmark" href="#device">
-          <b>
-            xorr<span>↗</span>
-          </b>
+          <XorrWordmark />
           <span>Desktop</span>
         </a>
         <nav aria-label="Main navigation">
