@@ -114,7 +114,7 @@ function Model(p) {
           const edge = new THREE.LineSegments(
             new THREE.EdgesGeometry(c.geometry, 35),
             new THREE.LineBasicMaterial({
-              color: "#c8f53c",
+              color: "#8daeff",
               transparent: true,
               opacity: 0.24,
               depthWrite: false,

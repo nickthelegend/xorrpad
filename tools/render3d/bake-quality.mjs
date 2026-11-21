@@ -5,6 +5,7 @@ import {
   KHRMaterialsClearcoat,
 } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
+import { capColor, linearFactor } from "../../desk/app/src/three/cap-palette.mjs";
 import { MeshBVH } from "three-mesh-bvh";
 import * as T from "three";
 import sharp from "sharp";
@@ -131,6 +132,7 @@ try {
         mat.setExtras({ ...mat.getExtras(), studioOriginalColor: c });
         mat.setBaseColorFactor([c[0] * 0.76, c[1] * 0.76, c[2] * 0.76, c[3]]);
       }
+      if (capColor(name)) mat.setBaseColorFactor(linearFactor(capColor(name)));
       if (enclosure || cap || screen)
         mat.setExtension(
           "KHR_materials_clearcoat",

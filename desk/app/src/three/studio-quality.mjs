@@ -1,13 +1,13 @@
-/** Shared offline studio rig; product geometry and cap hues are never replaced. */
+/** Shared offline studio rig; product geometry is never replaced. Caps take the blue family in cap-palette.mjs. */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 export const STUDIO = {
   exposure: 1,
   key: { color: "#fff7ef", intensity: 3.2, position: [-100, 200, 140] },
   fill: { color: "#dce3ff", intensity: 0.65, position: [150, 80, 110] },
-  cobalt: { color: "#2f5bff", intensity: 2.5, position: [-150, 80, -120] },
-  lavender: { color: "#b7a6ff", intensity: 2.2, position: [140, 120, -150] },
-  glint: { color: "#c8f53c", intensity: 0.25, position: [-90, 60, 120] },
+  cobalt: { color: "#2a6bff", intensity: 2.5, position: [-150, 80, -120] },
+  sky: { color: "#7fb4ff", intensity: 2.2, position: [140, 120, -150] },
+  glint: { color: "#e6f0ff", intensity: 0.25, position: [-90, 60, 120] },
 };
 export function configureStudio(renderer, scene) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
