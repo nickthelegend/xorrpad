@@ -405,7 +405,7 @@ test(
         await page
           .locator(".pairing-copy .badge")
           .evaluate((node) => getComputedStyle(node).color),
-        "rgb(200, 245, 60)",
+        "rgb(171, 159, 242)",
       );
       await capture("genuine");
       for (const name of ["Wi-Fi", "Bluetooth"]) {
