@@ -13,6 +13,58 @@ function verification(peer) {
     : attestationState(false, "", peer.attestation?.reason);
 }
 
+/** The XORR phone app links to this desk with `<address>|<pad token>`; it accepts HTTPS, or HTTP on loopback only. */
+function PhoneLink() {
+  const d = useDesk(),
+    [shown, setShown] = useState(false);
+  const origin = location.origin,
+    loopback = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname),
+    reachable = location.protocol === "https:" || loopback,
+    code = d.token ? origin + "|" + d.token : "";
+  return (
+    <section className="phone-link">
+      <Icon name="lock" />
+      <h3>Link your phone.</h3>
+      <div className="connection-line">
+        <span>Desk address</span>
+        <b>{origin}</b>
+      </div>
+      <div className="connection-line">
+        <span>Pairing code</span>
+        <b className="phone-code">{!code ? "Connect the desk first" : shown ? code : "Hidden"}</b>
+      </div>
+      {!code ? (
+        <p className="setup-note">Setup required: connect the desk with its pad token first.</p>
+      ) : (
+        <div className="actions">
+          <button type="button" onClick={() => setShown((v) => !v)}>
+            {shown ? "Hide code" : "Show code"}
+          </button>
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              d.run(async () => {
+                await navigator.clipboard.writeText(code);
+                d.notify("Pairing code copied");
+              })
+            }
+          >
+            Copy code <Icon name="copy" />
+          </button>
+        </div>
+      )}
+      <p className="hint">
+        {reachable
+          ? loopback
+            ? "Loopback links a simulator on this Mac. A phone needs this desk over HTTPS."
+            : "Paste it in XORR on your phone: Pad, then Desktop."
+          : "Setup required: open this desk over HTTPS (Tailscale Serve) so a phone can link."}
+      </p>
+    </section>
+  );
+}
+
 export function Connect() {
   const d = useDesk(),
     link = useRead("/desk/link", 2000),
@@ -316,6 +368,7 @@ export function Connect() {
             </>
           )}
         </section>
+        <PhoneLink />
       </div>
     </section>
   );

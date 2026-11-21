@@ -1554,6 +1554,20 @@ summary {
 .success {
   color: var(--ink);
 }
+.phone-link > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+  margin-bottom: 15px;
+}
+.phone-link .phone-code {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 0;
+}
+.phone-link .actions {
+  margin-top: 18px;
+}
 @media (max-width: 700px) {
   .pairing-layout {
     grid-template-columns: 1fr;
