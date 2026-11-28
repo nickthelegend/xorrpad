@@ -52,6 +52,8 @@ export class GrantAgent {
     if (name === "markets") return this.desk.markets();
     const trader = await this.desk.trader(), m = await this.desk.resolve(args.venue, args.market);
     if (name === "open_trade") {
+      // KILL on the pad disarms the desk: no new exposure until it is re-armed (closing still works).
+      if (this.desk.isArmed && !this.desk.isArmed()) throw new Error("disarmed on the pad (KILL): no new trades until it is re-armed");
       if (args.venue === "meteora") {
         if (args.side !== "buy") throw new Error("meteora trades open with side buy");
         return trader.buySpot({ token: m.mint, usd: args.usd });

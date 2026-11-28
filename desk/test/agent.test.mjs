@@ -18,6 +18,9 @@ import {SignalQueue} from '../main/signals.mjs';
 import {decide} from '../main/decide.mjs';
 import {validatePolicy} from '../main/permissions.mjs';
 import {DeepgramVoice} from '../main/voice-deepgram.mjs';
+// These checks describe a backend with no provider keys in its environment (the default); the
+// headless env-key path has its own test in credentials-env.test.mjs.
+for (const k of ['ANTHROPIC_API_KEY','OPENAI_API_KEY','DEEPGRAM_API_KEY','GROQ_API_KEY']) delete process.env[k];
 const temporary=async fn=>{const dir=await mkdtemp(path.join(tmpdir(),'xorr-t3-'));try{return await fn(dir);}finally{await rm(dir,{recursive:true,force:true});}};
 
 test('provider defaults, arbitrary compatible URL and URL credential rejection',()=>{

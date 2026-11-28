@@ -6,6 +6,23 @@ All notable changes to xorrpad are documented here. This file follows
 
 ## [Unreleased]
 
+### Added: Autopilot and the on-chain agent grant (2026-11-28)
+
+- `programs/xorr-grant` (Anchor 0.32.1): the owner opens one grant (agent key, up to 8 markets,
+  expiry, per-trade and total caps per stable budget) and funds a vault PDA. The agent can only
+  forward a Meteora DLMM `swap2` or pm-AMM `swap` through `execute`; the program checks the market,
+  vault ownership of every user token account, the venue's own fee accounts, and the budget outflow
+  after the swap. Revoke sweeps the vault to the owner.
+- Firmware: the pad decodes `open_grant`, `fund` and `revoke` (agent, UTC expiry, markets, dollar
+  caps) and signs a grant only after every row is read and YES is held 3.8 s; grants never auto-sign
+  and are not charged to the trade budget.
+- Desk: Autopilot (Claude Haiku, tools `grant_status`, `markets`, `open_trade`, `close_trade`),
+  `/grant` routes, an Autopilot tab in XOR Desktop with visible tool calls and on-chain results, an
+  `autopilot` pad key, KILL/panic stops it and refuses new opens while disarmed, pad lines for each
+  fill and refusal, receipts that survive restarts.
+- Local fork loads the grant program; `tools/localfork/demo.mjs`, `capture.mjs`, `proof-table.mjs`.
+- Headless backends read provider keys from the environment by variable name (never persisted).
+
 ## [4.0.0] — 2026-11-13
 
 ### Fixed — F10: Tilt guard at the desk

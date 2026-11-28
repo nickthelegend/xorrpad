@@ -55,8 +55,8 @@ export function sharedFork() {
 }
 
 export class GrantDesk {
-  constructor({ padlink, publish = () => {}, getKey = async () => "", dir = appDataDir() }) {
-    Object.assign(this, { padlink, publish, getKey, dir });
+  constructor({ padlink, publish = () => {}, getKey = async () => "", dir = appDataDir(), isArmed = () => true }) {
+    Object.assign(this, { padlink, publish, getKey, dir, isArmed });
     this.file = path.join(dir, "grant.json"); this.log = path.join(dir, "grant-log.jsonl");
     this.key = new SessionWallet({ dir, name: "agent-key" });
     // Receipts of the current grant survive a desk restart (the log is append-only, newest last).
@@ -189,6 +189,16 @@ export class GrantDesk {
   }
   #pad(text) {
     for (const p of this.padlink.peers) if (p.device && p.secure && p.verified) this.padlink.send(p, { type: "reply", text: text.slice(0, 200) });
+  }
+
+  /** The pad's `autopilot` key: start on a 30 s tick, or pause. */
+  async togglePad() {
+    if (this.autopilot.state().running) { this.autopilot.stop(); this.#pad("AUTOPILOT PAUSED"); return { ok: true, running: false }; }
+    if (!this.isArmed()) { this.#pad("AUTOPILOT OFF · re-arm the pad first"); return { ok: false, error: "disarmed: re-arm before Autopilot runs" }; }
+    const s = await (await this.trader()).status().catch(e => ({ open: false, error: e.message }));
+    if (!s.open || s.expired) { this.#pad("AUTOPILOT · sign a grant first"); return { ok: false, error: "Setup required: sign a grant on the pad" }; }
+    this.autopilot.start(30); this.#pad(`AUTOPILOT ON · every 30s · ${Math.floor(s.secondsLeft / 60)} min left`);
+    return { ok: true, running: true, intervalSec: 30 };
   }
 
   /** Live prices for the grant's markets. */

@@ -205,7 +205,7 @@ export function createServer(mem) {
     }});
   const agentWallet = new AgentWallet(executor);
   let grantDesk;
-  const grants = () => grantDesk ??= new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n)});
+  const grants = () => grantDesk ??= new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n),isArmed:() => state.armed});
   signals.onAccepted = e => e.automatic ? executor.execute(e.id) : undefined;
   signals.on('event',e => {
     if (e.type === 'receipt') { state.lastFill = e.receipt; note(`Confirmed ${e.receipt.signature} · ${e.receipt.explorer}`); }
@@ -1086,7 +1086,7 @@ export function createServer(mem) {
       }
 
       if (url.pathname === "/panic" && req.method === "POST") {
-        state.armed = false; await signals.cancelAll(); state.pending = null;
+        state.armed = false; await signals.cancelAll(); state.pending = null; grants().autopilot.stop();
         note("PANIC — disarmed, pending cleared");
         return send(200, { armed: false });
       }
@@ -1096,6 +1096,9 @@ export function createServer(mem) {
         // Resolve a symbol case-insensitively before flattening the rest.
         const raw = String(body.id || "");
         if(raw.startsWith('ability:'))return send(200,await abilities().run(raw.slice(8)));
+        // A pad key bound to `autopilot` starts or pauses the agent; KILL always stops it.
+        if(raw==='autopilot')return send(200,await grants().togglePad());
+        if(raw.toLowerCase()==='kill')grants().autopilot.stop();
         const controls = new Set(["dca","grid","momentum","rebalance","yield","risk","market","scan","buy","sell","long","short","yes","no","base","portfolio","fund","kill","mic"]);
         const asSymbol = !controls.has(raw.toLowerCase()) && (SYMBOLS.find((k) => k.toLowerCase() === raw.toLowerCase())
           || Object.keys(DELISTED).find((k) => k.toLowerCase() === raw.toLowerCase()));

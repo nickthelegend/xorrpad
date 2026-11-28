@@ -1,0 +1,103 @@
+# xorrpad · judging against the real rubric
+
+Judged by the xorrpad owner session (Claude), 2026-11-28, honestly, as a judge who clones the repo
+fresh, runs every test, clicks every screen and tries to break every trade path. Scores move only
+with evidence in this repo.
+
+## The rubric, word for word
+
+Read from the live event pages on 2026-11-28 (IST) in a browser:
+[Perps and Prediction Markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets)
+and [How it works](https://hackathons.solana.com/how-it-works).
+
+**Main track** ($100,000; "Awarded by the Solana Foundation, judged across every submission."):
+no criteria are published. The guide says: "Main track judges (selected by Solana Foundation) review
+all submissions." Judges "Review submissions, score 1 to 10, and help pick winners." What to submit:
+"GitHub repo — Open-source code", "Live demo — Deployed to devnet or mainnet", "Pitch video — 3 min
+max, sell your project", "Technical video — 5 min walkthrough of the code" (each "Optional").
+
+**Best use of the pm-AMM by PREDICT** (Spark, $1,000 investment):
+
+> Eligibility
+> - The pm-AMM must be a core part of the product, not a side feature or a mock.
+> - Working code with a public repo and a short demo.
+>
+> Judging criteria
+> - Traction (biggest weight): how many users did you actually bring? We judge real, on-chain
+>   results, not plans or projections: number of users, trades, volume, and fees generated on the
+>   pm-AMM. Show us the numbers.
+> - Why the pm-AMM: show you understand the tech (docs). Explain why the pm-AMM works better for your
+>   product than other options (order book, LMSR, constant-product AMM, parimutuel…) and what it
+>   makes possible that they don't.
+> - Narrative: why does this product matter, why now, and why will people care? A clear, compelling
+>   story that can attract users and backers.
+> - Depth of pm-AMM integration: how central and well-built the integration is.
+> - Product today: what works right now. A hackathon build doesn't need to be perfect, but it should
+>   work end to end.
+> - Standalone potential: could this become a real project after the hackathon?
+>
+> "If no submission meets the eligibility bar, no winner will be selected."
+
+Dates on the page: "Launches Dec 1, 2026", "One week to build". The guide says "You have 14 days
+from launch to submission deadline" and "late submissions aren't accepted". No deadline date or
+time is printed on the event page (the film index carries Dec 11 21:00 UTC; unconfirmed).
+
+The scorecard below is filled in after each judging round.
+
+## How I judged (round 1, 2026-11-28)
+
+- **Fresh clone.** `git clone` of local `main` into a temp folder; followed the README top to bottom:
+  `anchor build -p xorr_grant`, `npm ci --prefix desk`, `tools/localfork/start.sh`, the two fork
+  tests, `tools/localfork/demo.mjs`, XOR Desktop `#autopilot`. Results in "Fresh clone" below.
+- **Every test.** Native firmware (`bash firmware/test/run.sh`), both ESP32 images
+  (`firmware/build-unsigned.sh`), the full desk suite (`npm test --prefix desk`, no fork env, no
+  keys, as the README documents), and the fork suites with the fork env (`grant.fork.e2e`,
+  `grant.desk.e2e`, `localfork.trade.e2e`). Counts in TESTING.md.
+- **Every screen at 1440 and 375.** XOR Desktop's seven tabs from the demo desk; the Autopilot tab
+  driven by hand: pick markets, sign on pad, chat, Run, Pause, the trades list. Captures in
+  `docs/screens/autopilot/`.
+- **Break it on purpose.** Over the per-trade cap, over the total, a market outside the grant,
+  after expiry, the swap's output sent to the agent's own account, pm-AMM's DAO fee routed to the
+  agent, a short hold on the pad, trading after revoke, trading while disarmed, fast double taps in
+  the market picker (found a bug, fixed), a stale browser cache of the app (found a crash, fixed).
+
+## Scorecard
+
+### Best use of the pm-AMM by PREDICT
+
+| Criterion | Score | Evidence | What moves it |
+|---|---:|---|---|
+| Eligibility: pm-AMM core, not a mock | Pass | The grant program forwards real pm-AMM `swap` CPIs; the agent buys and closes YES on the real program (devnet bytes on the fork); Predict layer, keeper and pad keys all use real markets | — |
+| Eligibility: public repo + short demo | **Not yet** | Repo is local only (no push); film is a beat sheet | Push (Nick), render the ≤ 3:00 film |
+| **Traction (biggest weight)** | **1** | Zero devnet/mainnet users, trades, volume or fees. Fork fills don't count and are never shown as traction | Devnet deploy + funded keeper + real people running grants (Nick: devnet SOL) |
+| Why the pm-AMM | 7.5 | README + form: expiry-aware liquidity for short-dated questions, a quote with no makers, exit before expiry vs parimutuel, vs LMSR/CPMM; Autopilot trades exactly those short-dated markets | A one-screen comparison on the landing and in the film |
+| Narrative | 8.5 | "An agent that trades by itself, inside limits the chain enforces, signed on a pad": a real problem (babysit vs hand over keys) with a clear answer | The film |
+| Depth of integration | 9 | pm-AMM swaps CPI'd from our own program with vault-owned token accounts, DAO-fee slot pinned, positions read back from chain, close-all, keeper resolution, pad decoding of pm-AMM swaps | — |
+| Product today | 8 | Works end to end on the fork from pad to chain to revoke, in a real UI, with an LLM agent; 308/308 native tests. Not flashed; not on devnet | Devnet deploy, flashed pad on camera |
+| Standalone potential | 8 | Hardware + desk + an agent primitive (on-chain grant) any Solana agent could use | Real users |
+| **Bounty overall (traction-weighted)** | **5.5** | Strong build, zero traction | Traction is the only path past 7 here |
+
+### Main track (no published criteria; judged as a 1–10 overall)
+
+| Area | Score | Evidence |
+|---|---:|---|
+| Perps | 4 | Live Phoenix and Jupiter Perps quotes, unsigned builds, perps cockpit and liquidation guard on the pad; **no perp fill anywhere** (BLOCKED, docs/NICK.md) |
+| Prediction markets | 8.5 | pm-AMM trading from the pad, the desk and Autopilot, with open → read back → close proven |
+| Originality | 9 | On-chain-capped autonomous agent + hardware signer that decodes the grant; I haven't seen this combination on Solana |
+| Technical depth | 9 | Anchor CPI guard measuring outflow after the swap, firmware clear-signing, encrypted pad link, 14-step adversarial chain proof |
+| UX | 8 | Autopilot tab in the XORR look, visible tool calls with chain results, 375 px clean; the rest of the desk predates this round |
+| Demo-ability | 6 | Everything runs locally; no public URL, no rendered film yet |
+| **Main track overall** | **7.5** | Perps fills and a live devnet deployment are the gap |
+
+## Gap list to 9
+
+| Gap | Needs money/account? | Status |
+|---|---|---|
+| Rendered pitch film (≤ 3:00) from the demo desk | No | Beat sheet done (docs/FILM-DRAFT.md) |
+| Landing sells Autopilot | No | Section added, real capture |
+| Autopilot from the pad (key) + KILL stops it | No | Done (`autopilot` key, panic/KILL stop, opens refused while disarmed) |
+| Grant program on devnet + a public demo | **Yes**: ~3 devnet SOL, hosting | BLOCKED (Nick) |
+| Real pm-AMM traction | **Yes**: devnet SOL, real users | BLOCKED (Nick) |
+| A perp fill | **Yes**: funded mainnet trader | BLOCKED (Nick) |
+| Flashed pad on camera | Hardware fix | BLOCKED (Nick) |
+| Push + submit | **Yes**: Nick | BLOCKED (Nick) |

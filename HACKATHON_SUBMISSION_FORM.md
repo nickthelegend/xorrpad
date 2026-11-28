@@ -1,6 +1,6 @@
 # xorrpad · hackathon submission draft
 
-Prepared 2026-11-12, updated 2026-11-28 (Asia/Kolkata). This is a copy-ready draft, not a submitted
+Prepared 2026-11-12, updated 2026-11-28 evening (Asia/Kolkata). This is a copy-ready draft, not a submitted
 entry. TODOs require Nick's account, publication decisions or private details.
 Do not invent team identities, links, traction or completed hardware cycles.
 
@@ -20,100 +20,70 @@ The bounty additionally requires working public code and a short demo.
 
 **Project Name (`projectName`):** xorrpad
 
-**Short Description (`shortDescription`, 159 characters):**
+**Short Description (`shortDescription`, 163 characters):**
 
-Every market. One desk. Fourteen keys. A physical Solana trading pad with gated
-spot, perps and pm-AMM outcome proposals, voice and an optional session wallet.
+An agent that trades Solana by itself inside limits the chain enforces: sign one grant on the xorrpad, and Autopilot trades pm-AMM and memes with no confirmations.
 
 **Full Description (Markdown; `longDescription`):**
 
 <!-- Copy the block between these markers into Full Description. -->
 <!-- BEGIN FULL DESCRIPTION -->
-### Every market. One desk. Fourteen keys.
+### An agent that trades by itself, inside limits the chain enforces.
 
-xorrpad brings Solana spot, perpetuals and short-dated prediction markets onto
-one physical pad and an Electron desk. A key, chat or voice command proposes a
-trade. Live routing selects a venue, memory and permissions gate the size, and
-the user accepts or refuses. The default signer is the phone wallet; an optional
-local session wallet operates within caps. A confirmed signature and Explorer
-link become the receipt. Acceptance alone never counts as execution.
+Trading agents make you choose: approve every trade, or hand over a hot key. xorrpad does neither.
+You sign **one grant** on a physical pad (the markets, a cap per trade, a cap in total, an end
+time) and **Autopilot**, a Claude agent, opens and closes trades on Solana by itself, with no
+confirmations, by chat or on a timer.
 
-### Why it matters now
+### How it works
 
-Trading across venues splits quotes, risk settings and outcomes between tabs.
-A persistent physical control surface makes the proposal and risk decision
-visible. The desk also works in a browser, so trying the software need not wait
-for manufacturing. The existing ESP32-S3 prototype has 14 keys, mic, amp and TFT;
-knob messages are implemented but the board has no wired encoder.
+- **The grant program** (Anchor) holds the budget in a vault PDA. The agent's key can only ask it to
+  forward one swap to an allowlisted venue: the PREDICT **pm-AMM** or Meteora DLMM. The program
+  checks the market, that every user token account belongs to the vault, that the fee accounts are
+  the venue's own, then measures how much stable actually left the vault. Over the per-trade cap,
+  over the total, another market, after expiry, output to the agent's own account: the transaction
+  fails on chain. There is no withdraw for the agent; only the owner's revoke sweeps the vault back.
+- **The pad** (ESP32-S3, 14 keys, TFT) decodes the grant on its own screen and signs with its own
+  key after you read every row and hold YES for 3.8 s. It also signs the revoke, starts and pauses
+  Autopilot from a key, and KILL stops it.
+- **XOR Desktop** shows every tool call the agent makes with its on-chain result and signature,
+  live caps and spend, the vault, and the trades list. The pad prints each fill and each refusal.
 
-### What works today
+### Why the pm-AMM
 
-Live Jupiter spot and Meteora DLMM quotes, Phoenix and Jupiter Perps quotes,
-pm-AMM devnet markets/quotes and unsigned transaction builders; persisted memory
-and permissions; expiring manual/auto-accept signals; a gated executor; real
-Electron safeStorage credential encryption; provider/chat/voice integration;
-responsive desk pages; actual serialport/PTY and Wi-Fi host-simulator checks;
-and a standalone waitlist/reservation landing with explicit setup states.
+Autopilot's best markets are short-dated questions ("SOL above 80 in an hour"). They need a price
+the moment the market exists, without market makers, and liquidity that tightens as expiry nears.
+The pm-AMM gives both: an order book needs makers; LMSR and constant-product pools don't adapt
+liquidity to the time left; a parimutuel pool won't let you exit before the end. The pm-AMM is the
+Predict layer of the whole product: quotes, YES/NO keys on the pad, Autopilot's trades (forwarded
+through our program as real CPIs), closing from the pad, creator stats and keeper resolution.
 
-The complete discovered release test run has 131 tests: 115 passed, 15 skipped
-and 1 failed. The failure is a legacy keeper test forbidding any desk signing,
-which conflicts with the v1 session-wallet executor. Live dependencies and
-funding explain the skips; TESTING.md lists every one and its action. Firmware
-v1.0.0 compiles for ESP32-S3 but is not yet flashed. No successful new funded
-pad trade or keeper create/resolve cycle is claimed. Phone Expo source is
-external and phone relay/push/public-TLS signing remain unverified. Pyth's
-specified history endpoint returns 404, so successful backtest replay is blocked.
+### What works today (and what doesn't)
 
-### Why pm-AMM is core
+On a local fork holding the real programs (pm-AMM devnet bytes, Meteora DLMM and a mainnet snapshot
+of the BONK/USDC pool, our grant program), end to end:
 
-The Predict layer uses @pm-amm/sdk for actual market reads, decay-aware YES/NO
-quotes, unsigned creation, swaps and claims. Programmable outcome keys create
-the same gated signals as spot/perps. Creator-filtered chain stats and public
-resolution evidence feed the desk. Hedge pairing is proposal research: mainnet
-perps and devnet mUSDC do not form a real economic hedge.
+- the pad signs the grant (a short hold is refused by the firmware);
+- Autopilot buys BONK and YES, the chain refuses a $4 trade over the $3 cap, ticks trade with
+  nobody asking, "close everything" goes flat, the pad signs the revoke;
+- 14 adversarial chain steps, each with a signature: per-trade, total, market, expiry, own-account
+  output and DAO-fee skim are all refused by the program.
 
-Recurring price-above-strike questions fit the expiry-aware outcome model. A
-seeded pool can quote without a maintained two-sided order book. Unlike a
-parimutuel pool, it supports continuous outcome entry/exit rather than waiting
-for final pool odds. Compared with LMSR or a generic constant-product AMM, the
-dynamic pm-AMM reduces liquidity toward expiry to target uniform expected
-arbitrage loss under Gaussian-score assumptions. That property does not promise
-LP profit or deep liquidity at expiry.
-
-A separate devnet keeper implements hourly SOL/BTC and daily ETH markets and
-exact-expiry Pyth resolution. It requires the observation's publish second to
-equal expiry and refuses confidence intervals touching the strike. Resolution
-is creator-operated; the contract does not independently verify Pyth proofs.
-Funding and Hermes authentication still block a demonstrated create/resolve cycle.
+Not done, stated plainly: nothing is on devnet or mainnet yet (deploying needs devnet SOL), so
+**there is no traction**; perps are live quotes and unsigned builds with no fill (Phoenix needs an
+onboarded trader, Jupiter Perps fills come from Jupiter's keepers); the firmware is compiled, not
+yet flashed.
 
 ### Actual traction
 
-At 2026-11-11T23:00:11.877Z, creator
-GFvUgcVeEwBHnirG1jwcjaMJ8qJhRq1DM33c78trum2f had 0 markets, 0 unique trader
-wallets, 0 swaps, 0.000000 mUSDC volume and 0.000000 mUSDC creator fees on devnet.
-The chain-history scan was complete for that empty set; published resolutions
-were 0. Public reference swaps used to test the decoder are not our traction.
-No mainnet volume, customers, waitlist count or revenue is claimed.
-
-Product-path proof (not traction): on 2026-11-27/28 the full cycle ran against a **local fork**
-holding the real pm-AMM program (cloned from devnet) and the real Meteora DLMM program with a mainnet
-snapshot of the BONK/USDC pool. `desk/test/localfork.e2e.test.mjs`: pad YES and capped auto-accept
-each produced a confirmed fill through the desk's session wallet, and an over-cap proposal was refused
-with nothing sent. `desk/test/localfork.trade.e2e.test.mjs`: from the pad, a pm-AMM YES position and
-a BONK position were each opened, read back through the desk's own routes and closed in full; the
-four signatures are in the README proof table. Perps cannot fill on a fork (Phoenix onboarding and
-Jupiter keepers are operator-run) and are refused there with the reason. Local-fork fills are labelled `localfork` and are
-**not** reported as users, trades or volume. Devnet traction starts when the keeper is funded
-(docs/NICK.md).
+None yet, and none is claimed. Fork transactions prove the code, not usage. The next step is the
+grant program on devnet, a funded keeper creating short-dated pm-AMM markets, and real people
+running capped grants.
 
 ### Standalone potential
 
-The path is a working physical demo, waitlist and terms-backed reservations,
-then manufacturing. v1 brings the user's own model and keys; a paid hosted model
-service is deferred. The browser desk can support software evaluation first.
-Manufacturing, pricing, distribution and independent-user traction still need
-validation. Code is MIT-licensed; setup, exact blockers and release evidence are
-in the repository's README.md and TESTING.md.
+The grant is a primitive any Solana agent can use: on-chain caps instead of trust. xorrpad is the
+hardware edition of XORR (xorr.finance), with a waitlist and reservations on the landing. MIT.
 <!-- END FULL DESCRIPTION -->
 
 ## Links

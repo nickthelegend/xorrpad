@@ -125,14 +125,28 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
       assert.ok(fills.some(r => r.venue === "meteora" && r.side === "buy"), "Autopilot bought BONK");
       assert.ok(fills.some(r => r.venue === "pmamm" && r.side === "yes"), "Autopilot bought YES");
       assert.ok(refusals.some(r => /^PerTradeCapExceeded/.test(r.refused)), "the $4 BONK was refused on chain");
+      // The pad shows each agent trade and each refusal as it happens.
+      assert.ok(pad.history.some(m => m.type === "reply" && /^AUTOPILOT buy/.test(m.text)), "pad shows the fills");
+      assert.ok(pad.history.some(m => m.type === "reply" && /^REFUSED ON CHAIN · PerTradeCapExceeded/.test(m.text)), "pad shows the refusal");
 
       // ── Autopilot alone: owner sets the rule, then ticks trade with nobody asking ────────
       await chat("Standing rule for every tick: if the vault holds BONK, sell all of it; if it holds none, buy $1 of BONK. Do exactly one trade per tick. Reply hold only if the grant is closed.");
       const tickStart = Date.now();
-      await call("/grant/autopilot", { on: true, intervalSec: 15 });
+      // Started from the pad: a key bound to `autopilot` (30 s ticks).
+      pad.key("autopilot");
+      await until(async () => (await call("/grant")).json.autopilot.running, 20000);
+      assert.ok(pad.history.some(m => m.type === "reply" && /^AUTOPILOT ON/.test(m.text)), "pad confirms Autopilot is on");
       await until(async () => (await call("/grant")).json.receipts.filter(r => Date.parse(r.at) > tickStart && r.ok).length >= 2, 240000);
-      await call("/grant/autopilot", { on: false });
+      // Disarm all (the desk's panic, same path as KILL): Autopilot stops and opens are refused until re-armed.
       await until(async () => !(await call("/grant")).json.autopilot.busy, 120000);
+      assert.equal((await call("/panic", {})).status, 200);
+      assert.equal((await call("/grant")).json.autopilot.running, false, "panic stops Autopilot");
+      const before2 = (await call("/grant")).json.receipts.length;
+      const disarmed = await call("/grant/chat", { message: "Buy $1 of BONK." });
+      assert.equal((await call("/grant")).json.receipts.length, before2, "nothing sent while disarmed");
+      proof.steps.push({ step: "desk disarmed (panic/KILL): Autopilot stops; the agent's next open is refused before signing", ok: false,
+        refused: JSON.parse(disarmed.json.messages.find(m => m.role === "tool")?.content || "{}").error || disarmed.json.text });
+      assert.equal((await call("/arm", {})).status, 200);
       const ticks = (await call("/grant")).json.receipts.filter(r => Date.parse(r.at) > tickStart).reverse();
       assert.ok(ticks.some(r => r.origin === "tick" && r.ok), "a tick traded with nobody asking");
       const tickMsgs = (await call("/grant")).json.transcript.filter(m => m.role === "user" && /^\[tick/.test(m.content));

@@ -6,6 +6,9 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Memory} from '../main/memory.mjs';
 import {executeTool} from '../main/agent-tools.mjs';
+// These checks describe a backend with no provider keys in its environment (the default); the
+// headless env-key path has its own test in credentials-env.test.mjs.
+for (const k of ['ANTHROPIC_API_KEY','OPENAI_API_KEY','DEEPGRAM_API_KEY','GROQ_API_KEY']) delete process.env[k];
 process.env.PAD_TOKEN='xorr-t3-http';
 const {createServer,state}=await import('../main/server.mjs');
 const base='http://127.0.0.1:8727',headers={authorization:'Bearer xorr-t3-http','content-type':'application/json'};

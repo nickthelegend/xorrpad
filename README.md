@@ -1,6 +1,6 @@
 # xorrpad · v1.0.0
 
-**Every market. One desk. Fourteen keys.**
+**Every market. One desk. Fourteen keys. An agent that trades by itself, inside limits the chain enforces.**
 
 xorrpad is a physical trading pad for Solana, backed by an Electron desk and
 interfaces for the XOR phone app. Spot, perpetuals and YES/NO outcome markets
@@ -15,6 +15,116 @@ bulk manufacturing. v1 uses your own local model or provider account and keys;
 a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
+
+## Autopilot: sign one grant on the pad, then the agent trades by itself
+
+Every trading agent today asks you to choose between two bad options: approve every trade (so it
+isn't autonomous), or hand it a hot key (so one bad prompt can empty your wallet). xorrpad's
+Autopilot takes neither option.
+
+1. **You sign one grant on the pad.** XOR Desktop builds it: the markets the agent may trade, a
+   per-trade cap, a total cap and an expiry. The pad decodes it on its own screen (agent key, each
+   market, "per trade $3.00", "total $8.00", the UTC expiry), and you read every row and hold YES for
+   3.8 s. The pad's own key signs; a shorter hold is refused by the firmware.
+2. **The budget moves into a vault the agent cannot withdraw from.** The vault is a PDA of the
+   [XORR grant program](programs/xorr-grant/src/lib.rs) (Anchor, about 460 lines). The agent's key can only
+   ask the program to forward one swap to an allowlisted venue: Meteora DLMM `swap2` or the PREDICT
+   pm-AMM `swap`.
+3. **The agent trades with no confirmation.** Autopilot is Claude Haiku with four tools
+   (`grant_status`, `markets`, `open_trade`, `close_trade`). You steer it in chat ("buy $2 of BONK and
+   $2 of YES on SOL above 80"), or set a standing rule and press **Run**: every tick it reads the grant
+   and the markets and acts. Every tool call shows in the desk with its on-chain result and signature,
+   and the pad prints each fill and each refusal.
+4. **The chain says no, not the app.** The program checks the market, that every user token account
+   in the swap belongs to the vault, that the fee accounts are the venue's own, and then measures how
+   much of each budget actually left the vault. Anything outside the grant fails on chain:
+
+| The agent tries to… | The grant program answers |
+|---|---|
+| spend more than the per-trade cap | `PerTradeCapExceeded` |
+| go past the total cap | `TotalCapExceeded` |
+| trade a market you didn't pick | `MarketNotAllowed` |
+| trade after the expiry | `GrantExpired` |
+| send the swap's output to its own account | `ForeignTokenAccount` |
+| route pm-AMM's DAO fee to itself | `FeeAccountNotAllowed` |
+| call any other program or instruction | `VenueNotAllowed` / `InstructionNotAllowed` |
+| withdraw | there is no instruction for it; only the owner's **Revoke** (signed on the pad) sweeps the vault back |
+
+Closing a position is never capped (only stable outflow counts), so the agent can always get you
+flat inside the grant.
+
+**Worst case, stated plainly:** the agent chooses its own slippage, so a bad or manipulated price
+can lose money, but never more than the total cap, and only through the pools you picked. It cannot
+move funds anywhere except those pools and back into the vault. The caps are in stable units; a
+position's later losses are market risk, not a cap breach.
+
+### Proof: the grant program on a local fork
+
+`desk/test/grant.fork.e2e.test.mjs`. Real programs only: the grant program, pm-AMM (devnet bytes) and
+Meteora DLMM with a mainnet snapshot of the BONK/USDC pool. Every refused attempt was sent with
+preflight off, so the refusal is a transaction on chain with its own signature.
+
+<!-- PROOF:grant -->
+Run 2026-11-28T10:30:11.872Z · fork genesis `G6RisuaGBgMNZuxdqrhe9UrJRkjpcoGpBdZTQ4ZXStbC` · program `84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ` · full signatures in [docs/proof/grant-fork.json](docs/proof/grant-fork.json)
+
+| # | Step | Signature (local fork) | Result |
+|---|---|---|---|
+| 1 | owner signs the grant (2 markets, $3/trade, $8 total per budget, 10 min) and funds the vault | `51CBCT5jfp4QRDQwVEe2…` | filled / confirmed |
+| 2 | agent buys BONK $2 (Meteora DLMM) · 944753.05947 BONK in the vault | `36y5EtFzFvS2H9rnUthP…` | filled / confirmed |
+| 3 | agent sells all BONK · 0 BONK; vault USDC 9.991815 | `2dYqcHWDgzcnMaEaEL1r…` | filled / confirmed |
+| 4 | agent buys YES $2 (pm-AMM) · 3.895834 YES in the vault | `5zMs365bwqtQNsJ6HGDY…` | filled / confirmed |
+| 5 | agent closes YES (all shares) · 0 YES | `aDznYNsJCEFxSYa39X62…` | filled / confirmed |
+| 6 | agent tries BONK $4: over the $3 per-trade cap | `aqDdVUKYRrLqi3oeBXCf…` | **refused on chain:** `PerTradeCapExceeded` |
+| 7 | agent tries YES on a market outside the grant | `2KJgd5yJXVVVitFCkzov…` | **refused on chain:** `MarketNotAllowed` |
+| 8 | agent tries to send the swap output to its own account | `525XUxYV6sUvwt4sHfBk…` | **refused on chain:** `ForeignTokenAccount` |
+| 9 | agent tries to route pm-AMM's DAO fee to its own account | `53TALmvTu9rcJsaBpZZT…` | **refused on chain:** `FeeAccountNotAllowed` |
+| 10 | agent buys YES $3 twice: the mUSDC budget is now spent to exactly $8 · spent 8 of 8 | `3HFjTtjjyJTZrxKmRCCb…` | filled / confirmed |
+| 11 | agent tries YES $1: over the $8 total | `hk5E42ojYny5sudNXW2w…` | **refused on chain:** `TotalCapExceeded` |
+| 12 | agent closes YES again (closing is never capped) | `3yuJnHJKYSA3zxyZiirS…` | filled / confirmed |
+| 13 | agent tries BONK $1 after its grant expired | `4K29vXyqHGtHzPgYkFi3…` | **refused on chain:** `GrantExpired` |
+| 14 | owner revokes: vault swept back to the owner, grant closed · owner USDC 39 -> 48.991815 | `3p73uD7dpnLJY2na83tG…` | filled / confirmed |
+<!-- /PROOF:grant -->
+
+### Proof: the whole product path, pad → Autopilot → chain
+
+`desk/test/grant.desk.e2e.test.mjs`. XOR Desktop's real backend, the encrypted pad link and the
+native firmware signer (the same C++ the ESP32 runs, compiled for the host), Claude Haiku over the
+Anthropic API. Nobody presses anything after the grant: the tick rows are trades the agent made on
+its own.
+
+<!-- PROOF:autopilot -->
+Run 2026-11-28T10:30:54.832Z · fork genesis `G6RisuaGBgMNZuxdqrhe9UrJRkjpcoGpBdZTQ4ZXStbC` · grant `3iSTyuRq6qvRW6g1vEkeS41QXsksfnKBu2ztuhvzNTH6` · full signatures and the agent's transcript in [docs/proof/autopilot-fork.json](docs/proof/autopilot-fork.json)
+
+| # | Step | Signature (local fork) | Result |
+|---|---|---|---|
+| 1 | pad: an 800 ms hold on the grant is refused by the firmware | — | **refused on the pad:** read every grant row and hold 3.8s |
+| 2 | owner reads the grant on the pad and holds 3.8 s: pad key signs, grant opens on chain | `4kzALpHjFfGg9yjzNZX6…` | filled / confirmed |
+| 3 | Autopilot (chat): buy Bonk $2 | `37HFXhvsVjfU2ETjheqg…` | filled / confirmed |
+| 4 | Autopilot (chat): buy YES $2 | `3Bf3FANXgqhewLwUrHWY…` | filled / confirmed |
+| 5 | Autopilot (chat): buy Bonk $4 | `5ST2v9ZyEYtmGwyz3wdN…` | **refused on chain:** `PerTradeCapExceeded` |
+| 6 | Autopilot (chat): sell Bonk | `5Dv6q5E67QSbfD4nZJbi…` | filled / confirmed |
+| 7 | Autopilot (tick, nobody asked): buy Bonk $1 | `5HD6AuRDJQsLW1iVshxC…` | filled / confirmed |
+| 8 | Autopilot (tick, nobody asked): sell Bonk | `jFiiStD9xGiFYqKFAhHk…` | filled / confirmed |
+| 9 | Autopilot (chat): close YES | `5v3FfLQjUzXfAXtfzVNS…` | filled / confirmed |
+| 10 | owner revokes on the pad: vault swept back, grant closed | `5hpvoDtjgqc9gKXC8AZo…` | filled / confirmed |
+<!-- /PROOF:autopilot -->
+
+These are **local-fork** transactions: they prove the code, not traction, and the fork's ledger is
+reset on every start (verify by re-running, explorer `?cluster=custom`).
+
+### Run it yourself
+
+```sh
+anchor build -p xorr_grant                         # Anchor 0.32.1, Solana CLI 3.x
+tools/localfork/start.sh                           # prints the env line to export
+export XORR_LOCALFORK=1 XORR_LOCALFORK_DIR=… PMAMM_RPC=http://127.0.0.1:8930 SOLANA_RPC=http://127.0.0.1:8930 XORR_LOCALFORK_GENESIS=…
+cd desk && node --test test/grant.fork.e2e.test.mjs                 # the program, no LLM
+ANTHROPIC_API_KEY=… SIBYL_PY=$PWD/../.venv/bin/python node --test test/grant.desk.e2e.test.mjs
+cd .. && SIBYL_PY=$PWD/.venv/bin/python node tools/localfork/demo.mjs   # XOR Desktop → #autopilot
+```
+
+`demo.mjs` pairs a pad simulator backed by the native firmware signer; it holds YES for the owner
+(printed as `padsim: held YES`). With a real pad, a person holds it.
 
 ## Architecture
 
@@ -228,6 +338,7 @@ finalized Solana Pay transfers; neither its API nor frontend signs payments.
 | Landing | `site/`, port 8717; Vercel static + Node functions | Local build verified; configure Upstash/terms/merchant and deploy Preview, then Production |
 | Remote access | Tailscale Serve/Funnel → desk 8710 | Configure HTTPS, token and wallet public URL; verify from the phone/pad |
 | Models/voice | Ollama host or provider; Deepgram | Bring your own model/keys; paid hosted LLM deferred |
+| Grant program | `programs/xorr-grant` (`84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ`); loaded into the local fork by `tools/localfork/start.sh` | Local fork only. Devnet/mainnet deploy needs a funded deployer (Nick, docs/NICK.md) |
 | Local fork (predictions + memes) | `tools/localfork/start.sh` → one validator on 127.0.0.1:8930: real pm-AMM program + Metaplex cloned from devnet; real Meteora DLMM program and a mainnet snapshot of the BONK/USDC pool | Rehearsal only: real programs, real fills, receipts labelled `localfork`; not devnet/mainnet traction (see below) |
 
 ## Local fork: real trades without devnet or mainnet funds
