@@ -100,17 +100,23 @@ export const available=()=>true;
 export async function info() {const rows=await markets();return {cluster:"mainnet-beta",signing:"external",marketCount:new Set(rows.map(r=>r.market)).size,poolCount:rows.length};}
 export async function swap() {throw new Error("meteora: the desk never signs or submits");}
 
-/** The same swap2 the wallet path builds, re-pointed at an agent-grant vault (see grant.mjs). The SDK
- * derives on-curve owners only, so it builds for `payer` and the user slots are moved to the vault. */
-export async function buildVaultSwap(q,{payer,vault}) {
-  const {DLMM:DLMM_ID,forVault}=await import("../grant.mjs");
+/** The same swap2 the wallet path builds (SDK program and accounts), for an agent-grant vault (see
+ * grant.mjs). Built directly rather than through `pool.swap`, which derives on-curve owners only and
+ * simulates the transaction to estimate compute; the vault is a PDA and the grant sets its own limit. */
+export async function buildVaultSwap(q,{vault}) {
+  const {getAssociatedTokenAddressSync}=await import("@solana/spl-token");
   const fresh=await quote(q.sell,q.buy,q.amountIn,{slippageBps:q.slippageBps});
   const pool=await DLMM.create(connection(),new PublicKey(fresh.pool));
-  const tx=await pool.swap({inToken:new PublicKey(fresh.raw.inputMint),outToken:new PublicKey(fresh.raw.outputMint),
-    inAmount:new BN(fresh.raw.inAmount),minOutAmount:new BN(fresh.raw.minOutAmount),lbPair:pool.pubkey,user:new PublicKey(payer),
-    binArraysPubkey:fresh.raw.binArraysPubkey.map(k=>new PublicKey(k))});
-  const swap=tx.instructions.find(ix=>ix.programId.equals(DLMM_ID));
-  if (!swap) throw new Error("Meteora SDK built no swap instruction");
-  return {quote:fresh,pool:fresh.pool,mints:[fresh.raw.inputMint,fresh.raw.outputMint],
-    swap:forVault(swap,{signer:10,tokens:[4,5]},new PublicKey(vault),[fresh.raw.inputMint,fresh.raw.outputMint])};
+  const owner=new PublicKey(vault),inMint=new PublicKey(fresh.raw.inputMint),outMint=new PublicKey(fresh.raw.outputMint);
+  const xIn=inMint.equals(pool.lbPair.tokenXMint);
+  const [inProgram,outProgram]=xIn?[pool.tokenX.owner,pool.tokenY.owner]:[pool.tokenY.owner,pool.tokenX.owner];
+  const {slices,accounts:hooks}=pool.getPotentialToken2022IxDataAndAccounts(0);
+  const swap=await pool.program.methods.swap2(new BN(fresh.raw.inAmount),new BN(fresh.raw.minOutAmount),{slices}).accountsPartial({
+    lbPair:pool.pubkey,reserveX:pool.lbPair.reserveX,reserveY:pool.lbPair.reserveY,tokenXMint:pool.lbPair.tokenXMint,tokenYMint:pool.lbPair.tokenYMint,
+    tokenXProgram:pool.tokenX.owner,tokenYProgram:pool.tokenY.owner,user:owner,
+    userTokenIn:getAssociatedTokenAddressSync(inMint,owner,true,inProgram),userTokenOut:getAssociatedTokenAddressSync(outMint,owner,true,outProgram),
+    binArrayBitmapExtension:pool.binArrayBitmapExtension?pool.binArrayBitmapExtension.publicKey:null,oracle:pool.lbPair.oracle,hostFeeIn:null,
+    memoProgram:new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"),
+  }).remainingAccounts(hooks).remainingAccounts(fresh.raw.binArraysPubkey.map(k=>({pubkey:new PublicKey(k),isSigner:false,isWritable:true}))).instruction();
+  return {quote:fresh,pool:fresh.pool,mints:[fresh.raw.inputMint,fresh.raw.outputMint],swap};
 }

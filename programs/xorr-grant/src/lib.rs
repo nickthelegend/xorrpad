@@ -24,6 +24,8 @@ pub const MAX_BUDGETS: usize = 2;
 
 const DLMM: Pubkey = pubkey!("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo");
 const PM_AMM: Pubkey = pubkey!("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
+/// PREDICT's protocol DAO: half of every pm-AMM swap fee goes to its USDC account.
+const PM_AMM_DAO: Pubkey = pubkey!("4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph");
 const TOKEN: Pubkey = pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 const TOKEN_2022: Pubkey = pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 
@@ -37,6 +39,8 @@ struct Venue {
     owned: &'static [usize],
     /// An optional fee-recipient slot that must stay empty (the venue's own id means None).
     empty: Option<usize>,
+    /// A fee-recipient slot that must be the protocol DAO's account for the mint in the second slot.
+    dao: Option<(usize, usize)>,
     min_accounts: usize,
 }
 
@@ -51,6 +55,7 @@ const VENUES: [Venue; 2] = [
         signer: 10,
         owned: &[4, 5],
         empty: Some(9),
+        dao: None,
         min_accounts: 16,
     },
     // pm-AMM swap: signer, market, collateral mint, yes mint, no mint, vault, user collateral,
@@ -62,6 +67,8 @@ const VENUES: [Venue; 2] = [
         signer: 0,
         owned: &[6, 7, 8],
         empty: None,
+        // The creator's fee account is checked by pm-AMM itself (owner == market authority).
+        dao: Some((9, 2)),
         min_accounts: 12,
     },
 ];
@@ -182,6 +189,13 @@ pub mod xorr_grant {
         require_keys_eq!(*venue_accounts[spec.signer].key, vault, GrantError::SignerMismatch);
         if let Some(i) = spec.empty {
             require_keys_eq!(*venue_accounts[i].key, spec.program, GrantError::FeeAccountNotAllowed);
+        }
+        if let Some((slot, mint)) = spec.dao {
+            require_keys_eq!(
+                *venue_accounts[slot].key,
+                get_associated_token_address(&PM_AMM_DAO, venue_accounts[mint].key),
+                GrantError::FeeAccountNotAllowed
+            );
         }
         for &i in spec.owned {
             let (mint, owner) = token_fields(&venue_accounts[i])?;
@@ -438,7 +452,7 @@ pub enum GrantError {
     MarketNotAllowed,
     #[msg("the vault must be the swap's signer")]
     SignerMismatch,
-    #[msg("fee recipient slots must stay empty")]
+    #[msg("fee accounts must be the venue's own")]
     FeeAccountNotAllowed,
     #[msg("token account is not owned by the vault")]
     ForeignTokenAccount,

@@ -123,6 +123,26 @@ test("LOCAL FORK: one signed grant; the agent trades alone; the chain refuses ev
       proof.steps.push({ step: "agent tries to send the swap output to its own account", signature: sig, ok: false, refused: `${why.name}: ${why.msg}` });
     }
 
+    // Fee skim attempt: the pm-AMM swap with the DAO's fee account swapped for the agent's own.
+    {
+      const g = await grantLib.readGrant(conn, open.grant);
+      const built = await pmamm.buildVaultSwap({ market: market.toBase58(), side: "yes", usdc: "1" }, { payer: agent, vault: agentTrader.vault });
+      const own = getAssociatedTokenAddressSync(MUSDC, agent);
+      const { createAssociatedTokenAccountIdempotentInstruction } = require("@solana/spl-token");
+      built.swap.keys[9] = { ...built.swap.keys[9], pubkey: own };
+      const tx = await grantLib.agentTransaction(conn, agent, [grantLib.computeLimit(700000),
+        createAssociatedTokenAccountIdempotentInstruction(agent, own, agent, MUSDC),
+        grantLib.executeInstruction({ agent, grant: open.grant, budgets: g.budgets, venue: "pmamm", swap: built.swap })]);
+      const kp = Keypair.fromSecretKey(Uint8Array.from(await readFile(path.join(dir, "agent-key.node.key"))));
+      tx.sign(kp); kp.secretKey.fill(0);
+      const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: true });
+      await conn.confirmTransaction({ signature: sig, blockhash: tx.recentBlockhash, lastValidBlockHeight: tx.lastValidBlockHeight }, "confirmed");
+      const landed = await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+      const why = grantLib.grantRefusal(landed.meta.err, landed.meta.logMessages);
+      assert.equal(why?.name, "FeeAccountNotAllowed");
+      proof.steps.push({ step: "agent tries to route pm-AMM's DAO fee to its own account", signature: sig, ok: false, refused: `${why.name}: ${why.msg}` });
+    }
+
     // Total cap: the mUSDC budget has spent $2; $3 + $3 brings it to exactly $8, then $1 more is over.
     await ok("buy YES $3", () => agentTrader.buyOutcome({ market: market.toBase58(), side: "yes", usd: 3 }));
     const full = await ok("buy YES $3", () => agentTrader.buyOutcome({ market: market.toBase58(), side: "yes", usd: 3 }));

@@ -360,7 +360,7 @@
     {
       "code": 6009,
       "name": "FeeAccountNotAllowed",
-      "msg": "fee recipient slots must stay empty"
+      "msg": "fee accounts must be the venue's own"
     },
     {
       "code": 6010,
