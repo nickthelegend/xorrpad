@@ -512,7 +512,12 @@ export function createServer(mem) {
       }
       if (url.pathname === "/propose" || (url.pathname === "/signals" && req.method === "POST")) {
         const kind = body.kind || "spot", side = String(body.side || "").toUpperCase();
-        const sig = {agent:"agent",kind,side:kind==="predict"?"BUY":side,
+        const closeOutcome = kind === "predict" && body.reduceOnly === true;
+        if (closeOutcome && !["YES","NO"].includes(side)) return send(400,{error:"outcome close needs side yes or no"});
+        const sig = closeOutcome ? {agent:"agent",kind,side:"SELL",symbol:`pmamm:${body.market}:${side.toLowerCase()}`,market:body.market,
+          outcomeSide:side.toLowerCase(),reduceOnly:true,venue:"pmamm",manualConfirmation:true,source:body.source || "outcome-close",
+          owner:process.env.SOLANA_ADDRESS && executor.mode() === "phone" ? process.env.SOLANA_ADDRESS : (await executor.agentWalletIdentity()).address,
+          sizeUsd:Number(body.size) || 1,leverage:1,reason:body.reason || "close outcome position"} : {agent:"agent",kind,side:kind==="predict"?"BUY":side,
           symbol:kind==="predict"?`pmamm:${body.market}:${side.toLowerCase()}`:body.market,
           market:body.market,manualConfirmation:["pad-predict","pad-liq-guard"].includes(body.source) || body.reduceOnly===true,
           ...(body.reduceOnly===true?{reduceOnly:true,reducePct:body.reducePct,positionId:body.positionId,venue:body.venue}:{}),outcomeSide:kind==="predict"?side.toLowerCase():undefined,
@@ -1156,6 +1161,19 @@ function recordScan(result, signals) {
   note(`SCAN — ${record.summary}`);
   signals.publish(record);
 }
+/** Live on-chain quantity of a spot token in the wallet that would sign; null when it can't be read. */
+async function heldQty(executor, symbol) {
+  try {
+    const identity = process.env.SOLANA_ADDRESS && executor.mode() === "phone"
+      ? { address: process.env.SOLANA_ADDRESS, source: "phone" } : await executor.agentWalletIdentity();
+    const mint = MARKETS[symbol]?.mint;
+    if (!mint) return null;
+    const wallet = await new AgentWallet(executor).read(identity);
+    const row = Object.values(wallet.balances).find((r) => r.mint === mint);
+    return row ? Number(row.rawAmount ?? 0) / 10 ** row.decimals : 0;
+  } catch { return null; }
+}
+
 async function onKey(mem, id, options = {}, signals, executor) {
   if (!state.armed && ["buy", "sell", "long", "short", "scan", "base"].includes(id))
     return { ok: false, error: "Killed: re-arm on the pad to trade", armed: false };
@@ -1211,6 +1229,19 @@ async function onKey(mem, id, options = {}, signals, executor) {
     const sig = { agent: state.agent, side: id.toUpperCase(), symbol: selected,
                   kind:["long","short"].includes(id)?"perp":"spot",leverage:Number(options.leverage ?? 1),slippageBps:Number(options.slippageBps ?? 50),
                   sizeUsd: state.sizeUsd, reason: `${id} pressed on the pad`, confidence: 1 };
+    if (id === "sell") {
+      // A sell never asks for more than the signing wallet holds on chain: a sell sized past the balance
+      // would only fail at the venue. Above the holdings it sells exactly the holdings (a full close).
+      const held = await heldQty(executor, selected);
+      if (held === 0) return { ok: false, error: `nothing to sell: the wallet holds no ${selected}` };
+      if (held != null) {
+        sig.maxBaseQty = held;
+        const price = market.prices[selected];
+        if (price > 0 && held * price < sig.sizeUsd) { // a full close: sell exactly the holdings
+          sig.sizeUsd = Math.max(0.01, Math.ceil(held * price * 100) / 100); sig.sellAll = true;
+        }
+      }
+    }
     const proposal = await propose(sig,brief,{price:market.prices[selected]});
     const {verdict,routing} = proposal;
     state.pending = pendingSignal(signals,await signals.create(proposal),proposal,{market});

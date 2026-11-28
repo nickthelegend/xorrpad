@@ -1531,7 +1531,7 @@ export class PadLink extends EventEmitter {
         );
       } else {
         const outcome = m.action.match(
-          /^pmamm:([1-9A-HJ-NP-Za-km-z]{32,44}):(yes|no)$/,
+          /^pmamm:([1-9A-HJ-NP-Za-km-z]{32,44}):(yes|no)(:close)?$/,
         );
         if (outcome)
           await this.request("/signals", {
@@ -1539,6 +1539,8 @@ export class PadLink extends EventEmitter {
             market: outcome[1],
             side: outcome[2],
             size: this.getStatus(p).sizeUsd,
+            // `:close` sells every share of that outcome the signing wallet holds (reduce-only, held YES).
+            ...(outcome[3] ? { reduceOnly: true, venue: "pmamm", source: "pad-outcome-close" } : {}),
           });
         else {
           const result = await this.request("/key", { id: m.action, ...p.knobDefaults });

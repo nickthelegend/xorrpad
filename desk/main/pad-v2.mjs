@@ -81,7 +81,7 @@ export function trustedSignal(e) {
     fee: decimal(q?.fees?.usd ?? s.feeUsd),
     market: String(s.symbol || s.market || ""),
     price: decimal(q?.effectivePrice ?? s.price),
-    side: String(s.outcomeSide || s.side).toLowerCase(),
+    side: String(s.kind === "predict" && s.side === "SELL" ? "sell" : s.outcomeSide || s.side).toLowerCase(),
     signalId: e.id,
     size: decimal(v.sizeUsd),
     venue: String(q?.venue || s.venue || ""),

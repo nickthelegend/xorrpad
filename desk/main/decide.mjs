@@ -130,7 +130,11 @@ function memoryDecision(signal, brief) {
     // seventeen digits. Round to something a person would actually say.
     why.push(`already holding ${Number(pos.qty).toFixed(4)} ${signal.symbol} @ ${priceStr(pos.avg_entry_usd)}`);
   }
-  if (signal.side === "SELL" && !pos && !isFlattenLeg(signal)) {
+  // A sell the desk sized from a live on-chain balance (outcome close: shares read before deciding;
+  // spot: capped to the signing wallet's holdings) is a verified position even when memory has none.
+  const chainHeld = (signal.kind === "predict" && signal.reduceOnly === true && /^[1-9]\d*$/.test(signal.sharesRaw || "")) ||
+    (signal.kind === "spot" && Number.isFinite(signal.maxBaseQty) && signal.maxBaseQty > 0);
+  if (signal.side === "SELL" && !pos && !isFlattenLeg(signal) && !chainHeld) {
     why.push(`refusing to sell ${signal.symbol} — no remembered position`);
     return { action: "REJECT", sizeUsd: 0, why, memoryUsed, ruleId:"memory.no_position" };
   }
