@@ -47,3 +47,5 @@ firmware/*.sig
 **/factory-ed25519*
 firmware/factory-keys/
 *.device-cert.json
+# skidl REPL byproducts (logs/ERC dumps from interactive runs)
+hardware/generated/skidl_REPL.*
