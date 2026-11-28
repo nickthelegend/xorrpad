@@ -116,6 +116,9 @@ reset on every start (verify by re-running, explorer `?cluster=custom`).
 ### Run it yourself
 
 ```sh
+python3 -m venv .venv && .venv/bin/pip install -r desk/memory/requirements.txt
+npm ci --prefix desk && npm ci --prefix sdk/abilities/assemblyscript
+bash firmware/test/run.sh                          # native firmware tests; builds the pad signer padsim uses
 anchor build -p xorr_grant                         # Anchor 0.32.1, Solana CLI 3.x
 tools/localfork/start.sh                           # prints the env line to export
 export XORR_LOCALFORK=1 XORR_LOCALFORK_DIR=… PMAMM_RPC=http://127.0.0.1:8930 SOLANA_RPC=http://127.0.0.1:8930 XORR_LOCALFORK_GENESIS=…
@@ -409,7 +412,8 @@ code. Everything below existed **before Dec 1** and is listed so judges can sepa
 | 2026-11-12 | v1.0.0 `78be390`, v1.0.1 `2b73488`, then firmware 2.0/3.0 | v1 pad + desk + aggregator (Jupiter, Meteora, Phoenix, Jupiter Perps, pm-AMM), signals and permissions, voice, backtest, waitlist; encrypted v2 link, clear signing, pad signer, attestation, abilities, alerts, crew, OTA, PCB |
 | 2026-11-13 | `201940d` … `af3b016` | Firmware 4.0.0: Predict on the pad, perps cockpit + liquidation guard, tilt guard (+ desk-side enforcement), panic flatten, earcons, ambient clock, pad journal, SCAN answers, full desktop mirror |
 | 2026-11-21 | `5c44e39` … `74bc88e` | XORR look for the desktop and the 3D model |
-| 2026-11-27/28 | `e818e15` … (this change) | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
+| 2026-11-27/28 | `e818e15` … `3f845c5` | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
+| 2026-11-28 | `53e74e7` … (this change) | Autopilot: the XORR grant program (on-chain caps, markets, expiry; vault the agent cannot withdraw from), the pad decoding and signing grants and revokes, a Claude Haiku agent that trades alone inside the grant with visible tool calls, the Autopilot tab, an `autopilot` pad key, KILL stops it, 14-step adversarial chain proof and the pad → agent → chain → revoke proof on a local fork |
 
 Work done during the event window (Dec 1 onward) will be listed here with its own commit range.
 

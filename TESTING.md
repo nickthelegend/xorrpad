@@ -1,3 +1,54 @@
+# Autopilot and the agent grant · full verification (2026-11-28)
+
+Every number below is from a real run on this Mac on 2026-11-28 (IST), at commit `8c3c2f3` or its
+parent for the desk suite. No mocks: real programs, real RPC, real firmware C++, real Claude Haiku.
+
+| Suite | Command | Tests | Pass | Fail | Skipped | Time |
+|---|---|---:|---:|---:|---:|---:|
+| Desk (whole suite, no fork env, no keys, as documented) | `SIBYL_PY=$PWD/.venv/bin/python npm test --prefix desk` | 315 | 300 | 0 | 15 | 1,251.8 s |
+| Fork: grant program, 14 chain steps | `node --test test/grant.fork.e2e.test.mjs` (fork env) | 1 | 1 | 0 | 0 | 37.0 s |
+| Fork: pad → Autopilot (Haiku) → chain → revoke | `node --test test/grant.desk.e2e.test.mjs` (fork env + `ANTHROPIC_API_KEY`) | 1 | 1 | 0 | 0 | 59.6 s |
+| Fork: pad trades open → read back → close | `node --test test/localfork.trade.e2e.test.mjs` (fork env) | 1 | 1 | 0 | 0 | 11.2 s |
+| Native firmware | `bash firmware/test/run.sh` | 308 cases / 4,537 assertions | 308 | 0 | 0 | — |
+| ESP32-S3 images | `bash firmware/build-unsigned.sh` | Pro + Core | compile | — | — | — |
+| Keeper + site API | `node --test --test-concurrency=1 keeper/test/*.test.mjs site/test/*.test.mjs` | 23 | 22 | 0 | 1 | 2.2 s |
+| Desk UI | `npm run test:ui --prefix desk` | 54 screenshots, 15 checks | no issues | — | — | — |
+| Site UI, format, build | `npm run test:ui / format:check / build --prefix site` | — | clean | — | — | — |
+| Grant program build | `anchor build -p xorr_grant` (Anchor 0.32.1) | — | builds | — | — | — |
+
+ESP32 sizes (unsigned 4.0.0 with the grant signer): Pro sketch 2,034,770 bytes (64%), RAM 69,604;
+Core sketch 2,016,931 bytes (64%), RAM 69,380. Compiled, not flashed.
+
+**The 15 desk skips, each with its reason (none counted as a pass):**
+
+| Skipped | Reason |
+|---|---|
+| 4 local-fork suites | Need `tools/localfork/start.sh` and its env; run separately above (3 of them) — the fourth, `localfork.e2e` (capped auto-accept speaks first), needs a running Chatterbox or Deepgram and wasn't re-run this round |
+| Ollama model list + chat | Ollama not running on this Mac |
+| Live Anthropic `/models` | `ANTHROPIC_API_KEY` not in the env for the desk suite (the Autopilot fork suite uses it) |
+| Deepgram Aura → Nova-3 | `DEEPGRAM_API_KEY` not set |
+| Electron safeStorage | Electron binary not installed |
+| Meteora unsigned swap on mainnet | Public mainnet RPC refused the account read at that moment |
+| 2 GeckoTerminal history tests | GeckoTerminal HTTP 429; Pyth Benchmarks HTTP 404 |
+| Live devnet key → receipt | Funded devnet test wallet required (Nick, devnet SOL) |
+| 2 Phoenix mainnet tests | `PHOENIX_AUTHORITY`: registered, funded trader required |
+| pm-AMM devnet simulation | `PMAMM_TEST_OWNER`: funded devnet key required |
+
+Keeper/site skip: Hermes parsing needs `PYTH_API_KEY`.
+
+**What the fork suites prove** (signatures in README and `docs/proof/*.json`): the grant program
+refuses per-trade, total, market, expiry, own-account output and DAO-fee skims on chain; the pad's
+firmware refuses an 800 ms hold and signs at 3.8 s; Haiku buys BONK and YES, the chain refuses $4,
+ticks trade with nobody asking (started from the pad's `autopilot` key), panic stops Autopilot and
+the next open is refused before signing, "close everything" goes flat, the pad signs the revoke, and
+the agent can't trade afterwards. All on a local fork; none of it is traction.
+
+Changes found and fixed while judging: quick taps in the market picker kept only the last market
+(stale React state); newer Chromium's `scrollIntoView` returns a Promise, which crashed the page as
+an effect cleanup; mUSDC was labelled USDC; tick labels; seven tabs overflowed the phone bar.
+
+---
+
 # Local fork trading · open → read back → close (2026-11-28)
 
 Local fork = one `solana-test-validator` from `tools/localfork/start.sh`: real pm-AMM + Metaplex

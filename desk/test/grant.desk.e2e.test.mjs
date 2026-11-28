@@ -35,6 +35,9 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
   try { if ((await conn.getGenesisHash()) !== process.env.XORR_LOCALFORK_GENESIS) return t.skip("local fork genesis mismatch"); }
   catch { return t.skip("Setup required: local fork validator not reachable"); }
 
+  const { existsSync } = await import("node:fs");
+  if (!existsSync(new URL("../../firmware/build/session-driver", import.meta.url)))
+    return t.skip("Setup required: bash firmware/test/run.sh (builds the native pad signer)");
   const dir = await mkdtemp(path.join(tmpdir(), "xorr-grant-desk-"));
   process.env.XORR_USER_DATA = dir; process.env.PAD_TOKEN = TOKEN;
   const { createServer } = await import("../main/server.mjs");

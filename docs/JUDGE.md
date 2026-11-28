@@ -61,6 +61,20 @@ The scorecard below is filled in after each judging round.
   agent, a short hold on the pad, trading after revoke, trading while disarmed, fast double taps in
   the market picker (found a bug, fixed), a stale browser cache of the app (found a crash, fixed).
 
+## Fresh clone (2026-11-28, 18:14–18:25 IST)
+
+`git clone` of `main` at `8c3c2f3` into a new folder, a fresh fork directory (new keys, a new
+mainnet snapshot of the BONK/USDC pool at slot 474,957,957), following the README:
+
+| Step | Result |
+|---|---|
+| venv + `pip install`, `npm ci --prefix desk` | OK (npm 11 lists 4 packages with install scripts as unreviewed; advisory, they still run; now recorded in `desk/package.json` `allowScripts`) |
+| `anchor build -p xorr_grant` | OK, 41 s, `xorr_grant.so` 284,568 bytes |
+| `bash firmware/test/run.sh` | **Failed first**: "Setup required: npm ci --prefix sdk/abilities/assemblyscript", which the README never said. After that: 308/308 cases, 4,537 assertions. **Fixed**: README run steps now include it |
+| `tools/localfork/start.sh` (fresh dir) | OK, fork up in 7 s |
+| `grant.fork.e2e` | **Pass**, 14 steps, 29.1 s |
+| `grant.desk.e2e` (pad → Haiku → chain → revoke) | Failed first (no native pad signer, because the firmware step had failed; it took 122 s to fail). **Fixed**: the test now skips at once with "Setup required: bash firmware/test/run.sh". After the firmware step: **pass**, 59.3 s |
+
 ## Scorecard
 
 ### Best use of the pm-AMM by PREDICT
@@ -86,7 +100,7 @@ The scorecard below is filled in after each judging round.
 | Originality | 9 | On-chain-capped autonomous agent + hardware signer that decodes the grant; I haven't seen this combination on Solana |
 | Technical depth | 9 | Anchor CPI guard measuring outflow after the swap, firmware clear-signing, encrypted pad link, 14-step adversarial chain proof |
 | UX | 8 | Autopilot tab in the XORR look, visible tool calls with chain results, 375 px clean; the rest of the desk predates this round |
-| Demo-ability | 6 | Everything runs locally; no public URL, no rendered film yet |
+| Demo-ability | 6.5 | A fresh clone reproduces every proof in about 10 minutes; `demo.mjs` gives a judge the full UI on a fork. No public URL, no rendered film yet |
 | **Main track overall** | **7.5** | Perps fills and a live devnet deployment are the gap |
 
 ## Gap list to 9

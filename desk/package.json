@@ -97,5 +97,11 @@
   },
   "workspaces": [
     "app"
-  ]
+  ],
+  "allowScripts": {
+    "bigint-buffer@1.1.5": true,
+    "bufferutil@4.2.0": true,
+    "utf-8-validate@6.0.6": true,
+    "@serialport/bindings-cpp@13.0.0": true
+  }
 }
