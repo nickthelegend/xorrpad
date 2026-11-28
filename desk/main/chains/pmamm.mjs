@@ -53,7 +53,7 @@ async function ctx() {
       fetch: (url, options) => fetch(url, { ...options, signal: AbortSignal.timeout(20000) }),
     });
     const client = PmAmmClient.readOnly(connection, PROGRAM, COLLATERAL);
-    context = { endpoint, connection, client, single: new Map(),
+    context = { endpoint, connection, client, single: new Map(), positions: new Map(), dirty: new Map(),
       all: memo(() => client.fetchAllMarkets(443)),
     };
     context.genesis = memo(async () => {
@@ -145,6 +145,7 @@ async function finish(c, owner, instructions, intent, metadata, request) {
 
 export async function buildSwap(input, { request = true } = {}) {
   const owner = ownerKey(input.owner), c = await marketAccount(input.market, { fresh: true });
+  touched(c, owner);
   const q = quoted(c.account, input), slippageBps = input.slippageBps ?? 100;
   if (!Number.isInteger(slippageBps) || slippageBps < 0 || slippageBps > 9999) throw new Error("slippageBps must be an integer from 0 to 9999");
   const minimum = minOutput({ out: q.amountOutRaw }, slippageBps);
@@ -178,13 +179,16 @@ export async function buildClaim(input, { request = true } = {}) {
     await c.client.ix.claimWinnings({ signer: owner, market: c.pubkey })];
   return finish(c, owner, instructions, () => buildClaim(input, { request: false }), { market: c.pubkey.toBase58() }, request);
 }
-export async function positions(owner) {
+export async function positions(owner, { fresh = false } = {}) {
   const wallet = ownerKey(owner), c = await ctx();
-  c.positions ||= new Map();
+  c.positions ||= new Map(); c.dirty ||= new Map();
   const address = wallet.toBase58();
+  // A wallet that just had a transaction built reads live for a minute, so a fill is never shown stale.
+  if (fresh || (c.dirty.get(address) || 0) > Date.now()) return readPositions(c, wallet);
   if (!c.positions.has(address)) c.positions.set(address, memo(() => readPositions(c, wallet)));
   return c.positions.get(address)();
 }
+function touched(c, owner) { c.dirty.set(owner.toBase58(), Date.now() + 60000); c.positions?.delete(owner.toBase58()); }
 async function readPositions(c, wallet) {
   const [rows, tokens, lps] = await Promise.all([c.all(), c.connection.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM_ID }),
     c.client.program.account.lpPosition.all([{ memcmp: { offset: 8, bytes: wallet.toBase58() } }])]);
@@ -232,6 +236,7 @@ export async function quoteReduce(input) {
 }
 export async function buildReduce(input,{request=false}={}) {
  const q=await quoteReduce(input),owner=ownerKey(input.owner),c=await marketAccount(input.market,{fresh:true}),a=c.account;
+ touched(c,owner);
  const minimum=minOutput({out:q.amountOutRaw},100);if(minimum<=0)throw Error('minimum outcome output rounds to zero');
  const instructions=[ataIx(owner,COLLATERAL),ataIx(owner,COLLATERAL,PROTOCOL_DAO)];
  if(!a.authority.equals(owner))instructions.push(ataIx(owner,COLLATERAL,a.authority));
