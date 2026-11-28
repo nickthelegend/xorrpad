@@ -68,6 +68,7 @@ import {scanRecord, readScan} from './pad-scan.mjs';
 import { predictionBacktest } from './prediction-backtest.mjs';
 import { History, RESOLUTIONS, HISTORY_SOURCE } from './history.mjs';
 import { BOOK } from './strategies.mjs';
+import { GrantDesk, GRANT_ROUTES } from './grant-desk.mjs';
 
 /** Solana venues share the same read-only interface. */
 const CHAIN = activeChain();
@@ -203,6 +204,8 @@ export function createServer(mem) {
       signals.publish({...record,device});
     }});
   const agentWallet = new AgentWallet(executor);
+  let grantDesk;
+  const grants = () => grantDesk ??= new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n)});
   signals.onAccepted = e => e.automatic ? executor.execute(e.id) : undefined;
   signals.on('event',e => {
     if (e.type === 'receipt') { state.lastFill = e.receipt; note(`Confirmed ${e.receipt.signature} · ${e.receipt.explorer}`); }
@@ -422,6 +425,15 @@ export function createServer(mem) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return send(400, { error: "request body must be a JSON object" });
     if (body.__malformed)
       return send(400, { error: `request body is not valid JSON: ${body.__malformed}` });
+    // The agent grant and its Autopilot (programs/xorr-grant, grant-desk.mjs).
+    if (url.pathname.startsWith('/grant')) {
+      try { if (await grants().route(url, req, body, send)) return; }
+      catch (e) {
+        const msg = String(e.message || e);
+        return send(msg.startsWith('Setup required:') ? 503 : /must|pick|invalid|not in|already|no grant|no open grant|revoke it|one grant per|caps must/.test(msg) ? 400 : 502,
+          { error: msg, ...(msg.startsWith('Setup required:') ? { status: 'Setup required' } : {}) });
+      }
+    }
 
     try {
       if(url.pathname==='/desk/connection')return send(200,await connectionStatus(srv.padlink.snapshot()));
@@ -1423,6 +1435,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
+  ...GRANT_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 

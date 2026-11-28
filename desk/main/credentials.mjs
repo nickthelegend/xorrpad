@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import { appDataDir } from './permissions.mjs';
+const ENV = {anthropic:'ANTHROPIC_API_KEY',openai:'OPENAI_API_KEY',deepgram:'DEEPGRAM_API_KEY',groq:'GROQ_API_KEY'};
 const NAMES = new Set(['anthropic','openai','deepgram','groq','tailscale','pad-token']);
 export class Credentials {
   constructor({dir = appDataDir()} = {}) { this.dir = dir; }
@@ -20,7 +21,11 @@ export class Credentials {
   async get(name) {
     let bytes;
     try { bytes = await readFile(this.file(name)); }
-    catch (e) { if (e.code === 'ENOENT') return ''; throw e; }
+    catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+      // A headless backend (no Electron) takes keys from its process environment, by variable name only.
+      return (!process.versions.electron && ENV[name] && process.env[ENV[name]]) || '';
+    }
     return (await this.storage()).decryptString(bytes);
   }
   async set(name, value) {

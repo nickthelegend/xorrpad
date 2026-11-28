@@ -1,0 +1,240 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/** The desk side of the agent grant: market catalog, the owner's pad-signed open and revoke, the
+ * agent key, the Autopilot and its receipts. Routes live under /grant. */
+import { readFileSync, existsSync } from "node:fs";
+import { writeFile, appendFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { Connection, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
+import { appDataDir } from "./permissions.mjs";
+import { SessionWallet, assertSigningCluster } from "./session-wallet.mjs";
+import { attachPadSignature } from "./pad-signer.mjs";
+import { localForkActive, genesisOk } from "./localfork.mjs";
+import { buildOpenGrant, buildRevoke, grantAddress, readGrant } from "./grant.mjs";
+import { AgentTrader } from "./agent-trader.mjs";
+import { GrantAgent } from "./grant-agent.mjs";
+import { LLM } from "./llm.mjs";
+import { tokenOf, TOKENS } from "./spot-book.mjs";
+import * as meteora from "./chains/meteora.mjs";
+import * as pmamm from "./chains/pmamm.mjs";
+
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const MEMES = ["Bonk", "WIF", "POPCAT", "TRUMP", "FARTCOIN", "PENGU"];
+const rpcOf = cluster => cluster === "devnet" ? process.env.PMAMM_RPC || "https://api.devnet.solana.com" : process.env.SOLANA_RPC || "https://api.mainnet-beta.solana.com";
+const conn = cluster => new Connection(rpcOf(cluster), { commitment: "confirmed", disableRetryOnRateLimit: true,
+  fetch: (url, o) => fetch(url, { ...o, signal: AbortSignal.timeout(20000) }) });
+const short = s => s ? s.slice(0, 8) : "";
+const toRaw = usd => { if (!Number.isFinite(usd) || usd <= 0 || usd > 1e6) throw new Error("caps must be positive dollars"); return Math.round(usd * 1e6); };
+
+const SUBJECT = { SOL: "So11111111111111111111111111111111111111112", BTC: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", ETH: "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs" };
+const LOCAL_ICON = { [USDC]: "/desktop/media/logos/circle.png", "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ": "/desktop/media/logos/circle.png",
+  So11111111111111111111111111111111111111112: "/desktop/media/logos/solana.png" };
+export const VENUE_ICON = { meteora: "/desktop/media/logos/meteora.png", pmamm: "https://predict-pm-amm.dev/favicon.png" };
+const icons = new Map();
+/** The token's own brand icon from Jupiter's token list (mainnet identity), cached. */
+export async function iconFor(mint) {
+  if (LOCAL_ICON[mint]) return LOCAL_ICON[mint];
+  if (!icons.has(mint)) icons.set(mint, (async () => {
+    try {
+      const r = await fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${encodeURIComponent(mint)}`, { signal: AbortSignal.timeout(8000) });
+      const row = r.ok ? (await r.json()).find(t => t.id === mint) : null;
+      return row?.icon || null;
+    } catch { icons.delete(mint); return null; }
+  })());
+  return icons.get(mint);
+}
+/** A prediction market shows its subject's logo (SOL, BTC, ETH), read from its question. */
+export async function subjectIcon(name = "") {
+  const hit = Object.keys(SUBJECT).find(s => new RegExp(`\\b${s}\\b`, "i").test(name));
+  return hit ? iconFor(SUBJECT[hit]) : VENUE_ICON.pmamm;
+}
+
+/** One local fork serves both venues; on real clusters pm-AMM is devnet and Meteora memes mainnet. */
+export function sharedFork() {
+  return localForkActive(process.env.SOLANA_RPC || "") && process.env.SOLANA_RPC === process.env.PMAMM_RPC;
+}
+
+export class GrantDesk {
+  constructor({ padlink, publish = () => {}, getKey = async () => "", dir = appDataDir() }) {
+    Object.assign(this, { padlink, publish, getKey, dir });
+    this.file = path.join(dir, "grant.json"); this.log = path.join(dir, "grant-log.jsonl");
+    this.key = new SessionWallet({ dir, name: "agent-key" });
+    this.receipts = [];
+    this.autopilot = new GrantAgent({
+      llm: new LLM({ provider: "anthropic", model: process.env.XORR_AUTOPILOT_MODEL || "claude-haiku-5-5" }, { getKey }),
+      desk: this, publish: e => this.publish(e),
+    });
+  }
+  meta() { return existsSync(this.file) ? JSON.parse(readFileSync(this.file, "utf8")) : null; }
+  async #save(meta) { await mkdir(this.dir, { recursive: true, mode: 0o700 }); await writeFile(this.file, JSON.stringify(meta, null, 2)); }
+  async agentKey() {
+    try { return (await this.key.info()).publicKey; }
+    catch (e) {
+      if (!/create or import/.test(e.message)) throw e;
+      try { return (await this.key.create()).publicKey; } catch (e2) { if (e2.code !== "EEXIST") throw e2; return (await this.key.info()).publicKey; }
+    }
+  }
+  #device(device) {
+    const peer = [...this.padlink.peers].find(p => p.secure && p.verified && (!device || p.device === device));
+    if (!peer) throw new Error("Setup required: connect and pair your pad; it signs the grant");
+    return peer.device;
+  }
+
+  /** Markets a grant can name, read live. On the local fork only pools that exist there are listed. */
+  async catalog() {
+    const fork = sharedFork(), out = { memes: [], outcomes: [], fork, errors: [] };
+    const memes = await Promise.all(MEMES.filter(s => TOKENS[s]).map(async symbol => {
+      try {
+        const pools = (await meteora.markets(symbol)).sort((a, b) => b.liquidityUsd - a.liquidityUsd);
+        for (const p of pools.slice(0, 5)) {
+          if (fork && !(await conn("mainnet-beta").getAccountInfo(new PublicKey(p.pool)))) continue;
+          const mint = tokenOf(symbol).mint;
+          return { venue: "meteora", token: symbol, mint, address: p.pool, name: p.name, liquidityUsd: p.liquidityUsd, icon: await iconFor(mint) };
+        }
+      } catch (e) { out.errors.push(`${symbol}: ${e.message}`); }
+      return null;
+    }));
+    out.memes = memes.filter(Boolean);
+    try {
+      const now = Date.now() / 1000;
+      out.outcomes = await Promise.all((await pmamm.markets()).filter(m => (m.endTs ?? Infinity) > now)
+        .map(async m => ({ venue: "pmamm", address: m.market, name: m.name, yes: m.yesPrice ?? null, endTs: m.endTs ?? null, icon: await subjectIcon(m.name) })));
+    } catch (e) { out.errors.push(`pm-AMM: ${e.message}`); }
+    return out;
+  }
+
+  async #padSign(device, cluster, instructions, what) {
+    assertSigningCluster(cluster, { endpoint: rpcOf(cluster) });
+    const c = conn(cluster), genesis = await c.getGenesisHash();
+    if (!genesisOk(cluster, genesis, rpcOf(cluster))) throw new Error("grant RPC genesis does not match the cluster");
+    const state = await this.padlink.sessionStatus(device);
+    if (!state.publicKey) throw new Error("Setup required: pad signing key");
+    const owner = new PublicKey(state.publicKey), latest = await c.getLatestBlockhash("confirmed");
+    const legacy = new Transaction({ feePayer: owner, ...latest }).add(...instructions(owner));
+    const tx = VersionedTransaction.deserialize(legacy.serialize({ requireAllSignatures: false, verifySignatures: false }));
+    this.publish({ type: "grant_state", state: "awaiting_pad", what });
+    const result = await this.padlink.signSession(device, { unsignedTx: Buffer.from(tx.serialize()).toString("base64"),
+      signalId: `grant-${randomUUID().slice(0, 8)}`, remainingMs: 120000, cluster });
+    if (!result?.ok) throw new Error(`pad refused: ${result?.error || "no signature"}`);
+    attachPadSignature(tx, result, owner.toBase58());
+    const signature = await c.sendRawTransaction(tx.serialize());
+    const r = await c.confirmTransaction({ signature, ...latest }, "confirmed");
+    if (r.value.err) throw new Error(`${what} failed on chain: ${JSON.stringify(r.value.err)}`);
+    return { owner: owner.toBase58(), signature, cluster };
+  }
+
+  /** The owner's one grant, signed on the pad. `markets` are addresses from the catalog. */
+  async open({ device, markets, perTradeUsd, totalUsd, expiresInMin, depositUsd }) {
+    const existing = this.meta();
+    if (existing && !existing.revokedAt) {
+      const live = await readGrant(conn(existing.cluster), existing.grant).catch(() => null);
+      if (live) throw new Error("a grant is already open: revoke it first");
+    }
+    if (!Array.isArray(markets) || !markets.length || markets.length > 8) throw new Error("pick 1 to 8 markets");
+    if (!Number.isInteger(expiresInMin) || expiresInMin < 1 || expiresInMin > 60 * 24 * 30) throw new Error("expiry must be 1 minute to 30 days");
+    const catalog = await this.catalog(), all = [...catalog.memes, ...catalog.outcomes];
+    const picked = markets.map(a => { const m = all.find(x => x.address === a); if (!m) throw new Error(`market ${a} is not in the live catalog`); return m; });
+    const venues = new Set(picked.map(m => m.venue));
+    if (venues.size > 1 && !catalog.fork) throw new Error("pm-AMM is on devnet and Meteora memes on mainnet: one grant per cluster");
+    const cluster = venues.has("pmamm") || catalog.fork ? "devnet" : "mainnet-beta";
+    const per = toRaw(perTradeUsd), total = toRaw(totalUsd), deposit = toRaw(depositUsd ?? totalUsd);
+    if (total < per) throw new Error("total cap must be at least the per-trade cap");
+    const budgets = [...venues].map(v => ({ mint: v === "meteora" ? USDC : pmamm.COLLATERAL.toBase58(), perTrade: per, total, deposit }));
+    const agent = await this.agentKey(), expiresAt = Math.floor(Date.now() / 1000) + expiresInMin * 60;
+    const agentBalance = await conn(cluster).getBalance(new PublicKey(agent));
+    device = this.#device(device);
+    const signed = await this.#padSign(device, cluster, owner => buildOpenGrant({ owner, agent, expiresAt, markets: picked.map(m => m.address), budgets,
+      agentLamports: agentBalance < 10_000_000 ? 30_000_000 : 0 }).instructions, "grant");
+    const meta = { grant: grantAddress(signed.owner, agent).toBase58(), owner: signed.owner, agent, cluster, device, markets: picked,
+      perTradeUsd, totalUsd, expiresAt, openedAt: new Date().toISOString(), signature: signed.signature };
+    await this.#save(meta);
+    this.publish({ type: "grant_state", state: "open", grant: meta });
+    this.#pad(`GRANT OPEN · $${perTradeUsd}/trade · $${totalUsd} total · ${picked.length} markets · ${short(signed.signature)}`);
+    return meta;
+  }
+  async revoke({ device } = {}) {
+    const meta = this.meta();
+    if (!meta) throw new Error("no grant to revoke");
+    this.autopilot.stop();
+    const status = await (await this.trader()).status();
+    if (!status.open) throw new Error("the grant is already closed on chain");
+    device = this.#device(device || meta.device);
+    const mints = status.holdings.map(h => h.mint);
+    const signed = await this.#padSign(device, meta.cluster, owner => buildRevoke({ owner, grant: meta.grant, mints }), "revoke");
+    const next = { ...meta, revokedAt: new Date().toISOString(), revokeSignature: signed.signature };
+    await this.#save(next);
+    this.publish({ type: "grant_state", state: "revoked", grant: next });
+    this.#pad(`GRANT REVOKED · vault returned · ${short(signed.signature)}`);
+    return next;
+  }
+
+  async trader() {
+    const meta = this.meta();
+    if (!meta || meta.revokedAt) throw new Error("no open grant: it was revoked or never signed; sign one on your pad");
+    return new AgentTrader({ connection: conn(meta.cluster), key: this.key, agent: meta.agent, grant: meta.grant, cluster: meta.cluster,
+      meteora, pmamm, publish: e => this.#receipt(e.receipt) });
+  }
+  async #receipt(receipt) {
+    receipt = { ...receipt, origin: this.autopilot.origin || "owner" };
+    this.receipts.unshift(receipt); this.receipts.length = Math.min(this.receipts.length, 50);
+    await appendFile(this.log, JSON.stringify(receipt) + "\n").catch(() => {});
+    this.publish({ type: "grant_trade", receipt });
+    this.#pad(receipt.ok ? `AUTOPILOT ${receipt.label} · ${short(receipt.signature)}` : `REFUSED ON CHAIN · ${(receipt.refused || receipt.error || "").split(":")[0]}`);
+  }
+  #pad(text) {
+    for (const p of this.padlink.peers) if (p.device && p.secure && p.verified) this.padlink.send(p, { type: "reply", text: text.slice(0, 200) });
+  }
+
+  /** Live prices for the grant's markets. */
+  async markets() {
+    const meta = this.meta();
+    if (!meta) throw new Error("no grant");
+    return Promise.all(meta.markets.map(async m => {
+      try {
+        if (m.venue === "meteora") {
+          const q = await meteora.quote("USDC", m.mint, 1, { slippageBps: 100 });
+          return { venue: "meteora", token: m.token, mint: m.mint, pool: m.address, usdPerToken: 1 / q.amountOut, impactPct: q.impactPct };
+        }
+        const yes = await pmamm.price(m.address);
+        return { venue: "pmamm", market: m.address, name: m.name, yes, no: 1 - yes };
+      } catch (e) { return { ...m, error: e.message }; }
+    }));
+  }
+  async resolve(venue, market) {
+    const meta = this.meta();
+    const m = meta?.markets.find(x => x.venue === venue && [x.address, x.mint, x.token?.toLowerCase()].includes(venue === "meteora" ? (market.length > 20 ? market : market.toLowerCase()) : market));
+    if (!m) throw new Error(`${market} is not a ${venue} market in the grant`);
+    return m;
+  }
+  async status() {
+    const meta = this.meta();
+    let chain = null, error = null;
+    if (meta && !meta.revokedAt) { try { chain = await (await this.trader()).status(); } catch (e) { error = e.message; } }
+    if (chain?.holdings) {
+      const known = new Map(meta.markets.filter(m => m.mint).map(m => [m.mint, m]));
+      chain.tokens = chain.holdings.filter(h => known.has(h.mint) || LOCAL_ICON[h.mint])
+        .map(h => ({ ...h, symbol: h.symbol || known.get(h.mint)?.token || "USDC", icon: known.get(h.mint)?.icon || LOCAL_ICON[h.mint] }));
+      const outcomes = await pmamm.vaultPositions(chain.vault).catch(() => []);
+      chain.outcomes = outcomes.map(p => ({ ...p, icon: meta.markets.find(m => m.address === p.market)?.icon || VENUE_ICON.pmamm }));
+    }
+    return { grant: meta, chain, error, venueIcons: VENUE_ICON, autopilot: this.autopilot.state(), receipts: this.receipts,
+      transcript: this.autopilot.transcript.slice(-40) };
+  }
+
+  /** Routes: returns true when handled. */
+  async route(url, req, body, send) {
+    if (!url.pathname.startsWith("/grant")) return false;
+    const p = url.pathname;
+    if (p === "/grant" && req.method === "GET") return send(200, await this.status()), true;
+    if (p === "/grant/catalog") return send(200, await this.catalog()), true;
+    if (p === "/grant/agent") return send(200, { agent: await this.agentKey() }), true;
+    if (p === "/grant/open" && req.method === "POST") return send(200, await this.open(body)), true;
+    if (p === "/grant/revoke" && req.method === "POST") return send(200, await this.revoke(body)), true;
+    if (p === "/grant/chat" && req.method === "POST") return send(200, await this.autopilot.turn(body.message)), true;
+    if (p === "/grant/autopilot" && req.method === "POST")
+      return send(200, body.on ? this.autopilot.start(body.intervalSec ?? 60) : this.autopilot.stop()), true;
+    return false;
+  }
+}
+export const GRANT_ROUTES = { "/grant": ["GET"], "/grant/catalog": ["GET"], "/grant/agent": ["GET"], "/grant/open": ["POST"],
+  "/grant/revoke": ["POST"], "/grant/chat": ["POST"], "/grant/autopilot": ["POST"] };
