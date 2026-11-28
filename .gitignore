@@ -54,3 +54,4 @@ hardware/generated/skidl_REPL.*
 # Anchor build output and the program-id keypair (deploy-only; never committed)
 /target/
 /.anchor/
+.vite/

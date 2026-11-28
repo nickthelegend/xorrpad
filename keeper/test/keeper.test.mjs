@@ -61,8 +61,12 @@ test("desk modules do not load keeper signing code or its key",async()=>{
         const source=await readFile(file,"utf8");
         assert.doesNotMatch(source,/\.keeper-devnet\.json|keeper\/(?:chain|run|keygen|fund)\.mjs/);
         // v1 (T2) adds exactly two opt-in signing modules to the desk, covered by the session-wallet tests.
+        // The agent grant adds two senders: agent-trader.mjs sends grant trades the agent key signed in
+        // session-wallet.mjs (signGrantTrade), and grant-desk.mjs sends grants/revokes the pad signed.
+        // Neither holds or loads a key itself, and neither may call .sign directly.
         // Every other desk module must still never sign or send.
-        if(!["executor.mjs","session-wallet.mjs"].includes(item.name)) assert.doesNotMatch(source,/\.sign\(|\.partialSign\(|\.sendRawTransaction\(/);
+        if(["agent-trader.mjs","grant-desk.mjs"].includes(item.name)) assert.doesNotMatch(source,/\.sign\(|\.partialSign\(|Keypair|secretKey/);
+        else if(!["executor.mjs","session-wallet.mjs"].includes(item.name)) assert.doesNotMatch(source,/\.sign\(|\.partialSign\(|\.sendRawTransaction\(/);
       }
     }
   }

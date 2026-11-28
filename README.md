@@ -65,24 +65,24 @@ Meteora DLMM with a mainnet snapshot of the BONK/USDC pool. Every refused attemp
 preflight off, so the refusal is a transaction on chain with its own signature.
 
 <!-- PROOF:grant -->
-Run 2026-11-28T10:30:11.872Z · fork genesis `G6RisuaGBgMNZuxdqrhe9UrJRkjpcoGpBdZTQ4ZXStbC` · program `84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ` · full signatures in [docs/proof/grant-fork.json](docs/proof/grant-fork.json)
+Run 2026-11-28T11:02:52.263Z · fork genesis `LVd1xDh7UaAvx8HvmNXBGcK5zq1tdtA4VaH7Hyde4qQ` · program `84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ` · full signatures in [docs/proof/grant-fork.json](docs/proof/grant-fork.json)
 
 | # | Step | Signature (local fork) | Result |
 |---|---|---|---|
-| 1 | owner signs the grant (2 markets, $3/trade, $8 total per budget, 10 min) and funds the vault | `51CBCT5jfp4QRDQwVEe2…` | filled / confirmed |
-| 2 | agent buys BONK $2 (Meteora DLMM) · 944753.05947 BONK in the vault | `36y5EtFzFvS2H9rnUthP…` | filled / confirmed |
-| 3 | agent sells all BONK · 0 BONK; vault USDC 9.991815 | `2dYqcHWDgzcnMaEaEL1r…` | filled / confirmed |
-| 4 | agent buys YES $2 (pm-AMM) · 3.895834 YES in the vault | `5zMs365bwqtQNsJ6HGDY…` | filled / confirmed |
-| 5 | agent closes YES (all shares) · 0 YES | `aDznYNsJCEFxSYa39X62…` | filled / confirmed |
-| 6 | agent tries BONK $4: over the $3 per-trade cap | `aqDdVUKYRrLqi3oeBXCf…` | **refused on chain:** `PerTradeCapExceeded` |
-| 7 | agent tries YES on a market outside the grant | `2KJgd5yJXVVVitFCkzov…` | **refused on chain:** `MarketNotAllowed` |
-| 8 | agent tries to send the swap output to its own account | `525XUxYV6sUvwt4sHfBk…` | **refused on chain:** `ForeignTokenAccount` |
-| 9 | agent tries to route pm-AMM's DAO fee to its own account | `53TALmvTu9rcJsaBpZZT…` | **refused on chain:** `FeeAccountNotAllowed` |
-| 10 | agent buys YES $3 twice: the mUSDC budget is now spent to exactly $8 · spent 8 of 8 | `3HFjTtjjyJTZrxKmRCCb…` | filled / confirmed |
-| 11 | agent tries YES $1: over the $8 total | `hk5E42ojYny5sudNXW2w…` | **refused on chain:** `TotalCapExceeded` |
-| 12 | agent closes YES again (closing is never capped) | `3yuJnHJKYSA3zxyZiirS…` | filled / confirmed |
-| 13 | agent tries BONK $1 after its grant expired | `4K29vXyqHGtHzPgYkFi3…` | **refused on chain:** `GrantExpired` |
-| 14 | owner revokes: vault swept back to the owner, grant closed · owner USDC 39 -> 48.991815 | `3p73uD7dpnLJY2na83tG…` | filled / confirmed |
+| 1 | owner signs the grant (2 markets, $3/trade, $8 total per budget, 10 min) and funds the vault | `2vsHK4sU2LVakem3yGwp…` | filled / confirmed |
+| 2 | agent buys BONK $2 (Meteora DLMM) · 944753.54127 BONK in the vault | `5F2KHZiiUinEJX7djAkY…` | filled / confirmed |
+| 3 | agent sells all BONK · 0 BONK; vault USDC 9.991816 | `23AAAeNMTQLNDBphfpNm…` | filled / confirmed |
+| 4 | agent buys YES $2 (pm-AMM) · 3.895837 YES in the vault | `34sgmMSSokgMJ7qvxo4g…` | filled / confirmed |
+| 5 | agent closes YES (all shares) · 0 YES | `2YX98hqF8bQsYKGR6n7X…` | filled / confirmed |
+| 6 | agent tries BONK $4: over the $3 per-trade cap | `4VtZWH6H35rYsaPqNWp2…` | **refused on chain:** `PerTradeCapExceeded` |
+| 7 | agent tries YES on a market outside the grant | `3acdr6McG9LiokBh94os…` | **refused on chain:** `MarketNotAllowed` |
+| 8 | agent tries to send the swap output to its own account | `5JzJwARtkyNK4fxLmFj7…` | **refused on chain:** `ForeignTokenAccount` |
+| 9 | agent tries to route pm-AMM's DAO fee to its own account | `38MLAadQF1NDQk7Hrbvs…` | **refused on chain:** `FeeAccountNotAllowed` |
+| 10 | agent buys YES $3 twice: the mUSDC budget is now spent to exactly $8 · spent 8 of 8 | `4LpcQuevdWT8YvVcR9Mq…` | filled / confirmed |
+| 11 | agent tries YES $1: over the $8 total | `3YxSAz8RiLksfcjUQqjE…` | **refused on chain:** `TotalCapExceeded` |
+| 12 | agent closes YES again (closing is never capped) | `3vcc6cE3gKdjem2r7d6T…` | filled / confirmed |
+| 13 | agent tries BONK $1 after its grant expired | `3WHSVHjdpFt9dyMTWwcS…` | **refused on chain:** `GrantExpired` |
+| 14 | owner revokes: vault swept back to the owner, grant closed · owner USDC 39 -> 48.991816 | `wSq9scF3eJ9Avm2iSxPT…` | filled / confirmed |
 <!-- /PROOF:grant -->
 
 ### Proof: the whole product path, pad → Autopilot → chain
@@ -93,20 +93,21 @@ Anthropic API. Nobody presses anything after the grant: the tick rows are trades
 its own.
 
 <!-- PROOF:autopilot -->
-Run 2026-11-28T10:30:54.832Z · fork genesis `G6RisuaGBgMNZuxdqrhe9UrJRkjpcoGpBdZTQ4ZXStbC` · grant `3iSTyuRq6qvRW6g1vEkeS41QXsksfnKBu2ztuhvzNTH6` · full signatures and the agent's transcript in [docs/proof/autopilot-fork.json](docs/proof/autopilot-fork.json)
+Run 2026-11-28T11:04:41.762Z · fork genesis `LVd1xDh7UaAvx8HvmNXBGcK5zq1tdtA4VaH7Hyde4qQ` · grant `FeLSHToTJ5nKWFFK153GzpP31oSfLZHTwGDMk8TokEEz` · full signatures and the agent's transcript in [docs/proof/autopilot-fork.json](docs/proof/autopilot-fork.json)
 
 | # | Step | Signature (local fork) | Result |
 |---|---|---|---|
 | 1 | pad: an 800 ms hold on the grant is refused by the firmware | — | **refused on the pad:** read every grant row and hold 3.8s |
-| 2 | owner reads the grant on the pad and holds 3.8 s: pad key signs, grant opens on chain | `4kzALpHjFfGg9yjzNZX6…` | filled / confirmed |
-| 3 | Autopilot (chat): buy Bonk $2 | `37HFXhvsVjfU2ETjheqg…` | filled / confirmed |
-| 4 | Autopilot (chat): buy YES $2 | `3Bf3FANXgqhewLwUrHWY…` | filled / confirmed |
-| 5 | Autopilot (chat): buy Bonk $4 | `5ST2v9ZyEYtmGwyz3wdN…` | **refused on chain:** `PerTradeCapExceeded` |
-| 6 | Autopilot (chat): sell Bonk | `5Dv6q5E67QSbfD4nZJbi…` | filled / confirmed |
-| 7 | Autopilot (tick, nobody asked): buy Bonk $1 | `5HD6AuRDJQsLW1iVshxC…` | filled / confirmed |
-| 8 | Autopilot (tick, nobody asked): sell Bonk | `jFiiStD9xGiFYqKFAhHk…` | filled / confirmed |
-| 9 | Autopilot (chat): close YES | `5v3FfLQjUzXfAXtfzVNS…` | filled / confirmed |
-| 10 | owner revokes on the pad: vault swept back, grant closed | `5hpvoDtjgqc9gKXC8AZo…` | filled / confirmed |
+| 2 | owner reads the grant on the pad and holds 3.8 s: pad key signs, grant opens on chain | `49gg7n4rx4W8YcKrdwSi…` | filled / confirmed |
+| 3 | Autopilot (chat): buy Bonk $2 | `2AHbPJoQYr4AV43zyw3H…` | filled / confirmed |
+| 4 | Autopilot (chat): buy YES $2 | `4kWJAU5dKfg998b36Jqh…` | filled / confirmed |
+| 5 | Autopilot (chat): buy Bonk $4 | `3PMPuGVyyPd1ycX5raxb…` | **refused on chain:** `PerTradeCapExceeded` |
+| 6 | Autopilot (chat): sell Bonk | `4EdMtfLCZoVf94DuXzVn…` | filled / confirmed |
+| 7 | Autopilot (tick, nobody asked): buy Bonk $1 | `6gVg17skhVo2phG5WqNv…` | filled / confirmed |
+| 8 | Autopilot (tick, nobody asked): sell Bonk | `3LDWG96CiQJCsbtHpFzz…` | filled / confirmed |
+| 9 | desk disarmed (panic/KILL): Autopilot stops; the agent's next open is refused before signing | — | **refused before signing:** disarmed on the pad (KILL): no new trades until it is re-armed |
+| 10 | Autopilot (chat): close YES | `3P6Y1YmbhgesqDZztb3b…` | filled / confirmed |
+| 11 | owner revokes on the pad: vault swept back, grant closed | `4oRWCoxfFp7Sw362kVTf…` | filled / confirmed |
 <!-- /PROOF:autopilot -->
 
 These are **local-fork** transactions: they prove the code, not traction, and the fork's ledger is
@@ -362,7 +363,7 @@ explorer to the custom RPC. On the fork the router refuses venues whose transact
 hosted API against live mainnet (Jupiter swap, Jupiter Perps, Phoenix) and says why, instead of
 quoting a trade that could never land.
 
-### Proof: open → read back → close, from the pad (2026-11-28)
+### Proof: open → read back → close, from the pad (re-run 2026-11-28, fork genesis `LVd1xDh7UaAvx8HvmNXBGcK5zq1tdtA4VaH7Hyde4qQ`)
 
 `desk/test/localfork.trade.e2e.test.mjs`: every trade is a pad key press, shown on the encrypted pad,
 held YES, signed by the desk's session wallet under the gate's one-shot permit, and confirmed on the
@@ -371,10 +372,10 @@ before it is closed. Raw record: [docs/proof/localfork-trades.json](docs/proof/l
 
 | Venue | Step (pad) | Signature (local fork) | Wallet change | Read back |
 |---|---|---|---|---|
-| pm-AMM | open: `pmamm:<market>:yes`, $2 | `5WKFr8XfmJsm1VcfokWdajycLijPSHmzZJwNf3B3RT6s31oAWC8Tu6StcS46nkxCgMKGS5mudmKJSryBLUHqZT64` | −2 mUSDC, +3.895841 YES | 3.895841 YES on `/pm/positions` |
-| pm-AMM | close: `pmamm:<market>:yes:close` (all shares) | `2qyuYD3djNN2FcTJ2pgCJF937xvW9NZCctqPPkPGbNPT5kWJ8RSmeS2qUS5jFDLMECuei2tuSDpN2tMn1kTLb3UX` | −3.895841 YES, +1.920797 mUSDC | 0 YES |
-| Meteora DLMM | open: Bonk → BUY, $2 | `3pyRCQhhrHiiY5mF5YLaCE8Pc52EgyrUNYg5ejEy8fLXEsrqpMY9WQM8d6KFJsb6w6UA4phj1GQtbLQG1JCBNTs6` | −2 USDC, +944,753.54127 BONK | 944,753.54127 BONK on `/portfolio` |
-| Meteora DLMM | close: SELL, sized to the on-chain balance | `M7U1kU7wQ8PedKqtYCfvRiNuADbj9TC17rzRAiaDkVXkcjymLu3LtbRAq7a22XgJEi9CfNLb7AHdNQb1xMc1PLw` | −944,753.54127 BONK, +1.991816 USDC | 0 BONK |
+| pm-AMM | open: `pmamm:<market>:yes`, $2 | `3YTyZjbegauZ1WVxQBKKLv6RX8Azj6f9fy6Ev18JwdW2fJXPHhN7BaGevnKtEVH2Y68izgWcR1yxfu8cDhUkMxtA` | −2 mUSDC, +3.895841 YES | 3.895841 YES on `/pm/positions` |
+| pm-AMM | close: `pmamm:<market>:yes:close` (all shares) | `bsb35g5BiJg2dwBbfWJNm8h9tHDUMxK6yHazRqFXm1geZXJJdshRRHeBebcSsiRnNNed4HuE9q6VxJ7EesbdfqA` | −3.895841 YES, +1.920797 mUSDC | 0 YES |
+| Meteora DLMM | open: Bonk → BUY, $2 | `5ev8tnSW8Ghjix34H25VDvi24fnWA1fMDgUYsn2rVVXD7WZqJoSFuNEr1XYr2YMX4aaNXSxp4RP3vChoFzNyXct6` | −2 USDC, +944,753.54127 BONK | 944,753.54127 BONK on `/portfolio` |
+| Meteora DLMM | close: SELL, sized to the on-chain balance | `3djF1KHK3xVVar3xnWWG88qA6AuYcgwoLmNkyAMg2aK6xXF1kpL4xXQ3FfHykijwLmGfqZwTXvppzHMW3TrEaP99` | −944,753.54127 BONK, +1.991816 USDC | 0 BONK |
 | Perps | `/route?kind=perp&market=SOL` | none sent | — | Phoenix and Jupiter Perps refused with the reason (below) |
 
 The fork's ledger is local and reset on every start, so these signatures can be verified only on a fork

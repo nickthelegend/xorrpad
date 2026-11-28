@@ -144,7 +144,7 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
       const before2 = (await call("/grant")).json.receipts.length;
       const disarmed = await call("/grant/chat", { message: "Buy $1 of BONK." });
       assert.equal((await call("/grant")).json.receipts.length, before2, "nothing sent while disarmed");
-      proof.steps.push({ step: "desk disarmed (panic/KILL): Autopilot stops; the agent's next open is refused before signing", ok: false,
+      proof.steps.push({ at: new Date().toISOString(), step: "desk disarmed (panic/KILL): Autopilot stops; the agent's next open is refused before signing", ok: false,
         refused: JSON.parse(disarmed.json.messages.find(m => m.role === "tool")?.content || "{}").error || disarmed.json.text });
       assert.equal((await call("/arm", {})).status, 200);
       const ticks = (await call("/grant")).json.receipts.filter(r => Date.parse(r.at) > tickStart).reverse();
@@ -158,7 +158,7 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
       assert.equal(left.length, 0, `vault flat after "close everything": ${JSON.stringify(left)}`);
       for (const r of [...status.receipts].reverse())
         proof.steps.push({ step: `Autopilot (${r.origin === "tick" ? "tick, nobody asked" : "chat"}): ${r.label}${r.usd ? ` $${r.usd}` : ""}`,
-          signature: r.signature, ok: r.ok, refused: r.refused, error: r.error });
+          signature: r.signature, ok: r.ok, refused: r.refused, error: r.error, at: r.at });
     }
 
     // ── Revoke, on the pad ───────────────────────────────────────────────────────────────
@@ -174,6 +174,9 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
     const after = await call("/grant/chat", { message: "Buy $1 of BONK." });
     proof.afterRevoke = after.json.error || after.json.text;
 
+    // Chronological: steps with a time sort by it; the rest keep their place.
+    const timed = proof.steps.filter(x => x.at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    proof.steps = proof.steps.map(x => x.at ? timed.shift() : x);
     proof.at = new Date().toISOString();
     await writeFile(new URL("../../docs/proof/autopilot-fork.json", import.meta.url), JSON.stringify(proof, null, 2) + "\n");
   } catch (e) { log("FAIL", e.stack); throw e; } finally {

@@ -1,39 +1,39 @@
 {
-  "genesis": "G6RisuaGBgMNZuxdqrhe9UrJRkjpcoGpBdZTQ4ZXStbC",
+  "genesis": "LVd1xDh7UaAvx8HvmNXBGcK5zq1tdtA4VaH7Hyde4qQ",
   "program": "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ",
   "steps": [
     {
       "step": "owner signs the grant (2 markets, $3/trade, $8 total per budget, 10 min) and funds the vault",
-      "signature": "51CBCT5jfp4QRDQwVEe2eovqJdUvSbFrWoW4cjFeEb5jCCxejtU3qbRHztDVTk9fAZ9vV7bz3x6XCSo9T8BXUefR",
+      "signature": "2vsHK4sU2LVakem3yGwpfndyaK17nQB7nEBA6j5A3vKBxwkQ4eTtbUJgNHJqxgwUN19mQkfwxhzHJ6PJwVvKwGQ9",
       "ok": true
     },
     {
       "step": "agent buys BONK $2 (Meteora DLMM)",
-      "signature": "36y5EtFzFvS2H9rnUthPTPQJVJApfpeXoapPE786AnqDizSVFi56GspQKJezLVyiT696RYXRc3Mufi4jDa1wN3kY",
+      "signature": "5F2KHZiiUinEJX7djAkYR4avBPczPLNBrvhqQyJeZefh9cvJEp94tHwFu2Cfku5MP8pzk2Pa3dpNnjU3JoKsHJb9",
       "ok": true,
       "refused": null,
       "error": null,
-      "readBack": "944753.05947 BONK in the vault"
+      "readBack": "944753.54127 BONK in the vault"
     },
     {
       "step": "agent sells all BONK",
-      "signature": "2dYqcHWDgzcnMaEaEL1rUHKyzkaHNNfSUZbkyyKnMihTetK64gLFcaXWQFCgZufhvRn3wPwshw6LgbD2iqQkbzKC",
+      "signature": "23AAAeNMTQLNDBphfpNm3Y14wNzFpUwDoNYxFo8BKpYPQDqqJS8YrmEGaZbobStoZsm7s2Sz41in3UgE8qsBsPST",
       "ok": true,
       "refused": null,
       "error": null,
-      "readBack": "0 BONK; vault USDC 9.991815"
+      "readBack": "0 BONK; vault USDC 9.991816"
     },
     {
       "step": "agent buys YES $2 (pm-AMM)",
-      "signature": "5zMs365bwqtQNsJ6HGDYnmCztcscFpeAmMrJ5D8Br25hJo4zR6Mubzdd7gGnKKS6mPTwCgTNsf9YRd19A2xDBfQG",
+      "signature": "34sgmMSSokgMJ7qvxo4geB7otxRom2wMg3tquFj4vsABmyMs8ypkzdbHKybXMbLieFuYuRbK6GttmerisAoWbsg9",
       "ok": true,
       "refused": null,
       "error": null,
-      "readBack": "3.895834 YES in the vault"
+      "readBack": "3.895837 YES in the vault"
     },
     {
       "step": "agent closes YES (all shares)",
-      "signature": "aDznYNsJCEFxSYa39X62Fwgb2AyfefxnwxGsnRLKoyMUrJhdjms3CkQz1agCSeu9BoCxCFu4fTXzwHn5ZB51Q6k",
+      "signature": "2YX98hqF8bQsYKGR6n7XrZkpFokWE96wSwxkWEBL8EKZb5TvY3rDJh7MB6T8KsDs9va78hwkuDEiBb5QFni8gN3x",
       "ok": true,
       "refused": null,
       "error": null,
@@ -41,33 +41,33 @@
     },
     {
       "step": "agent tries BONK $4: over the $3 per-trade cap",
-      "signature": "aqDdVUKYRrLqi3oeBXCfokGtqci78WZdwnXNnzsFnQkVcoNLrXp6z68o7Zf5z4jg5NZm7XMgvME9V7SBMvcZ7bk",
+      "signature": "4VtZWH6H35rYsaPqNWp2EEMPwj8bmXiTLr6BjbN72kiQKNC8k3iq6pWdfKWXUcmmUYKbahw1zmzze4NxRt7ZzPLv",
       "ok": false,
       "refused": "PerTradeCapExceeded: per-trade cap exceeded",
       "error": null
     },
     {
       "step": "agent tries YES on a market outside the grant",
-      "signature": "2KJgd5yJXVVVitFCkzovQWmzY7yG4ijcCg5ZXhbQoG3BHihZTy5y3FUSF8pLFXqcrYvYFi9N293QTgaThSLFBHFL",
+      "signature": "3acdr6McG9LiokBh94osDT1e3JbcS7MwePC8Ak45iATAe7Z3RHoVE4be4reSKC3JieiZTA5AjHBiYi8ZjwQ4QXhU",
       "ok": false,
       "refused": "MarketNotAllowed: market not in the grant",
       "error": null
     },
     {
       "step": "agent tries to send the swap output to its own account",
-      "signature": "525XUxYV6sUvwt4sHfBkm7BB15bxxtUj5Fbocc7joftienaLrHFDZd7Y7WGf8E4reJzkp7brkW6pqHsKkQ4ogQpH",
+      "signature": "5JzJwARtkyNK4fxLmFj7LFguN7yveGNM1bEr4E9Bk8wu3auDf65RvZFJ4xRqKdGsnHqgsHThFQaysc2HzMRSBuYD",
       "ok": false,
       "refused": "ForeignTokenAccount: token account is not owned by the vault"
     },
     {
       "step": "agent tries to route pm-AMM's DAO fee to its own account",
-      "signature": "53TALmvTu9rcJsaBpZZThDY9FRRzhsCST2bqDWouaoEHd9VWVgBmwbcAc81bJVdckyxCRZS4T26pC3RUdyzPnbFG",
+      "signature": "38MLAadQF1NDQk7Hrbvs9mus2hu8542Ry5CXZ6qsTnqK3JgpCiawtkkrAjn1U4wybUjUPp4c7hmNkjRjErBPV12G",
       "ok": false,
       "refused": "FeeAccountNotAllowed: fee accounts must be the venue's own"
     },
     {
       "step": "agent buys YES $3 twice: the mUSDC budget is now spent to exactly $8",
-      "signature": "3HFjTtjjyJTZrxKmRCCbwFx9eHU8QMpdqYyyKXgVbXnvsTuRUDbfmByvjJ3g2e7xFgWVvhYkQuQZqpF84MiDHjyL",
+      "signature": "4LpcQuevdWT8YvVcR9Mq2V5zxdNXgZwgZBzRWy8N6zKnoMhso6D5r54GvxZ7tRn597sg5eAV34uQUKyHSywTRaNA",
       "ok": true,
       "refused": null,
       "error": null,
@@ -75,31 +75,31 @@
     },
     {
       "step": "agent tries YES $1: over the $8 total",
-      "signature": "hk5E42ojYny5sudNXW2wVy8aRb1uvpipLvHL5iHX5xtc2xnS77F1G3cmtepfHg727FYikm6EcrGPZQc3WLSHveA",
+      "signature": "3YxSAz8RiLksfcjUQqjEMBhuW5uBP8Q8rWN1mP1HSqdge3vhqgdpN9RfncZxJZRr77SSgnVdAYofvZXLBBXNviLU",
       "ok": false,
       "refused": "TotalCapExceeded: total cap exceeded",
       "error": null
     },
     {
       "step": "agent closes YES again (closing is never capped)",
-      "signature": "3yuJnHJKYSA3zxyZiirSKynH3kGw4m7aSp8ZJc4vHxy5VoR2ecZ8oBRekeQcv5wYQyQkDC1jSUJAvC7qsYFc5MgK",
+      "signature": "3vcc6cE3gKdjem2r7d6TgwuJ82Lvzy3r72aLeUj2U19grus1RtqbzBBFPKUNzgQd1B4mV97g6wqz5xhMbTrAddau",
       "ok": true,
       "refused": null,
       "error": null
     },
     {
       "step": "agent tries BONK $1 after its grant expired",
-      "signature": "4K29vXyqHGtHzPgYkFi32vbKJe7KzBfYqfSmGtHZrkr47KFvdSR6BMZbQcBUhzyRbWHgjFFTEzuiMtXVwftrVV6d",
+      "signature": "3WHSVHjdpFt9dyMTWwcSAf7A1XtRwhkrDUxAM8G4dMPrAG2gho2Yfbevo5d7Yx5xcPzFwb7ivSvMNy5G3dzbbr5d",
       "ok": false,
       "refused": "GrantExpired: grant expired",
       "error": null
     },
     {
       "step": "owner revokes: vault swept back to the owner, grant closed",
-      "signature": "3p73uD7dpnLJY2na83tGCY2hxPuww4txcu7Shqj7o4AnfCD4J8kNKb6WhgT9YMP2Y1fANfATpKTeKpjJjzAee3Hf",
+      "signature": "wSq9scF3eJ9Avm2iSxPTMar35QzjLST2ggUUvnttTCEfakXL4FoTpE8RPfUMbF3zQLnEC6QXsQDafD7XwJjz3YP",
       "ok": true,
-      "readBack": "owner USDC 39 -> 48.991815"
+      "readBack": "owner USDC 39 -> 48.991816"
     }
   ],
-  "at": "2026-11-28T10:30:11.872Z"
+  "at": "2026-11-28T11:02:52.263Z"
 }

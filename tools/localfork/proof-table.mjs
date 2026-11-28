@@ -6,7 +6,7 @@ const root = new URL("../../", import.meta.url);
 const read = async f => JSON.parse(await readFile(new URL(f, root), "utf8"));
 const sig = s => s ? `\`${s.slice(0, 20)}…\`` : "—";
 const result = s => s.ok ? "filled / confirmed"
-  : s.refused && !s.signature ? `**refused on the pad:** ${s.refused}`
+  : s.refused && !s.signature ? `**refused ${/^pad:/.test(s.step) ? "on the pad" : "before signing"}:** ${s.refused}`
   : s.refused ? `**refused on chain:** \`${s.refused.split(":")[0]}\`` : s.error || "refused";
 
 function table(steps) {
