@@ -115,3 +115,25 @@ mainnet snapshot of the BONK/USDC pool at slot 474,957,957), following the READM
 | A perp fill | **Yes**: funded mainnet trader | BLOCKED (Nick) |
 | Flashed pad on camera | Hardware fix | BLOCKED (Nick) |
 | Push + submit | **Yes**: Nick | BLOCKED (Nick) |
+
+## Round 2 (2026-11-28 evening): Solana and agent tech, for real
+
+Added and proven on the fork in `grant.desk.e2e` (now 16 proof rows): an MCP server any agent can
+use inside the grant (buy, refused over the cap, close), the agent's on-chain activity log (a memo
+the agent key signs, carrying a hash of its reason that the receipt re-hashes to), priority fees
+from recent fees on every agent trade, Solana Actions/Blinks (another wallet fetched, signed and
+confirmed a shared trade), and Pyth prices read from Pyth's on-chain accounts with no key.
+Everything is mapped in [TECH-COVERAGE.md](TECH-COVERAGE.md), including what is deliberately not
+used: Solana Agent Kit (raw-keypair signing defeats the grant), x402, and Jupiter Ultra.
+
+| Area | Round 1 | Round 2 | Why |
+|---|---:|---:|---|
+| Agent tech | — | 9 | Haiku with visible tools, MCP for any agent, signed on-chain log, chain-enforced limits |
+| Solana tech depth | 9 | 9.5 | Own Anchor CPI guard + memo log + compute budget + Actions + Pyth on-chain reads |
+| Perps | 4 | 4 | Still no perp fill: Jupiter Perps fills need Nick to run the mainnet script with funds; Phoenix needs account activation |
+| **Main track overall** | 7.5 | **8** | Breadth and depth are real now; the missing perp fill and the lack of a public deployment hold it below 9 |
+| **pm-AMM bounty** | 5.5 | 5.5 | Traction is still zero |
+
+The remaining gap to 9 is entirely Nick's: a mainnet perp fill (budget in
+[MAINNET-BUDGET.md](MAINNET-BUDGET.md)), a devnet deployment for real users, a public demo URL, and
+the push.

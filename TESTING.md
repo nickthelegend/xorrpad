@@ -7,7 +7,7 @@ parent for the desk suite. No mocks: real programs, real RPC, real firmware C++,
 |---|---|---:|---:|---:|---:|---:|
 | Desk (whole suite, no fork env, no keys, as documented) | `SIBYL_PY=$PWD/.venv/bin/python npm test --prefix desk` | 315 | 300 | 0 | 15 | 1,251.8 s |
 | Fork: grant program, 14 chain steps | `node --test test/grant.fork.e2e.test.mjs` (fork env) | 1 | 1 | 0 | 0 | 37.0 s |
-| Fork: pad → Autopilot (Haiku) → chain → revoke | `node --test test/grant.desk.e2e.test.mjs` (fork env + `ANTHROPIC_API_KEY`) | 1 | 1 | 0 | 0 | 59.6 s |
+| Fork: pad → Autopilot (Haiku) → MCP client → Blink → chain → revoke | `node --test test/grant.desk.e2e.test.mjs` (fork env + `ANTHROPIC_API_KEY`) | 1 | 1 | 0 | 0 | 64.8 s (re-run in round 2: 16 proof rows) |
 | Fork: pad trades open → read back → close | `node --test test/localfork.trade.e2e.test.mjs` (fork env) | 1 | 1 | 0 | 0 | 11.2 s |
 | Native firmware | `bash firmware/test/run.sh` | 308 cases / 4,537 assertions | 308 | 0 | 0 | — |
 | ESP32-S3 images | `bash firmware/build-unsigned.sh` | Pro + Core | compile | — | — | — |
