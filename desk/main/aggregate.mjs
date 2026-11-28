@@ -7,6 +7,14 @@ import * as phoenix from './chains/phoenix.mjs';
 import * as jupperps from './chains/jupperps.mjs';
 import * as pmamm from './chains/pmamm.mjs';
 import {tokenOf} from './spot-book.mjs';
+import {localForkActive} from './localfork.mjs';
+/** On the opted-in local fork only venues whose transactions are built from the RPC in use can fill.
+ * The others are refused with the reason instead of quoting a trade that could never land there. */
+const NOT_ON_FORK={
+ jupiter:"local fork: Jupiter's hosted swap API builds routes against live mainnet accounts, not this fork",
+ phoenix:"local fork: Phoenix perps need a trader onboarded by Phoenix's onboarder and risk authority, and serve trader state from Phoenix's API",
+ jupperps:"local fork: Jupiter Perps positions are filled by Jupiter's keeper network from its hosted API",
+};
 const TIMEOUT=25000;
 async function bounded(fn,ms=TIMEOUT){
  let timer;
@@ -56,7 +64,9 @@ export async function route({kind,market,side,size,leverage=1}){
  if(kind==='spot')market=tokenOf(market).symbol;
  if(kind==='perp')market=market.toUpperCase().replace(/-PERP$/,'');
  const candidates=REGISTRY.filter(v=>v.kind===kind);
+ const fork=localForkActive(process.env.SOLANA_RPC);
  const results=await Promise.all(candidates.map(v=>bounded(async()=>{
+  if(fork&&NOT_ON_FORK[v.venue])return {venue:v.venue,status:'unavailable',error:NOT_ON_FORK[v.venue],why:['venue cannot fill on the local fork']};
   let q,liquidity=null,liquidityUnit=null;
   if(kind==='spot'){
    if(v.venue==='meteora'&&!(await meteora.markets(market)).length)return {venue:v.venue,status:'unlisted',error:'market has no direct USDC DLMM pool',why:['no direct USDC DLMM listing']};

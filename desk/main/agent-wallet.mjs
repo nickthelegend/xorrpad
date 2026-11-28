@@ -2,6 +2,7 @@
 import {Connection, PublicKey} from '@solana/web3.js';
 import {TOKENS} from './spot-book.mjs';
 import {USDC, SOL} from './xstocks.mjs';
+import {isLocalForkGenesis} from './localfork.mjs';
 
 export const NO_AGENT_WALLET = 'Create your agent wallet in XOR Desktop';
 export function fundRecord(wallet) {
@@ -27,7 +28,9 @@ export class AgentWallet {
     });
     let cluster, lamports, accounts;
     try {
-      cluster = GENESIS[await connection.getGenesisHash()];
+      const genesisHash = await connection.getGenesisHash();
+      // The opted-in local fork holds mainnet mint identities (a mainnet snapshot), never market value.
+      cluster = GENESIS[genesisHash] || (isLocalForkGenesis(genesisHash, connection.rpcEndpoint) ? 'localfork' : null);
       if (!cluster) throw Error('unsupported genesis');
       [lamports,...accounts] = await Promise.all([
         connection.getBalance(owner),
@@ -39,7 +42,7 @@ export class AgentWallet {
       SOL:{mint:SOL.mint,symbol:'SOL',amount:lamports/1e9,decimals:9},
       USDC:{mint:usdcMint,symbol:'USDC',amount:0,decimals:6},
     };
-    const known = cluster === 'mainnet-beta' ? Object.fromEntries(Object.entries(TOKENS).map(([s,t]) => [t.mint,s])) : {};
+    const known = cluster !== 'devnet' ? Object.fromEntries(Object.entries(TOKENS).map(([s,t]) => [t.mint,s])) : {};
     for (const result of accounts) for (const account of result.value) {
       const info = account.account.data.parsed?.info, amount = info?.tokenAmount;
       if (!info || !amount || !/^\d+$/.test(amount.amount) || !Number.isInteger(amount.decimals) || amount.decimals < 0 || amount.decimals > 255)
@@ -78,7 +81,7 @@ export class AgentWallet {
       solanaPay:`solana:${address}?label=xorrpad%20agent`,balances,
       totalUsd:unpriced.length ? null : pricedTotalUsd,pricedTotalUsd,
       unpricedMints:unpriced.map(r => r.mint),priceErrors,
-      valuation:cluster === 'devnet' ? 'Devnet tokens have no USD market value' : 'Jupiter USD prices',
+      valuation:cluster === 'devnet' ? 'Devnet tokens have no USD market value' : cluster === 'localfork' ? 'Local fork balances have no USD market value' : 'Jupiter USD prices',
       observedAt:new Date().toISOString()};
   }
 }

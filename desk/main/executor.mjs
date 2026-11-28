@@ -1,4 +1,4 @@
-import { devnetGenesisOk, clusterLabel, explorerTx } from './localfork.mjs';
+import { genesisOk, clusterLabel, explorerTx } from './localfork.mjs';
 import {CrewGate} from "./crew.mjs";
 /** Shared executor. The venue adapters remain unsigned builders. */
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
@@ -112,7 +112,7 @@ export class Executor {
     try {
       await this.#gate(id,entry.proposal);
       const mode = this.mode(), cluster = entry.proposal.routing?.best?.network;
-      if (mode === 'session' || mode === 'pad') assertSigningCluster(cluster);
+      if (mode === 'session' || mode === 'pad') assertSigningCluster(cluster,{endpoint:mode==='session'?this.#connection(cluster,entry.proposal.signal.venue).rpcEndpoint:undefined});
       if(mode==='pad' && !this.padSigner)throw Error('Setup required: paired pad signer');
       const padInfo=mode==='pad'?await this.padSigner.info(readJson(this.#settings,{}).device,id):null;
       const owner = padInfo?.publicKey || (mode === 'session' ? (await this.wallet.info()).publicKey
@@ -126,7 +126,8 @@ export class Executor {
       if (built.cluster && built.cluster !== cluster) throw new Error('builder returned a different cluster');
       if (tx.message.staticAccountKeys[0].toBase58() !== owner || tx.signatures.some(s => s.some(b => b !== 0))) throw new Error('builder must return an unsigned transaction for the approved owner');
       const genesisHash = await connection.getGenesisHash();
-      if (!(genesisHash === GENESIS[cluster] || (cluster === 'devnet' && devnetGenesisOk(genesisHash, connection.rpcEndpoint)))) throw new Error('execution RPC genesis mismatch');
+      if (!genesisOk(cluster, genesisHash, connection.rpcEndpoint)) throw new Error('execution RPC genesis mismatch');
+      if (mode === 'session' || mode === 'pad') assertSigningCluster(cluster,{endpoint:connection.rpcEndpoint,genesisHash});
       const gated = await this.#gate(id,fresh);
       this.#ledger[id] = {usd:fresh.verdict.sizeUsd,symbol:fresh.signal.symbol,side:fresh.signal.side,at:Date.now(),status:'reserved',cluster}; this.#save();
       const record = {proposal:fresh,built,tx,connection,cluster,owner,mode,label:clusterLabel(cluster,connection.rpcEndpoint,genesisHash)}; this.#pending.set(id,record);

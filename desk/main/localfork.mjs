@@ -3,7 +3,9 @@
  *
  * `tools/localfork/start.sh` runs a local validator with the real pm-AMM program and Metaplex
  * cloned from devnet, and the devnet mUSDC mint cloned with a throwaway local mint authority.
- * Code paths that insist on the devnet genesis accept that validator ONLY when all of these hold:
+ * It also holds the real Meteora DLMM program and a mainnet snapshot of one meme pool, so mainnet-beta
+ * spot builds can fill there too. Code paths that insist on a real genesis accept that validator ONLY
+ * when all of these hold:
  *   - XORR_LOCALFORK=1
  *   - XORR_LOCALFORK_GENESIS is set to the local validator's genesis hash
  *   - the RPC endpoint in use is loopback (127.0.0.1 / localhost / [::1])
@@ -11,6 +13,8 @@
  * rehearsal fill can never be mistaken for devnet or mainnet traction.
  */
 export const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+export const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+const REAL = { devnet: DEVNET_GENESIS, "mainnet-beta": MAINNET_GENESIS };
 
 export function localForkActive(endpoint) {
   if (process.env.XORR_LOCALFORK !== "1" || !process.env.XORR_LOCALFORK_GENESIS) return false;
@@ -20,14 +24,20 @@ export function localForkActive(endpoint) {
   } catch { return false; }
 }
 
-/** True when `hash` is the devnet genesis, or the opted-in local fork behind a loopback RPC. */
-export function devnetGenesisOk(hash, endpoint) {
-  return hash === DEVNET_GENESIS || (localForkActive(endpoint) && hash === process.env.XORR_LOCALFORK_GENESIS);
+/** True only for the opted-in local fork behind a loopback RPC; a real cluster's genesis never is. */
+export function isLocalForkGenesis(hash, endpoint) {
+  return !!hash && localForkActive(endpoint) && hash === process.env.XORR_LOCALFORK_GENESIS && !Object.values(REAL).includes(hash);
 }
+
+/** True when `hash` is the cluster's real genesis, or the opted-in local fork. */
+export function genesisOk(cluster, hash, endpoint) {
+  return (cluster in REAL && hash === REAL[cluster]) || isLocalForkGenesis(hash, endpoint);
+}
+export const devnetGenesisOk = (hash, endpoint) => genesisOk("devnet", hash, endpoint);
 
 /** Cluster label for records and receipts: "localfork" whenever the fork answered. */
 export function clusterLabel(cluster, endpoint, hash) {
-  return cluster === "devnet" && hash && hash !== DEVNET_GENESIS && localForkActive(endpoint) ? "localfork" : cluster;
+  return isLocalForkGenesis(hash, endpoint) ? "localfork" : cluster;
 }
 
 export function explorerTx(signature, cluster, endpoint) {

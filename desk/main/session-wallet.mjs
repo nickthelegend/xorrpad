@@ -1,4 +1,4 @@
-import { devnetGenesisOk } from './localfork.mjs';
+import { genesisOk, isLocalForkGenesis, localForkActive } from './localfork.mjs';
 /** An optional signer. Secret material never appears in this module's results. */
 import { constants } from 'node:fs';
 import { open, mkdir } from 'node:fs/promises';
@@ -13,9 +13,13 @@ const GENESIS = {devnet:'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
   'mainnet-beta':'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'};
 const permits = new WeakMap();
 const digest = tx => createHash('sha256').update(tx.message.serialize()).digest('hex');
-export function assertSigningCluster(cluster) {
+/** Mainnet signing needs the real-funds acknowledgement, except against the opted-in local fork:
+ * before the RPC answers, a loopback fork endpoint may proceed; once it answers, only the local fork's
+ * own genesis is exempt, so a loopback proxy to real mainnet still needs the acknowledgement. */
+export function assertSigningCluster(cluster, {endpoint, genesisHash} = {}) {
   if (!(cluster in GENESIS)) throw new Error('signing requires devnet or mainnet-beta');
-  if (cluster === 'mainnet-beta' && process.env.XORR_ALLOW_MAINNET !== 'I_ACKNOWLEDGE_REAL_FUNDS')
+  const fork = genesisHash === undefined ? localForkActive(endpoint) : isLocalForkGenesis(genesisHash, endpoint);
+  if (cluster === 'mainnet-beta' && !fork && process.env.XORR_ALLOW_MAINNET !== 'I_ACKNOWLEDGE_REAL_FUNDS')
     throw new Error(`Mainnet signing refused: ${MAINNET_ACK}`);
 }
 /** A single-use capability bound to the exact message and the gate's exact size. */
@@ -87,18 +91,19 @@ export class SessionWallet {
     try { return {publicKey:keypair.publicKey.toBase58()}; } finally { keypair.secretKey.fill(0); }
   }
   async sign(transaction, {permit,cluster,connection,recheck} = {}) {
-    assertSigningCluster(cluster);
+    assertSigningCluster(cluster, {endpoint: connection?.rpcEndpoint});
     const grant = permits.get(permit);
     if (!grant || grant.hash !== digest(transaction) || grant.cluster !== cluster || Date.now() >= grant.expiresAt)
       throw new Error('session signing requires a fresh gate capability for this exact transaction');
     permits.delete(permit);
     const genesisHash = connection && await connection.getGenesisHash();
-    if (!connection || !(genesisHash === GENESIS[cluster] || (cluster === 'devnet' && devnetGenesisOk(genesisHash, connection.rpcEndpoint)))) throw new Error('signing RPC genesis does not match the permitted cluster');
+    if (!connection || !genesisOk(cluster, genesisHash, connection.rpcEndpoint)) throw new Error('signing RPC genesis does not match the permitted cluster');
+    assertSigningCluster(cluster, {endpoint: connection.rpcEndpoint, genesisHash});
     const keypair = await this.#load();
     try {
       if (!transaction.message.staticAccountKeys[0].equals(keypair.publicKey)) throw new Error('session wallet must be the approved fee payer');
       if (recheck) await recheck();
-      assertSigningCluster(cluster);
+      assertSigningCluster(cluster, {endpoint: connection.rpcEndpoint, genesisHash});
       if (Date.now() >= grant.expiresAt || grant.hash !== digest(transaction)) throw new Error('signing capability expired or transaction changed');
       transaction.sign([keypair]);
       return transaction;
