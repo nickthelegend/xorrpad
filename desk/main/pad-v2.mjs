@@ -89,6 +89,22 @@ export function trustedSignal(e) {
   canonicalSignal(t);
   return t;
 }
+/** The terms a person approved on the trusted display still hold for a fresh quote when the market,
+ * side, size and venue are identical and the price is no worse than the displayed price plus the
+ * slippage the signal carries (buy: not higher; sell: not lower), with the fee bounded the same way.
+ * Time-decaying venues (pm-AMM) re-price every second, so an exact-decimal match can never hold. */
+export function withinApproval(shown, fresh, slippageBps = 50) {
+  if (!shown || !fresh) return false;
+  for (const k of ["market", "side", "size", "venue", "signalId"]) if (shown[k] !== fresh[k]) return false;
+  const bps = Number.isFinite(slippageBps) && slippageBps >= 0 && slippageBps <= 500 ? slippageBps : 50, tol = bps / 1e4;
+  const p0 = Number(shown.price), p1 = Number(fresh.price);
+  if (!(p0 > 0 && p1 > 0)) return false;
+  const sell = ["sell", "short", "no_sell"].includes(shown.side);
+  if (sell ? p1 < p0 * (1 - tol) : p1 > p0 * (1 + tol)) return false;
+  if (shown.fee === "" && fresh.fee === "") return true;
+  const f0 = Number(shown.fee), f1 = Number(fresh.fee);
+  return Number.isFinite(f0) && Number.isFinite(f1) && f1 <= f0 * (1 + tol) + 1e-9;
+}
 export function wire(m, serial = false) {
   let s = JSON.stringify(m);
   if (serial) s = s.slice(0, -1) + ',"crc":"' + crc32(s) + '"}';

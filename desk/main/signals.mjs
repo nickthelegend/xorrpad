@@ -1,5 +1,5 @@
 /** Signal state machine. Snapshots are copies; callers cannot edit queue state. */
-import {trustedSignal,fingerprint} from './pad-v2.mjs';
+import {trustedSignal,fingerprint,withinApproval} from './pad-v2.mjs';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -71,7 +71,8 @@ export class SignalQueue extends EventEmitter {
     if (blocked) return blocked;
     let original;try{original=fingerprint(trustedSignal(e));}catch{}
     if(expectedFingerprint&&original!==expectedFingerprint)throw Error('displayed signal fingerprint changed');
-    if(expectedFingerprint){let updated;try{updated=fingerprint(trustedSignal({...e,proposal:fresh}));}catch{}if(updated!==original)return this.#move(e,'refused',{ruleId:'signals.quote_changed'});}
+    if(expectedFingerprint){let shown,updated;try{shown=trustedSignal(e);updated=trustedSignal({...e,proposal:fresh});}catch{}
+      if(!updated||(fingerprint(updated)!==original&&!withinApproval(shown,updated,e.proposal.signal?.slippageBps)))return this.#move(e,'refused',{ruleId:'signals.quote_changed'});}
     e.proposal = structuredClone(fresh);
     if (fresh.verdict.action !== 'EXECUTE' || (automatic && !fresh.verdict.autoAccept))
       return this.#move(e,'refused',{ruleId:fresh.verdict.ruleId});
