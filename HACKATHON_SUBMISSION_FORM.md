@@ -1,6 +1,6 @@
 # xorrpad · hackathon submission draft
 
-Prepared 2026-11-12 (Asia/Kolkata). This is a copy-ready draft, not a submitted
+Prepared 2026-11-12, updated 2026-11-28 (Asia/Kolkata). This is a copy-ready draft, not a submitted
 entry. TODOs require Nick's account, publication decisions or private details.
 Do not invent team identities, links, traction or completed hardware cycles.
 
@@ -95,6 +95,17 @@ The chain-history scan was complete for that empty set; published resolutions
 were 0. Public reference swaps used to test the decoder are not our traction.
 No mainnet volume, customers, waitlist count or revenue is claimed.
 
+Product-path proof (not traction): on 2026-11-27/28 the full cycle ran against a **local fork**
+holding the real pm-AMM program (cloned from devnet) and the real Meteora DLMM program with a mainnet
+snapshot of the BONK/USDC pool. `desk/test/localfork.e2e.test.mjs`: pad YES and capped auto-accept
+each produced a confirmed fill through the desk's session wallet, and an over-cap proposal was refused
+with nothing sent. `desk/test/localfork.trade.e2e.test.mjs`: from the pad, a pm-AMM YES position and
+a BONK position were each opened, read back through the desk's own routes and closed in full; the
+four signatures are in the README proof table. Perps cannot fill on a fork (Phoenix onboarding and
+Jupiter keepers are operator-run) and are refused there with the reason. Local-fork fills are labelled `localfork` and are
+**not** reported as users, trades or volume. Devnet traction starts when the keeper is funded
+(docs/NICK.md).
+
 ### Standalone potential
 
 The path is a working physical demo, waitlist and terms-backed reservations,
@@ -133,8 +144,9 @@ so public visibility is not evidence that the local v1 release is published.
 Best use of the pm-AMM by PREDICT — Spark.
 
 The main track evaluates submissions automatically. Select this one sponsor
-bounty; the form permits up to three. The event lists a December 5, 2026 deadline
-and a $100,000 main track. The pm-AMM award is a $1,000 investment rather than
+bounty; the form permits up to three. The event page (checked 2026-11-27) says it
+launches Dec 1, 2026 with "one week to build" and gives no exact deadline — confirm
+before submitting (docs/NICK.md). The main track is $100,000. The pm-AMM award is a $1,000 investment rather than
 a grant, plus help raising up to $25,000 on Backable. These facts come from the
 [event listing](https://hackathons.solana.com/hackathons/perps-and-prediction-markets).
 
@@ -151,3 +163,18 @@ and track selection, and submit through the authenticated form before the
 listed deadline. Recheck the live form for changes before submission.
 No account action, team invitation, submission, push, tag or deployment was
 performed by T8.
+
+### Prior work and what is new (disclosure)
+
+The event page says only "Launches Dec 1, 2026" and "One week to build", with no rule on earlier
+code. Everything below existed **before Dec 1** and is listed so judges can separate it:
+
+| When | Commits | What |
+|---|---|---|
+| 2026-09-21 | `dae6a97` + 2 | First prototype: a desk terminal for tokenized stocks (Solana + X Layer), later narrowed to Solana only |
+| 2026-11-12 | v1.0.0 `78be390`, v1.0.1 `2b73488`, then firmware 2.0/3.0 | v1 pad + desk + aggregator (Jupiter, Meteora, Phoenix, Jupiter Perps, pm-AMM), signals and permissions, voice, backtest, waitlist; encrypted v2 link, clear signing, pad signer, attestation, abilities, alerts, crew, OTA, PCB |
+| 2026-11-13 | `201940d` … `af3b016` | Firmware 4.0.0: Predict on the pad, perps cockpit + liquidation guard, tilt guard (+ desk-side enforcement), panic flatten, earcons, ambient clock, pad journal, SCAN answers, full desktop mirror |
+| 2026-11-21 | `5c44e39` … `74bc88e` | XORR look for the desktop and the 3D model |
+| 2026-11-27/28 | `e818e15` … (this change) | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
+
+Work done during the event window (Dec 1 onward) will be listed here with its own commit range.

@@ -1,0 +1,34 @@
+{
+  "cluster": "localfork",
+  "rpc": "http://127.0.0.1:8930",
+  "genesis": "9UJFwy3THKh7iuGYkfA4P1ToZXzFWzcnPLyLVBd5bqFS",
+  "at": "2026-11-28T09:32:43.575Z",
+  "owner": "HRi2BXaSRSdc8qVdFmpPKrU8ucE1KesoJNPoWwFgQhQm",
+  "market": "EzaRi3ZJMWtnADRNvPCHxaEnPMUdmwGaGMspU5GUt1Y6",
+  "trades": [
+    {
+      "venue": "pm-AMM",
+      "step": "open (pad YES, $2)",
+      "signature": "5WKFr8XfmJsm1VcfokWdajycLijPSHmzZJwNf3B3RT6s31oAWC8Tu6StcS46nkxCgMKGS5mudmKJSryBLUHqZT64",
+      "readBack": "3.895841 YES"
+    },
+    {
+      "venue": "pm-AMM",
+      "step": "close (pad :close, all shares)",
+      "signature": "2qyuYD3djNN2FcTJ2pgCJF937xvW9NZCctqPPkPGbNPT5kWJ8RSmeS2qUS5jFDLMECuei2tuSDpN2tMn1kTLb3UX",
+      "readBack": "0 YES"
+    },
+    {
+      "venue": "Meteora DLMM",
+      "step": "open (pad BUY Bonk, $2 USDC)",
+      "signature": "3pyRCQhhrHiiY5mF5YLaCE8Pc52EgyrUNYg5ejEy8fLXEsrqpMY9WQM8d6KFJsb6w6UA4phj1GQtbLQG1JCBNTs6",
+      "readBack": "944753.54127 BONK"
+    },
+    {
+      "venue": "Meteora DLMM",
+      "step": "close (pad SELL, capped to holdings)",
+      "signature": "M7U1kU7wQ8PedKqtYCfvRiNuADbj9TC17rzRAiaDkVXkcjymLu3LtbRAq7a22XgJEi9CfNLb7AHdNQb1xMc1PLw",
+      "readBack": "0 BONK"
+    }
+  ]
+}

@@ -1,3 +1,26 @@
+# Local fork trading · open → read back → close (2026-11-28)
+
+Local fork = one `solana-test-validator` from `tools/localfork/start.sh`: real pm-AMM + Metaplex
+cloned from devnet, real Meteora DLMM dumped from mainnet, and a mainnet snapshot (slot 474900421) of
+the BONK/USDC DLMM pool. Fills there are **not traction**.
+
+| Run | Command | Result |
+|---|---|---|
+| Trade e2e on the fork | `node --test desk/test/localfork.trade.e2e.test.mjs` (fork env exported) | **1/1 pass**, 11.1 s, 4 confirmed fills (signatures in README "Proof" table and `docs/proof/localfork-trades.json`) |
+| Pad YES + capped auto-accept on the fork | `CHATTERBOX_URL=… node --test desk/test/localfork.e2e.test.mjs` | **1/1 pass**, 8.36 s, on 2026-11-27 (code at `91b86f3`); fills `4n1ySx…6hpFf4` (YES 3.895834) and `PAYsY3…bsSvVFS`. **Not re-run** after the Nov 28 commits (needs the validator and Chatterbox together) |
+| Targeted desk suites, final code `d3b61aa` | approval, localfork.gates, session-wallet, executor, aggregate, signals, pad-predict, pad-v2, agent-wallet, permissions, pad-flatten, both fork e2e files | **73 tests / 71 pass / 0 fail / 2 skipped** (the two fork e2e files skip with no validator: "Setup required: tools/localfork/start.sh and its env"), 70.5 s |
+| Full desk suite | `SIBYL_PY=$PWD/.venv/bin/python npm test --prefix desk` | **Not completed on the final code.** A Nov 27 run hung for 15 h in `price-chart.test.mjs` because the Playwright headless shell (v1254) was missing from the cache; with it installed that file and `app-agent-wallet.test.mjs` pass alone. The Nov 28 re-runs were stopped for the hand-off (32 and 96 tests in, 0 failures at that point). Run it first. |
+
+Bugs found by driving real trades on the fork, all fixed in this range:
+1. Pad-approved pm-AMM trades could never execute: the accept step needed an exact quote match and
+   pm-AMM prices decay every second (`1479f58`).
+2. A second pm-AMM fill failed with SlippageExceeded: the cached market account was stale (`e0ffb40`).
+3. Auto-accept never fired without Deepgram; local Chatterbox now speaks a short announcement (`91b86f3`).
+4. Positions read back right after a fill showed the old shares (15 s cache) (`318052f`).
+5. There was no way to close a pm-AMM position outside panic flatten, and flatten refuses to run
+   while Phoenix or Jupiter Perps aren't configured. Sells of memes were refused for "no remembered
+   position", or asked for more than the wallet held (`4aede59`).
+
 # Firmware 4.0.0 · F8 SCAN verification (2026-11-13)
 
 Required isolated command, run alone after both firmware compiles:

@@ -228,14 +228,88 @@ finalized Solana Pay transfers; neither its API nor frontend signs payments.
 | Landing | `site/`, port 8717; Vercel static + Node functions | Local build verified; configure Upstash/terms/merchant and deploy Preview, then Production |
 | Remote access | Tailscale Serve/Funnel → desk 8710 | Configure HTTPS, token and wallet public URL; verify from the phone/pad |
 | Models/voice | Ollama host or provider; Deepgram | Bring your own model/keys; paid hosted LLM deferred |
+| Local fork (predictions + memes) | `tools/localfork/start.sh` → one validator on 127.0.0.1:8930: real pm-AMM program + Metaplex cloned from devnet; real Meteora DLMM program and a mainnet snapshot of the BONK/USDC pool | Rehearsal only: real programs, real fills, receipts labelled `localfork`; not devnet/mainnet traction (see below) |
+
+## Local fork: real trades without devnet or mainnet funds
+
+The public devnet faucet is rate-limited and the web faucet needs a sign-in, and mainnet needs real
+money, so the trade cycle is rehearsed on a **local fork**. `tools/localfork/start.sh` starts one
+local validator that holds:
+
+- **predictions:** the real pm-AMM program (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`) and Metaplex
+  cloned from devnet, and the devnet mUSDC mint with a throwaway local mint authority;
+- **memes:** the real Meteora DLMM program (`LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo`, dumped from
+  mainnet) and a mainnet snapshot (`tools/localfork/dump-mainnet.mjs`) of the BONK/USDC DLMM pool
+  `31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777`: pair, reserves, oracle and the bin arrays a swap walks,
+  plus mainnet USDC with a throwaway local mint authority.
+
+Keys and ledger live outside the repo. The desk accepts the fork only behind an explicit opt-in
+(`XORR_LOCALFORK=1`, the local genesis in `XORR_LOCALFORK_GENESIS`, a loopback RPC). A real cluster's
+genesis can never be declared the fork, and a loopback proxy to real mainnet still needs
+`XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS`. Receipts made there say `localfork` and link the
+explorer to the custom RPC. On the fork the router refuses venues whose transactions are built by a
+hosted API against live mainnet (Jupiter swap, Jupiter Perps, Phoenix) and says why, instead of
+quoting a trade that could never land.
+
+### Proof: open → read back → close, from the pad (2026-11-28)
+
+`desk/test/localfork.trade.e2e.test.mjs`: every trade is a pad key press, shown on the encrypted pad,
+held YES, signed by the desk's session wallet under the gate's one-shot permit, and confirmed on the
+fork. Each position is then read back through the desk's own routes (`/pm/positions`, `/portfolio`)
+before it is closed. Raw record: [docs/proof/localfork-trades.json](docs/proof/localfork-trades.json).
+
+| Venue | Step (pad) | Signature (local fork) | Wallet change | Read back |
+|---|---|---|---|---|
+| pm-AMM | open: `pmamm:<market>:yes`, $2 | `5WKFr8XfmJsm1VcfokWdajycLijPSHmzZJwNf3B3RT6s31oAWC8Tu6StcS46nkxCgMKGS5mudmKJSryBLUHqZT64` | −2 mUSDC, +3.895841 YES | 3.895841 YES on `/pm/positions` |
+| pm-AMM | close: `pmamm:<market>:yes:close` (all shares) | `2qyuYD3djNN2FcTJ2pgCJF937xvW9NZCctqPPkPGbNPT5kWJ8RSmeS2qUS5jFDLMECuei2tuSDpN2tMn1kTLb3UX` | −3.895841 YES, +1.920797 mUSDC | 0 YES |
+| Meteora DLMM | open: Bonk → BUY, $2 | `3pyRCQhhrHiiY5mF5YLaCE8Pc52EgyrUNYg5ejEy8fLXEsrqpMY9WQM8d6KFJsb6w6UA4phj1GQtbLQG1JCBNTs6` | −2 USDC, +944,753.54127 BONK | 944,753.54127 BONK on `/portfolio` |
+| Meteora DLMM | close: SELL, sized to the on-chain balance | `M7U1kU7wQ8PedKqtYCfvRiNuADbj9TC17rzRAiaDkVXkcjymLu3LtbRAq7a22XgJEi9CfNLb7AHdNQb1xMc1PLw` | −944,753.54127 BONK, +1.991816 USDC | 0 BONK |
+| Perps | `/route?kind=perp&market=SOL` | none sent | — | Phoenix and Jupiter Perps refused with the reason (below) |
+
+The fork's ledger is local and reset on every start, so these signatures can be verified only on a fork
+started the same way (explorer `?cluster=custom`). Run it yourself:
+
+```sh
+tools/localfork/start.sh                    # prints the env line to export
+export XORR_LOCALFORK=1 XORR_LOCALFORK_DIR=… PMAMM_RPC=http://127.0.0.1:8930 SOLANA_RPC=http://127.0.0.1:8930 XORR_LOCALFORK_GENESIS=…
+node --test desk/test/localfork.trade.e2e.test.mjs   # open → read back → close
+CHATTERBOX_URL=http://127.0.0.1:8004 node --test desk/test/localfork.e2e.test.mjs   # capped auto-accept speaks first
+kill "$(cat "$XORR_LOCALFORK_DIR/validator.pid")"
+```
+
+**These fills prove the code; they are not devnet or mainnet traction** and are never shown as such.
+
+**Perps on a fork are BLOCKED, not faked.** Phoenix perps need a trader onboarded on chain by Phoenix's
+onboarder, risk and market authorities (`OnboardTrader`), and serve trader state from Phoenix's API.
+Jupiter Perps positions are filled by Jupiter's keeper network from its hosted API, which also refuses
+unfunded mainnet wallets. Neither can be reproduced on a local validator without forging protocol
+state, so perps stay read-only live quotes plus unsigned builds until a funded, registered mainnet
+trader exists (`PHOENIX_AUTHORITY` / `JUPPERPS_AUTHORITY`, real money: Nick's call).
+
+## Prior work and what is new (disclosure)
+
+The event page says only "Launches Dec 1, 2026" and "One week to build", with no rule on earlier
+code. Everything below existed **before Dec 1** and is listed so judges can separate it:
+
+| When | Commits | What |
+|---|---|---|
+| 2026-09-21 | `dae6a97` + 2 | First prototype: a desk terminal for tokenized stocks (Solana + X Layer), later narrowed to Solana only |
+| 2026-11-12 | v1.0.0 `78be390`, v1.0.1 `2b73488`, then firmware 2.0/3.0 | v1 pad + desk + aggregator (Jupiter, Meteora, Phoenix, Jupiter Perps, pm-AMM), signals and permissions, voice, backtest, waitlist; encrypted v2 link, clear signing, pad signer, attestation, abilities, alerts, crew, OTA, PCB |
+| 2026-11-13 | `201940d` … `af3b016` | Firmware 4.0.0: Predict on the pad, perps cockpit + liquidation guard, tilt guard (+ desk-side enforcement), panic flatten, earcons, ambient clock, pad journal, SCAN answers, full desktop mirror |
+| 2026-11-21 | `5c44e39` … `74bc88e` | XORR look for the desktop and the 3D model |
+| 2026-11-27/28 | `e818e15` … (this change) | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
+
+Work done during the event window (Dec 1 onward) will be listed here with its own commit range.
 
 ## Hackathon: Solana Perps & Prediction Markets
 
 Target: [Perps and Prediction Markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets),
 including Spark's **Best use of the pm-AMM by PREDICT** bounty. Its public listing
 requires a working public repository and short demo, and weights real on-chain
-traction most heavily. It lists a December 5, 2026 deadline; the bounty is a
-$1,000 investment, with support to raise up to $25,000 on Backable.
+traction most heavily. The event page (checked Nov 27) says it launches Dec 1, 2026 with
+"one week to build"; it states no exact deadline, entry limit or build-window rule —
+see [docs/NICK.md](docs/NICK.md). The bounty is a $1,000 investment, with support to raise up to
+$25,000 on Backable.
 
 pm-AMM is central to the Predict layer: quotes, YES/NO intent, creation, claims,
 creator stats, keeper resolution and hedge proposals all use its actual markets.
