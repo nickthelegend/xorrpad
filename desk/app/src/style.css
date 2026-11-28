@@ -2909,3 +2909,47 @@ summary {
   .app-header nav a { flex: 1 1 0; min-width: 0; padding: 5px 1px; letter-spacing: -0.01em; }
   .app-header nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Phoenix order book and xStocks (Markets). XORR panels on black; green/red only for sides. */
+.kind-book .market-terminal, .kind-xstocks .market-terminal { display: none; }
+.ob-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 24px; }
+.ob-list ul, .xs-list ul { list-style: none; margin: 12px 0 0; padding: 0; max-height: 640px; overflow-y: auto; }
+.ob-list li button { width: 100%; justify-content: flex-start; border-radius: 14px; padding: 8px 10px; min-height: 52px; background: transparent; text-align: left; }
+.ob-list li button[aria-pressed="true"] { background: var(--select); }
+.ob-list li button > span, .xs-list li > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ob-list li b, .xs-list li b { font-weight: 500; font-size: 14px; }
+.ob-list li small, .xs-list li small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-logo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--raised); display: inline-block; }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.ob-chips button, .ob-types button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+.ob-chips button[aria-pressed="true"], .ob-types button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.ob-search { width: 100%; min-height: 44px; margin-top: 12px; border-radius: 999px; padding: 0 16px; background: var(--raised); border: 0; color: var(--ink); }
+.ob-title { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; margin: 0; }
+.ob-trade-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 20px; margin-top: 16px; }
+.ob-book { font-variant-numeric: tabular-nums; font-size: 13px; }
+.ob-head, .ob-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 10px; }
+.ob-head { color: var(--muted); font-size: 12px; }
+.ob-row { position: relative; width: 100%; min-height: 28px; border-radius: 6px; background: transparent; justify-content: stretch; text-align: left; font-weight: 400; }
+.ob-row i { position: absolute; right: 0; top: 2px; bottom: 2px; border-radius: 4px; opacity: 0.16; }
+.ob-row.ask i { background: var(--color-down); } .ob-row.bid i { background: var(--color-up); }
+.ob-row.ask span:first-child { color: var(--color-down); } .ob-row.bid span:first-child { color: var(--color-up); }
+.ob-row span { position: relative; } .ob-row span:last-child { text-align: right; }
+.ob-mid { display: flex; justify-content: space-between; align-items: baseline; padding: 10px; margin: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ob-mid b { font-size: 18px; font-weight: 600; } .ob-mid small { color: var(--muted); }
+.ob-ticket { display: flex; flex-direction: column; gap: 12px; }
+.ob-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ob-sides .buy[aria-pressed="true"] { background: var(--color-up); color: #000; }
+.ob-sides .sell[aria-pressed="true"] { background: var(--color-down); color: #000; }
+.ob-types { display: flex; gap: 6px; flex-wrap: wrap; }
+.ob-ticket input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ob-facts { margin: 0; font-size: 13px; } .ob-facts div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ob-facts dt { color: var(--muted); } .ob-facts dd { margin: 0; }
+.ob-submit.buy { background: var(--color-up); } .ob-submit.sell { background: var(--color-down); }
+.xs-list { margin-bottom: 24px; }
+.xs-list li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); min-width: 0; }
+.xs-num { font-variant-numeric: tabular-nums; font-size: 14px; }
+@media (max-width: 900px) {
+  .ob-layout, .ob-trade-grid { grid-template-columns: minmax(0, 1fr); }
+  .ob-list ul { max-height: 320px; }
+  .xs-list li .badge { display: none; }
+}

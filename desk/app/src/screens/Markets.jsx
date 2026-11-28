@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { PhoenixBook, XStocks } from "../components/PhoenixBook";
 import { useDesk, useRead, State, Empty, Field, money } from "../core";
 import { Icon } from "../brand/Icon";
 import { mountChart } from "../../../renderer/ui/price-chart.mjs";
@@ -98,7 +99,7 @@ export function Markets() {
     }
   }
   return (
-    <section className="page markets-page">
+    <section className={"page markets-page kind-" + kind}>
       <div className="page-heading">
         <div>
           <h1>Markets</h1>
@@ -109,6 +110,8 @@ export function Markets() {
             ["spot", "Spot"],
             ["perp", "Perpetuals"],
             ["predict", "Predict · devnet"],
+            ["book", "Order book"],
+            ["xstocks", "xStocks"],
           ].map(([id, name]) => (
             <button
               key={id}
@@ -148,6 +151,8 @@ export function Markets() {
           <small>{new Date(scan.data.at).toLocaleString()}</small>
         </> : <p>Setup required: press SCAN on the pad to read live markets.</p>)}
       </section>
+      {kind === "book" && <PhoenixBook />}
+      {kind === "xstocks" && <XStocks />}
       <div className="market-terminal">
         <div className="market-main">
           {kind !== "predict" ? (
