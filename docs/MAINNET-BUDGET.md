@@ -43,7 +43,26 @@ fees and whatever the market does in a few minutes. Without the program deploy (
 
 ## How it gets spent (Nick runs these)
 
-1. `tools/mainnet/new-wallet.sh` creates the dedicated wallet outside the repo (mode 600) and
-   prints only its public address. Nick funds that address.
-2. Each mainnet step is a script Nick runs after the fork rehearsal passes; each writes its
-   signature to `docs/proof/mainnet.json` for the README table with Solscan links.
+```sh
+tools/mainnet/new-wallet.sh                       # prints only the new wallet's address; fund it
+export XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS
+node tools/mainnet/prove.mjs --perps --meme --return <your own wallet> --i-understand-real-money
+node tools/mainnet/prove.mjs --sweep-only --return <your own wallet> --i-understand-real-money   # any time
+```
+
+- `--perps`: Jupiter Perps SOL long, then short, $10 USDC collateral each at 1.1x; waits for
+  Jupiter's keeper to fill, reads the position, closes it, waits until it's gone.
+- `--meme`: $2 USDC → BONK on Meteora DLMM, read back, sell all.
+- `--return`: always runs at the end, even after a failed step: every token goes to your address,
+  each token account is closed (rent back), then all the SOL left goes too; the wallet ends at 0.
+- Every signature lands in `docs/proof/mainnet.json` with a Solscan link for the README table.
+
+Rehearsed on the local fork with a throwaway wallet (`docs/proof/mainnet-rehearsal.json`): perps
+correctly report mainnet-only; the BONK buy and sell confirm; USDC, the BONK account and all SOL
+swept back; wallet at 0.
+
+**Phoenix:** checked live on 2026-11-28. The exchange reports `gated: true` and a fresh wallet is
+not whitelisted, but the documented no-referral registration (`build-register-ixs` →
+`send-register-ixs`) was co-signed by Phoenix's onboarder and failed only because the throwaway
+fee payer had no SOL. A funded wallet should be able to register without an invite code; this is
+unconfirmed until it lands.
