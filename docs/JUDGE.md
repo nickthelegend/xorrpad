@@ -137,3 +137,17 @@ used: Solana Agent Kit (raw-keypair signing defeats the grant), x402, and Jupite
 The remaining gap to 9 is entirely Nick's: a mainnet perp fill (budget in
 [MAINNET-BUDGET.md](MAINNET-BUDGET.md)), a devnet deployment for real users, a public demo URL, and
 the push.
+
+## Round 3 (2026-11-28 night): mainnet path, Phoenix, every xStock
+
+- `tools/mainnet/prove.mjs`: one command Nick runs for a Jupiter Perps long and short ($10 minimum)
+  and a BONK round trip, always ending with a sweep to his own wallet (`--return`, `--sweep-only`).
+  Rehearsed on the fork: perps report mainnet-only, the meme trades confirm, the wallet ends at 0.
+- Phoenix: all 110 markets with live L2 books and an order ticket in Markets; registration looks
+  invite-free (live check). xStocks: all 1,524 verified, with links to their Phoenix perps.
+
+| Area | Round 2 | Round 3 | Why |
+|---|---:|---:|---|
+| Perps | 4 | 5.5 | Every Phoenix market and book live, a ticket, and a one-command real fill path; still no fill until Nick runs it |
+| UX | 8 | 8.5 | Order book and xStocks in the XORR look, real logos only, clean at 375 |
+| **Main track overall** | 8 | **8** | A perp fill on mainnet (Nick runs it) is what moves this to 8.5–9 |

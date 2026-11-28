@@ -32,8 +32,8 @@ traction.
 | **Jupiter Perps** | SOL/ETH/BTC marks, quotes, on-chain fee reads, unsigned open/close builders | `chains/jupperps.mjs` | **Live** reads; fills come only from Jupiter's keepers on mainnet: **BLOCKED** until Nick runs it with funds (`docs/MAINNET-BUDGET.md`) |
 | **Jupiter Prediction** | In the XORR app, not xorrpad | — | **Not used here** |
 | **Jupiter token list** (logos) | Every meme and subject logo in Autopilot comes from Jupiter's verified token search (`lite-api.jup.ag/tokens/v2/search`) | `grant-desk.mjs` `iconFor` | **Live** |
-| **xStocks** | Tokenized-stock book (mint-pinned), quotes through Jupiter, NYSE-hours warnings | `desk/main/xstocks.mjs` | **Live** quotes; a full list of every verified xStock is still to come |
-| **Phoenix Perps** (on-chain order book) | Market discovery, depth quotes, position reads, unsigned ReduceOnly closes | `chains/phoenix.mjs` | **Live** reads; trading **BLOCKED** until Nick's account is activated |
+| **xStocks** | Every Jupiter-verified xStock (1,524; Backed `Xs…` mints, look-alikes dropped) with icon, price, liquidity and a link to its Phoenix perp; the mint-pinned trading book with NYSE-hours warnings | `desk/main/markets-live.mjs`, `xstocks.mjs`, `components/PhoenixBook.jsx` | **Live** |
+| **Phoenix Perps** (on-chain order book) | All 110 markets (Crypto, Stocks, Commodities, FX) with live L2 books in Markets → Order book, an order ticket (market, limit, post-only, leverage by tier), position reads, unsigned ReduceOnly closes | `markets-live.mjs`, `components/PhoenixBook.jsx`, `chains/phoenix.mjs` | **Live** data; trading **BLOCKED** until a funded trader registers. No invite code looks necessary: the no-referral `build-register-ixs` path was co-signed by Phoenix live (checked 2026-11-28) |
 | **Pyth** | Price of a prediction market's subject (SOL/BTC/ETH) read straight from Pyth's sponsored on-chain `PriceUpdateV2` accounts (owner, feed id and age checked); the agent's `markets` tool shows it next to the strike | `desk/main/pyth.mjs`, `grant-desk.mjs` | **Live** (mainnet RPC, no key). Hermes: **BLOCKED** (`PYTH_API_KEY`, HTTP 401) |
 
 ## Agent tech
