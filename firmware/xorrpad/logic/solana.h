@@ -2,6 +2,7 @@
 #include "crypto.h"
 #include "jupiter-layouts.h"
 #include <cstring>
+#include <cstdio>
 
 // Bounded, canonical Solana legacy/v0 message reader. No wallet or hardware API.
 namespace xorr::solana {
@@ -133,6 +134,15 @@ inline bool verifyMintProof(const MintProof &proof) {
   const char marker[]="ProgramDerivedAddress";seed.insert(seed.end(),marker,marker+21);
   return sha(seed.data(),seed.size())==proof.account;
 }
+inline const std::string grantProgram="84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ";
+// Civil date from unix seconds (Howard Hinnant's algorithm), for an expiry the owner can read.
+inline std::string utc(int64_t t) {
+  int64_t days=t/86400,rem=t%86400;days+=719468;int64_t era=days/146097;unsigned doe=unsigned(days-era*146097);
+  unsigned yoe=(doe-doe/1460+doe/36524-doe/146096)/365;int64_t y=int64_t(yoe)+era*400;unsigned doy=doe-(365*yoe+yoe/4-yoe/100);
+  unsigned mp=(5*doy+2)/153,dd=doy-(153*mp+2)/5+1,mm=mp<10?mp+3:mp-9;if(mm<=2)y++;
+  char b[40];std::snprintf(b,sizeof b,"%04lld-%02u-%02u %02lld:%02lld UTC",(long long)y,mm,dd,(long long)(rem/3600),(long long)(rem%3600/60));return b;
+}
+inline std::string usd6(uint64_t v){char b[32];std::snprintf(b,sizeof b,"$%llu.%02llu",(unsigned long long)(v/1000000),(unsigned long long)(v%1000000/10000));return b;}
 struct Decoded {
   bool known=false;
   std::string name,side,inputMint,outputMint,source,destination,market;
@@ -182,6 +192,39 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     static const char *sides[]={"USDC -> YES","USDC -> NO","YES -> USDC","NO -> USDC","YES -> NO","NO -> YES"};
     d.name="pm-AMM swap";d.side=sides[direction];d.inputMint=a(from[direction]);d.outputMint=a(to[direction]);
     d.market=a(1);d.amount=r.le(8);d.output=r.le(8);d.decimals=6;d.source=a(0);return finish();
+  }
+  // XORR agent grant (programs/xorr-grant): the owner's one signature for an autonomous agent.
+  if(program==grantProgram) {
+    if(discriminator(ix.data,"global:open_grant")) {
+      if(ix.accounts.size()!=4 || !signer(0) || !writable(0) || !writable(2) || a(3)!="11111111111111111111111111111111")return d;
+      r.at=8;auto expiry=int64_t(r.le(8));if(expiry<=0)return d;
+      d.name="XORR agent grant";d.source=a(0);d.destination=a(1);d.details.push_back("agent "+a(1));
+      d.details.push_back("expires "+utc(expiry));
+      auto markets=r.le(4);if(!r.ok || !markets || markets>8)return d;
+      for(size_t i=0;i<markets;i++)d.details.push_back("market "+address(r.key()));
+      auto budgets=r.le(4);if(!r.ok || !budgets || budgets>2)return d;
+      for(size_t i=0;i<budgets;i++){
+        auto mint=address(r.key());auto per=r.le(8),total=r.le(8);if(!per || total<per)return d;
+        bool dollar=mint=="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" || mint=="3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ";
+        d.details.push_back("budget "+std::string(mint=="3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"?"mUSDC ":dollar?"USDC ":"")+mint);
+        d.details.push_back("per trade "+(dollar?usd6(per):"raw "+std::to_string(per)));
+        d.details.push_back("total "+(dollar?usd6(total):"raw "+std::to_string(total)));
+        d.amount+=total;
+      }
+      d.decimals=6;d.details.push_back("caps enforced on chain; revoke any time");return finish();
+    }
+    if(discriminator(ix.data,"global:fund")) {
+      if(ix.accounts.size()!=5 || !signer(0) || !writable(2) || !writable(3) || a(4)!="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")return d;
+      r.at=8;d.amount=r.le(8);if(!d.amount)return d;
+      d.name="XORR grant fund";d.source=a(2);d.destination=a(3);d.decimals=6;d.details.push_back("grant "+a(1));return finish();
+    }
+    if(discriminator(ix.data,"global:revoke")) {
+      if(ix.accounts.size()<4 || ix.accounts.size()%2 || !signer(0) || !writable(0) || !writable(1) || !writable(2) || a(3)!="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")return d;
+      r.at=8;d.name="XORR grant revoke";d.source=a(1);d.destination=a(0);
+      d.details.push_back("ends the agent's grant; the vault returns to you");
+      d.details.push_back("token accounts swept "+std::to_string((ix.accounts.size()-4)/2));return finish();
+    }
+    return d;
   }
   if(program=="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4") {
     bool shared=discriminator(ix.data,"global:shared_accounts_route");
@@ -235,7 +278,7 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
 }
 struct Review {
   Message message;std::vector<Decoded> decoded;std::vector<std::string> rows;
-  bool blind=false;
+  bool blind=false,grant=false;
   bool valid()const{return message.valid;}
 };
 inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableData> &tables={},const std::vector<MintProof> &proofs={}) {
@@ -247,7 +290,7 @@ inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableDa
     v.blind=true;v.rows.push_back("lookup data checked; chain authenticity unproven");
   }
   for(const auto &ix:v.message.instructions) {
-    auto d=decode(v.message,ix,proofs);v.blind|=!d.known;
+    auto d=decode(v.message,ix,proofs);v.blind|=!d.known;v.grant|=d.known && (d.name=="XORR agent grant" || d.name=="XORR grant revoke");
     v.rows.push_back(d.known?d.name:"UNKNOWN / "+(d.name.empty()?std::string("instruction"):d.name));
     v.rows.push_back("program "+address(v.message.keys[ix.program]));
     if(!d.known){
@@ -260,7 +303,7 @@ inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableDa
     if(!d.market.empty())v.rows.push_back("market "+d.market);
     if(!d.inputMint.empty())v.rows.push_back("input mint "+d.inputMint);
     if(!d.outputMint.empty())v.rows.push_back("output mint "+d.outputMint);
-    if(d.name!="ComputeBudget" && d.name!="Create token account") {
+    if(d.name!="ComputeBudget" && d.name!="Create token account" && d.name!="XORR agent grant" && d.name!="XORR grant revoke") {
       v.rows.push_back("amount raw "+std::to_string(d.amount));
       if(d.decimals>=0)v.rows.push_back("decimals "+std::to_string(d.decimals));
       if(d.name.find("swap")!=std::string::npos || d.name.find("route")!=std::string::npos)v.rows.push_back("minimum out raw "+std::to_string(d.output));
@@ -282,7 +325,8 @@ public:
   void visit(size_t row){if(row<seen.size())seen[row]=true;}
   bool allSeen()const{return !seen.empty() && std::all_of(seen.begin(),seen.end(),[](bool s){return s;});}
   bool allowed(uint32_t connection)const{return value.valid() && epoch==connection && (!value.blind || allowBlind);}
-  uint32_t holdMs()const{return value.blind?3800:800;}
+  // A blind message or an agent grant (a standing delegation, not one trade) needs the long hold.
+  uint32_t holdMs()const{return value.blind || value.grant?3800:800;}
   bool confirm(uint32_t held,uint32_t connection)const{return allowed(connection) && allSeen() && held>=holdMs();}
   const Review &get()const{return value;}
 };

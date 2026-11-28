@@ -81,3 +81,31 @@ TEST_CASE("review telemetry contains only bounded actual decoded public rows"){
  r.value.rows=std::vector<std::string>(100,std::string(100,'x'));out.clear();xorr::solana::reviewTelemetry(r.value,out);
  CHECK(out["decoded"].size()==12);CHECK(out["decodedTruncated"].as<bool>());
 }
+TEST_CASE("agent grant: clear rows, long hold, owner only, no hidden drain or big fee float"){
+ auto r=captured("grant-open");auto owner=r.value.message.keys[0];
+ REQUIRE(r.value.grant);CHECK_FALSE(r.value.blind);
+ auto has=[&](const std::string &row){return std::find(r.value.rows.begin(),r.value.rows.end(),row)!=r.value.rows.end();};
+ CHECK(has("XORR agent grant"));CHECK(has("agent 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"));
+ CHECK(has("expires 2025-11-30 00:00 UTC"));CHECK(has("market 31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777"));
+ CHECK(has("per trade $3.00"));CHECK(has("total $8.00"));CHECK(has("caps enforced on chain; revoke any time"));
+ CHECK(has("XORR grant fund"));
+ auto e=grantExposure(r.value,owner);REQUIRE(e.ok);CHECK(e.amount==20000000);CHECK_FALSE(e.automatic);
+ auto other=owner;other[0]^=1;CHECK_FALSE(grantExposure(r.value,other).ok);
+ // The trade policy path never signs a grant, whatever its caps.
+ Policy p;p.trade=100000000;p.day=100000000;p.maxLeverage=1;p.mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";p.programs={xorr::solana::grantProgram};
+ CHECK_FALSE(exposure(r.value,p,owner).ok);
+ xorr::solana::Approval a;a.configure(false,1);REQUIRE(a.offer(r.value,1));CHECK(a.holdMs()==3800);
+ CHECK_FALSE(authorizeGrant(a,owner,3800,1).ok); // rows not read
+ for(size_t i=0;i<r.value.rows.size();i++)a.visit(i);
+ CHECK_FALSE(authorizeGrant(a,owner,3799,1).ok);CHECK(authorizeGrant(a,owner,3800,1).ok);
+ CHECK_FALSE(grantExposure(captured("grant-open-drain").value,owner).ok);
+ auto f=captured("grant-open-float");auto fe=grantExposure(f.value,owner);CHECK_FALSE(fe.ok);CHECK(fe.error=="agent fee float");
+}
+TEST_CASE("agent grant revoke: decoded, owner only, never auto"){
+ auto r=captured("grant-revoke");auto owner=r.value.message.keys[0];
+ REQUIRE(r.value.grant);CHECK_FALSE(r.value.blind);
+ CHECK(std::find(r.value.rows.begin(),r.value.rows.end(),"XORR grant revoke")!=r.value.rows.end());
+ CHECK(std::find(r.value.rows.begin(),r.value.rows.end(),"token accounts swept 3")!=r.value.rows.end());
+ auto e=grantExposure(r.value,owner);REQUIRE(e.ok);CHECK(e.amount==0);CHECK_FALSE(e.automatic);
+ auto other=owner;other[1]^=1;CHECK_FALSE(grantExposure(r.value,other).ok);
+}

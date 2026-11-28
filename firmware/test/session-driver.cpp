@@ -47,8 +47,11 @@ int main(int argc,char **argv){
   else if(command=="sign"){
    solana::reviewTelemetry(approval.get(),out);
    if(in["reviewed"] | false)for(size_t i=0;i<approval.get().rows.size();i++)approval.visit(i);
-   auto e=session::authorize(approval,policy,owner,in["heldMs"] | 0,1);out["error"]=e.error;
-   if(healthy && e.ok && counter.reserve(e.amount,policy.day,0,save)){
+   bool grant=approval.get().grant;
+   auto e=grant?session::authorizeGrant(approval,owner,in["heldMs"] | 0,1):session::authorize(approval,policy,owner,in["heldMs"] | 0,1);out["error"]=e.error;
+   // Same rule as the device: a grant is a delegation bound on chain, so no trade budget is charged.
+   if(healthy && e.ok && (grant || counter.reserve(e.amount,policy.day,0,save))){
+    out["grant"]=grant;
     uint8_t signature[64];Ed25519::sign(signature,seed,pub,request.bytes.data(),request.bytes.size());
     out["ok"]=true;out["signature"]=hex(signature,64);out["publicKey"]=solana::address(owner);out["messageHash"]=request.value.message.hash;out["automatic"]=e.automatic;
    }approval.reset();

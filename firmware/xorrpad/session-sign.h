@@ -50,14 +50,22 @@ public:
   xorr::session::Exposure check(const xorr::solana::Review &v){
     if(!begin())return {false,false,0,"NVS unavailable"};
     xorr::solana::Key owner;std::copy(pub,pub+32,owner.begin());
+    if(v.grant)return xorr::session::grantExposure(v,owner);
     return xorr::session::exposure(v,policy,owner);
   }
   bool sign(const xorr::solana::Approval &approval,const std::vector<uint8_t> &bytes,uint32_t held,uint32_t epoch,JsonDocument &out){
     const auto &v=approval.get();auto e=check(v);
-    if(e.ok){xorr::solana::Key owner;std::copy(pub,pub+32,owner.begin());e=xorr::session::authorize(approval,policy,owner,held,epoch);}out["type"]="session_signature";out["ok"]=false;
+    if(e.ok){xorr::solana::Key owner;std::copy(pub,pub+32,owner.begin());
+      e=v.grant?xorr::session::authorizeGrant(approval,owner,held,epoch):xorr::session::authorize(approval,policy,owner,held,epoch);}
+    out["type"]="session_signature";out["ok"]=false;
     if(!e.ok){out["error"]=e.error;return false;}
     auto hash=xorr::sha(bytes.data(),bytes.size());
     if(xorr::hex(hash.data(),32)!=v.message.hash){out["error"]="message changed";return false;}
+    if(v.grant){
+      // A grant is a delegation, not a trade: the chain enforces its caps, so no trade budget is charged.
+      uint8_t sig[64];Ed25519::sign(sig,seed,pub,bytes.data(),bytes.size());
+      out["ok"]=true;out["signature"]=xorr::hex(sig,64);out["publicKey"]=publicKey();out["messageHash"]=v.message.hash;out["grant"]=true;return true;
+    }
     auto now=millis();
     bool reserved=counter.reserve(e.amount,policy.day,uint32_t(now-checkpoint),[&](const xorr::session::Counter &next){
       JsonDocument d;next.json(d.to<JsonArray>());if(d.overflowed()){healthy=false;return false;}String text;serializeJson(d,text);

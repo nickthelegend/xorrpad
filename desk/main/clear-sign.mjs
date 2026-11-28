@@ -1,3 +1,4 @@
+import { genesisOk } from './localfork.mjs';
 /** Message bytes and public lookup evidence only. No signing or submission. */
 import {createHash} from 'node:crypto';
 import {Connection,PublicKey,VersionedTransaction,AddressLookupTableAccount} from '@solana/web3.js';
@@ -28,7 +29,8 @@ export async function prepareClearSign({unsignedTx,cluster,signalId,remainingMs=
   const c=new Connection(rpc,{commitment:'confirmed',disableRetryOnRateLimit:true,
     fetch:(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(20000)})});
   const genesis=await c.getGenesisHash();
-  if(genesis!==(cluster==='devnet'?'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG':'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'))throw Error('clear-sign RPC cluster mismatch');
+  // The opted-in local fork (loopback RPC, declared genesis) is accepted; any other genesis is refused.
+  if(!genesisOk(cluster,genesis,rpc))throw Error('clear-sign RPC cluster mismatch');
   const tables=[];
   for(const lookup of tx.message.addressTableLookups||[]){
     const account=await c.getAccountInfo(lookup.accountKey);

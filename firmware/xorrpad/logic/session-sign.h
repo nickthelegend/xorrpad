@@ -63,6 +63,40 @@ inline Exposure exposure(const solana::Review &v,const Policy &p,const solana::K
   if(!trade || e.amount>p.trade)return fail("per-trade cap");
   e.ok=true;e.automatic=automatic && e.amount<=p.autoTrade;return e;
 }
+// An agent grant: one open_grant by the owner, its funding, the vault's token accounts and a small
+// fee float to the agent. Exposure is what the owner moves into the vault; caps then bind on chain.
+// It never auto-signs, never charges the per-trade counter and always needs the long hold.
+constexpr uint64_t grantFeeFloat=100000000; // 0.1 SOL
+inline Exposure grantExposure(const solana::Review &v,const solana::Key &owner){
+  Exposure e;auto fail=[&](const char *s){e.error=s;return e;};
+  if(!v.valid() || !v.grant || v.message.required!=1 || v.message.keys[0]!=owner)return fail("grant signer");
+  if(v.blind || v.decoded.size()!=v.message.instructions.size())return fail("unmeasurable grant");
+  const auto me=solana::address(owner);std::string agent;int opens=0,revokes=0;
+  for(const auto &d:v.decoded){
+    if(d.name=="XORR agent grant"){opens++;agent=d.destination;if(d.source!=me)return fail("grant owner");}
+    if(d.name=="XORR grant revoke"){revokes++;if(d.destination!=me)return fail("grant owner");}
+  }
+  if(opens+revokes!=1)return fail("exactly one grant");
+  for(size_t i=0;i<v.decoded.size();i++){
+    const auto &d=v.decoded[i];const auto &ix=v.message.instructions[i];
+    if(!d.known)return fail("unknown instruction");
+    if(d.name=="XORR agent grant" || d.name=="XORR grant revoke")continue;
+    if(d.name=="ComputeBudget"){solana::Reader r{ix.data.data(),ix.data.size()};if(r.le(1)==3 && r.le(8)!=0)return fail("unpriced priority fee");continue;}
+    if(d.name=="Create token account"){if(d.source!=me)return fail("grant setup payer");continue;}
+    if(d.name=="XORR grant fund"){if(revokes)return fail("instruction not part of a grant");if(d.amount>UINT64_MAX-e.amount)return fail("amount overflow");e.amount+=d.amount;continue;}
+    if(d.name=="System transfer"){if(d.source!=me || d.destination!=agent || d.amount>grantFeeFloat)return fail("agent fee float");continue;}
+    return fail("instruction not part of a grant");
+  }
+  // A revoke moves nothing out of the owner's wallet: the vault's contents come back to them.
+  if(opens && !e.amount)return fail("unfunded grant");
+  e.ok=true;e.automatic=false;return e;
+}
+inline Exposure authorizeGrant(const solana::Approval &approval,const solana::Key &owner,uint32_t held,uint32_t epoch){
+  auto e=grantExposure(approval.get(),owner);
+  if(!e.ok)return e;
+  if(!approval.allowed(epoch) || !approval.allSeen() || held<3800 || !approval.confirm(held,epoch)){e.ok=false;e.error="read every grant row and hold 3.8s";}
+  return e;
+}
 inline Exposure authorize(const solana::Approval &approval,const Policy &p,const solana::Key &owner,uint32_t held,uint32_t epoch){
   auto e=exposure(approval.get(),p,owner);
   if(!e.ok)return e;
