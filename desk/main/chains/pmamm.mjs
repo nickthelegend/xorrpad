@@ -66,9 +66,12 @@ async function ctx() {
   return current;
 }
 export async function devnetConnection() { return (await ctx()).connection; }
-async function marketAccount(market) {
+async function marketAccount(market, { fresh = false } = {}) {
   const c = await ctx(), pubkey = key(market, "market");
   const address = pubkey.toBase58();
+  // A transaction about to be signed must quote today's reserves: a cached account from before the
+  // previous fill sets an unreachable minimum output and the program rejects it (SlippageExceeded).
+  if (fresh) c.single.delete(address);
   if (!c.single.has(address)) c.single.set(address, memo(() => c.client.fetchMarket(pubkey)));
   const account = await c.single.get(address)();
   if (!account) throw new Error("market not found on pm-AMM devnet");
@@ -141,7 +144,7 @@ async function finish(c, owner, instructions, intent, metadata, request) {
 }
 
 export async function buildSwap(input, { request = true } = {}) {
-  const owner = ownerKey(input.owner), c = await marketAccount(input.market);
+  const owner = ownerKey(input.owner), c = await marketAccount(input.market, { fresh: true });
   const q = quoted(c.account, input), slippageBps = input.slippageBps ?? 100;
   if (!Number.isInteger(slippageBps) || slippageBps < 0 || slippageBps > 9999) throw new Error("slippageBps must be an integer from 0 to 9999");
   const minimum = minOutput({ out: q.amountOutRaw }, slippageBps);
@@ -228,7 +231,7 @@ export async function quoteReduce(input) {
   price:exact.out/amountIn,reduceOnly:true};
 }
 export async function buildReduce(input,{request=false}={}) {
- const q=await quoteReduce(input),owner=ownerKey(input.owner),c=await marketAccount(input.market),a=c.account;
+ const q=await quoteReduce(input),owner=ownerKey(input.owner),c=await marketAccount(input.market,{fresh:true}),a=c.account;
  const minimum=minOutput({out:q.amountOutRaw},100);if(minimum<=0)throw Error('minimum outcome output rounds to zero');
  const instructions=[ataIx(owner,COLLATERAL),ataIx(owner,COLLATERAL,PROTOCOL_DAO)];
  if(!a.authority.equals(owner))instructions.push(ataIx(owner,COLLATERAL,a.authority));
