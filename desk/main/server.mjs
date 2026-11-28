@@ -187,8 +187,11 @@ export function createServer(mem) {
       const text = `Auto-accepting. ${proposalSpeech(e.proposal)}`;
       if (await credentials.get('deepgram')) await speakReply(text);
       else {
-        const pcm = await tts(text);
-        signals.publish({type:'speech',text,pcm:pcm.toString('base64'),sampleRate:16000});
+        // Local speech (Chatterbox) is slower than the 60 s signal can wait for a full read-out, so it
+        // announces only the essentials: what, how much, where. Nothing executes until it has spoken.
+        const sig = e.proposal.signal, short = `Auto-accepting ${sig.outcomeSide ? `${sig.side.toLowerCase()} ${sig.outcomeSide}` : sig.side.toLowerCase()} ${sig.symbol?.startsWith("pmamm:") ? "outcome" : sig.symbol}, ${e.proposal.verdict.sizeUsd} dollars, ${sig.venue || e.proposal.routing?.best?.venue || ""}.`;
+        const pcm = await tts(short);
+        signals.publish({type:'speech',text:short,pcm:pcm.toString('base64'),sampleRate:16000});
       }
       note(text);
     },

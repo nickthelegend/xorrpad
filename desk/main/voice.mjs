@@ -67,8 +67,37 @@ export async function stt(wav) {
   return j.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || "";
 }
 
+/** Local, open-source fallback: a Chatterbox TTS server (OpenAI-style /v1/audio/speech returning
+ * 16-bit mono WAV), resampled to the pad's linear16 rate. Used only when CHATTERBOX_URL is set. */
+async function chatterboxPcm(text) {
+  const r = await fetch(new URL("/v1/audio/speech", process.env.CHATTERBOX_URL), {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ input: text, response_format: "wav" }), ...DEADLINE(120_000) });
+  if (!r.ok) throw new Error(`chatterbox tts ${r.status}`);
+  const wav = Buffer.from(await r.arrayBuffer());
+  if (wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") throw new Error("chatterbox tts: not a WAV");
+  let rate = 0, channels = 0, bits = 0, data = null;
+  for (let o = 12; o + 8 <= wav.length; ) {
+    const id = wav.toString("ascii", o, o + 4), size = wav.readUInt32LE(o + 4);
+    if (id === "fmt ") { channels = wav.readUInt16LE(o + 10); rate = wav.readUInt32LE(o + 12); bits = wav.readUInt16LE(o + 22); }
+    if (id === "data") { data = wav.subarray(o + 8, Math.min(wav.length, o + 8 + size)); break; }
+    o += 8 + size + (size & 1);
+  }
+  if (!data || channels !== 1 || bits !== 16 || !rate) throw new Error("chatterbox tts: expected 16-bit mono WAV");
+  const src = new Int16Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.length - (data.length & 1)));
+  const n = Math.floor(src.length * SR / rate), out = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) {
+    const x = i * rate / SR, j = Math.floor(x), f = x - j, a = src[j] ?? 0, b = src[j + 1] ?? a;
+    out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(a + (b - a) * f))), i * 2);
+  }
+  return out;
+}
+
 export async function tts(text) {
-  if (!(await dgKey())) throw new Error("Setup required: DEEPGRAM_API_KEY");
+  if (!(await dgKey())) {
+    if (process.env.CHATTERBOX_URL) return chatterboxPcm(text);
+    throw new Error("Setup required: DEEPGRAM_API_KEY (or CHATTERBOX_URL for local speech)");
+  }
   const r = await fetch(
     `https://api.deepgram.com/v1/speak?model=aura-2-thalia-en&encoding=linear16&container=none&sample_rate=${SR}`,
     { method: "POST", headers: { Authorization: `Token ${(await dgKey())}`, "content-type": "application/json" },
