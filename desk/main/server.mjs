@@ -70,6 +70,7 @@ import { History, RESOLUTIONS, HISTORY_SOURCE } from './history.mjs';
 import { BOOK } from './strategies.mjs';
 import { GrantDesk, GRANT_ROUTES } from './grant-desk.mjs';
 import { handleAction, ACTION_HEADERS, chainHeader } from './actions.mjs';
+import { route as liveRoute, LIVE_ROUTES } from './markets-live.mjs';
 
 /** Solana venues share the same read-only interface. */
 const CHAIN = activeChain();
@@ -434,6 +435,11 @@ export function createServer(mem) {
       catch (e) { r = { status: e.status || 502, body: { message: String(e.message || e) } }; }
       res.writeHead(r.status, { 'content-type': 'application/json', ...ACTION_HEADERS, 'x-blockchain-ids': chainHeader(r.chain) });
       return res.end(JSON.stringify(r.body));
+    }
+    // Live Phoenix markets and L2 books, every verified xStock (markets-live.mjs).
+    if (url.pathname.startsWith('/phoenix/') || url.pathname === '/xstocks') {
+      try { if (await liveRoute(url, send)) return; }
+      catch (e) { return send(e.status || 502, { error: String(e.message || e) }); }
     }
     // The agent grant and its Autopilot (programs/xorr-grant, grant-desk.mjs).
     if (url.pathname.startsWith('/grant')) {
@@ -1448,7 +1454,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
-  ...GRANT_ROUTES,
+  ...GRANT_ROUTES, ...LIVE_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 
