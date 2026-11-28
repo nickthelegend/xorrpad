@@ -13,6 +13,7 @@ const screens = [
   "Abilities",
   "Connect",
   "Agent",
+  "Autopilot",
   "Markets",
   "Activity",
 ];
@@ -37,6 +38,7 @@ function App() {
       abilities: "Abilities",
       connect: "Connect",
       agent: "Agent",
+      autopilot: "Autopilot",
       markets: "Markets",
       activity: "Activity",
     };
@@ -83,7 +85,7 @@ function App() {
             >
               <Icon
                 name={
-                  ["users", "bolt", "wave", "repeat", "trendingUp", "receipt"][
+                  ["users", "bolt", "wave", "repeat", "shieldCheck", "trendingUp", "receipt"][
                     i
                   ]
                 }

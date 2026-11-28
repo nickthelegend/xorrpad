@@ -2831,3 +2831,81 @@ summary {
 .pad-activity .field {
   margin-top: calc(var(--spacing) * 5);
 }
+
+/* Autopilot: the agent grant and its agent. XORR panels on black, lavender as the one accent. */
+.autopilot-page { max-width: 1440px; padding-top: 30px; }
+.autopilot-page .page-heading { margin-bottom: 22px; }
+.ap-layout { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ap-trades { grid-column: 1 / -1; }
+.ap-grant h2, .ap-chat h2, .ap-trades h2 { font-size: 20px; margin: 0; }
+.ap-grant { display: flex; flex-direction: column; gap: 18px; }
+.ap-wide { width: 100%; }
+.ap-logo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--raised); }
+.ap-logo-blank { display: inline-block; }
+.ap-markets { display: flex; flex-direction: column; gap: 8px; }
+.ap-market { justify-content: flex-start; border-radius: 16px; padding: 12px 14px; text-align: left; min-height: 60px; }
+.ap-market[aria-pressed="true"] { background: var(--select); }
+.ap-market-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ap-market-name b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-market-name small { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.ap-market-name small img { border-radius: 50%; }
+.ap-check { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--raised-hover); color: var(--accent-ink); }
+.ap-market[aria-pressed="true"] .ap-check { background: var(--accent); }
+.ap-check svg { width: 14px; height: 14px; }
+.ap-fields { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 10px; }
+.ap-rows { margin: 0; display: flex; flex-direction: column; }
+.ap-rows > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ap-rows dt { color: var(--muted); font-size: 13px; }
+.ap-rows dd { margin: 0; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ap-rows dd small { color: var(--muted); font-weight: 400; }
+.ap-bar { display: block; width: 72px; height: 4px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.ap-bar i { display: block; height: 100%; background: var(--accent); }
+.ap-sub { font-size: 12px; color: var(--muted); font-weight: 500; margin: 0; text-transform: none; }
+.ap-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-list li { display: flex; align-items: center; gap: 12px; padding: 9px 0; min-width: 0; }
+.ap-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.ap-list li small { color: var(--muted); font-size: 13px; }
+.ap-chat { display: flex; flex-direction: column; gap: 14px; min-height: 560px; }
+.ap-run { display: flex; gap: 8px; align-items: center; }
+.ap-run select { min-height: 44px; border-radius: 999px; padding: 0 14px; background: var(--raised); border: 0; color: var(--ink); }
+.ap-thread { flex: 1; overflow-y: auto; max-height: 620px; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+.ap-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+.ap-msg.owner { align-self: flex-end; max-width: 80%; background: var(--raised); border-radius: 18px 18px 4px 18px; padding: 10px 14px; }
+.ap-msg.tick { align-self: center; color: var(--muted); font-size: 12px; }
+.ap-msg.tick p { font-size: 12px; }
+.ap-msg.agent { display: flex; flex-direction: column; gap: 8px; max-width: 92%; }
+.ap-tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #16161a; border-radius: 14px; padding: 10px 12px; }
+.ap-tool-name { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.ap-tool-name svg { width: 15px; height: 15px; color: var(--accent); }
+.ap-result { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; text-decoration: none; margin-left: auto; }
+.ap-result svg { width: 13px; height: 13px; }
+.ap-result.ok { color: var(--good); }
+.ap-result.no { color: var(--bad); }
+.ap-input { display: flex; gap: 8px; }
+.ap-input input { flex: 1; min-width: 0; min-height: 48px; border-radius: 999px; padding: 0 18px; background: var(--raised); border: 0; color: var(--ink); }
+.ap-input button { width: 48px; min-height: 48px; padding: 0; }
+.ap-feed { list-style: none; margin: 0; padding: 0; }
+.ap-feed li { display: grid; grid-template-columns: 10px minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ap-feed-what, .ap-feed-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-feed-why { color: var(--muted); }
+.ap-feed a { color: var(--ink-2, var(--ink)); text-decoration: none; display: inline-flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; font-size: 13px; }
+.ap-feed a svg { width: 13px; height: 13px; }
+.ap-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.ap-dot.ok { background: var(--good); }
+.ap-dot.no { background: var(--bad); }
+.ap-none { color: var(--muted); margin: 8px 0 0; }
+@media (max-width: 900px) {
+  .ap-layout { grid-template-columns: minmax(0, 1fr); }
+  .ap-fields { grid-template-columns: 1fr 1fr; }
+  .ap-fields > :last-child { grid-column: 1 / -1; }
+  .ap-chat { min-height: 0; }
+  .ap-thread { max-height: 460px; }
+  .ap-feed li { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .ap-feed-why { display: none; }
+}
+/* Seven tabs on a phone: share the bar evenly instead of pushing the last one off-screen. */
+@media (max-width: 420px) {
+  .app-header nav { padding: 8px 4px; }
+  .app-header nav a { flex: 1 1 0; min-width: 0; padding: 5px 1px; letter-spacing: -0.01em; }
+  .app-header nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

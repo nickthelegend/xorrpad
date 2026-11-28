@@ -59,7 +59,13 @@ export class GrantDesk {
     Object.assign(this, { padlink, publish, getKey, dir });
     this.file = path.join(dir, "grant.json"); this.log = path.join(dir, "grant-log.jsonl");
     this.key = new SessionWallet({ dir, name: "agent-key" });
+    // Receipts of the current grant survive a desk restart (the log is append-only, newest last).
     this.receipts = [];
+    try {
+      const grant = this.meta()?.grant;
+      if (grant && existsSync(this.log)) this.receipts = readFileSync(this.log, "utf8").trim().split("\n").filter(Boolean)
+        .map(l => JSON.parse(l)).filter(r => r.grant === grant).reverse().slice(0, 50);
+    } catch { this.receipts = []; }
     this.autopilot = new GrantAgent({
       llm: new LLM({ provider: "anthropic", model: process.env.XORR_AUTOPILOT_MODEL || "claude-haiku-5-5" }, { getKey }),
       desk: this, publish: e => this.publish(e),
@@ -175,7 +181,7 @@ export class GrantDesk {
       meteora, pmamm, publish: e => this.#receipt(e.receipt) });
   }
   async #receipt(receipt) {
-    receipt = { ...receipt, origin: this.autopilot.origin || "owner" };
+    receipt = { ...receipt, origin: this.autopilot.origin || "owner", grant: this.meta()?.grant };
     this.receipts.unshift(receipt); this.receipts.length = Math.min(this.receipts.length, 50);
     await appendFile(this.log, JSON.stringify(receipt) + "\n").catch(() => {});
     this.publish({ type: "grant_trade", receipt });
@@ -213,7 +219,7 @@ export class GrantDesk {
     if (chain?.holdings) {
       const known = new Map(meta.markets.filter(m => m.mint).map(m => [m.mint, m]));
       chain.tokens = chain.holdings.filter(h => known.has(h.mint) || LOCAL_ICON[h.mint])
-        .map(h => ({ ...h, symbol: h.symbol || known.get(h.mint)?.token || "USDC", icon: known.get(h.mint)?.icon || LOCAL_ICON[h.mint] }));
+        .map(h => ({ ...h, symbol: h.mint === "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ" ? "mUSDC" : h.symbol || known.get(h.mint)?.token || "USDC", icon: known.get(h.mint)?.icon || LOCAL_ICON[h.mint] }));
       const outcomes = await pmamm.vaultPositions(chain.vault).catch(() => []);
       chain.outcomes = outcomes.map(p => ({ ...p, icon: meta.markets.find(m => m.address === p.market)?.icon || VENUE_ICON.pmamm }));
     }
