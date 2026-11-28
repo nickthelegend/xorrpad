@@ -17,6 +17,7 @@ import { LLM } from "./llm.mjs";
 import { tokenOf, TOKENS } from "./spot-book.mjs";
 import * as meteora from "./chains/meteora.mjs";
 import * as pmamm from "./chains/pmamm.mjs";
+import { pythPrice } from "./pyth.mjs";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const MEMES = ["Bonk", "WIF", "POPCAT", "TRUMP", "FARTCOIN", "PENGU"];
@@ -212,7 +213,10 @@ export class GrantDesk {
           return { venue: "meteora", token: m.token, mint: m.mint, pool: m.address, usdPerToken: 1 / q.amountOut, impactPct: q.impactPct };
         }
         const yes = await pmamm.price(m.address);
-        return { venue: "pmamm", market: m.address, name: m.name, yes, no: 1 - yes };
+        // The question's subject priced by Pyth, so the agent can compare it with the strike.
+        const subject = Object.keys({ SOL: 1, BTC: 1, ETH: 1 }).find(s => new RegExp(`\\b${s}\\b`, "i").test(m.name || ""));
+        const pyth = subject ? await pythPrice(subject).catch(e => ({ error: e.message })) : null;
+        return { venue: "pmamm", market: m.address, name: m.name, yes, no: 1 - yes, ...(pyth ? { pyth } : {}) };
       } catch (e) { return { ...m, error: e.message }; }
     }));
   }
@@ -247,10 +251,17 @@ export class GrantDesk {
     if (p === "/grant/open" && req.method === "POST") return send(200, await this.open(body)), true;
     if (p === "/grant/revoke" && req.method === "POST") return send(200, await this.revoke(body)), true;
     if (p === "/grant/chat" && req.method === "POST") return send(200, await this.autopilot.turn(body.message)), true;
+    // The MCP server's calls: the same tools Autopilot uses, run directly, receipts tagged "mcp".
+    if (p === "/grant/tool" && req.method === "POST") {
+      const { reason: argReason, ...args } = body.arguments || {}, prev = this.autopilot.origin;
+      this.autopilot.origin = "mcp";
+      try { return send(200, await this.autopilot.tool(body.name, args, String(body.reason || argReason || `mcp ${body.name}`))), true; }
+      finally { this.autopilot.origin = prev; }
+    }
     if (p === "/grant/autopilot" && req.method === "POST")
       return send(200, body.on ? this.autopilot.start(body.intervalSec ?? 60) : this.autopilot.stop()), true;
     return false;
   }
 }
 export const GRANT_ROUTES = { "/grant": ["GET"], "/grant/catalog": ["GET"], "/grant/agent": ["GET"], "/grant/open": ["POST"],
-  "/grant/revoke": ["POST"], "/grant/chat": ["POST"], "/grant/autopilot": ["POST"] };
+  "/grant/revoke": ["POST"], "/grant/chat": ["POST"], "/grant/autopilot": ["POST"], "/grant/tool": ["POST"] };

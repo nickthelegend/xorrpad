@@ -69,6 +69,7 @@ import { predictionBacktest } from './prediction-backtest.mjs';
 import { History, RESOLUTIONS, HISTORY_SOURCE } from './history.mjs';
 import { BOOK } from './strategies.mjs';
 import { GrantDesk, GRANT_ROUTES } from './grant-desk.mjs';
+import { handleAction, ACTION_HEADERS, chainHeader } from './actions.mjs';
 
 /** Solana venues share the same read-only interface. */
 const CHAIN = activeChain();
@@ -287,6 +288,7 @@ export function createServer(mem) {
       || url.pathname === "/" || url.pathname === "/index.html"
       || url.pathname === "/favicon.ico"
       || url.pathname.startsWith("/fonts/")
+      || url.pathname.startsWith("/api/actions/") || url.pathname === "/actions.json"
       || /^\/(?:pm|perps|wallet)\/request\/[a-f0-9]{48}$/.test(url.pathname);
     if (!open && TOKEN) {
       const auth = req.headers.authorization || "";
@@ -425,6 +427,14 @@ export function createServer(mem) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return send(400, { error: "request body must be a JSON object" });
     if (body.__malformed)
       return send(400, { error: `request body is not valid JSON: ${body.__malformed}` });
+    // Solana Actions (Blinks): public, read-only builders of unsigned transactions (actions.mjs).
+    if (url.pathname.startsWith('/api/actions/') || url.pathname === '/actions.json') {
+      let r;
+      try { r = await handleAction(req, url, body, `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`); }
+      catch (e) { r = { status: e.status || 502, body: { message: String(e.message || e) } }; }
+      res.writeHead(r.status, { 'content-type': 'application/json', ...ACTION_HEADERS, 'x-blockchain-ids': chainHeader(r.chain) });
+      return res.end(JSON.stringify(r.body));
+    }
     // The agent grant and its Autopilot (programs/xorr-grant, grant-desk.mjs).
     if (url.pathname.startsWith('/grant')) {
       try { if (await grants().route(url, req, body, send)) return; }

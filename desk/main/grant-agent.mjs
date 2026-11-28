@@ -46,7 +46,7 @@ export class GrantAgent {
     Object.assign(this, { llm, desk, publish, maxMessages });
     this.transcript = []; this.queue = Promise.resolve(); this.pending = 0; this.timer = null; this.intervalSec = 0; this.lastTick = null;
   }
-  async tool(name, args) {
+  async tool(name, args, reason = "") {
     validate(name, args);
     if (name === "grant_status") return (await this.desk.trader()).status();
     if (name === "markets") return this.desk.markets();
@@ -56,14 +56,14 @@ export class GrantAgent {
       if (this.desk.isArmed && !this.desk.isArmed()) throw new Error("disarmed on the pad (KILL): no new trades until it is re-armed");
       if (args.venue === "meteora") {
         if (args.side !== "buy") throw new Error("meteora trades open with side buy");
-        return trader.buySpot({ token: m.mint, usd: args.usd });
+        return trader.buySpot({ token: m.mint, usd: args.usd, reason });
       }
       if (!["yes", "no"].includes(args.side)) throw new Error("pm-AMM trades open with side yes or no");
-      return trader.buyOutcome({ market: m.address, side: args.side, usd: args.usd });
+      return trader.buyOutcome({ market: m.address, side: args.side, usd: args.usd, reason });
     }
-    if (args.venue === "meteora") return trader.sellSpot({ token: m.mint, fraction: args.fraction ?? 1 });
+    if (args.venue === "meteora") return trader.sellSpot({ token: m.mint, fraction: args.fraction ?? 1, reason });
     if (!["yes", "no"].includes(args.side)) throw new Error("closing a pm-AMM position needs side yes or no");
-    return trader.closeOutcome({ market: m.address, side: args.side });
+    return trader.closeOutcome({ market: m.address, side: args.side, reason });
   }
   #trim() {
     // Drop whole turns from the front so tool calls and their results stay paired.
@@ -97,7 +97,9 @@ export class GrantAgent {
         if (!response.toolCalls?.length) return { text: response.content, model: response.model, messages: this.transcript.slice(start) };
         for (const call of response.toolCalls) {
           let result;
-          try { if (++calls > 12) throw new Error("tool call limit for this turn"); result = await this.tool(call.name, call.arguments); }
+          // The reason logged (hashed on chain) is the instruction this turn answered plus the model's own words.
+          const reason = JSON.stringify({ instruction: text, said: response.content || "", call: { id: call.id, name: call.name, arguments: call.arguments } });
+          try { if (++calls > 12) throw new Error("tool call limit for this turn"); result = await this.tool(call.name, call.arguments, reason); }
           catch (e) { result = { error: e.message }; }
           let content = json(result);
           if (content.length > 20000) content = json({ error: "tool result too large" });

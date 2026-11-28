@@ -21,7 +21,7 @@ GRANT_SO="$HERE/../../target/deploy/xorr_grant.so"
 [ -f accounts/mainnet/dlmm.so ] || solana program dump -u m LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so
 MAINNET=()
 for f in accounts/mainnet/*.json; do [ "${f:t}" = snapshot.json ] || MAINNET+=(--account "${${f:t}%.json}" "$f"); done
-solana-test-validator --ledger ledger --reset --rpc-port 8930 --faucet-port 8962 --gossip-port 8932 --dynamic-port-range 8933-8960 \
+solana-test-validator --ledger ledger --reset --rpc-port 8930 --faucet-port 8933 --gossip-port 8932 --dynamic-port-range 8934-8959 \
   --url https://api.devnet.solana.com \
   --clone-upgradeable-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y \
   --clone-upgradeable-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s \

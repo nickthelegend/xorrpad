@@ -164,6 +164,61 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
           signature: r.signature, ok: r.ok, refused: r.refused, error: r.error, at: r.at });
     }
 
+    // ── Any agent over MCP: the same grant, the same chain limits ─────────────────────────
+    {
+      const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+      const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js");
+      const client = new Client({ name: "grant-e2e", version: "1.0.0" });
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [(await import("node:url")).fileURLToPath(new URL("../main/mcp.mjs", import.meta.url))],
+        env: { ...process.env, XORR_DESK: origin, PAD_TOKEN: TOKEN } }));
+      try {
+        const names = (await client.listTools()).tools.map(t => t.name).sort();
+        assert.deepEqual(names, ["activity_log", "close_trade", "grant_status", "markets", "open_trade"]);
+        const callJson = async (name, args) => { const r = await client.callTool({ name, arguments: args }); return { isError: r.isError, data: r.isError ? r.content[0].text : JSON.parse(r.content[0].text) }; };
+        const mBuy = await callJson("open_trade", { venue: "meteora", market: "Bonk", side: "buy", usd: 1, reason: "MCP client: test buy inside the grant" });
+        assert.equal(mBuy.data.ok, true, JSON.stringify(mBuy.data));
+        const mOver = await callJson("open_trade", { venue: "meteora", market: "Bonk", side: "buy", usd: 4 });
+        assert.match(mOver.data.refused || "", /^PerTradeCapExceeded/);
+        const mClose = await callJson("close_trade", { venue: "meteora", market: "Bonk" });
+        assert.equal(mClose.data.ok, true, JSON.stringify(mClose.data));
+        const log = await callJson("activity_log", {});
+        assert.ok(log.data.some(r => r.origin === "mcp" && r.ok), "MCP trades are in the activity log");
+        // The on-chain activity log: the memo the agent key signed, and the reason hash it carries.
+        const tx = await conn.getTransaction(mBuy.data.signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+        assert.ok(tx.meta.logMessages.some(l => l.includes("xorr-autopilot v1") && l.includes(mBuy.data.log.reasonHash.slice(0, 32))), "memo on chain");
+        const { createHash } = await import("node:crypto");
+        assert.equal(createHash("sha256").update(mBuy.data.log.reason).digest("hex"), mBuy.data.log.reasonHash, "reason re-hashes to the on-chain value");
+        const keys = tx.transaction.message.staticAccountKeys.map(k => k.toBase58());
+        const cb = tx.transaction.message.compiledInstructions.filter(ix => keys[ix.programIdIndex] === "ComputeBudget111111111111111111111111111111");
+        assert.ok(cb.some(ix => ix.data[0] === 3) && cb.some(ix => ix.data[0] === 2), "compute unit price and limit set");
+        proof.steps.push({ step: "on-chain activity log: the agent-signed memo in the MCP buy carries the reason hash; the receipt's reason re-hashes to it; compute price + limit set",
+          signature: mBuy.data.signature, ok: true, at: mBuy.data.at, readBack: tx.meta.logMessages.find(l => l.includes("xorr-autopilot v1")).replace(/^Program log: Memo \(len \d+\): /, "") });
+        for (const r of (await call("/grant")).json.receipts.filter(r => r.origin === "mcp").reverse())
+          proof.steps.push({ step: `MCP client (any agent): ${r.label}${r.usd ? ` $${r.usd}` : ""}`, signature: r.signature, ok: r.ok, refused: r.refused, error: r.error, at: r.at });
+      } finally { await client.close(); }
+    }
+
+    // ── A Blink: share the trade; any wallet signs it itself ─────────────────────────────
+    {
+      const actions = await fetch(`${origin}/actions.json`); assert.equal(actions.status, 200);
+      const url = `${origin}/api/actions/trade?venue=pmamm&market=${market}&side=yes&usd=1`;
+      const get = await fetch(url); const meta = await get.json();
+      assert.equal(get.status, 200, JSON.stringify(meta)); assert.equal(meta.type, "action"); assert.match(meta.label, /Buy YES · \$1/);
+      assert.equal(get.headers.get("access-control-allow-origin"), "*"); assert.equal(get.headers.get("x-action-version"), "2.4");
+      const friend = Keypair.generate();
+      await conn.confirmTransaction(await conn.requestAirdrop(friend.publicKey, 1e9), "confirmed");
+      const fa = await getOrCreateAssociatedTokenAccount(conn, authority, MUSDC, friend.publicKey);
+      await mintTo(conn, authority, MUSDC, fa.address, authority, 5_000_000);
+      const post = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ account: friend.publicKey.toBase58() }) });
+      const built = await post.json(); assert.equal(post.status, 200, JSON.stringify(built)); assert.equal(built.type, "transaction");
+      const { Transaction } = require("@solana/web3.js");
+      const btx = Transaction.from(Buffer.from(built.transaction, "base64")); btx.partialSign(friend);
+      const bsig = await conn.sendRawTransaction(btx.serialize());
+      const bres = await conn.confirmTransaction({ signature: bsig, blockhash: btx.recentBlockhash, lastValidBlockHeight: built.lastValidBlockHeight ?? (await conn.getBlockHeight()) + 150 }, "confirmed");
+      assert.equal(bres.value.err, null);
+      proof.steps.push({ step: "Blink: a shared 'Buy YES · $1' action; another wallet fetched it (GET), got the unsigned transaction (POST) and signed it itself", signature: bsig, ok: true, at: new Date().toISOString() });
+    }
+
     // ── Revoke, on the pad ───────────────────────────────────────────────────────────────
     pad.review = null;
     const revoking = call("/grant/revoke", {});
