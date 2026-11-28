@@ -1,0 +1,560 @@
+{
+  "address": "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ",
+  "metadata": {
+    "name": "xorr_grant",
+    "version": "1.0.0",
+    "spec": "0.1.0",
+    "description": "XORR agent grant: on-chain caps, markets and expiry for an autonomous trading agent"
+  },
+  "instructions": [
+    {
+      "name": "execute",
+      "docs": [
+        "The agent forwards one venue swap. Remaining accounts are the venue instruction's accounts in",
+        "order; then one budget vault account per budget, in grant order."
+      ],
+      "discriminator": [
+        130,
+        221,
+        242,
+        154,
+        13,
+        193,
+        189,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "agent",
+          "signer": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "grant",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "venue_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "venue",
+          "type": "u8"
+        },
+        {
+          "name": "data",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "fund",
+      "docs": [
+        "The owner adds stable to one budget's vault account (the vault PDA's associated account)."
+      ],
+      "discriminator": [
+        218,
+        188,
+        111,
+        221,
+        152,
+        113,
+        174,
+        7
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "grant"
+        },
+        {
+          "name": "from",
+          "writable": true
+        },
+        {
+          "name": "vault_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_grant",
+      "docs": [
+        "The owner opens the grant. Budgets are funded with `fund` in the same transaction."
+      ],
+      "discriminator": [
+        115,
+        112,
+        213,
+        95,
+        124,
+        181,
+        141,
+        104
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "agent"
+        },
+        {
+          "name": "grant",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "agent"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "expires_at",
+          "type": "i64"
+        },
+        {
+          "name": "markets",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "budgets",
+          "type": {
+            "vec": {
+              "defined": {
+                "name": "BudgetArgs"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "revoke",
+      "docs": [
+        "The owner ends the grant: every vault token account passed (vault, owner destination pairs)",
+        "is emptied to the owner and closed, then the grant closes. Works before or after expiry."
+      ],
+      "discriminator": [
+        170,
+        23,
+        31,
+        34,
+        133,
+        173,
+        93,
+        242
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "grant",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Grant",
+      "discriminator": [
+        161,
+        166,
+        11,
+        205,
+        204,
+        135,
+        205,
+        54
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "GrantOpened",
+      "discriminator": [
+        129,
+        222,
+        81,
+        112,
+        216,
+        93,
+        237,
+        62
+      ]
+    },
+    {
+      "name": "GrantRevoked",
+      "discriminator": [
+        192,
+        60,
+        253,
+        12,
+        110,
+        158,
+        200,
+        30
+      ]
+    },
+    {
+      "name": "GrantTrade",
+      "discriminator": [
+        115,
+        127,
+        36,
+        255,
+        92,
+        23,
+        127,
+        165
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ExpiryInPast",
+      "msg": "expiry must be in the future"
+    },
+    {
+      "code": 6001,
+      "name": "BadMarkets",
+      "msg": "1 to 8 distinct markets"
+    },
+    {
+      "code": 6002,
+      "name": "BadBudgets",
+      "msg": "1 or 2 budgets, distinct mints, per-trade > 0 and total >= per-trade"
+    },
+    {
+      "code": 6003,
+      "name": "GrantExpired",
+      "msg": "grant expired"
+    },
+    {
+      "code": 6004,
+      "name": "VenueNotAllowed",
+      "msg": "venue not allowed"
+    },
+    {
+      "code": 6005,
+      "name": "InstructionNotAllowed",
+      "msg": "only the venue's swap instruction may be forwarded"
+    },
+    {
+      "code": 6006,
+      "name": "MissingAccounts",
+      "msg": "missing venue or budget accounts"
+    },
+    {
+      "code": 6007,
+      "name": "MarketNotAllowed",
+      "msg": "market not in the grant"
+    },
+    {
+      "code": 6008,
+      "name": "SignerMismatch",
+      "msg": "the vault must be the swap's signer"
+    },
+    {
+      "code": 6009,
+      "name": "FeeAccountNotAllowed",
+      "msg": "fee recipient slots must stay empty"
+    },
+    {
+      "code": 6010,
+      "name": "ForeignTokenAccount",
+      "msg": "token account is not owned by the vault"
+    },
+    {
+      "code": 6011,
+      "name": "NonCanonicalBudgetAccount",
+      "msg": "budget mint must move through the grant's vault account"
+    },
+    {
+      "code": 6012,
+      "name": "PerTradeCapExceeded",
+      "msg": "per-trade cap exceeded"
+    },
+    {
+      "code": 6013,
+      "name": "TotalCapExceeded",
+      "msg": "total cap exceeded"
+    }
+  ],
+  "types": [
+    {
+      "name": "Budget",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "docs": [
+              "The vault PDA's associated token account for `mint`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "per_trade",
+            "type": "u64"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          },
+          {
+            "name": "spent",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BudgetArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "per_trade",
+            "type": "u64"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Grant",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "trades",
+            "type": "u32"
+          },
+          {
+            "name": "markets",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "budgets",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Budget"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "GrantOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grant",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GrantRevoked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grant",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GrantTrade",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grant",
+            "type": "pubkey"
+          },
+          {
+            "name": "venue",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "outflows",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "trades",
+            "type": "u32"
+          }
+        ]
+      }
+    }
+  ]
+}

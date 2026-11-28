@@ -26,6 +26,7 @@ firmware/build/
 /keeper/.fund.lock
 # Session wallet material is local only (including Node-only test/devnet runs).
 session-wallet.node.key
+*.node.key
 session-wallet.encrypted
 /desk/.t2-devnet/
 
@@ -49,3 +50,7 @@ firmware/factory-keys/
 *.device-cert.json
 # skidl REPL byproducts (logs/ERC dumps from interactive runs)
 hardware/generated/skidl_REPL.*
+
+# Anchor build output and the program-id keypair (deploy-only; never committed)
+/target/
+/.anchor/

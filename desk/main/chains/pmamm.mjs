@@ -253,3 +253,31 @@ export async function ours(creator) {
     winningSide:m.winningSide===1?"yes":m.winningSide===2?"no":null,yesMint:m.yesMint.toBase58(),noMint:m.noMint.toBase58(),vault:m.vault.toBase58(),cluster:"devnet",
   }));
 }
+
+/** A pm-AMM swap for an agent-grant vault (see grant.mjs): buy with `usdc`, or sell `sharesRaw` of
+ * `side` back to mUSDC. The SDK derives on-curve owners only, so it builds for `payer` and the user
+ * slots are moved to the vault. */
+export async function buildVaultSwap(input, { payer, vault }) {
+  const { forVault } = await import("../grant.mjs");
+  const c = await marketAccount(input.market, { fresh: true }), a = c.account;
+  if (a.resolved || a.endTs.toNumber() <= Date.now() / 1000) throw new Error("market is closed; claim after resolution");
+  let q;
+  if (input.sharesRaw != null) {
+    if (!["yes", "no"].includes(input.side) || !/^[1-9]\d*$/.test(String(input.sharesRaw))) throw new Error("sell needs side yes|no and sharesRaw");
+    const direction = input.side === "yes" ? "yesToUsdc" : "noToUsdc", amountIn = Number(input.sharesRaw);
+    if (!Number.isSafeInteger(amountIn)) throw new Error("shares exceed safe precision");
+    const exact = quoteSwap(a, direction, amountIn);
+    q = { direction, amountInRaw: amountIn, amountOutRaw: exact.out, fee: exact.fee / 1e6, side: input.side, action: "sell" };
+  } else q = { ...quoted(a, input), action: "buy" };
+  const minimum = minOutput({ out: q.amountOutRaw }, input.slippageBps ?? 100);
+  if (minimum <= 0) throw new Error("minimum output rounds to zero");
+  const swap = await c.client.ix.swap({ signer: new PublicKey(payer), market: c.pubkey, direction: q.direction,
+    amountIn: q.amountInRaw, minOutput: minimum, creatorAuthority: a.authority });
+  const mints = [COLLATERAL, a.yesMint, a.noMint].map(k => k.toBase58());
+  const fees = [ataIx(new PublicKey(payer), COLLATERAL, PROTOCOL_DAO)];
+  if (!a.authority.equals(new PublicKey(vault))) fees.push(ataIx(new PublicKey(payer), COLLATERAL, a.authority));
+  return { quote: { ...q, minOutputRaw: minimum }, market: c.pubkey.toBase58(), name: nameOf(a), mints, setup: fees,
+    swap: forVault(swap, { signer: 0, tokens: [6, 7, 8] }, new PublicKey(vault), mints) };
+}
+/** Outcome positions held by an agent-grant vault (a PDA, so not an on-curve wallet), read live. */
+export async function vaultPositions(vault) { return readPositions(await ctx(), new PublicKey(vault)); }

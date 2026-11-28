@@ -1,0 +1,25 @@
+[package]
+name = "xorr-grant"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "XORR agent grant: on-chain caps, markets and expiry for an autonomous trading agent"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "xorr_grant"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "=0.32.1"
+anchor-spl = { version = "=0.32.1", default-features = false, features = ["token", "token_2022", "associated_token"] }

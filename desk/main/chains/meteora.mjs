@@ -99,3 +99,18 @@ export async function buildSwap(q,owner,{request=true}={}) {
 export const available=()=>true;
 export async function info() {const rows=await markets();return {cluster:"mainnet-beta",signing:"external",marketCount:new Set(rows.map(r=>r.market)).size,poolCount:rows.length};}
 export async function swap() {throw new Error("meteora: the desk never signs or submits");}
+
+/** The same swap2 the wallet path builds, re-pointed at an agent-grant vault (see grant.mjs). The SDK
+ * derives on-curve owners only, so it builds for `payer` and the user slots are moved to the vault. */
+export async function buildVaultSwap(q,{payer,vault}) {
+  const {DLMM:DLMM_ID,forVault}=await import("../grant.mjs");
+  const fresh=await quote(q.sell,q.buy,q.amountIn,{slippageBps:q.slippageBps});
+  const pool=await DLMM.create(connection(),new PublicKey(fresh.pool));
+  const tx=await pool.swap({inToken:new PublicKey(fresh.raw.inputMint),outToken:new PublicKey(fresh.raw.outputMint),
+    inAmount:new BN(fresh.raw.inAmount),minOutAmount:new BN(fresh.raw.minOutAmount),lbPair:pool.pubkey,user:new PublicKey(payer),
+    binArraysPubkey:fresh.raw.binArraysPubkey.map(k=>new PublicKey(k))});
+  const swap=tx.instructions.find(ix=>ix.programId.equals(DLMM_ID));
+  if (!swap) throw new Error("Meteora SDK built no swap instruction");
+  return {quote:fresh,pool:fresh.pool,mints:[fresh.raw.inputMint,fresh.raw.outputMint],
+    swap:forVault(swap,{signer:10,tokens:[4,5]},new PublicKey(vault),[fresh.raw.inputMint,fresh.raw.outputMint])};
+}

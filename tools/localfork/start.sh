@@ -5,6 +5,7 @@
 #   - memes: the real Meteora DLMM program dumped from mainnet, a mainnet snapshot of the BONK/USDC
 #     pool it trades against (tools/localfork/dump-mainnet.mjs), and mainnet USDC with a throwaway
 #     local mint authority.
+#   - the agent grant: the XORR grant program built from programs/xorr-grant.
 # Nothing here touches devnet or mainnet state; mainnet and devnet are only read.
 D="${XORR_LOCALFORK_DIR:-${0:A:h}/../../../xorrpad-localfork}"  # keys + ledger live OUTSIDE the repo
 HERE="${0:A:h}"
@@ -14,6 +15,9 @@ mkdir -p "$D/keys" "$D/accounts"; cd "$D"
 A=$(solana-keygen pubkey keys/mint-authority.json)
 [ -f accounts/musdc-localfork.json ] || python3 "$HERE/override-mint.py"
 [ -f accounts/mainnet/snapshot.json ] || XORR_LOCALFORK_DIR="$D" node "$HERE/dump-mainnet.mjs" "$A"
+# The XORR agent grant program (programs/xorr-grant), built locally with `anchor build`.
+GRANT_SO="$HERE/../../target/deploy/xorr_grant.so"
+[ -f "$GRANT_SO" ] || (cd "$HERE/../.." && anchor build -p xorr_grant >/dev/null) || { echo "Setup required: anchor build (Anchor 0.32.1)"; exit 1; }
 [ -f accounts/mainnet/dlmm.so ] || solana program dump -u m LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so
 MAINNET=()
 for f in accounts/mainnet/*.json; do [ "${f:t}" = snapshot.json ] || MAINNET+=(--account "${${f:t}%.json}" "$f"); done
@@ -23,6 +27,7 @@ solana-test-validator --ledger ledger --reset --rpc-port 8930 --faucet-port 8962
   --clone-upgradeable-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s \
   --account 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ accounts/musdc-localfork.json \
   --bpf-program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so \
+  --bpf-program 84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ "$GRANT_SO" \
   "${MAINNET[@]}" --quiet > validator.log 2>&1 &
 echo $! > validator.pid
 for i in {1..40}; do solana cluster-version --url http://127.0.0.1:8930 >/dev/null 2>&1 && break; sleep 1; done

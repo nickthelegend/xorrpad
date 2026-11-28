@@ -1,0 +1,99 @@
+{
+  "genesis": "t1S4uJ757aBEgkxqmzmzRRCoVNg6ZexhEH18uNAAJhd",
+  "program": "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ",
+  "steps": [
+    {
+      "step": "owner signs the grant (2 markets, $3/trade, $8 total per budget, 10 min) and funds the vault",
+      "signature": "57Vk9JYrvhQzMpHBcHfbgj2d8FfjMZmkZS7VarnYko3DscujqzK2a8seM1argbezSJAReKR1fU3AQx6fPFjrwxv7",
+      "ok": true
+    },
+    {
+      "step": "agent buys BONK $2 (Meteora DLMM)",
+      "signature": "VFZUrMByvip572Cg1VDtWDGCypphM38znWz2kJT45tzkBuNRxw7svdffjv7m22mmJU5DipZDkcXUxgM5tp1jjVR",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "944753.54127 BONK in the vault"
+    },
+    {
+      "step": "agent sells all BONK",
+      "signature": "3bojpA5CKE23nT9DJQD8gyFZH4sipcEWmoc4vH28jQRCfgjDHjJPYWUzy58U9QT44NWg7xyPzBEYhcd6zQVDsYZZ",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "0 BONK; vault USDC 9.991816"
+    },
+    {
+      "step": "agent buys YES $2 (pm-AMM)",
+      "signature": "7vcqCF8D29gHQnDqS4gDbCqbVeb7DbWtZaPQdDKiacDMRRCdmQq4BcKe3RpQpgoFYk81DQet6goHadNcwmvKucf",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "3.895837 YES in the vault"
+    },
+    {
+      "step": "agent closes YES (all shares)",
+      "signature": "3etyTJHi4zPKKhovwMPifLe2hcWf5GR2pw2CbpwFU6E4SPhosEs7zXWof1rJ2qrkfWUbAxJjCDhvYQ81LfkgB4Wf",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "0 YES"
+    },
+    {
+      "step": "agent tries BONK $4: over the $3 per-trade cap",
+      "signature": "3zbdZmYByFfKtgEqhQufd2WAdKA9GQVaXTNahwkmEBEY3zW5cD3pqZgSKyiRe4eNN9sXPhXfVVC6RsTZty87VhSe",
+      "ok": false,
+      "refused": "PerTradeCapExceeded: per-trade cap exceeded",
+      "error": null
+    },
+    {
+      "step": "agent tries YES on a market outside the grant",
+      "signature": "4YbHTaYs5tdjEesBofJkdU9uZYbedujYp81piemVnLCQYWhYYdNj226bQZMQfmW8p5xbaUMQg7je2yruHoFmY9ce",
+      "ok": false,
+      "refused": "MarketNotAllowed: market not in the grant",
+      "error": null
+    },
+    {
+      "step": "agent tries to send the swap output to its own account",
+      "signature": "2Jpa5UaWKF5ZCDYBJB1MgiLoNz1hghnk18EDVZvw8og77dwctfjK6BtPBtwtWvmVNiRmt1GBnseJjmG9QxCQEaST",
+      "ok": false,
+      "refused": "ForeignTokenAccount: token account is not owned by the vault"
+    },
+    {
+      "step": "agent buys YES $3 twice: the mUSDC budget is now spent to exactly $8",
+      "signature": "2QQQKXf7tMf66MYNHyHcD93AiAhTvATYN7rC2sA6gc7SpEcb4nK7bBZBqUywVDkk2KXJUHawjxFY3pBu1BmUiVzG",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "spent 8 of 8"
+    },
+    {
+      "step": "agent tries YES $1: over the $8 total",
+      "signature": "5druZQFtP5XkzFJ9EryCSE6UAFsvtJrKEBkeEju5hbgncJSYfVVN4a5XRBEZZCzRDdMh7YCbXWguoTaCz4p5Wcp9",
+      "ok": false,
+      "refused": "TotalCapExceeded: total cap exceeded",
+      "error": null
+    },
+    {
+      "step": "agent closes YES again (closing is never capped)",
+      "signature": "4boihgMRCBkoz6CByQutadm86ZZksikB2u6pqTwoifcxy3dSJHJVauAavkwGGihEUjBArSPNZCTa8WPbvZnp28dp",
+      "ok": true,
+      "refused": null,
+      "error": null
+    },
+    {
+      "step": "agent tries BONK $1 after its grant expired",
+      "signature": "5rZJbyMZst2HSZEKKKGuuv6emoiRZqMvdBvANLnXSnzUDhACbfTWFCR5Q2pSwprxS6TdLDbjpYZG8mRAJw9Xthsu",
+      "ok": false,
+      "refused": "GrantExpired: grant expired",
+      "error": null
+    },
+    {
+      "step": "owner revokes: vault swept back to the owner, grant closed",
+      "signature": "31HvfPxB6fcQmKfQTKANhrENxvhQD27sKcYuvA6Ez8vaZKLUR54vTLv9kvqRCZau4b5Zvx2qohcXkxorvvyAzKhq",
+      "ok": true,
+      "readBack": "owner USDC 39 -> 48.991816"
+    }
+  ],
+  "at": "2026-11-28T09:50:30.306Z"
+}

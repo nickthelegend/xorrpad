@@ -34,8 +34,9 @@ export function authorizeSigning(transaction, entry, brief, policy, context = {}
   return permit;
 }
 export class SessionWallet {
-  #dir; #storage;
-  constructor({dir = appDataDir()} = {}) { this.#dir = dir; }
+  #dir; #storage; #name;
+  /** `name` keeps other local keys (the grant agent's) in their own files; the default is the session wallet. */
+  constructor({dir = appDataDir(), name = 'session-wallet'} = {}) { this.#dir = dir; this.#name = name; }
   async #backend() {
     if (!this.#storage) this.#storage = (async () => {
       if (process.versions.electron) {
@@ -48,7 +49,7 @@ export class SessionWallet {
     })();
     return this.#storage;
   }
-  async #file() { return path.join(this.#dir,(await this.#backend()) ? 'session-wallet.encrypted' : 'session-wallet.node.key'); }
+  async #file() { return path.join(this.#dir,this.#name+((await this.#backend()) ? '.encrypted' : '.node.key')); }
   async #load() {
     const file = await this.#file();
     let fd;
@@ -89,6 +90,22 @@ export class SessionWallet {
   async info() {
     const keypair = await this.#load();
     try { return {publicKey:keypair.publicKey.toBase58()}; } finally { keypair.secretKey.fill(0); }
+  }
+  /** Grant agent signing. No per-trade permit: the grant program enforces caps, markets and expiry
+   * on chain. This only refuses anything that is not a grant trade: the agent must be the fee payer and
+   * sole signer, and every instruction must be a compute limit, a token-account setup or `execute`. */
+  async signGrantTrade(transaction, {cluster, connection, check}) {
+    assertSigningCluster(cluster, {endpoint: connection?.rpcEndpoint});
+    const genesisHash = connection && await connection.getGenesisHash();
+    if (!connection || !genesisOk(cluster, genesisHash, connection.rpcEndpoint)) throw new Error('signing RPC genesis does not match the cluster');
+    assertSigningCluster(cluster, {endpoint: connection.rpcEndpoint, genesisHash});
+    const keypair = await this.#load();
+    try {
+      if (!transaction.feePayer?.equals(keypair.publicKey)) throw new Error('the agent must pay its own fees');
+      check(transaction, keypair.publicKey);
+      transaction.sign(keypair);
+      return transaction;
+    } finally { keypair.secretKey.fill(0); }
   }
   async sign(transaction, {permit,cluster,connection,recheck} = {}) {
     assertSigningCluster(cluster, {endpoint: connection?.rpcEndpoint});

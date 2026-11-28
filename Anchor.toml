@@ -1,0 +1,12 @@
+[toolchain]
+anchor_version = "0.32.1"
+
+[programs.localnet]
+xorr_grant = "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ"
+
+[programs.devnet]
+xorr_grant = "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ"
+
+[provider]
+cluster = "localnet"
+wallet = "../xorrpad-localfork/keys/trader.json"
