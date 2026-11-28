@@ -1,3 +1,4 @@
+import { devnetGenesisOk } from './localfork.mjs';
 /** An optional signer. Secret material never appears in this module's results. */
 import { constants } from 'node:fs';
 import { open, mkdir } from 'node:fs/promises';
@@ -91,7 +92,8 @@ export class SessionWallet {
     if (!grant || grant.hash !== digest(transaction) || grant.cluster !== cluster || Date.now() >= grant.expiresAt)
       throw new Error('session signing requires a fresh gate capability for this exact transaction');
     permits.delete(permit);
-    if (!connection || await connection.getGenesisHash() !== GENESIS[cluster]) throw new Error('signing RPC genesis does not match the permitted cluster');
+    const genesisHash = connection && await connection.getGenesisHash();
+    if (!connection || !(genesisHash === GENESIS[cluster] || (cluster === 'devnet' && devnetGenesisOk(genesisHash, connection.rpcEndpoint)))) throw new Error('signing RPC genesis does not match the permitted cluster');
     const keypair = await this.#load();
     try {
       if (!transaction.message.staticAccountKeys[0].equals(keypair.publicKey)) throw new Error('session wallet must be the approved fee payer');

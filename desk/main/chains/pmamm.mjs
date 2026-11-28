@@ -1,3 +1,4 @@
+import { devnetGenesisOk } from "../localfork.mjs";
 /** pm-AMM on devnet. Read-only SDK; instruction builders only, no wallet/provider. */
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
@@ -56,7 +57,7 @@ async function ctx() {
       all: memo(() => client.fetchAllMarkets(443)),
     };
     context.genesis = memo(async () => {
-      if (await connection.getGenesisHash() !== DEVNET_GENESIS) throw new Error("pm-AMM refuses this RPC: devnet only");
+      if (!devnetGenesisOk(await connection.getGenesisHash(), endpoint)) throw new Error("pm-AMM refuses this RPC: devnet only (or the opted-in local fork)");
       return true;
     });
   }

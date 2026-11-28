@@ -1,3 +1,4 @@
+import { devnetGenesisOk, clusterLabel, explorerTx } from './localfork.mjs';
 import {CrewGate} from "./crew.mjs";
 /** Shared executor. The venue adapters remain unsigned builders. */
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
@@ -124,10 +125,11 @@ export class Executor {
       const tx = decode(built.unsignedTx), connection = this.#connection(cluster,fresh.signal.venue);
       if (built.cluster && built.cluster !== cluster) throw new Error('builder returned a different cluster');
       if (tx.message.staticAccountKeys[0].toBase58() !== owner || tx.signatures.some(s => s.some(b => b !== 0))) throw new Error('builder must return an unsigned transaction for the approved owner');
-      if (await connection.getGenesisHash() !== GENESIS[cluster]) throw new Error('execution RPC genesis mismatch');
+      const genesisHash = await connection.getGenesisHash();
+      if (!(genesisHash === GENESIS[cluster] || (cluster === 'devnet' && devnetGenesisOk(genesisHash, connection.rpcEndpoint)))) throw new Error('execution RPC genesis mismatch');
       const gated = await this.#gate(id,fresh);
       this.#ledger[id] = {usd:fresh.verdict.sizeUsd,symbol:fresh.signal.symbol,side:fresh.signal.side,at:Date.now(),status:'reserved',cluster}; this.#save();
-      const record = {proposal:fresh,built,tx,connection,cluster,owner,mode}; this.#pending.set(id,record);
+      const record = {proposal:fresh,built,tx,connection,cluster,owner,mode,label:clusterLabel(cluster,connection.rpcEndpoint,genesisHash)}; this.#pending.set(id,record);
       if(this.crew)record.crew=await this.crew.collect(tx,{usd:fresh.verdict.sizeUsd,signalId:id,expiresAt:gated.entry.expiresAt,cluster,
         inputMint:fresh.routing?.best?.quote?.inputMint,recheck:()=>this.#gate(id,fresh)});
       if(mode==='pad') {
@@ -200,8 +202,8 @@ export class Executor {
   }
   async #receipt(id,record,signature) {
     if (Object.entries(this.#ledger).some(([key,v]) => key !== id && v.signature === signature)) throw new Error('signature already belongs to another signal');
-    const explorer = `https://explorer.solana.com/tx/${signature}${record.cluster === 'devnet' ? '?cluster=devnet' : ''}`;
-    const receipt = {signalId:id,signature,explorer,cluster:record.cluster,venue:record.proposal.signal.venue,usd:record.proposal.verdict.sizeUsd,confirmedAt:new Date().toISOString()};
+    const label = record.label || record.cluster, explorer = explorerTx(signature,label,record.connection?.rpcEndpoint);
+    const receipt = {signalId:id,signature,explorer,cluster:label,venue:record.proposal.signal.venue,usd:record.proposal.verdict.sizeUsd,confirmedAt:new Date().toISOString()};
     Object.assign(this.#ledger[id],{status:'executed',signature,receipt,at:Date.now()}); this.#save();
     await this.mem.journal({evaluated:{signal:record.proposal.signal,verdict:record.proposal.verdict},
       acted:{action:'EXECUTED',executed:true,usd:receipt.usd,signature,explorer,ruleId:record.proposal.verdict.ruleId},forward:{receipt}});
