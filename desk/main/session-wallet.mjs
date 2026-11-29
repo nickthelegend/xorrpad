@@ -107,6 +107,23 @@ export class SessionWallet {
       return transaction;
     } finally { keypair.secretKey.fill(0); }
   }
+  /** Strategy-market fees: a hired strategy's per-signal USDC payment to its author. No per-use
+   * prompt; `check` (strategy-market.mjs) must accept the exact transfer, its size cap and recipient,
+   * and only the local fork or devnet are ever signed for. */
+  async signStrategyPayment(transaction, {cluster, connection, check}) {
+    if (!['devnet','mainnet-beta'].includes(cluster)) throw new Error('signing requires devnet or the local fork');
+    const genesisHash = connection && await connection.getGenesisHash();
+    if (!connection || !genesisOk(cluster, genesisHash, connection.rpcEndpoint)) throw new Error('signing RPC genesis does not match the cluster');
+    if (cluster === 'mainnet-beta' && !isLocalForkGenesis(genesisHash, connection.rpcEndpoint))
+      throw new Error('Setup required: mainnet strategy payments are not enabled (real funds)');
+    const keypair = await this.#load();
+    try {
+      if (!transaction.feePayer?.equals(keypair.publicKey)) throw new Error('the hiring agent must pay its own fees');
+      check(transaction, keypair.publicKey);
+      transaction.sign(keypair);
+      return transaction;
+    } finally { keypair.secretKey.fill(0); }
+  }
   async sign(transaction, {permit,cluster,connection,recheck} = {}) {
     assertSigningCluster(cluster, {endpoint: connection?.rpcEndpoint});
     const grant = permits.get(permit);

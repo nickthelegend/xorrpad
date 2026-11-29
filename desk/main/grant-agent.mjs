@@ -45,8 +45,14 @@ export class GrantAgent {
   constructor({ llm, desk, publish = () => {}, maxMessages = 60 }) {
     Object.assign(this, { llm, desk, publish, maxMessages });
     this.transcript = []; this.queue = Promise.resolve(); this.pending = 0; this.timer = null; this.intervalSec = 0; this.lastTick = null;
+    this.extension = null;
   }
+  /** More tools (alerts, rules, bots, the strategy market: agent-desk.mjs), each a visible call. */
+  extend(extension) { this.extension = extension; return this; }
+  tools() { return [...TOOLS, ...(this.extension?.tools || [])]; }
+  system() { return this.extension ? `${SYSTEM} ${this.extension.system()}` : SYSTEM; }
   async tool(name, args, reason = "") {
+    if (this.extension?.tools.some(t => t.name === name)) return this.extension.call(name, args, reason);
     validate(name, args);
     if (name === "grant_status") return (await this.desk.trader()).status();
     if (name === "markets") return this.desk.markets();
@@ -92,7 +98,7 @@ export class GrantAgent {
     let calls = 0;
     try {
       for (let round = 0; round < 6; round++) {
-        const response = await this.llm.chat({ messages: this.transcript, system: SYSTEM, tools: TOOLS });
+        const response = await this.llm.chat({ messages: this.transcript, system: this.system(), tools: this.tools() });
         await this.#append(response, origin);
         if (!response.toolCalls?.length) return { text: response.content, model: response.model, messages: this.transcript.slice(start) };
         for (const call of response.toolCalls) {

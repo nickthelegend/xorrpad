@@ -1,0 +1,402 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/** The Autopilot's desk: alerts, buy-the-dip / sell-the-high rules, bots with strategies, and the
+ * strategy market (hire another agent's strategy, pay per signal in USDC).
+ *
+ * One scheduler interval evaluates everything on real prices (Pyth on-chain, Meteora pools, pm-AMM
+ * markets). Notifications go to the desk UI, the pad screen and the pad speaker (Chatterbox). Rule
+ * and bot trades take the same path as the Autopilot's open_trade / close_trade, so the grant program
+ * accepts or refuses them on chain. KILL and /panic stop the scheduler, every bot and rule, and cancel
+ * every hire. State lives in the desk data dir (agent-desk.json). */
+import { readFileSync, existsSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { PublicKey } from "@solana/web3.js";
+import { appDataDir } from "./permissions.mjs";
+import { SessionWallet } from "./session-wallet.mjs";
+import { pythPrice } from "./pyth.mjs";
+import { tokenOf } from "./spot-book.mjs";
+import * as meteora from "./chains/meteora.mjs";
+import * as pmamm from "./chains/pmamm.mjs";
+import { History } from "./history.mjs";
+import { regimeOf } from "./candles.mjs";
+import { PRICE_ASSETS, newAlert, evalAlert, newRule, evalRule, rearmRule, parseStrategy, evalStrategy, strategyCatalog,
+  capRefusal, fmtUsd, asset as assetName } from "./agent-rules.mjs";
+import { payAuthor, paymentCluster } from "./strategy-market.mjs";
+
+const obj = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
+const str = { type: "string", minLength: 1 }, pos = { type: "number", exclusiveMinimum: 0 };
+const idArg = obj({ id: str }, ["id"]);
+export const TOOLS = [
+  { name: "set_alert", description: "Tell the owner (desk, pad screen, pad speaker) when a price crosses a level, or at a time. kind price: asset + direction above|below + level (USD). kind time: asset + at (ISO 8601 UTC, e.g. 2026-11-30T17:00:00Z); it reports the asset's price then. asset: SOL, BTC, ETH (Pyth), a Meteora token symbol, or a pm-AMM market address (YES price).",
+    parameters: obj({ kind: { enum: ["price", "time"] }, asset: str, direction: { enum: ["above", "below"] }, level: pos, at: str, note: str }, ["kind", "asset"]) },
+  { name: "list_alerts", description: "Every alert, active and fired.", parameters: obj() },
+  { name: "cancel_alert", description: "Cancel an alert by id.", parameters: idArg },
+  { name: "add_rule", description: "A standing trade rule, checked on every scheduler pass. mode dip = buy the dip: when the market falls pct% from its recent high, or to/below level, buy usd. mode high = sell the high: when it rises pct% from its recent low, or to/above level, sell fraction (0-1, default all) of the vault's holding. venue meteora (market = token symbol in the grant) or pmamm (market = address; side yes|no). Give exactly one of pct or level. cooldownMin (default 60) and maxFires (default 1) bound it. Trades execute inside the grant; the chain accepts or refuses.",
+    parameters: obj({ mode: { enum: ["dip", "high"] }, venue: { enum: ["meteora", "pmamm"] }, market: str, pct: pos, level: pos, usd: pos, fraction: { type: "number", exclusiveMinimum: 0, maximum: 1 },
+      side: { enum: ["yes", "no"] }, cooldownMin: { type: "number", minimum: 0 }, maxFires: { type: "integer", minimum: 1, maximum: 100 } }, ["mode", "venue", "market"]) },
+  { name: "list_rules", description: "Every rule with its fires (signatures).", parameters: obj() },
+  { name: "cancel_rule", description: "Cancel a rule by id.", parameters: idArg },
+  { name: "attach_strategy", description: `Put a strategy on a named bot (created if new). strategy: ${strategyCatalog().join(", ")}, or hire:<hire id> to run a hired strategy (each signal it delivers is paid). venue + market are what the bot trades inside the grant (meteora token symbol, or pmamm address with side). usd is the size per buy; a sell closes the holding. signalAsset is the price the strategy reads (default the market; book strategies read SOL, BTC or ETH hourly candles). cooldownMin default 60. The bot starts stopped.`,
+    parameters: obj({ bot: str, strategy: str, venue: { enum: ["meteora", "pmamm"] }, market: str, side: { enum: ["yes", "no"] }, usd: pos, signalAsset: str, cooldownMin: { type: "number", minimum: 0 } }, ["bot", "strategy", "venue", "market", "usd"]) },
+  { name: "start_bot", description: "Start a bot: the scheduler runs its strategy and trades on its signals.", parameters: obj({ bot: str }, ["bot"]) },
+  { name: "stop_bot", description: "Stop a bot.", parameters: obj({ bot: str }, ["bot"]) },
+  { name: "list_bots", description: "Every bot, its strategy, state and trades.", parameters: obj() },
+  { name: "strategy_market_list", description: "The strategy market: listings (author agent, author wallet, strategy, USDC price per signal, uses, earnings) and this agent's hires with every payment signature.", parameters: obj() },
+  { name: "list_strategy", description: "Publish one of this agent's strategies on the market at a USDC price per signal, paid to this agent's wallet.",
+    parameters: obj({ strategy: str, asset: str, priceUsd: { type: "number", exclusiveMinimum: 0, maximum: 100 }, title: str }, ["strategy", "asset", "priceUsd"]) },
+  { name: "hire_strategy", description: "Hire a listed strategy from another agent. Every signal it delivers pays its author the listed USDC price from this agent's wallet (a real transfer), up to maxSpendUsd for this hire and the desk's daily cap. cooldownMin (default 60) spaces signals.",
+    parameters: obj({ listing: str, maxSpendUsd: { type: "number", exclusiveMinimum: 0, maximum: 1000 }, cooldownMin: { type: "number", minimum: 0 } }, ["listing", "maxSpendUsd"]) },
+  { name: "cancel_hire", description: "Cancel a hire by id; nothing more is paid.", parameters: idArg },
+];
+
+export const SYSTEM_EXTRA = [
+  "You also keep the owner's alerts, rules and bots, and trade on the strategy market.",
+  "set_alert for 'tell me when' or 'remind me at'; add_rule for buy the dip or sell the high; attach_strategy then start_bot to put a strategy on a bot; hire_strategy to pay another agent per signal.",
+  "A KILL on the pad stops the scheduler, every bot and rule, and cancels every hire; say so if the owner asks why something stopped.",
+  "Quote ids and the first 8 characters of every payment or trade signature.",
+].join(" ");
+
+const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+const shortSig = s => s ? s.slice(0, 8) : "";
+const fail = (m, status = 400) => { throw Object.assign(new Error(m), { status }); };
+
+export class AgentDesk {
+  /** grants: () => GrantDesk (lazy); speak: text => Promise (Chatterbox). */
+  constructor({ grants, padlink = null, publish = () => {}, speak = async () => {}, isArmed = () => true, dir = appDataDir(), wallet, tickSec } = {}) {
+    Object.assign(this, { grants, padlink, publish, speak, isArmed, dir });
+    this.wallet = wallet || new SessionWallet({ dir });
+    this.tickSec = tickSec ?? Number(process.env.XORR_AGENT_TICK_SEC || 15);
+    this.file = path.join(dir, "agent-desk.json");
+    this.timer = null; this.passing = null; this.epoch = 0; this.lastPass = null;
+    this.state = this.#load();
+  }
+  #load() {
+    const blank = { seq: 0, alerts: [], rules: [], bots: [], listings: [], hires: [], payments: [], notes: [], settings: { dailyMaxUsd: 5 }, killed: null };
+    try { return existsSync(this.file) ? { ...blank, ...JSON.parse(readFileSync(this.file, "utf8")) } : blank; } catch { return blank; }
+  }
+  save() {
+    mkdirSync(this.dir, { recursive: true, mode: 0o700 });
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.state, null, 2) + "\n", { mode: 0o600 }); renameSync(tmp, this.file);
+  }
+  #id(prefix) { this.state.seq++; return `${prefix}${this.state.seq}`; }
+  extension() { return { tools: TOOLS, system: () => `${SYSTEM_EXTRA} Now: ${new Date().toISOString()} (UTC).`, call: (n, a, r) => this.tool(n, a, r) }; }
+
+  // ── Notifications: desk UI, pad screen, pad speaker ─────────────────────────────────────────
+  notify(kind, text, extra = {}) {
+    const note = { id: this.#id("n"), at: new Date().toISOString(), kind, text, ...extra };
+    this.state.notes.unshift(note); this.state.notes.length = Math.min(this.state.notes.length, 60);
+    this.publish({ type: "agent_note", note });
+    for (const p of this.padlink?.peers || []) if (p.device && p.secure && p.verified) this.padlink.send(p, { type: "reply", text: text.slice(0, 200) });
+    Promise.resolve().then(() => this.speak(text)).catch(e => {
+      note.voice = e.message;
+      this.publish({ type: "agent_voice_error", noteId: note.id, error: e.message });
+    });
+    return note;
+  }
+
+  // ── Tools ───────────────────────────────────────────────────────────────────────────────────
+  async tool(name, args = {}, reason = "") {
+    if (!args || typeof args !== "object" || Array.isArray(args)) fail("invalid tool arguments");
+    const t = TOOLS.find(x => x.name === name);
+    if (!t) fail("unknown tool");
+    for (const k of t.parameters.required) if (!(k in args)) fail(`tool requires ${k}`);
+    for (const [k, v] of Object.entries(args)) {
+      const p = t.parameters.properties[k];
+      if (!p) fail(`unknown argument ${k}`);
+      if (p.enum && !p.enum.includes(v)) fail(`invalid ${k}`);
+      if (p.type === "string" && (typeof v !== "string" || !v.trim() || v.length > 200)) fail(`invalid ${k}`);
+      if (["number", "integer"].includes(p.type) && (!Number.isFinite(v) || (p.type === "integer" && !Number.isInteger(v)) ||
+        (p.minimum != null && v < p.minimum) || (p.exclusiveMinimum != null && v <= p.exclusiveMinimum) || (p.maximum != null && v > p.maximum))) fail(`invalid ${k}`);
+    }
+    return this.#dispatch(name, args, reason);
+  }
+  async #dispatch(name, a, reason) {
+    const s = this.state;
+    switch (name) {
+      case "set_alert": {
+        const alert = newAlert(a, { id: this.#id("a") });
+        alert.price = await this.price(alert.asset).catch(e => fail(`no live price for ${alert.asset}: ${e.message}`));
+        s.alerts.unshift(alert); this.save(); const sched = this.#autostart();
+        return { ok: true, alert, nowPrice: alert.price, scheduler: sched };
+      }
+      case "list_alerts": return { alerts: s.alerts.slice(0, 40), scheduler: this.status().scheduler };
+      case "cancel_alert": return this.#cancel(s.alerts, a.id, "alert");
+      case "add_rule": {
+        const rule = newRule(a, { id: this.#id("r") });
+        const m = await this.#grantMarket(rule.venue, rule.market);
+        rule.market = m.label; rule.priceAsset = m.priceAsset;
+        const price = await this.price(rule.priceAsset).catch(e => fail(`no live price for ${rule.market}: ${e.message}`));
+        rule.ref = price; rule.priceAtSet = price;
+        s.rules.unshift(rule); this.save(); const sched = this.#autostart();
+        return { ok: true, rule, nowPrice: price, scheduler: sched };
+      }
+      case "list_rules": return { rules: s.rules.slice(0, 40), scheduler: this.status().scheduler };
+      case "cancel_rule": return this.#cancel(s.rules, a.id, "rule");
+      case "attach_strategy": {
+        if (!/^[\w-]{1,24}$/.test(a.bot)) fail("bot names are 1-24 letters, digits, - or _");
+        if (!Number.isFinite(a.usd) || a.usd <= 0 || a.usd > 1e6) fail("invalid usd");
+        let hire = null, strategy;
+        if (/^hire:/.test(a.strategy)) {
+          hire = s.hires.find(h => h.id === a.strategy.slice(5));
+          if (!hire) fail(`no hire ${a.strategy.slice(5)}: hire_strategy first`);
+          strategy = { type: "hire", spec: a.strategy, hire: hire.id };
+        } else strategy = parseStrategy(a.strategy);
+        const m = await this.#grantMarket(a.venue, a.market, a.side);
+        const signalAsset = hire ? hire.asset : a.signalAsset ? assetName(a.signalAsset) : m.priceAsset;
+        if (strategy.type === "book" && !PRICE_ASSETS.includes(signalAsset)) fail("book strategies read SOL, BTC or ETH hourly candles: set signalAsset");
+        const prev = s.bots.find(b => b.name === a.bot);
+        const bot = { name: a.bot, strategy: strategy.spec, venue: a.venue, market: m.label, side: m.side, usd: a.usd, signalAsset,
+          cooldownMin: Math.min(a.cooldownMin ?? 60, 7 * 1440), running: false, state: prev?.state || {}, fires: prev?.fires || [], createdAt: prev?.createdAt || new Date().toISOString() };
+        s.bots = [bot, ...s.bots.filter(b => b.name !== a.bot)]; this.save();
+        return { ok: true, bot };
+      }
+      case "start_bot": case "stop_bot": {
+        const bot = s.bots.find(b => b.name === a.bot);
+        if (!bot) fail(`no bot ${a.bot}: attach_strategy first`);
+        if (name === "start_bot" && !this.isArmed()) fail("disarmed on the pad (KILL): re-arm before starting a bot");
+        bot.running = name === "start_bot"; bot.stoppedBy = bot.running ? null : "owner"; this.save();
+        const sched = bot.running ? this.#autostart() : this.status().scheduler;
+        return { ok: true, bot: { name: bot.name, running: bot.running, strategy: bot.strategy }, scheduler: sched };
+      }
+      case "list_bots": return { bots: s.bots, scheduler: this.status().scheduler };
+      case "strategy_market_list": return this.market();
+      case "list_strategy": {
+        const st = parseStrategy(a.strategy), asset = assetName(a.asset);
+        if (st.type === "book" && !PRICE_ASSETS.includes(asset)) fail("book strategies read SOL, BTC or ETH hourly candles");
+        let wallet;
+        try { wallet = (await this.wallet.info()).publicKey; } catch { fail("Setup required: create the agent wallet (XOR Desktop · Agent wallet); listings are paid to it", 503); }
+        return { ok: true, listing: this.publishListing({ author: "XORR Autopilot (this desk)", wallet, strategy: st.spec, asset, priceUsd: a.priceUsd, title: a.title }) };
+      }
+      case "hire_strategy": {
+        const l = s.listings.find(x => x.id === a.listing);
+        if (!l) fail(`no listing ${a.listing}`);
+        const own = await this.wallet.info().then(w => w.publicKey).catch(() => null);
+        if (!own) fail("Setup required: create the agent wallet (XOR Desktop · Agent wallet); hires are paid from it", 503);
+        if (own === l.wallet) fail("that listing is this agent's own strategy");
+        if (!(a.maxSpendUsd >= l.priceUsd)) fail(`maxSpendUsd must cover at least one signal ($${l.priceUsd})`);
+        if (a.maxSpendUsd > s.settings.dailyMaxUsd * 30) fail("maxSpendUsd is above 30 days of the daily cap");
+        const c = await paymentCluster();  // Setup required on mainnet, before any hire exists
+        const hire = { id: this.#id("h"), listing: l.id, author: l.author, wallet: l.wallet, strategy: l.strategy, asset: l.asset, priceUsd: l.priceUsd,
+          maxSpendUsd: a.maxSpendUsd, spentUsd: 0, cooldownMin: Math.min(a.cooldownMin ?? 60, 7 * 1440), status: "active", uses: [], payer: own, cluster: c.label, createdAt: new Date().toISOString() };
+        s.hires.unshift(hire); this.save(); const sched = this.#autostart();
+        return { ok: true, hire, dailyMaxUsd: s.settings.dailyMaxUsd, scheduler: sched };
+      }
+      case "cancel_hire": return this.#cancel(s.hires, a.id, "hire");
+    }
+    fail("unknown tool");
+  }
+  #cancel(list, id, what) {
+    const x = list.find(i => i.id === id);
+    if (!x) fail(`no ${what} ${id}`);
+    if (x.status === "active") { x.status = "cancelled"; x.cancelledAt = new Date().toISOString(); }
+    this.save();
+    return { ok: true, [what]: x };
+  }
+  /** Any agent may publish; payments go to `wallet` (a Solana public key). */
+  publishListing({ author, wallet, strategy, asset, priceUsd, title }) {
+    if (typeof author !== "string" || !author.trim() || author.length > 64) fail("invalid author");
+    try { new PublicKey(wallet); } catch { fail("invalid author wallet"); }
+    if (!Number.isFinite(priceUsd) || priceUsd <= 0 || priceUsd > 100) fail("price per signal must be $0 to $100");
+    const listing = { id: this.#id("s"), author: author.trim(), wallet, strategy: parseStrategy(strategy).spec, asset: assetName(asset), priceUsd,
+      title: title ? String(title).slice(0, 80) : "", uses: 0, earningsUsd: 0, createdAt: new Date().toISOString() };
+    this.state.listings.unshift(listing); this.save();
+    this.publish({ type: "agent_market", listing });
+    return listing;
+  }
+  market() {
+    const s = this.state;
+    return { listings: s.listings, hires: s.hires, payments: s.payments.slice(0, 50), dailyMaxUsd: s.settings.dailyMaxUsd, spentTodayUsd: this.spentToday() };
+  }
+  spentToday() { const d = today(); return this.state.payments.filter(p => p.ok && p.at.slice(0, 10) === d).reduce((n, p) => n + p.usd, 0); }
+  setDailyMax(usd) { if (!Number.isFinite(usd) || usd <= 0 || usd > 1000) fail("daily max must be $0 to $1000"); this.state.settings.dailyMaxUsd = usd; this.save(); return this.state.settings; }
+
+  /** A grant market by venue and name; its price source; the trade side for pm-AMM. */
+  async #grantMarket(venue, market, side) {
+    const desk = this.grants();
+    let m;
+    try { m = await desk.resolve(venue, market); } catch (e) { fail(`${e.message}: sign a grant that includes it first`); }
+    if (venue === "meteora") { if (side) fail("side is only for pm-AMM"); return { label: m.token, priceAsset: m.token, mint: m.mint }; }
+    return { label: m.address, priceAsset: m.address, side: side || "yes", name: m.name };
+  }
+
+  // ── Prices ──────────────────────────────────────────────────────────────────────────────────
+  async price(a) {
+    if (PRICE_ASSETS.includes(a)) return (await pythPrice(a)).price;
+    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) {
+      try { return await pmamm.price(a); } catch (e) { if (!/not found|invalid|account/i.test(e.message)) throw e; }
+    }
+    const t = tokenOf(a);
+    const q = await meteora.quote("USDC", t.mint, 1, { slippageBps: 100 });
+    if (!(q.amountOut > 0)) throw new Error(`no Meteora quote for ${a}`);
+    return 1 / q.amountOut;
+  }
+  async #candles(asset) {
+    const to = Math.floor(Date.now() / 3600000) * 3600;
+    const h = await new History().get({ symbol: asset, from: to - 300 * 3600, to, resolution: "60" });
+    return h.candles;
+  }
+
+  // ── Scheduler ───────────────────────────────────────────────────────────────────────────────
+  #active() {
+    const s = this.state;
+    return s.alerts.some(a => a.status === "active") || s.rules.some(r => r.status === "active") || s.bots.some(b => b.running) || s.hires.some(h => h.status === "active");
+  }
+  #autostart() {
+    if (this.timer) return this.status().scheduler;
+    if (!this.isArmed()) return { running: false, reason: "disarmed on the pad (KILL): saved, the scheduler starts when you re-arm and ask" };
+    return this.start().scheduler;
+  }
+  start() {
+    if (!this.isArmed()) fail("disarmed on the pad (KILL): re-arm before the scheduler runs");
+    if (this.timer) return this.status();
+    this.state.killed = null; this.save();
+    this.timer = setInterval(() => this.pass().catch(e => this.publish({ type: "agent_error", error: e.message })), this.tickSec * 1000);
+    this.timer.unref?.();
+    this.publish({ type: "agent_scheduler", running: true, tickSec: this.tickSec });
+    queueMicrotask(() => this.pass().catch(e => this.publish({ type: "agent_error", error: e.message })));
+    return this.status();
+  }
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null; this.epoch++;
+    this.publish({ type: "agent_scheduler", running: false });
+    return this.status();
+  }
+  /** KILL / panic: the scheduler, every bot and rule, and every hire (in-flight payments are dropped before sending). */
+  kill(by = "KILL") {
+    this.stop();
+    const at = new Date().toISOString(), s = this.state;
+    const bots = s.bots.filter(b => b.running), rules = s.rules.filter(r => r.status === "active"), hires = s.hires.filter(h => h.status === "active");
+    for (const b of bots) Object.assign(b, { running: false, stoppedBy: by, stoppedAt: at });
+    for (const r of rules) Object.assign(r, { status: "stopped", stoppedBy: by, stoppedAt: at });
+    for (const h of hires) Object.assign(h, { status: "cancelled", cancelledBy: by, cancelledAt: at });
+    s.killed = { by, at, bots: bots.length, rules: rules.length, hires: hires.length };
+    this.save();
+    if (bots.length || rules.length || hires.length)
+      this.notify("kill", `${by}: scheduler stopped · ${bots.length} bots stopped · ${rules.length} rules stopped · ${hires.length} hires cancelled.`);
+    return this.status();
+  }
+  status() {
+    const s = this.state;
+    return { scheduler: { running: !!this.timer, tickSec: this.tickSec, lastPass: this.lastPass, busy: !!this.passing, killed: s.killed },
+      alerts: s.alerts.slice(0, 40), rules: s.rules.slice(0, 40), bots: s.bots, ...this.market(), notes: s.notes.slice(0, 30) };
+  }
+
+  /** One pass over everything. Passes never overlap. */
+  pass() {
+    if (this.passing) return this.passing;
+    const epoch = this.epoch;
+    this.passing = this.#pass(epoch).finally(() => { this.passing = null; });
+    return this.passing;
+  }
+  async #pass(epoch) {
+    const s = this.state, now = Date.now(), prices = new Map(), candles = new Map();
+    const live = () => epoch === this.epoch;
+    const priceOf = a => { if (!prices.has(a)) prices.set(a, this.price(a).then(v => ({ v }), e => ({ e: e.message }))); return prices.get(a); };
+    const candlesOf = a => { if (!candles.has(a)) candles.set(a, this.#candles(a).then(v => ({ v }), e => ({ e: e.message }))); return candles.get(a); };
+    this.lastPass = new Date(now).toISOString();
+
+    for (const a of s.alerts.filter(x => x.status === "active")) {
+      const p = await priceOf(a.asset);
+      if (p.e && a.kind === "price") { a.lastError = p.e; continue; }
+      const hit = evalAlert(a, p.v, Date.now());
+      if (!hit || !live()) continue;
+      Object.assign(a, { status: "fired", firedAt: new Date().toISOString(), firedPrice: p.v ?? null });
+      const text = p.e ? `${a.note ? a.note + ". " : ""}${a.asset} price unavailable: ${p.e}` : hit.text;
+      this.notify("alert", text, { alert: a.id });
+    }
+    for (const r of s.rules.filter(x => x.status === "active")) {
+      if (!live()) return;
+      const p = await priceOf(r.priceAsset);
+      if (p.e) { r.lastError = p.e; continue; }
+      const hit = evalRule(r, p.v, Date.now());
+      if (!hit) continue;
+      const fire = { at: new Date().toISOString(), price: p.v, why: hit.why };
+      r.fires.push(fire);
+      Object.assign(fire, await this.#trade({ venue: r.venue, market: r.market, side: r.side, buy: r.mode === "dip", usd: r.usd, fraction: r.fraction,
+        origin: "rule", reason: `rule ${r.id}: ${hit.why}` }));
+      rearmRule(r, p.v);
+      this.notify("rule", `Rule ${r.id} ${r.mode === "dip" ? "bought the dip" : "sold the high"}: ${hit.why}. ${this.#said(fire)}`, { rule: r.id, signature: fire.signature || null });
+      this.save();
+    }
+    // Hires deliver signals (each one paid), then bots run (a bot on a hire trades on that delivery).
+    const delivered = new Map();
+    for (const h of s.hires.filter(x => x.status === "active")) {
+      if (!live()) return;
+      const last = h.uses.at(-1);
+      if (last && Date.now() - Date.parse(last.at) < h.cooldownMin * 60000) continue;
+      const st = parseStrategy(h.strategy), p = await priceOf(h.asset), c = st.type === "book" || st.name === "momentum" ? await candlesOf(h.asset) : { v: null };
+      if (p.e || c.e) { h.lastError = p.e || c.e; continue; }
+      let sig;
+      try { sig = evalStrategy(st, { assetName: h.asset, price: p.v, candles: c.v, state: h.evalState ||= {}, usd: 1 }); }
+      catch (e) { h.lastError = e.message; continue; }
+      if (sig?.bar !== undefined) h.evalState.lastBar = sig.bar;
+      if (!sig || sig.none) continue;
+      const cap = capRefusal({ priceUsd: h.priceUsd, sub: h, spentTodayUsd: this.spentToday(), dailyMaxUsd: s.settings.dailyMaxUsd });
+      if (cap) { Object.assign(h, { status: "capped", cappedAt: new Date().toISOString(), cappedBy: cap }); this.notify("hire", `Hire ${h.id} stopped at its cap (${cap}); nothing more is paid.`, { hire: h.id }); this.save(); continue; }
+      const n = h.uses.length + 1, listing = s.listings.find(l => l.id === h.listing);
+      let pay;
+      try {
+        pay = await payAuthor({ wallet: this.wallet, author: h.wallet, usd: h.priceUsd, memo: `xorr-strategy v1 listing=${h.listing} hire=${h.id} use=${n} ${sig.side} ${h.asset}`,
+          beforeSend: () => { if (!live() || h.status !== "active") throw new Error("cancelled by KILL before sending"); } });
+      } catch (e) { h.lastError = e.message; this.save(); if (/^Setup required/.test(e.message)) this.notify("hire", `Hire ${h.id}: ${e.message}`, { hire: h.id }); continue; }
+      const use = { n, at: new Date().toISOString(), signal: { side: sig.side, reason: sig.reason, price: p.v }, usd: h.priceUsd,
+        signature: pay.signature, explorer: pay.explorer, ok: pay.ok, cluster: pay.cluster, error: pay.error };
+      h.uses.push(use);
+      this.state.payments.unshift({ ...use, hire: h.id, listing: h.listing, to: h.wallet, from: pay.from });
+      if (pay.ok) { h.spentUsd = +(h.spentUsd + h.priceUsd).toFixed(6); if (listing) { listing.uses++; listing.earningsUsd = +(listing.earningsUsd + h.priceUsd).toFixed(6); } delivered.set(h.id, use); }
+      this.save();
+      this.notify("hire", pay.ok ? `Signal from ${h.author}: ${sig.side.toUpperCase()} ${h.asset} at ${fmtUsd(p.v)}. Paid $${h.priceUsd} USDC · ${shortSig(pay.signature)}.`
+        : `Hire ${h.id}: payment failed on chain · ${shortSig(pay.signature)}; no signal delivered.`, { hire: h.id, signature: pay.signature });
+    }
+    for (const b of s.bots.filter(x => x.running)) {
+      if (!live()) return;
+      const last = b.fires.at(-1);
+      if (last && Date.now() - Date.parse(last.at) < b.cooldownMin * 60000) continue;
+      let sig = null, price;
+      if (b.strategy.startsWith("hire:")) {
+        const use = delivered.get(b.strategy.slice(5));
+        if (!use) continue;
+        sig = { side: use.signal.side, reason: `hired ${b.strategy} use ${use.n} (paid ${shortSig(use.signature)}): ${use.signal.reason}` };
+      } else {
+        const st = parseStrategy(b.strategy), p = await priceOf(b.signalAsset);
+        const c = st.type === "book" || st.name === "momentum" ? await candlesOf(b.signalAsset) : { v: null };
+        if (p.e || c.e) { b.lastError = p.e || c.e; continue; }
+        price = p.v;
+        if (st.type === "book" && c.v?.length) { b.state.regime = regimeOf(c.v); }
+        try { sig = evalStrategy(st, { assetName: b.signalAsset, price: p.v, candles: c.v, state: b.state, usd: b.usd }); }
+        catch (e) { b.lastError = e.message; continue; }
+        if (sig?.bar !== undefined) b.state.lastBar = sig.bar;
+        if (!sig || sig.none) continue;
+      }
+      const fire = { at: new Date().toISOString(), side: sig.side, reason: sig.reason };
+      b.fires.push(fire); b.fires = b.fires.slice(-50);
+      Object.assign(fire, await this.#trade({ venue: b.venue, market: b.market, side: b.side, buy: sig.side === "buy", usd: b.usd, fraction: 1, origin: "bot", reason: `bot ${b.name}: ${sig.reason}` }));
+      if (fire.ok) {
+        b.state.lastFireMs = Date.now();
+        if (sig.side === "buy" && price) { const q = b.usd / price, qty = (b.state.qty || 0) + q; b.state.avgEntry = ((b.state.avgEntry || 0) * (b.state.qty || 0) + b.usd) / qty; b.state.qty = qty; }
+        if (sig.side === "sell") { b.state.qty = 0; b.state.avgEntry = null; }
+      }
+      this.notify("bot", `Bot ${b.name} ${sig.side === "buy" ? "bought" : "sold"} ${b.market.length > 20 ? "outcome" : b.market}: ${sig.reason}. ${this.#said(fire)}`, { bot: b.name, signature: fire.signature || null });
+      this.save();
+    }
+    this.save();
+  }
+  #said(f) {
+    if (f.ok) return `Filled · ${shortSig(f.signature)}.`;
+    if (f.signature) return `Refused on chain · ${(f.refused || f.error || "").split(":")[0]} · ${shortSig(f.signature)}.`;
+    return `Not sent: ${f.error}.`;
+  }
+  /** The Autopilot's own open_trade / close_trade: the grant program on chain decides. */
+  async #trade({ venue, market, side, buy, usd, fraction, origin, reason }) {
+    const ap = this.grants().autopilot, prev = ap.origin;
+    ap.origin = origin;
+    try {
+      const r = buy
+        ? await ap.tool("open_trade", { venue, market, side: venue === "meteora" ? "buy" : side, usd }, reason)
+        : await ap.tool("close_trade", venue === "meteora" ? { venue, market, fraction: fraction ?? 1 } : { venue, market, side }, reason);
+      return { ok: r.ok, signature: r.signature, explorer: r.explorer, refused: r.refused, error: r.error, label: r.label };
+    } catch (e) { return { ok: false, error: e.message }; }
+    finally { ap.origin = prev; }
+  }
+}
