@@ -18,6 +18,7 @@
  * grounded in the same memory that gates the trades.
  */
 import { assemblePrompt } from './persona.mjs';
+import { LLM } from './llm.mjs';
 import { MARKETS } from './markets.mjs';
 import { XSTOCKS } from './xstocks.mjs';
 import { execFile } from "node:child_process";
@@ -38,6 +39,7 @@ let savedKey = async () => '';
 export function configureVoiceKeys(getKey) { savedKey=getKey; }
 const dgKey = async () => await savedKey('deepgram') || process.env.DEEPGRAM_API_KEY || '';
 const groqKey = async () => await savedKey('groq') || process.env.GROQ_API_KEY || '';
+const anthropicKey = async () => await savedKey('anthropic') || process.env.ANTHROPIC_API_KEY || '';
 // The models this account can actually reach, newest first. Groq retires model
 // ids often, so try a list rather than pinning one that will 404 next month.
 const GROQ_MODELS = (process.env.GROQ_MODEL || "").split(",").filter(Boolean).length
@@ -45,7 +47,7 @@ const GROQ_MODELS = (process.env.GROQ_MODEL || "").split(",").filter(Boolean).le
   : ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "groq/compound-mini", "qwen/qwen3.6-27b"];
 const SR = 16000;
 
-export const BRAIN = process.env.BRAIN || "claude";
+export const BRAIN = process.env.BRAIN || "haiku";
 
 /** raw 16-bit PCM -> a WAV Deepgram will accept */
 export function pcmToWav(pcm, sampleRate = SR) {
@@ -78,7 +80,8 @@ export async function localStt(wav) {
     const file = join(dir, "in.wav");
     await writeFile(file, wav);
     // -nt: no timestamps; -np: only the transcript on stdout. Two threads keep it light beside a desk and a fork.
-    const { stdout } = await exec(cli, ["-m", model, "-f", file, "-nt", "-np", "-t", "2", "-l", "en"], { timeout: 60_000 });
+    const { stdout } = await exec(cli, ["-m", model, "-f", file, "-nt", "-np", "-t", "2", "-l", "en",
+      "--prompt", "Trading desk orders: SOL, Solana, BONK, WIF, BTC, ETH, SPYx, NVDAx, TSLAx, USDC, buy, sell, long, short."], { timeout: 60_000 });
     return stdout.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -188,6 +191,14 @@ const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5";
 const CLAUDE_TIMEOUT_MS = Number(process.env.CLAUDE_TIMEOUT_MS || 60000);
 const NO_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep",
                   "WebSearch", "WebFetch", "Task", "NotebookEdit"];
+
+/** Haiku over the Anthropic API, the same model and key the Autopilot uses (llm.mjs). No CLI login involved. */
+async function brainHaiku(question, context, system=SYSTEM) {
+  const llm = new LLM({ provider: "anthropic", model: process.env.XORR_VOICE_MODEL || "claude-haiku-5-5" }, { getKey: async () => anthropicKey() });
+  const r = await llm.chat({ system, messages: [{ role: "user", content: `--- pad memory ---\n${context}\n--- end memory ---\n\nOperator said: "${question}"` }] });
+  // Spoken through the pad and drawn on its small screen: no markdown.
+  return String(r.content || "").replace(/\*\*|__|`/g, "").replace(/^\s*[-*#]+\s*/gm, "").replace(/\n{2,}/g, "\n").trim();
+}
 
 async function brainClaude(question, context, system=SYSTEM) {
   const prompt = `${system}\n\n--- pad memory ---\n${context}\n--- end memory ---\n\nOperator said: "${question}"`;
@@ -396,9 +407,12 @@ function brainFallback(question, brief, market) {
 export async function think(question, brief, market, mem = null, {persona} = {}) {
   const system=assemblePrompt({persona,brief,market});
   const context = groundIn(brief, market) + (await recallHistory(mem, question));
+  const haiku = ["haiku", async () => (await anthropicKey()) ? brainHaiku(question, context, system) : Promise.reject(new Error("no anthropic key"))];
   const order = BRAIN === "groq" && (await groqKey())
-    ? [["groq", () => brainGroq(question, context, system)], ["claude", () => brainClaude(question, context, system)]]
-    : [["claude", () => brainClaude(question, context, system)], ["groq", async () => (await groqKey()) ? brainGroq(question, context, system) : Promise.reject(new Error("no groq key"))]];
+    ? [["groq", () => brainGroq(question, context, system)], haiku, ["claude", () => brainClaude(question, context, system)]]
+    : BRAIN === "claude"
+      ? [["claude", () => brainClaude(question, context, system)], haiku, ["groq", async () => (await groqKey()) ? brainGroq(question, context, system) : Promise.reject(new Error("no groq key"))]]
+      : [haiku, ["claude", () => brainClaude(question, context, system)], ["groq", async () => (await groqKey()) ? brainGroq(question, context, system) : Promise.reject(new Error("no groq key"))]];
 
   const tried = [];
   for (const [name, run] of order) {
