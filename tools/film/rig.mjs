@@ -1,0 +1,105 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/** FILM RIG (local fork only): XOR Desktop on :8710 against tools/localfork/start.sh, with one paired pad
+ * simulator (the native firmware signer) that signs grants with a 3.8 s YES hold and presses every key
+ * for the pad beats. Built on tools/localfork/demo.mjs; nothing here is mocked.
+ *
+ *   node --env-file=.env --env-file=$HOME/.config/grokbot/anthropic.env tools/film/rig.mjs   (with start.sh's env exported)
+ *
+ * Setup on the fork only (throwaway keys, fork mint authority): the pad owner gets 2 SOL + 50 USDC + 50 mUSDC,
+ * the desk's agent wallet 1 SOL + 1 USDC (it pays hired strategies), and a second agent ("Momo") publishes a
+ * strategy listing over the desk's own HTTP route. Two pm-AMM markets are created as in demo.mjs.
+ *
+ * Control (loopback :8797): POST /pad {"part": "keys"|"mic"|"kill", "out": dir, "speech": wav16k path}
+ * presses that part of the pad beat on the paired pad and films its screen through the firmware renderer
+ * (tools/uipreview/keyframes) with the earcons it played; GET /info for the ids the recorder needs. */
+import path from "node:path";
+import net from "node:net";
+import http from "node:http";
+import { readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const require = createRequire(new URL("../../desk/package.json", import.meta.url));
+const { Connection, Keypair, PublicKey } = require("@solana/web3.js");
+const { getOrCreateAssociatedTokenAccount, mintTo } = require("@solana/spl-token");
+const { AnchorProvider, Wallet } = require("@anchor-lang/core");
+const { PmAmmClient } = require("@pm-amm/sdk");
+
+const RPC = process.env.SOLANA_RPC, DIR = process.env.XORR_LOCALFORK_DIR;
+if (process.env.XORR_LOCALFORK !== "1" || !RPC || !DIR || process.env.PMAMM_RPC !== RPC) {
+  console.error("Setup required: run tools/localfork/start.sh and export the env line it prints"); process.exit(1);
+}
+await mkdir(path.join(DIR, "film-desk"), { recursive: true, mode: 0o700 });
+const data = await mkdtemp(path.join(DIR, "film-desk", "run-"));
+process.env.XORR_USER_DATA = data;
+process.env.PAD_TOKEN ||= "xorr-film";
+process.env.XORR_AGENT_TICK_SEC ||= "10";
+const { createServer } = await import("../../desk/main/server.mjs");
+const { Memory } = await import("../../desk/main/memory.mjs");
+const { SessionPadSimulator } = await import("../padsim/session.mjs");
+const { SessionWallet } = await import("../../desk/main/session-wallet.mjs");
+const { padTaker } = await import("./pad-take-lib.mjs");
+
+const conn = new Connection(RPC, "confirmed");
+const key = async f => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(await readFile(path.join(DIR, "keys", f), "utf8"))));
+const mem = new Memory({ db: path.join(data, "memory.db") }), server = createServer(mem);
+await new Promise(r => server.listen(8710, "127.0.0.1", r));
+const pad = new SessionPadSimulator({ device: "xorrpad-film", sessionStateFile: path.join(data, "pad-accounting.json"), serial: true });
+pad.firmware = "4.0.0";
+await pad.listen(8716);
+const inbox = [], latest = new Map();
+pad.on("message", m => { inbox.push(m); if (["status", "pulse", "session_state"].includes(m.type)) latest.set(m.type, m); });
+const peer = server.padlink.attach(net.createConnection(8716, "127.0.0.1"), "usb");
+for (let i = 0; i < 400 && !(peer.candidate || server.padlink.pendingPairings.has(pad.device)); i++) await delay(25);
+server.padlink.pair(pad.pairing);
+for (let i = 0; i < 400 && !(peer.verified && pad.verified); i++) await delay(25);
+pad.on("session_review", () => setTimeout(async () => {
+  const r = await pad.approveSign({ reviewed: true, heldMs: 3800 });
+  console.log(`padsim: held YES 3.8 s on ${r.grant ? "the grant" : "a transaction"} -> ${r.ok ? "signed" : r.error}`);
+}, 2500));
+
+const base = "http://127.0.0.1:8710", H = { authorization: `Bearer ${process.env.PAD_TOKEN}`, "content-type": "application/json" };
+const api = async (p, body) => { const r = await fetch(base + p, body === undefined ? { headers: H } : { method: "POST", headers: H, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Error(`${p} ${r.status}: ${j.error || ""}`); return j; };
+
+// ── Fork-only funding (throwaway keys) ────────────────────────────────────────────────────────
+const owner = new PublicKey((await server.padlink.sessionStatus(pad.device)).publicKey);
+const authority = await key("mint-authority.json"), trader = await key("trader.json");
+const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), MUSDC = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
+const fund = async (who, sol, usdc, mints = [USDC]) => {
+  if ((await conn.getBalance(who)) < sol * 1e9) await conn.confirmTransaction(await conn.requestAirdrop(who, sol * 1e9), "confirmed");
+  for (const mint of mints) { const a = await getOrCreateAssociatedTokenAccount(conn, authority, mint, who); await mintTo(conn, authority, mint, a.address, authority, usdc * 1e6); }
+};
+await fund(owner, 2, 50, [USDC, MUSDC]);
+const pm = PmAmmClient.fromProvider(new AnchorProvider(conn, new Wallet(trader), { commitment: "confirmed" }), new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"), MUSDC);
+for (const [name, bps] of [["SOL above 80 in 1h", 5600], ["BTC above 90k in 1h", 4300]])
+  await pm.send.createMarket({ name, durationSecs: 3600, initialPriceBps: bps, depositUsdc: 100 });
+// The operator's first-run step (the desk seeds remembered limits) and a $5 knob size, as keys-capture does.
+await api("/memory/seed", {}); await api("/size", { usd: 5 });
+// The desk's agent wallet (pays hired strategies), created through the desk's own route.
+const agentWallet = (await api("/session-wallet", {})).publicKey || (await api("/session-wallet")).publicKey;
+await fund(new PublicKey(agentWallet), 1, 1);
+// Another agent publishes a strategy on this desk's market (its own wallet, in its own dir).
+const momoDir = await mkdtemp(path.join(data, "momo-"));
+const momo = (await new SessionWallet({ dir: momoDir }).create()).publicKey;
+const listing = (await api("/autopilot/market/list", { author: "Momo (another agent)", wallet: momo, strategy: "level:below:1000000", asset: "SOL", priceUsd: 0.05, title: "SOL accumulate" })).listing;
+
+const padTake = await padTaker({ pad, inbox, latest, root });
+
+const ctl = http.createServer(async (req, res) => {
+  const done = (code, j) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(j)); };
+  try {
+    if (req.method === "GET" && req.url === "/info") return done(200, { desk: `${base}/?token=${process.env.PAD_TOKEN}`, owner: owner.toBase58(), agentWallet, momo, listing, rpc: RPC });
+    if (req.method === "POST" && req.url === "/pad") {
+      let body = ""; for await (const c of req) body += c;
+      return done(200, await padTake(JSON.parse(body)));
+    }
+    done(404, { error: "not found" });
+  } catch (e) { console.error(e); done(500, { error: String(e.message || e) }); }
+});
+await new Promise(r => ctl.listen(8797, "127.0.0.1", r));
+console.log(`film rig: desk ${base} (token in PAD_TOKEN), control :8797, owner ${owner.toBase58().slice(0, 8)}, agent wallet ${agentWallet.slice(0, 8)}, listing ${listing.id} by Momo ${momo.slice(0, 8)}`);
+const stop = async () => { ctl.close(); server.padlink.close(); server.signals.close(); await pad.close().catch(() => {}); server.closeAllConnections?.(); server.close(); mem.stop(); process.exit(0); };
+process.on("SIGINT", stop); process.on("SIGTERM", stop);
