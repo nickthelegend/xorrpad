@@ -1219,7 +1219,10 @@ async function heldQty(executor, symbol) {
     if (!mint) return null;
     const wallet = await new AgentWallet(executor).read(identity);
     const row = Object.values(wallet.balances).find((r) => r.mint === mint);
-    return row ? Number(row.rawAmount ?? 0) / 10 ** row.decimals : 0;
+    if (!row) return 0;
+    // Native SOL is read as lamports (no token account, so no rawAmount); keep 0.01 SOL for fees and rent.
+    if (row.rawAmount == null) return row.symbol === "SOL" ? Math.max(0, Math.floor((Number(row.amount) - 0.01) * 1e9) / 1e9) : Number(row.amount ?? 0);
+    return Number(row.rawAmount) / 10 ** row.decimals;
   } catch { return null; }
 }
 
