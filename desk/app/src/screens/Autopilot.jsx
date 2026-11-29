@@ -188,26 +188,42 @@ function explorerAccount(address, sample) {
   return `https://explorer.solana.com/address/${address}${custom}`;
 }
 
+const READS = { grant_status: "Read grant", markets: "Read markets", list_alerts: "Read alerts", list_rules: "Read rules", list_bots: "Read bots", strategy_market_list: "Read market" };
+const TOOL_ICON = { set_alert: "calendar", cancel_alert: "calendar", add_rule: "trendingUp", cancel_rule: "trendingUp", attach_strategy: "repeat", start_bot: "repeat",
+  stop_bot: "repeat", list_strategy: "users", hire_strategy: "users", cancel_hire: "users", route_trade: "lock" };
+function toolLabel(name, a, nameOf) {
+  if (name === "open_trade") return `${a.side === "buy" ? "Buy" : `Buy ${String(a.side).toUpperCase()}`} ${nameOf(a.market)} · $${a.usd}`;
+  if (name === "close_trade") return `Close ${a.side ? String(a.side).toUpperCase() + " " : ""}${nameOf(a.market)}`;
+  if (name === "set_alert") return a.kind === "time" ? `Remind · ${a.asset} at ${String(a.at || "").slice(11, 16)} UTC` : `Alert · ${a.asset} ${a.direction} $${a.level}`;
+  if (name === "add_rule") return `${a.mode === "dip" ? "Buy the dip" : "Sell the high"} · ${nameOf(a.market)} ${a.pct ? (a.mode === "dip" ? "−" : "+") + a.pct + "%" : "$" + a.level}`;
+  if (name === "attach_strategy") return `Bot ${a.bot} · ${a.strategy}`;
+  if (name === "start_bot" || name === "stop_bot") return `${name === "start_bot" ? "Start" : "Stop"} bot ${a.bot}`;
+  if (name === "list_strategy") return `List ${a.strategy} · $${a.priceUsd}/signal`;
+  if (name === "hire_strategy") return `Hire ${a.listing} · max $${a.maxSpendUsd}`;
+  if (name === "route_trade") return `${String(a.side || "").replace(/^./, (c) => c.toUpperCase())} ${a.asset} · $${a.usd}${a.leverage > 1 ? ` · ${a.leverage}x` : ""}`;
+  if (name.startsWith("cancel_")) return `Cancel ${name.slice(7)} ${a.id}`;
+  return READS[name] || name;
+}
 function ToolChip({ call, result, names }) {
   const a = call.arguments || {};
   const nameOf = (m) => names.get(m) || names.get(String(m).toLowerCase()) || (String(m).length > 20 ? short(m) : m);
-  const label = call.name === "open_trade"
-    ? `${a.side === "buy" ? "Buy" : `Buy ${String(a.side).toUpperCase()}`} ${nameOf(a.market)} · $${a.usd}`
-    : call.name === "close_trade"
-      ? `Close ${a.side ? String(a.side).toUpperCase() + " " : ""}${nameOf(a.market)}`
-      : call.name === "grant_status" ? "Read grant" : "Read markets";
+  const label = toolLabel(call.name, a, nameOf);
   let r = null;
   try { r = result ? JSON.parse(result.content) : null; } catch {}
   const trade = r && r.signature;
   return (
     <div className="ap-tool">
-      <span className="ap-tool-name"><Icon name={call.name.endsWith("trade") ? "bolt" : "receipt"} /> {label}</span>
+      <span className="ap-tool-name"><Icon name={TOOL_ICON[call.name] || (call.name.endsWith("trade") ? "bolt" : "receipt")} /> {label}</span>
       {trade ? (
         <a className={"ap-result " + (r.ok ? "ok" : "no")} href={r.explorer} target="_blank" rel="noreferrer">
           {r.ok ? "Filled" : "Refused on chain · " + (r.refused || r.error || "").split(":")[0]} · {r.signature.slice(0, 8)} <Icon name="arrowUpRight" />
         </a>
       ) : r?.error ? (
         <span className="ap-result no">{r.error}</span>
+      ) : r?.proposal ? (
+        <span className={"ap-result " + (r.proposal.status === "refused" ? "no" : "")}>{r.proposal.status === "refused" ? r.proposal.reason : `Pad-signed · ${r.proposal.venue}`}</span>
+      ) : r?.ok ? (
+        <span className="ap-result ok">{r.hire ? `Hired · ${r.hire.id}` : r.listing ? `Listed · ${r.listing.id}` : r.alert ? `Set · ${r.alert.id}` : r.rule ? `Set · ${r.rule.id}` : "Done"}</span>
       ) : result ? (
         <span className="ap-result">Read</span>
       ) : (
@@ -254,16 +270,173 @@ function Transcript({ messages, markets }) {
   );
 }
 
+const price = (n) => (!Number.isFinite(n) ? "—" : n >= 1 ? usd(n) : "$" + n.toPrecision(4));
+const when = (iso) => (iso ? iso.slice(11, 16) + " UTC" : "");
+function Sig({ sig, href }) {
+  return sig ? <a href={href} target="_blank" rel="noreferrer">{sig.slice(0, 8)} <Icon name="arrowUpRight" /></a> : <span />;
+}
+function Act({ label, onClick }) {
+  return <button onClick={onClick}>{label}</button>;
+}
+function ruleWhat(r, label) {
+  const at = r.pct ? `${r.mode === "dip" ? "−" : "+"}${r.pct}%` : `${r.mode === "dip" ? "≤" : "≥"} ${price(r.level)}`;
+  return `${r.mode === "dip" ? "Buy the dip" : "Sell the high"} · ${label(r.market)} ${at} · ${r.mode === "dip" ? usd(r.usd) : Math.round((r.fraction ?? 1) * 100) + "%"}`;
+}
+function rowState(x) {
+  return x.status === "active" || x.running ? "" : x.status === "fired" || x.status === "done" ? "ok" : "no";
+}
+
+/** Alerts, rules, bots and the strategy market, from /autopilot/desk. */
+function AgentBoard({ board, label, onChange }) {
+  const d = useDesk();
+  const b = board.data;
+  const act = (name, args) => d.run(async () => { await d.api("/autopilot/tool", { name, arguments: args }); onChange(); });
+  if (!b) return <section className="surface ap-trades"><State state={board} title="Alerts unavailable" /></section>;
+  const sch = b.scheduler;
+  return (
+    <>
+      <section className="surface ap-trades" aria-label="Alerts and rules">
+        <div className="section-title">
+          <h2>Alerts & rules</h2>
+          <div className="ap-run">
+            <span className={"badge " + (sch.running ? "new" : "")}>{sch.running ? `Watching · ${sch.tickSec}s` : sch.killed ? `Stopped · ${sch.killed.by}` : "Off"}</span>
+            <button className={sch.running ? "" : "primary"} onClick={() => d.run(async () => { await d.api("/autopilot/scheduler", { on: !sch.running }); onChange(); })}>
+              <Icon name={sch.running ? "lock" : "play"} /> {sch.running ? "Pause" : "Run"}
+            </button>
+          </div>
+        </div>
+        <h3 className="ap-sub">Alerts</h3>
+        {b.alerts.length ? (
+          <ul className="ap-feed">
+            {b.alerts.map((a) => (
+              <li key={a.id}>
+                <span className={"ap-dot " + rowState(a)} aria-hidden="true" />
+                <span className="ap-feed-what">{a.kind === "time" ? `${a.asset} at ${when(a.at)}` : `${a.asset} ${a.direction} ${price(a.level)}`}</span>
+                <span className="ap-feed-why">{a.status === "fired" ? `Fired ${when(a.firedAt)}${a.firedPrice != null ? " · " + price(a.firedPrice) : ""}` : a.status === "active" ? `Watching · ${a.id}` : "Cancelled"}</span>
+                {a.status === "active" ? <Act label="Cancel" onClick={() => act("cancel_alert", { id: a.id })} /> : <span />}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="ap-none">No alerts.</p>}
+        <h3 className="ap-sub">Rules</h3>
+        {b.rules.length ? (
+          <ul className="ap-feed">
+            {b.rules.map((r) => {
+              const f = r.fires.at(-1);
+              return (
+                <li key={r.id}>
+                  <span className={"ap-dot " + (f ? (f.ok ? "ok" : "no") : rowState(r))} aria-hidden="true" />
+                  <span className="ap-feed-what">{ruleWhat(r, label)}</span>
+                  <span className="ap-feed-why">{f ? (f.ok ? "Filled" : (f.refused || f.error || "").split(":")[0]) : r.status === "active" ? `Watching · ${r.id}` : r.stoppedBy ? `Stopped · ${r.stoppedBy}` : r.status}</span>
+                  {r.status === "active" ? <Act label="Cancel" onClick={() => act("cancel_rule", { id: r.id })} /> : <Sig sig={f?.signature} href={f?.explorer} />}
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="ap-none">No rules.</p>}
+      </section>
+      <section className="surface ap-trades" aria-label="Bots">
+        <div className="section-title"><h2>Bots</h2></div>
+        {b.bots.length ? (
+          <ul className="ap-feed">
+            {b.bots.map((x) => {
+              const f = x.fires.at(-1);
+              return (
+                <li key={x.name}>
+                  <span className={"ap-dot " + (x.running ? "ok" : "")} aria-hidden="true" />
+                  <span className="ap-feed-what">{x.name} · {x.strategy} · {label(x.market)} {usd(x.usd)}</span>
+                  <span className="ap-feed-why">
+                    {f ? <a href={f.explorer} target="_blank" rel="noreferrer">{f.ok ? "Filled" : (f.refused || f.error || "").split(":")[0]} · {f.signature?.slice(0, 8)}</a> : x.running ? "Running" : x.stoppedBy ? `Stopped · ${x.stoppedBy}` : "Stopped"}
+                  </span>
+                  <Act label={x.running ? "Stop" : "Start"} onClick={() => act(x.running ? "stop_bot" : "start_bot", { bot: x.name })} />
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="ap-none">No bots.</p>}
+      </section>
+      <section className="surface ap-trades" aria-label="Strategy market">
+        <div className="section-title">
+          <h2>Strategy market</h2>
+          <span className="badge">{usd(b.spentTodayUsd)} of {usd(b.dailyMaxUsd)} today</span>
+        </div>
+        <h3 className="ap-sub">Listings</h3>
+        {b.listings.length ? (
+          <ul className="ap-feed">
+            {b.listings.map((l) => (
+              <li key={l.id}>
+                <span className="ap-dot" aria-hidden="true" />
+                <span className="ap-feed-what">{l.title || l.strategy} · {l.asset} · {l.author}</span>
+                <span className="ap-feed-why">{usd(l.priceUsd)}/signal · {l.uses} uses · {usd(l.earningsUsd)}</span>
+                <span className="ap-feed-why">{short(l.wallet)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="ap-none">No listings.</p>}
+        <h3 className="ap-sub">Hires</h3>
+        {b.hires.length ? (
+          <ul className="ap-feed">
+            {b.hires.map((h) => (
+              <li key={h.id}>
+                <span className={"ap-dot " + rowState(h)} aria-hidden="true" />
+                <span className="ap-feed-what">{h.id} · {h.strategy} · {h.author}</span>
+                <span className="ap-feed-why">{usd(h.spentUsd)} of {usd(h.maxSpendUsd)} · {h.status === "active" ? `${h.uses.length} uses` : h.cancelledBy ? `Cancelled · ${h.cancelledBy}` : h.status}</span>
+                {h.status === "active" ? <Act label="Cancel" onClick={() => act("cancel_hire", { id: h.id })} /> : <span />}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="ap-none">No hires.</p>}
+        <h3 className="ap-sub">Payments</h3>
+        {b.payments.length ? (
+          <ul className="ap-feed">
+            {b.payments.map((p) => (
+              <li key={p.signature}>
+                <span className={"ap-dot " + (p.ok ? "ok" : "no")} aria-hidden="true" />
+                <span className="ap-feed-what">{p.hire} · use {p.n} · {p.signal.side.toUpperCase()}</span>
+                <span className="ap-feed-why">{usd(p.usd)} USDC → {short(p.to)}{p.cluster === "localfork" ? " · Local fork" : ""}</span>
+                <Sig sig={p.signature} href={p.explorer} />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="ap-none">No payments.</p>}
+      </section>
+      {b.notes.length > 0 && (
+        <section className="surface ap-trades" aria-label="Notifications">
+          <div className="section-title"><h2>Notifications</h2></div>
+          <ul className="ap-feed">
+            {b.notes.map((n) => (
+              <li key={n.id}>
+                <span className={"ap-dot " + (n.voice ? "no" : "ok")} aria-hidden="true" />
+                <span className="ap-feed-what">{n.text}</span>
+                <span className="ap-feed-why">{n.voice || "Spoken"}</span>
+                <span className="ap-feed-why">{when(n.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
 export function Autopilot() {
   const d = useDesk();
   const [tick, setTick] = useState(0);
   const grant = useRead("/grant?" + tick, 5000, true);
+  const board = useRead("/autopilot/desk?" + tick, 10000, true);
   const [sending, setSending] = useState(false);
   const [interval, setIntervalSec] = useState(30);
   useEffect(() => {
-    if (["grant_trade", "grant_state", "autopilot", "autopilot_state"].includes(d.event?.type)) setTick((n) => n + 1);
+    if (["grant_trade", "grant_state", "autopilot", "autopilot_state", "agent_note", "agent_scheduler", "agent_market", "agent_voice_error"].includes(d.event?.type)) setTick((n) => n + 1);
+    if (d.event?.type === "agent_note") d.notify(d.event.note.text);
   }, [d.event]);
   const data = grant.data, open = data?.chain?.open;
+  const names = useMemo(() => {
+    const m = new Map();
+    for (const x of data?.grant?.markets || []) m.set(x.address, x.venue === "meteora" ? x.token : x.name);
+    return m;
+  }, [data?.grant]);
+  const label = (m) => names.get(m) || (String(m).length > 20 ? short(m) : m);
   const running = data?.autopilot?.running;
   async function send(e) {
     e.preventDefault();
@@ -319,8 +492,8 @@ export function Autopilot() {
               <Empty art="auto" title="Your agent, inside your grant.">{open ? "Tell it what to trade." : "Sign a grant on your pad."}</Empty>
             )}
             <form className="ap-input" onSubmit={send}>
-              <input name="message" autoComplete="off" placeholder={open ? "Buy $2 of BONK…" : "Sign a grant first"} disabled={!open || sending} aria-label="Message the agent" />
-              <button className="primary" disabled={!open || sending} aria-label="Send">{sending ? "…" : <Icon name="arrowUpRight" />}</button>
+              <input name="message" autoComplete="off" placeholder={open ? "Buy $2 of BONK…" : "Tell me when SOL crosses 150…"} disabled={sending} aria-label="Message the agent" />
+              <button className="primary" disabled={sending} aria-label="Send">{sending ? "…" : <Icon name="arrowUpRight" />}</button>
             </form>
           </section>
           <section className="surface ap-trades" aria-label="Trades">
@@ -340,6 +513,7 @@ export function Autopilot() {
               <p className="ap-none">No trades yet.</p>
             )}
           </section>
+          <AgentBoard board={board} label={label} onChange={() => setTick((n) => n + 1)} />
         </div>
       )}
     </section>
