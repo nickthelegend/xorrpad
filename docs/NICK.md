@@ -1,60 +1,68 @@
-# For Nick: what's built, what's blocked, and what only you can do
+# For Nick: only your steps, in order
 
-Updated 2026-11-28 by the xorrpad owner session. Event pages re-read in a browser on 2026-11-28
-([event](https://hackathons.solana.com/hackathons/perps-and-prediction-markets),
-[how it works](https://hackathons.solana.com/how-it-works)); the rubric is quoted word for word in
-[JUDGE.md](JUDGE.md).
+Updated 2026-11-29 by the xorrpad session. Budget and every line's source: [MAINNET.md](MAINNET.md).
+Scorecard: [JUDGE.md](JUDGE.md).
 
-## What changed today
+## Event facts (read from the event page's own data, 2026-11-29)
 
-- **Autopilot, the agent "that takes trades without any shit".** You sign one grant on the pad
-  (markets, $ per trade, $ total, expiry). After that Claude Haiku opens and closes trades by
-  itself, with no confirmations, by chat or on a timer, from XOR Desktop's new **Autopilot** tab or a
-  pad key. Every tool call shows with its signature.
-- **The limits are on chain.** A new Anchor program (`programs/xorr-grant`) holds the budget in a
-  vault the agent can't withdraw from. Over the per-trade cap, over the total, another market, after
-  expiry, output to the agent's own account, or pm-AMM's fee routed to itself: all refused by the
-  chain, each with a signature in the README.
-- **The pad decodes and signs the grant** (firmware: grant decoder + 3.8 s hold; never charged to
-  the trade budget). Both ESP32 images compile; 308/308 native tests.
-- Proven end to end on the local fork: pad-signed grant → Haiku buys BONK and YES → chain refuses $4
-  → ticks trade alone → panic stops it → close everything → pad-signed revoke.
-
-## What the event page says (unchanged facts)
-
-| Item | Exact wording / finding |
+| Item | Value |
 |---|---|
-| Start | "Launches Dec 1, 2026" (no time zone) |
-| Length | Event page: "One week to build". Guide: "You have 14 days from launch to submission deadline." |
-| Deadline | **Not printed.** The film index says Dec 11 21:00 UTC (unconfirmed). Ask in the Telegram. |
-| Main track | "$100,000 … judged across every submission". No criteria published; judges "score 1 to 10". |
-| pm-AMM bounty | "$1,000 investment … plus support … to raise up to $25,000 on Backable". Traction is the biggest weight: "real, on-chain results". |
-| Submit | Repo, live demo (devnet or mainnet), pitch video ≤ 3 min, technical video ≤ 5 min, up to 3 sponsor tracks (all optional) |
+| Launch | **2026-12-01 13:30 UTC** |
+| Submission deadline | **2026-12-08 21:00 UTC** ("late submissions aren't accepted"). Earlier notes said Dec 11; that was wrong |
+| Judging ends | 2026-12-15 21:00 UTC |
+| Rules | none published (`rules: null`); no entries-per-team limit and no build-window rule on the page or the guide |
+| Prizes | Main track $100,000 (1st $50k, 2nd $30k, 3rd $20k, Solana Foundation, "score 1 to 10"); Spark pm-AMM bounty $1,000; OrbitFlare free RPC |
+| Submit | repo, live demo (devnet or mainnet), pitch ≤ 3 min, technical ≤ 5 min, up to 3 sponsor tracks (all optional) |
 | Questions | https://t.me/sparkdotfun/4496 |
 
-## Decisions only you can make
+## Your steps, in order
 
-1. **Which entry.** On Nov 12 you made XORR the entry with xorrpad as its hardware; the Nov 28 brief
-   says xorrpad is the entry. Orak Solana is also aimed at this event. If one entry per team, pick.
-2. **Prior code.** Most of xorrpad predates Dec 1. The README and form list it with commit ranges.
-   Ask the Telegram whether pre-existing code is allowed before submitting.
-3. **Push.** Nothing from this session is pushed (all local on `main`).
+1. **Decide the entry.** XORR is the Perps & PM entry and xorrpad is its hardware (your Nov 12 call).
+   The page sets no limit on entries per team, so a separate xorrpad entry is allowed by the page
+   but would split the story; recommended: **one entry, XORR, with xorrpad as its hardware**, or ask
+   the Telegram before submitting two.
+2. **Create and fund the mainnet wallet** (3.0 SOL + 15 USDC for everything; 0.1 SOL + 15 USDC without
+   the program deploy):
+   ```sh
+   tools/mainnet/new-wallet.sh
+   ```
+   It prints only the address. Send the SOL and USDC there.
+3. **Optional rehearsal with your own funds, nothing sent:**
+   ```sh
+   node tools/mainnet/prove.mjs --phoenix --perps --meme --dry-run --as <the wallet address>
+   ```
+4. **Go live** (deploy the grant program, Phoenix round trip, Jupiter Perps long + short, BONK round
+   trip, everything swept back to you, README table filled):
+   ```sh
+   export XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS
+   tools/mainnet/go.sh --return <your own wallet> --i-understand-real-money
+   ```
+   Add `--lite` to skip the deploy. If anything stops half way:
+   `node tools/mainnet/prove.mjs --sweep-only --return <your own wallet> --i-understand-real-money`.
+5. **Point the desk at your Phoenix trader** so the Markets → Order book ticket places your orders:
+   add `PHOENIX_AUTHORITY=<the wallet address>` and a public HTTPS `PHOENIX_PUBLIC_URL` (Tailscale
+   Funnel) to `.env`. Without the URL the ticket still builds and simulates, and shows the unsigned
+   transaction.
+6. **Devnet SOL for the pm-AMM bounty traction** (its biggest weight): 1 devnet SOL to the keeper
+   `GFvUgcVeEwBHnirG1jwcjaMJ8qJhRq1DM33c78trum2f` (faucet.solana.com needs your sign-in + CAPTCHA).
+7. **Push** (nothing is pushed; all local on `main`):
+   ```sh
+   git -C "/Volumes/Extreme SSD/Projects/xorrpad" log --oneline origin/main..main
+   git -C "/Volumes/Extreme SSD/Projects/xorrpad" push origin main
+   ```
+   Then verify the program for Solscan's badge (command in MAINNET.md).
+8. **Record and submit** before **Dec 8 21:00 UTC**: film from [FILM-DRAFT.md](FILM-DRAFT.md),
+   form text in [../HACKATHON_SUBMISSION_FORM.md](../HACKATHON_SUBMISSION_FORM.md).
 
-## BLOCKED: exact actions
+## Still BLOCKED (exact credential)
 
-| Blocked | Why | Exact action (yours) |
-|---|---|---|
-| Grant program on **devnet** (live demo, pm-AMM traction) | Deploying needs about **3 devnet SOL** (2.89 SOL rent for a 2× program account + fees); the public airdrop is rate-limited and the web faucet needs your sign-in + CAPTCHA | faucet.solana.com (GitHub sign-in) → send 3 devnet SOL to a deployer we create on your go; then `anchor deploy --provider.cluster devnet` (I run it) |
-| Devnet traction on pm-AMM (the bounty's biggest weight) | Real users, trades, volume, fees on the pm-AMM, "not plans" | Fund the keeper `GFvUgcVeEwBHnirG1jwcjaMJ8qJhRq1DM33c78trum2f` with 1 devnet SOL so it creates markets; then real people sign grants and let Autopilot trade on devnet |
-| Grant program on **mainnet** (memes on Meteora for real) | ~2.9 SOL rent + fees, and real USDC in the vault. Real money | Your yes + a funded deployer; I deploy and run one capped grant ($5) on film |
-| Perps fills | Phoenix needs a trader onboarded by Phoenix's authorities; Jupiter Perps fills come from Jupiter's keepers; neither runs on a fork without forging protocol state. Drift is not usable (its recent mainnet transactions all fail, its order-book API is down, checked Nov 28) | A funded mainnet wallet for Jupiter Perps (`JUPPERPS_AUTHORITY`) or an onboarded Phoenix trader (`PHOENIX_AUTHORITY`). Until then perps are live quotes + unsigned builds |
-| Physical pad | Firmware compiled, not flashed; SELL r2c1 is a cold joint | Reflow SELL, flash, run `firmware/keytest`; film the real screen |
-| Public demo URL | Needs hosting | Your hosting choice; the desk runs headless (`node desk/main/server.mjs`) |
-| Submission, videos, push | Your accounts | Form draft: `HACKATHON_SUBMISSION_FORM.md`; film beats: `docs/FILM-DRAFT.md` |
+| Blocked | Needs |
+|---|---|
+| Real Phoenix / Jupiter Perps / Meteora fills on mainnet | Steps 2 and 4 (your money) |
+| Phoenix registration of a fresh wallet | Step 4; the exchange reports `gated: true` and only a funded registration shows whether Phoenix's onboarder accepts it (its API co-signed in simulation) |
+| pm-AMM devnet traction | Step 6 + real users |
+| Physical pad on film | Reflow SELL (r2c1 cold joint), flash, run `firmware/keytest` |
+| Public demo URL and public Blinks | Your hosting choice (the desk runs headless: `node desk/main/server.mjs`) |
+| Jupiter Perps from a phone wallet | Jupiter now co-signs perps transactions and expects its execute relay; prove.mjs uses it, but a Solana Pay wallet request would broadcast without it. Use prove.mjs (or relay support in the wallet flow, not built) |
 
-Anthropic: Autopilot uses your key from `~/.config/grokbot/anthropic.env` by variable name only
-(Haiku, cents per session). It's never printed or committed.
-
-## Honest score
-
-See [JUDGE.md](JUDGE.md) for the per-criterion scorecard, evidence and the gap list to 9.
+Anthropic: Autopilot reads `ANTHROPIC_API_KEY` from `~/.config/grokbot/anthropic.env` by name only.

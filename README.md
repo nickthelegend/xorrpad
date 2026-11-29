@@ -74,7 +74,7 @@ position's later losses are market risk, not a cap breach.
 - **Pyth:** the agent sees each prediction market's subject price read from Pyth's on-chain accounts.
 
 Everything used, where, and its proof: [docs/TECH-COVERAGE.md](docs/TECH-COVERAGE.md). The mainnet
-budget for Nick: [docs/MAINNET-BUDGET.md](docs/MAINNET-BUDGET.md).
+budget for Nick: [docs/MAINNET.md](docs/MAINNET.md).
 
 ### Proof: the grant program on a local fork
 
@@ -190,7 +190,7 @@ See [TESTING.md](TESTING.md) for the current full run and exact blockers.
 | --- | --- | --- | --- |
 | Jupiter spot / `solana` (`jupiter` in router) | Mainnet reads | Mint-pinned spot/xStocks quotes and unsigned swaps; Jupiter can route through Meteora, Orca, Raydium and Phoenix spot | Live liquidity/quote required; a catalog entry does not guarantee a route |
 | Meteora DLMM / `meteora` | Mainnet reads | Direct USDC-pair discovery, quotes and unsigned swaps, compared with Jupiter | No direct pool is reported as unlisted |
-| Phoenix perps / `phoenix` | Mainnet reads | Live market discovery, depth quotes, position reads, unsigned open and ReduceOnly close | Enabled, funded trader/subaccount required; no public perps devnet verified |
+| Phoenix perps / `phoenix`, `phoenix-trade` | Mainnet | Live markets and L2 books; register (no-referral route), deposit, market / limit / post-only orders, reduce-only close, withdraw, each built unsigned and simulated on mainnet; the desk ticket hands orders to `PHOENIX_AUTHORITY`'s wallet | 8/8 simulated on mainnet (`docs/proof/phoenix-sim.json`); real fills wait for Nick's funded `go.sh` |
 | Jupiter Perps / `jupperps` | Mainnet reads | SOL/ETH/BTC marks, indicative quotes, on-chain fee reads, unsigned API open/close builders | Funded owner required; quote excludes ongoing borrow costs and is not a fill guarantee |
 | PREDICT pm-AMM / `pmamm` | Devnet only in this app | Live YES/NO quotes, unsigned create/swap/claim, positions, creator-filtered stats and resolution evidence | Needs devnet SOL and mUSDC for a trade; funded end-to-end cycle remains blocked |
 
@@ -433,8 +433,9 @@ kill "$(cat "$XORR_LOCALFORK_DIR/validator.pid")"
 onboarder, risk and market authorities (`OnboardTrader`), and serve trader state from Phoenix's API.
 Jupiter Perps positions are filled by Jupiter's keeper network from its hosted API, which also refuses
 unfunded mainnet wallets. Neither can be reproduced on a local validator without forging protocol
-state, so perps stay read-only live quotes plus unsigned builds until a funded, registered mainnet
-trader exists (`PHOENIX_AUTHORITY` / `JUPPERPS_AUTHORITY`, real money: Nick's call).
+state. Instead every Phoenix transaction and the Jupiter Perps open request are simulated against
+live mainnet state (`docs/proof/phoenix-sim.json`, `docs/proof/mainnet-dryrun.json`), and real fills
+wait for Nick's funded `tools/mainnet/go.sh` (real money: Nick's call).
 
 ## Prior work and what is new (disclosure)
 

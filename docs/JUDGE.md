@@ -135,7 +135,7 @@ used: Solana Agent Kit (raw-keypair signing defeats the grant), x402, and Jupite
 | **pm-AMM bounty** | 5.5 | 5.5 | Traction is still zero |
 
 The remaining gap to 9 is entirely Nick's: a mainnet perp fill (budget in
-[MAINNET-BUDGET.md](MAINNET-BUDGET.md)), a devnet deployment for real users, a public demo URL, and
+[MAINNET.md](MAINNET.md)), a devnet deployment for real users, a public demo URL, and
 the push.
 
 ## Round 3 (2026-11-28 night): mainnet path, Phoenix, every xStock
@@ -151,3 +151,39 @@ the push.
 | Perps | 4 | 5.5 | Every Phoenix market and book live, a ticket, and a one-command real fill path; still no fill until Nick runs it |
 | UX | 8 | 8.5 | Order book and xStocks in the XORR look, real logos only, clean at 375 |
 | **Main track overall** | 8 | **8** | A perp fill on mainnet (Nick runs it) is what moves this to 8.5–9 |
+
+## Round 4 (2026-11-29): Phoenix trading, mainnet-ready, dry run
+
+What changed, each checked by running it:
+
+- **Phoenix is traded, not just shown.** `chains/phoenix-trade.mjs` builds register (Phoenix's
+  no-referral route), deposit, market / limit / post-only orders, reduce-only close and withdraw.
+  All 8 transactions pass `simulateTransaction` on mainnet against live state
+  (`docs/proof/phoenix-sim.json`), and the desk ticket builds, simulates and hands the order to the
+  trader's wallet (checked in the browser at 1440 and 375 px, no overflow).
+- **Broke it on purpose:** a reduce-only order the wrong way is refused on chain
+  (`OrderReduceOnlyIncreaseExposure`); a market order that can't fill completely is refused
+  (`OrderIocMinimumNotMet`); the ticket without `PHOENIX_AUTHORITY`, or for an unregistered wallet,
+  answers "Setup required"; mainnet without the two opt-ins is refused by `go.sh`,
+  `deploy-grant.sh` and `prove.mjs`.
+- **The dry run caught a real bug:** Jupiter's perps API now returns transactions Jupiter has
+  already co-signed, and our builder refused them, so Nick's mainnet run would have failed at the
+  first perps step. Fixed: the owner signs and posts to Jupiter's execute relay, as Jupiter's CLI
+  does. Simulated OK on mainnet.
+- **Mainnet in one command** (`tools/mainnet/go.sh`): deploy the grant program, Phoenix round trip,
+  Jupiter Perps long + short, BONK round trip, sweep to 0, README table. The deploy command was run
+  for real on the fork, and the grant and Autopilot e2e suites then passed against that program.
+  Found and fixed on the way: Solana CLI 3.1 can't read keypair paths with a space.
+- **Event facts corrected:** the deadline is **2026-12-08 21:00 UTC** (from the page's own data),
+  not Dec 11.
+
+| Area | Round 3 | Round 4 | Why |
+|---|---:|---:|---|
+| Perps | 5.5 | **6.5** | Real Phoenix order flow end to end, simulated on mainnet; Jupiter path fixed; still no fill |
+| Demo-ability | 6.5 | 7 | One command to mainnet with a no-money dry run; still no public URL or film |
+| **Main track overall** | 8 | **8** | A real perp fill (Nick's `go.sh`) is what moves it to 8.5; a film and a public demo to 9 |
+| **pm-AMM bounty** | 5.5 | **5.5** | Traction is still zero |
+
+Gap list changes: "a perp fill" now needs only Nick's funds and `go.sh`. New gap, no money but
+not fixable inside Solana Pay: a phone wallet signing a Jupiter Perps request broadcasts it itself,
+without Jupiter's relay; the desk and `prove.mjs` paths are unaffected.

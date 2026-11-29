@@ -69,10 +69,15 @@ of the BONK/USDC pool, our grant program), end to end:
 - 14 adversarial chain steps, each with a signature: per-trade, total, market, expiry, own-account
   output and DAO-fee skim are all refused by the program.
 
-Not done, stated plainly: nothing is on devnet or mainnet yet (deploying needs devnet SOL), so
-**there is no traction**; perps are live quotes and unsigned builds with no fill (Phoenix needs an
-onboarded trader, Jupiter Perps fills come from Jupiter's keepers); the firmware is compiled, not
-yet flashed.
+Perps on mainnet are built end to end and simulated against live mainnet state: Phoenix
+registration, a $10 deposit, a market order at the minimum size, an open + reduce-only close, limit
+and post-only orders and the withdraw all pass `simulateTransaction` (8/8); the desk's order ticket
+builds, simulates and hands the order to your wallet. Jupiter Perps opens simulate through Jupiter's
+execute relay. One command deploys the grant program and runs every venue on mainnet; it was
+rehearsed on a fork, including the deploy itself.
+
+Not done, stated plainly: nothing is on devnet or mainnet yet (that needs Nick's funds), so
+**there is no traction** and no real perp fill; the firmware is compiled, not yet flashed.
 
 ### Actual traction
 
@@ -114,9 +119,10 @@ so public visibility is not evidence that the local v1 release is published.
 Best use of the pm-AMM by PREDICT — Spark.
 
 The main track evaluates submissions automatically. Select this one sponsor
-bounty; the form permits up to three. The event page (checked 2026-11-27) says it
-launches Dec 1, 2026 with "one week to build" and gives no exact deadline — confirm
-before submitting (docs/NICK.md). The main track is $100,000. The pm-AMM award is a $1,000 investment rather than
+bounty; the form permits up to three. The event page's own data (read 2026-11-29):
+launch **2026-12-01 13:30 UTC**, submission deadline **2026-12-08 21:00 UTC**, judging
+until 2026-12-15 21:00 UTC, `rules: null` (no entries-per-team limit or build-window rule
+published). The main track is $100,000. The pm-AMM award is a $1,000 investment rather than
 a grant, plus help raising up to $25,000 on Backable. These facts come from the
 [event listing](https://hackathons.solana.com/hackathons/perps-and-prediction-markets).
 
@@ -147,5 +153,7 @@ code. Everything below existed **before Dec 1** and is listed so judges can sepa
 | 2026-11-21 | `5c44e39` … `74bc88e` | XORR look for the desktop and the 3D model |
 | 2026-11-27/28 | `e818e15` … `3f845c5` | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
 | 2026-11-28 | `53e74e7` … (this change) | Autopilot: the XORR grant program (on-chain caps, markets, expiry; vault the agent cannot withdraw from), the pad decoding and signing grants and revokes, a Claude Haiku agent that trades alone inside the grant with visible tool calls, the Autopilot tab, an `autopilot` pad key, KILL stops it, 14-step adversarial chain proof and the pad → agent → chain → revoke proof on a local fork |
+
+| 2026-11-29 | `6ee0abe` … (this change) | Phoenix trading path (register, deposit, market/limit/post-only, reduce-only close, withdraw) with 8/8 mainnet simulations and the desk ticket wired; Jupiter Perps through Jupiter's execute relay; the grant deploy command, one-command mainnet run with sweep, and the fork dry run of both |
 
 Work done during the event window (Dec 1 onward) will be listed here with its own commit range.
