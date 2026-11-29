@@ -3,9 +3,9 @@
   "desk": "desk/main/server.mjs createServer on loopback, isolated memory, limits seeded with /memory/seed, no wallet",
   "pad": "tools/padsim/v2.mjs PadSimulatorV2 over the encrypted serial link",
   "provenance": "Every answer is the live desk's; quotes, history and scans come from live providers at capture time. No fill was executed: no wallet is configured, and the executor says so.",
-  "capturedAt": "2026-11-29T21:43:23.181Z",
+  "capturedAt": "2026-11-29T22:02:30.207Z",
   "fps": 30,
-  "frames": 905,
+  "frames": 949,
   "video": "keys-tour.mp4",
   "earcons": [
     {
@@ -39,69 +39,79 @@
       "seconds": 7.8
     },
     {
-      "frame": 282,
-      "kind": "select",
-      "seconds": 9.4
+      "frame": 274,
+      "kind": "refuse",
+      "seconds": 9.13
     },
     {
-      "frame": 322,
+      "frame": 304,
       "kind": "select",
-      "seconds": 10.73
+      "seconds": 10.13
     },
     {
-      "frame": 362,
+      "frame": 344,
       "kind": "select",
-      "seconds": 12.07
+      "seconds": 11.47
     },
     {
-      "frame": 418,
+      "frame": 384,
       "kind": "select",
-      "seconds": 13.93
+      "seconds": 12.8
     },
     {
-      "frame": 470,
+      "frame": 440,
       "kind": "select",
-      "seconds": 15.67
+      "seconds": 14.67
     },
     {
-      "frame": 506,
+      "frame": 492,
+      "kind": "select",
+      "seconds": 16.4
+    },
+    {
+      "frame": 528,
       "kind": "buy",
-      "seconds": 16.87
+      "seconds": 17.6
     },
     {
-      "frame": 554,
+      "frame": 568,
+      "kind": "refuse",
+      "seconds": 18.93
+    },
+    {
+      "frame": 598,
       "kind": "sell",
-      "seconds": 18.47
+      "seconds": 19.93
     },
     {
-      "frame": 594,
+      "frame": 638,
       "kind": "scan",
-      "seconds": 19.8
+      "seconds": 21.27
     },
     {
-      "frame": 654,
+      "frame": 698,
       "kind": "ledger",
-      "seconds": 21.8
+      "seconds": 23.27
     },
     {
-      "frame": 704,
+      "frame": 748,
       "kind": "mic_open",
-      "seconds": 23.47
+      "seconds": 24.93
     },
     {
-      "frame": 734,
+      "frame": 778,
       "kind": "mic_close",
-      "seconds": 24.47
+      "seconds": 25.93
     },
     {
-      "frame": 774,
+      "frame": 818,
       "kind": "kill_hold",
-      "seconds": 25.8
+      "seconds": 27.27
     },
     {
-      "frame": 835,
+      "frame": 879,
       "kind": "kill",
-      "seconds": 27.83
+      "seconds": 29.3
     }
   ],
   "steps": [
@@ -173,7 +183,7 @@
       "anim": "select",
       "earcon": "select",
       "ok": true,
-      "answer": "MOMENTUM · no 24h change for SOL: pool history did not answer within 6s",
+      "answer": "MOMENTUM · SOL +0.98% over 24h is inside the ±2% trigger",
       "still": "08-momentum.png",
       "view": "positions"
     },
@@ -195,128 +205,146 @@
       "ok": true,
       "answer": "DCA · BUY SOL $6 EXECUTE · press ✓",
       "still": "10-dca.png",
-      "view": "positions"
+      "view": "decision"
     },
     {
       "n": 11,
-      "key": "risk",
-      "anim": "select",
-      "earcon": "select",
-      "dismissedFirst": "QUOTE_REQUIRED",
+      "key": "dca-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
       "ok": true,
-      "answer": "RISK · no remembered position is past its 8% stop",
-      "still": "11-risk.png",
+      "answer": "ok",
+      "still": "11-dca-refuse.png",
       "view": "positions"
     },
     {
       "n": 12,
+      "key": "risk",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "RISK · no remembered position is past its 8% stop",
+      "still": "12-risk.png",
+      "view": "positions"
+    },
+    {
+      "n": 13,
       "key": "yield",
       "anim": "select",
       "earcon": "select",
       "ok": true,
       "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
-      "still": "12-yield.png",
-      "view": "positions"
+      "still": "13-yield.png",
+      "view": "home"
     },
     {
-      "n": 13,
+      "n": 14,
       "key": "rebalance",
       "anim": "select",
       "earcon": "select",
       "ok": true,
       "answer": "REBALANCE · no remembered positions to rebalance",
-      "still": "13-rebalance.png",
-      "view": "home"
-    },
-    {
-      "n": 14,
-      "key": "momentum-hold-on",
-      "anim": "bot_toggle",
-      "earcon": "select",
-      "ok": true,
-      "answer": "MOMENTUM BOT ON · no 24h change for SOL: pool history did not answer within 6s",
-      "bot": true,
-      "still": "14-momentum-hold-on.png",
+      "still": "14-rebalance.png",
       "view": "home"
     },
     {
       "n": 15,
+      "key": "momentum-hold-on",
+      "anim": "bot_toggle",
+      "earcon": "select",
+      "ok": true,
+      "answer": "MOMENTUM BOT ON · SOL +0.98% over 24h is inside the ±2% trigger",
+      "bot": true,
+      "still": "15-momentum-hold-on.png",
+      "view": "home"
+    },
+    {
+      "n": 16,
       "key": "momentum-hold-off",
       "anim": "bot_toggle",
       "earcon": "select",
       "ok": true,
       "answer": "MOMENTUM BOT OFF",
       "bot": false,
-      "still": "15-momentum-hold-off.png",
+      "still": "16-momentum-hold-off.png",
       "view": "home"
     },
     {
-      "n": 16,
+      "n": 17,
       "key": "buy",
       "anim": "buy",
       "earcon": "buy",
       "ok": true,
       "answer": "BUY SOL $6 EXECUTE · press ✓",
-      "still": "16-buy.png",
-      "view": "home"
-    },
-    {
-      "n": 17,
-      "key": "sell",
-      "anim": "sell",
-      "earcon": "sell",
-      "dismissedFirst": "QUOTE_REQUIRED",
-      "ok": true,
-      "answer": "SELL SOL $0 REJECT",
-      "still": "17-sell.png",
-      "view": "positions"
+      "still": "17-buy.png",
+      "view": "decision"
     },
     {
       "n": 18,
+      "key": "no",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "ok": true,
+      "answer": "ok",
+      "still": "18-no.png",
+      "view": "positions"
+    },
+    {
+      "n": 19,
+      "key": "sell",
+      "anim": "sell",
+      "earcon": "sell",
+      "ok": true,
+      "answer": "SELL SOL $0 REJECT",
+      "still": "19-sell.png",
+      "view": "positions"
+    },
+    {
+      "n": 20,
       "key": "scan",
       "anim": "scan",
       "earcon": "scan",
       "ok": true,
-      "answer": "SCAN · Setup required: market candle feeds unavailable — BTC $59,387 is below its 200-day mean $71,765 — dip buying is s",
-      "still": "18-scan.png",
+      "answer": "SCAN · no setup on 3 of 18 markets — BTC $59,563 is below its 200-day mean $71,765 — dip buying is switched off",
+      "still": "20-scan.png",
       "view": "scan"
     },
     {
-      "n": 19,
+      "n": 21,
       "key": "portfolio",
       "anim": "portfolio",
       "earcon": "ledger",
       "ok": true,
       "answer": "PORTFOLIO · Create your agent wallet in XOR Desktop",
-      "still": "19-portfolio.png",
+      "still": "21-portfolio.png",
       "view": "portfolio"
     },
     {
-      "n": 20,
+      "n": 22,
       "key": "mic-open",
       "anim": "mic_open",
       "earcon": "mic_open",
-      "still": "20-mic-open.png",
+      "still": "22-mic-open.png",
       "view": "positions"
     },
     {
-      "n": 21,
+      "n": 23,
       "key": "mic-close",
       "anim": "mic_close",
       "earcon": "mic_close",
       "ok": false,
       "answer": "Setup required: DEEPGRAM_API_KEY",
-      "still": "21-mic-close.png",
+      "still": "23-mic-close.png",
       "view": "positions"
     },
     {
-      "n": 22,
+      "n": 24,
       "key": "kill",
       "anim": "kill_done",
       "earcon": "kill",
       "ok": true,
       "answer": "ok",
-      "still": "22-kill.png",
+      "still": "24-kill.png",
       "view": "flatten"
     }
   ]

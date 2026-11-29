@@ -81,7 +81,7 @@ before recording starts. Files: `docs/audio/earcons/*.wav`, `manifest.json`.
   `pad-v2-robust`, `pad-scan`, `pad-mirror`.
 - Firmware compiles for the ESP32-S3 (arduino-cli, esp32 core 3.3.10): 2,045,602
   bytes (65%), globals 69,748 bytes. Not flashed.
-- `docs/screens/keys/`: one still per key, `keys-tour.mp4` (30 s, with earcons) and
+- `docs/screens/keys/`: one still per key, `keys-tour.mp4` (32 s, with earcons) and
   `manifest.json` holding the desk's answer to each press, from
   `node tools/padsim/keys-capture.mjs`. `device-keys-1440.png` / `-375.png` show the
   Device screen panel.
@@ -90,13 +90,19 @@ before recording starts. Files: `docs/audio/earcons/*.wav`, `manifest.json`.
 
 These are the desk's real answers at capture time, not bugs in the keys:
 
-- BUY, SELL and agent signals reach the pad as **ACTION NEEDED: QUOTE_REQUIRED**.
-  Jupiter spot quotes carry no separate fee figure (`fees.usd` is null), and the
-  trusted display (`pad-v2.mjs` `trustedSignal`) requires one, so the pad never
-  shows a Jupiter decision to ✓. The capture therefore cannot film a ✓ on the pad.
+- BUY and agent decisions reach the pad's ✓ screen (`17-buy.png`, `10-dca.png`): market,
+  venue, size, price, fingerprint and **FEE UNKNOWN**. Jupiter's quote no longer reports
+  a per-hop fee (`routePlan[].swapInfo.feeAmount`), so its route fees sit inside the
+  quoted price and cannot be shown separately; the pad says so rather than showing 0.
+  A Meteora DLMM route, or a Jupiter quote that states its fees, shows the fee in USD.
+  The capture refuses BUY with ✗. SELL is refused by the gate (`SELL SOL $0 REJECT`):
+  with no wallet there is nothing to sell, so no ✓ press is filmed.
 - MIC on the pad answers `Setup required: DEEPGRAM_API_KEY` without a speech key.
-- SCAN answers `Setup required: market candle feeds unavailable`: no market in the
-  Solana book has a candle source.
+- SCAN runs the strategy book on SOL and the pinned xStocks from their own Solana pool
+  candles (GeckoTerminal). GeckoTerminal paces public requests, so one SCAN reads the
+  markets in order within 40 s and names the rest; at capture time it read 3 of 18, and
+  with BTC below its 200-day mean the gated strategies were off (`no setup on 3 of 18
+  markets`). The next SCAN in the same hour continues from cache.
 - With no wallet, PORTFOLIO answers `Create your agent wallet in XOR Desktop`, and
   KILL's FLATTEN ALL lists the venue setup each one needs.
 - GeckoTerminal rate-limits pool history. Past the 6 s budget, an agent answers
