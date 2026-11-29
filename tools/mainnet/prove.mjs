@@ -33,7 +33,9 @@ const { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync, 
 
 const args = process.argv.slice(2), flag = f => args.includes(f), opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
 const MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
-const rpc = opt("--rpc") || process.env.SOLANA_RPC || "https://api.mainnet-beta.solana.com";
+// The repo's gitignored .env may hold XORR_MAINNET_RPC (XORR's paid mainnet proxy); never printed.
+try { process.loadEnvFile(new URL("../../.env", import.meta.url)); } catch {}
+const rpc = opt("--rpc") || process.env.SOLANA_RPC || process.env.XORR_MAINNET_RPC || "https://api.mainnet-beta.solana.com";
 const conn = new Connection(rpc, "confirmed");
 const genesis = await conn.getGenesisHash();
 const mainnet = genesis === MAINNET;

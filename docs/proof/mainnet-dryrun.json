@@ -35,7 +35,7 @@
     "finished": "2026-11-29T06:51:49.150Z",
     "solBalance": 2.557881327
   },
-  "updated": "2026-11-29T06:57:50.046Z",
+  "updated": "2026-11-29T07:16:06.969Z",
   "prove-dry-run-1imt7zeK": {
     "cluster": "mainnet-beta",
     "dryRun": true,
@@ -85,27 +85,28 @@
   "phoenix-simulation": {
     "source": "docs/proof/phoenix-sim.json",
     "kind": "phoenix mainnet simulation (sigVerify off, nothing signed or sent)",
-    "started": "2026-11-28T20:19:36.083Z",
+    "rpc": "api.xorr.finance",
+    "started": "2026-11-29T07:14:25.458Z",
     "actors": {
       "register": {
-        "address": "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
-        "solBalance": 2.626860887,
-        "why": "has SOL, no Phoenix trader"
+        "address": "6usPSsycKfrcmEc8zxmRmjVvUCGu2Ygf89RHk7peauhc",
+        "solBalance": 0.07218308,
+        "why": "has SOL, no Phoenix trader (known public address, checked live)"
       },
       "deposit": {
         "address": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
         "usdcInWallet": 150000.0001,
-        "why": "registered, holds USDC"
+        "why": "registered, holds USDC (known public address, checked live)"
       },
       "trade": {
-        "address": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
-        "collateralUsd": 87.177534,
-        "solBaseLots": "-1",
+        "address": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
+        "collateralUsd": 89.456452,
+        "solBaseLots": "-3",
         "why": "registered, has collateral"
       },
       "close": {
-        "address": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
-        "positions": 100,
+        "address": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
+        "positions": 108,
         "why": "registered, holds open positions"
       }
     },
@@ -116,23 +117,23 @@
     "steps": [
       {
         "step": "register trader (build-register-ixs, maxPositions 32)",
-        "actor": "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
+        "actor": "6usPSsycKfrcmEc8zxmRmjVvUCGu2Ygf89RHk7peauhc",
         "includeRegisterTrader": true,
-        "traderPda": "85tzPfxPrn9Shy2u2tWMVsu4GZP2gXwc4Pd8e49vHHxm",
+        "traderPda": "9Jija5RfiwfbJJTXNPq84szqjx43xNFo47qBdqJLZ8if",
         "traderOnboarder": "EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z",
         "signers": [
-          "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
+          "6usPSsycKfrcmEc8zxmRmjVvUCGu2Ygf89RHk7peauhc",
           "EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z"
         ],
         "ok": true,
         "err": null,
-        "unitsConsumed": 24894,
-        "cuLimit": 600000,
-        "microLamports": 1196,
+        "unitsConsumed": 24555,
+        "cuLimit": null,
+        "microLamports": 0,
         "programs": [
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085782
+        "slot": 475270214
       },
       {
         "step": "deposit $10 USDC",
@@ -148,103 +149,103 @@
           "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085788
+        "slot": 475270222
       },
       {
         "step": "market buy SOL-PERP, 1 base lot (minimum)",
-        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "actor": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
         "baseUnits": 0.01,
-        "limitPrice": 71.2252,
-        "notionalUsd": 0.7051999999999999,
-        "feeUsd": 0.00024681999999999997,
+        "limitPrice": 71.5484,
+        "notionalUsd": 0.7084,
+        "feeUsd": 0.00024794,
         "ok": true,
         "err": null,
-        "unitsConsumed": 443867,
+        "unitsConsumed": 451809,
         "cuLimit": 1400000,
-        "microLamports": 2230,
+        "microLamports": 1000,
         "programs": [
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085794
+        "slot": 475270233
       },
       {
         "step": "round trip in one transaction: open 1 lot, close it reduce-only",
-        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "actor": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
         "open": "sell",
         "close": "buy reduce-only",
-        "actorSolBaseLotsBefore": "-1",
+        "actorSolBaseLotsBefore": "-3",
         "note": "market orders are all-or-nothing IOC; a reduce-only order that would add exposure is refused on chain (0x600c OrderReduceOnlyIncreaseExposure)",
         "ok": true,
         "err": null,
-        "unitsConsumed": 928787,
+        "unitsConsumed": 965682,
         "cuLimit": 1400000,
-        "microLamports": 2067,
+        "microLamports": 1000,
         "programs": [
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085801
+        "slot": 475270243
       },
       {
         "step": "close a whole open position (reduce-only, fresh snapshot)",
-        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "actor": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
         "market": "SOL",
         "side": "long",
-        "baseUnits": 0.01,
-        "notionalUsd": 0.7051999999999999,
+        "baseUnits": 0.03,
+        "notionalUsd": 2.1252,
         "ok": true,
         "err": null,
-        "unitsConsumed": 494259,
+        "unitsConsumed": 503903,
         "cuLimit": 1400000,
-        "microLamports": 1989,
+        "microLamports": 1000,
         "programs": [
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085806
+        "slot": 475270252
       },
       {
         "step": "limit buy SOL-PERP 1 lot at mark -5% (desk ticket)",
-        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
-        "limitPrice": 66.98,
+        "actor": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
+        "limitPrice": 67.29,
         "ok": true,
         "err": null,
-        "unitsConsumed": 858067,
+        "unitsConsumed": 959645,
         "cuLimit": 1400000,
-        "microLamports": 1982,
+        "microLamports": 1000,
         "programs": [
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085808
+        "slot": 475270262
       },
       {
         "step": "post-only sell SOL-PERP 1 lot at mark +5% (desk ticket)",
-        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
-        "limitPrice": 74.04,
+        "actor": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
+        "limitPrice": 74.37,
         "ok": true,
         "err": null,
-        "unitsConsumed": 886264,
+        "unitsConsumed": 955250,
         "cuLimit": 1400000,
-        "microLamports": 1982,
+        "microLamports": 1000,
         "programs": [
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
         ],
-        "slot": 475085812
+        "slot": 475270270
       },
       {
         "step": "withdraw $10 to USDC",
-        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "actor": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
         "usd": 10,
         "ok": true,
         "err": null,
-        "unitsConsumed": 364818,
+        "unitsConsumed": 383333,
         "cuLimit": 600000,
-        "microLamports": 1834,
+        "microLamports": 1000,
         "programs": [
           "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
           "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
           "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
           "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy"
         ],
-        "slot": 475085818
+        "slot": 475270278
       }
     ]
   },

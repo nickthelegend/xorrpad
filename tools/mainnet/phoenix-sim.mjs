@@ -21,7 +21,9 @@ const px = await import("../../desk/main/chains/phoenix-trade.mjs");
 const { createPhoenixClient } = await import(new URL("../../desk/node_modules/@ellipsis-labs/rise/dist/index.js", import.meta.url));
 
 const args = process.argv.slice(2), opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
-const rpc = opt("--rpc") || process.env.SOLANA_RPC || "https://api.mainnet-beta.solana.com";
+// The repo's gitignored .env may hold XORR_MAINNET_RPC (XORR's paid mainnet proxy); never printed.
+try { process.loadEnvFile(new URL("../../.env", import.meta.url)); } catch {}
+const rpc = opt("--rpc") || process.env.SOLANA_RPC || process.env.XORR_MAINNET_RPC || "https://api.mainnet-beta.solana.com";
 const conn = new Connection(rpc, { commitment: "confirmed", disableRetryOnRateLimit: false });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
@@ -62,7 +64,18 @@ for (const s of signersSeen) {
   if (st.registered && !depositActor) { const u = await usdcOf(s); await sleep(200); if (u >= 10) depositActor = { address: s, usdcInWallet: u, why: "registered, holds USDC" }; }
 }
 tradeActor ??= null;
-depositActor ??= tradeActor;
+// When the latest fills don't contain an address in the needed state, try known public addresses, each checked
+// live for that state (never assumed): XORR's own fee payer for register, a large public Phoenix USDC holder for deposit.
+for (const s of ["6usPSsycKfrcmEc8zxmRmjVvUCGu2Ygf89RHk7peauhc", "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX"]) {
+  if (registerActor) break;
+  const st = await px.traderStatus(s).catch(() => null), lamports = await conn.getBalance(new PublicKey(s));
+  if (st && !st.registered && lamports > 0.05e9) registerActor = { address: s, solBalance: lamports / 1e9, why: "has SOL, no Phoenix trader (known public address, checked live)" };
+}
+for (const s of ["1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"]) {
+  if (depositActor) break;
+  const st = await px.traderStatus(s).catch(() => null), u = st?.registered ? await usdcOf(s) : 0;
+  if (u >= 10) depositActor = { address: s, usdcInWallet: u, why: "registered, holds USDC (known public address, checked live)" };
+}
 out.actors = { register: registerActor || null, deposit: depositActor || null, trade: tradeActor, close: closeActor || null };
 console.log("actors", JSON.stringify(out.actors));
 
