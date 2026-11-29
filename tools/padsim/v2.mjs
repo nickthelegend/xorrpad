@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {DEFAULT_SOUNDS,validateSounds,soundAllowed} from "../../desk/renderer/ui/earcons.mjs";
 import {otaEligible, verifyPatch, applyDelta} from "../../desk/main/ota.mjs";
 import { attestationText } from "../../desk/renderer/ui/device-attestation.mjs";
@@ -19,6 +20,15 @@ import {
   challenge,
 } from "../../desk/main/pad-v2.mjs";
 import { Lines } from "../../desk/main/padlink.mjs";
+export const AGENT_KEYS = ["momentum","grid","dca","risk","yield","rebalance"];
+/** firmware/xorrpad/logic/keys.h keyClass -> keyChime / keyAnimFor, for the simulator's record. */
+export function keyFx(action) {
+  if (AGENT_KEYS.includes(action)) return {earcon:"select",anim:"select"};
+  const table={buy:["buy","buy"],long:["buy","buy"],sell:["sell","sell"],short:["sell","sell"],yes:["accept","confirm"],no:["refuse","refuse"],
+    kill:["kill_hold","kill_hold"],base:["scan","scan"],scan:["scan","scan"],portfolio:["ledger","portfolio"],fund:["ledger","portfolio"],mic:["mic_open","mic_open"]};
+  const [earcon,anim]=table[action] || ["select","select"];
+  return {earcon,anim};
+}
 export class PadSimulatorV2 extends PadSimulator {
   constructor({
     serial = false,
@@ -31,7 +41,7 @@ export class PadSimulatorV2 extends PadSimulator {
   } = {}) {
     super(options);
     Object.assign(this, { serial, code, stateFile, identity, exchange, certificate });
-    this.sounds={...DEFAULT_SOUNDS};this.earcons=[];
+    this.sounds={...DEFAULT_SOUNDS};this.earcons=[];this.anims=[];
     this.killed = false;
     this.threshold = 100;
     this.holding = null;
@@ -276,7 +286,8 @@ export class PadSimulatorV2 extends PadSimulator {
       )
         throw Error("hold-to-confirm requires 800ms");
     }
-    if(["yes","no"].includes(action))this.chime(action==="yes"?"accept":"refuse");
+    // The same earcon and animation the firmware starts for this key (logic/keys.h).
+    const fx=keyFx(action);this.anims.push({key:action,anim:fx.anim,at:Date.now()});this.chime(fx.earcon);
     this.send({
       type: "key",
       id,
@@ -286,6 +297,35 @@ export class PadSimulatorV2 extends PadSimulator {
         ? { signalId, fingerprint: this.signal.fingerprint, heldMs }
         : {}),
     });
+    return id;
+  }
+  /** Hold an agent key past 700 ms: the firmware sends `<id>:hold` (start/stop that bot). */
+  hold(agent,{id=this.device+":"+ ++this.seq}={}) {
+    if (!AGENT_KEYS.includes(agent)) throw Error("only agent keys have a hold");
+    if (this.killed || !this.session || !this.verified) throw Error("offline or killed: nothing will execute");
+    this.anims.push({key:agent+":hold",anim:"bot_toggle",at:Date.now()});this.chime("select");
+    this.send({type:"key",id,action:agent+":hold",edge:"down"});
+    return id;
+  }
+  /** One knob detent. Market mode scrolls the market in hand; size/leverage/slippage set a value. */
+  knob(mode,{delta=1,value,sizeUsd=100,id=this.device+":"+ ++this.seq}={}) {
+    if (this.killed || !this.session || !this.verified) throw Error("offline or killed: nothing will execute");
+    this.anims.push({key:"knob:"+mode,anim:"knob",at:Date.now()});this.chime("tick");
+    this.send({type:"knob",id,mode,sizeUsd,...(mode==="market"?{delta}:{value})});
+    return id;
+  }
+  /** Hold MIC: open and close earcons around a real PCM voice stream, paced to the link's acks. */
+  async talk(pcm,{stream=randomUUID()}={}) {
+    if (this.killed || !this.session || !this.verified) throw Error("offline or killed: nothing will execute");
+    this.anims.push({key:"mic",anim:"mic_open",at:Date.now()});this.chime("mic_open");
+    let seq=0,id;
+    for(let i=0;i<pcm.length;i+=512){
+      while(this.out.length>=24)await new Promise(r=>setTimeout(r,5));
+      id=this.device+":"+ ++this.seq;
+      this.send({type:"voice",id,stream,seq:seq++,end:i+512>=pcm.length,sampleRate:16000,pcm:pcm.subarray(i,i+512).toString("base64")});
+    }
+    while(this.out.length>=24)await new Promise(r=>setTimeout(r,5));
+    this.anims.push({key:"mic",anim:"mic_close",at:Date.now()});this.chime("mic_close");
     return id;
   }
   pressConfirm() {
@@ -307,6 +347,8 @@ export class PadSimulatorV2 extends PadSimulator {
   }
   kill(heldMs) {
     if (heldMs < 2000) throw Error("hold KILL for 2s");
+    this.anims.push({key:"kill",anim:"kill_hold",at:Date.now()});this.chime("kill_hold");
+    this.anims.push({key:"kill",anim:"kill_done",at:Date.now()});
     this.killed = true;
     this.signal = null;
     this.persist();
