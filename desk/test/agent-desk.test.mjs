@@ -112,7 +112,7 @@ test("the Autopilot's tool list carries the desk tools; each is dispatched to th
   const agent = new GrantAgent({ llm: null, desk: {} }).extend({ tools: TOOLS, system: () => "desk", call: async (n, a) => { calls.push([n, a]); return { ok: true }; } });
   const names = agent.tools().map(t => t.name);
   for (const n of ["set_alert", "list_alerts", "cancel_alert", "add_rule", "list_rules", "cancel_rule", "attach_strategy", "start_bot", "stop_bot",
-    "strategy_market_list", "list_strategy", "hire_strategy", ...GRANT_TOOLS.map(t => t.name)]) assert.ok(names.includes(n), n);
+    "strategy_market_list", "list_strategy", "hire_strategy", "route_trade", ...GRANT_TOOLS.map(t => t.name)]) assert.ok(names.includes(n), n);
   assert.deepEqual(await agent.tool("list_alerts", {}), { ok: true });
   assert.deepEqual(calls, [["list_alerts", {}]]);
   assert.match(agent.system(), /desk$/);
@@ -125,6 +125,7 @@ const seeded = () => ({
   bots: [{ name: "dipper", strategy: "level:below:1", venue: "meteora", market: "Bonk", usd: 1, signalAsset: "SOL", cooldownMin: 60, running: true, state: {}, fires: [] }],
   hires: [{ id: "h1", listing: "s1", author: "other", wallet: Keypair.generate().publicKey.toBase58(), strategy: "level:above:1e9", asset: "SOL", priceUsd: 0.01,
     maxSpendUsd: 1, spentUsd: 0, cooldownMin: 0, status: "active", uses: [] }],
+  proposals: [{ id: "p1", intent: { asset: "SOL", side: "long", usd: 2 }, venue: "phoenix-perp", status: "awaiting_pad", expiresAt: new Date(Date.now() + 60000).toISOString() }],
 });
 
 test("KILL stops the scheduler, every bot and rule, and cancels every hire; it stays off while disarmed", async () => {
@@ -142,6 +143,8 @@ test("KILL stops the scheduler, every bot and rule, and cancels every hire; it s
     const saved = JSON.parse(await readFile(path.join(dir, "agent-desk.json"), "utf8"));
     assert.equal(saved.bots[0].running, false); assert.equal(saved.bots[0].stoppedBy, "KILL");
     assert.equal(saved.rules[0].status, "stopped"); assert.equal(saved.hires[0].status, "cancelled");
+    assert.equal(saved.proposals[0].status, "cancelled", "a pad-signed proposal waiting for a hold is cancelled");
+    await assert.rejects(desk.signProposal("p1"), /proposal p1 is cancelled/);
     assert.ok(events.some(e => e.type === "agent_scheduler" && e.running === false));
     assert.ok(events.some(e => e.type === "agent_note" && /^KILL: scheduler stopped · 1 bots stopped · 1 rules stopped · 1 hires cancelled/.test(e.note.text)));
     assert.throws(() => desk.start(), /disarmed on the pad \(KILL\)/);

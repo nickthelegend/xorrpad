@@ -355,6 +355,23 @@ function AgentBoard({ board, label, onChange }) {
           </ul>
         ) : <p className="ap-none">No bots.</p>}
       </section>
+      {b.proposals?.length > 0 && (
+        <section className="surface ap-trades" aria-label="Pad-signed trades">
+          <div className="section-title"><h2>Pad-signed trades</h2></div>
+          <ul className="ap-feed">
+            {b.proposals.map((p) => (
+              <li key={p.id}>
+                <span className={"ap-dot " + (p.status === "sent" ? "ok" : ["refused", "expired", "cancelled"].includes(p.status) ? "no" : "")} aria-hidden="true" />
+                <span className="ap-feed-what">{p.intent.side.toUpperCase()} {p.intent.asset.toUpperCase()} {usd(p.intent.usd)}{p.intent.leverage > 1 ? ` · ${p.intent.leverage}x` : ""} · {p.venue}</span>
+                <span className="ap-feed-why">{p.status === "awaiting_pad" ? "Awaiting your pad" : p.reason || p.setupRequired || p.error || p.status}</span>
+                {p.status === "awaiting_pad" ? (
+                  <button onClick={() => d.run(async () => { await d.api("/autopilot/proposal/sign", { id: p.id }); onChange(); })}><Icon name="lock" /> Sign on pad</button>
+                ) : <Sig sig={p.signature} href={p.signature ? `https://explorer.solana.com/tx/${p.signature}` : ""} />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="surface ap-trades" aria-label="Strategy market">
         <div className="section-title">
           <h2>Strategy market</h2>
@@ -427,7 +444,7 @@ export function Autopilot() {
   const [sending, setSending] = useState(false);
   const [interval, setIntervalSec] = useState(30);
   useEffect(() => {
-    if (["grant_trade", "grant_state", "autopilot", "autopilot_state", "agent_note", "agent_scheduler", "agent_market", "agent_voice_error"].includes(d.event?.type)) setTick((n) => n + 1);
+    if (["grant_trade", "grant_state", "autopilot", "autopilot_state", "agent_note", "agent_scheduler", "agent_market", "agent_voice_error", "agent_proposal"].includes(d.event?.type)) setTick((n) => n + 1);
     if (d.event?.type === "agent_note") d.notify(d.event.note.text);
   }, [d.event]);
   const data = grant.data, open = data?.chain?.open;

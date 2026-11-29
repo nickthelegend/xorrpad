@@ -3,66 +3,89 @@
   "steps": [
     {
       "step": "owner signs the grant: BONK on Meteora, $3/trade, $8 total, 30 min",
-      "at": "2026-11-29T21:16:29.650Z",
-      "signature": "3RHcv1esqzYvpoX8pGvkHRZQBTQDv4qkLH3cyzHJ84GComnRzbhR2fFTq5T1K9QSA5Rfhr1cQfCKBt4tQJ3pyvkk",
+      "at": "2026-11-29T21:23:50.523Z",
+      "signature": "YpdTfuL3QayjLvNm6rZ2ufJi8ZJVea1r4WkTa83eZihRaj4kur8uK7sjwF5hTc5FFdgE4uZ1MzQCs7Jdf8piBZZ",
       "ok": true
     },
     {
       "step": "rule r1 (buy the dip: BONK at 0.000002117 <= $1, buy $2) fired inside the grant",
-      "at": "2026-11-29T21:16:30.781Z",
-      "signature": "29q4bbGw1vsJarxSJqCWAJYy7e88XLJ5b1U8VvSTLYxKBThVQfqcy5oQ19w55ziJeaqpS8MxeuUmCBU2baoXmwjr",
+      "at": "2026-11-29T21:23:51.596Z",
+      "signature": "Ctk7ottAMrNMNt7zpc8h9qgpqSGKMUdRmpXN9jn3tKsuD5Z7H1agm2VE2kNtXGLVR19fmTfouctio27apXLtWDL",
       "ok": true
     },
     {
       "step": "rule r2 (same, buy $4) fired and the chain refused it",
-      "at": "2026-11-29T21:16:30.781Z",
-      "signature": "4QAqemd71rCwV6W5B5t2DHXfTU9RyHEjnUmhMGZKvCqwTy9eDRWdNXZus2Y6Qhn466ySECVLGAm5Vcx6i2yGomcE",
+      "at": "2026-11-29T21:23:51.596Z",
+      "signature": "6HkQe8tbioLssk8qCswRJ2EDSor6WXZi1KzxU1pHs7UvsjA4oyU1TRe8c1NW1o2h4c3MJTdVFsQpaUnb3RHhcL9",
       "ok": false,
       "refused": "PerTradeCapExceeded: per-trade cap exceeded"
     },
     {
-      "step": "agent Fwz8xAPa hires listing s5 (author DRBijnj7, $0.05 USDC per signal, max $0.25) and attaches it to bot follower",
-      "at": "2026-11-29T21:16:32.434Z",
+      "step": "agent Bp6mdwyW hires listing s5 (author Wn9mHx3H, $0.05 USDC per signal, max $0.25) and attaches it to bot follower",
+      "at": "2026-11-29T21:23:53.092Z",
       "ok": true
     },
     {
-      "step": "signal 1 delivered (buy SOL at $71.18, Pyth): paid $0.05 USDC to the author",
-      "at": "2026-11-29T21:16:34.604Z",
-      "signature": "4r21K4uMmbc3qY4ZQewV2zHpoyG3DykufX62x5M6gAxy17BDNuckKvHSUeDkA3LineSwVPRasCb3uxsv8nbVqMXh",
+      "step": "signal 1 delivered (buy SOL at $71.23, Pyth): paid $0.05 USDC to the author",
+      "at": "2026-11-29T21:24:05.271Z",
+      "signature": "4HbRnuKPeetDeJMj9ky2xFyWCmxt3uvGcErkjYZfJ4KPMHUHdQYeT4o4C1en8ZdG6ErA2K9BLsKp9uebcWmz5WVs",
       "ok": true
     },
     {
-      "step": "signal 2 delivered (buy SOL at $71.18, Pyth): paid $0.05 USDC to the author",
-      "at": "2026-11-29T21:16:34.606Z",
-      "signature": "66GdqbyoS1xb4cwzCoANS3sPbhHpctZYy1Eqam4K8PcXSXWt5LwjVDjvaxuh46HuWngCLtxNzycFUKcXozSbEWT9",
-      "ok": true
-    },
-    {
-      "step": "bot follower bought $1 BONK on the hired signal, inside the grant",
-      "at": "2026-11-29T21:16:34.609Z",
-      "signature": "31greQVsATT85aATpNuNZQVHMVPmXAd6Z7UT4ucoHga9DvjynJwcKrYG2cAHbuvNqJQfyVJaxcaMsa7NcNCRWS4v",
+      "step": "signal 2 delivered (buy SOL at $71.23, Pyth): paid $0.05 USDC to the author",
+      "at": "2026-11-29T21:24:05.273Z",
+      "signature": "5UfD5D22yLpnLXRuK7kEbwvK5iGpvLG9pgSVv3GNKqCLZPswimbV43zLPSqYmNYNbQvmtc8ABjSPedznPEa5oZFB",
       "ok": true
     },
     {
       "step": "bot follower bought $1 BONK on the hired signal, inside the grant",
-      "at": "2026-11-29T21:16:34.609Z",
-      "signature": "2g5Pp39G2ArMdCxX3GnAP64rzjZ9TsSBZNR2idzEEX7EJ5GcHWeYgXmGScbxLT9i6V5UGkmV1UzLNMX7YC4ynpyF",
+      "at": "2026-11-29T21:24:05.275Z",
+      "signature": "54ho5zW7zDmb45qR8Tfcreaefgd9wDTK3dFfz9oeQYDhxHQTQbBoEapiyVzkDSMN92GKdMQ8JCJnfTyuNYbUc4JP",
+      "ok": true
+    },
+    {
+      "step": "bot follower bought $1 BONK on the hired signal, inside the grant",
+      "at": "2026-11-29T21:24:05.275Z",
+      "signature": "9Y85mNxaDd2ZmPCrECspM3XJLW2owztXGR8AmMcyyW4dsTURMyF9wFFQhDm7JCgPKtayRn1shhAQEoiD9wPfd9T",
       "ok": true
     },
     {
       "step": "KILL: scheduler stopped, bot stopped, hire cancelled; a further pass paid and traded nothing (author balance still $0.10)",
-      "at": "2026-11-29T21:16:34.613Z",
+      "at": "2026-11-29T21:24:05.278Z",
       "ok": true
     },
     {
       "step": "rule r12 (sell the high: BONK above $0.000000001, sell all) closed the position while disarmed",
-      "at": "2026-11-29T21:16:35.198Z",
-      "signature": "2ttjmXX8x7W2xZDxHS7qPHQRjgCnwVapDLF8JQfojP1GLjq1FTgvoU7boEzaQXQQknqq6hUusZkB341ZMLpdwTRZ",
+      "at": "2026-11-29T21:24:05.829Z",
+      "signature": "3XFNoBH9CieNFYzo4oic4pVQfhGPCcHs9q1YBPAuEAj7g7mHHWq6Q645pDXGWgzhiBnA7Q3cRFHEZKgeGSS4RJwV",
       "ok": true
     },
     {
-      "step": "owner: \"Tell me when SOL goes above 150. Also remind me at 22:00 UTC today of SOL's price. And buy the dip on BONK: if it falls 5% from its recent high, buy $1, at most once.\" -> Haiku called set_alert, set_alert, add_rule; it answered: All three are set, but the scheduler is stopped after a KILL at 21:16:34 UTC. The SOL alert and 22:00 reminder should still report, but the BONK dip rule won't fire until the scheduler is restarted.\n\n- Alert a14: SOL above 150 (SOL is $71.18 now)\n- Alert a15: SOL price at 22:00 UTC\n- Rule r16: buy $1 of BONK after a 5% drop from recent high, max once",
-      "at": "2026-11-29T21:16:39.946Z",
+      "step": "route_trade buy Bonk $1: a grant market, executed inside the grant",
+      "at": "2026-11-29T21:24:06.364Z",
+      "signature": "2vkPMbe8W6AHJQvq4LZqSgf5hu2GjkawUi5eXLeUxV4EHpTY33HJbxuDP4Sijf9ANcKAd8aVVXdjwQjywZSt7evP",
+      "ok": true
+    },
+    {
+      "step": "route_trade long SOL $2 5x: routed to phoenix-perp, refused desk-side before the pad (over the grant's per-trade cap: $10.00 notional, cap $3)",
+      "at": "2026-11-29T21:24:06.904Z",
+      "ok": false,
+      "refused": "over the grant's per-trade cap: $10.00 notional, cap $3"
+    },
+    {
+      "step": "route_trade long SOL $2 1x: phoenix-perp proposal for the owner's pad, inside the caps; Setup required: a Phoenix trader for this wallet: sign this register transaction (Phoenix co-signs it as onboarder through send-register-ixs), deposit USDC, then build the order again; never signed without XORR_ALLOW_MAINNET",
+      "at": "2026-11-29T21:24:09.656Z",
+      "ok": true
+    },
+    {
+      "step": "owner: \"Go long SOL with $2 at 5x leverage.\" -> Haiku called route_trade; refused desk-side; it answered: The SOL long was not placed. Phoenix perp proposal p20 was refused: $2 at 5x is a $10 notional, over the grant's $3 per-trade cap. Nothing was offered to the pad. A $0.60 stake at 5x ($3 notional) would fit under the cap. Tell me if you want that.",
+      "at": "2026-11-29T21:24:17.952Z",
+      "ok": false,
+      "refused": "over the grant's per-trade cap: $10.00 notional, cap $3"
+    },
+    {
+      "step": "owner: \"Tell me when SOL goes above 150. Also remind me at 22:00 UTC today of SOL's price. And buy the dip on BONK: if it falls 5% from its recent high, buy $1, at most once.\" -> Haiku called set_alert, set_alert, add_rule; it answered: Alerts set: SOL above 150 (a17), and a SOL price reminder at 22:00 UTC (a18). The BONK dip rule (r19) is saved for $1 at a 5% drop, once only.\n\nBut the scheduler is stopped. A KILL on the pad was recorded at 21:24:05, which stopped the scheduler, bots, rules and hires. So r19 won't fire until the owner restarts the scheduler. I haven't restarted it. Tell me if you want that.",
+      "at": "2026-11-29T21:24:17.952Z",
       "ok": true,
       "model": "claude-haiku-5-5",
       "toolCalls": [
@@ -82,7 +105,7 @@
             "kind": "time",
             "asset": "SOL",
             "at": "2026-11-29T22:00:00Z",
-            "note": "Reminder: SOL price at 22:00 UTC"
+            "note": "SOL price reminder, 22:00 UTC"
           }
         },
         {
@@ -99,5 +122,5 @@
       ]
     }
   ],
-  "at": "2026-11-29T21:16:39.946Z"
+  "at": "2026-11-29T21:24:17.952Z"
 }

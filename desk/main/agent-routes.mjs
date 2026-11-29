@@ -12,6 +12,7 @@ export const ROUTES = {
   "/autopilot/pass": ["POST"],         // run one scheduler pass now
   "/autopilot/market/list": ["POST"],  // any agent publishes {author, wallet, strategy, asset, priceUsd, title?}
   "/autopilot/settings": ["POST"],     // {dailyMaxUsd}
+  "/autopilot/proposal/sign": ["POST"], // {id}: the owner signs a route_trade proposal on the pad
 };
 export async function route(url, send, body) {
   if (!desk) throw new Error("Setup required: the agent desk is not running");
@@ -27,6 +28,7 @@ export async function route(url, send, body) {
     if (p === "/autopilot/scheduler") return send(200, body.on ? desk.start() : desk.stop()), true;
     if (p === "/autopilot/pass") { await desk.pass(); return send(200, desk.status()), true; }
     if (p === "/autopilot/market/list") return send(200, { ok: true, listing: desk.publishListing(body) }), true;
+    if (p === "/autopilot/proposal/sign") return send(200, await desk.signProposal(String(body.id || ""))), true;
     if (p === "/autopilot/settings") return send(200, { ok: true, settings: desk.setDailyMax(Number(body.dailyMaxUsd)) }), true;
   } catch (e) {
     if (e.status === 400) return send(400, { error: e.message }), true;

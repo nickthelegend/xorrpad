@@ -21,6 +21,10 @@ import { regimeOf } from "./candles.mjs";
 import { PRICE_ASSETS, newAlert, evalAlert, newRule, evalRule, rearmRule, parseStrategy, evalStrategy, strategyCatalog,
   capRefusal, fmtUsd, asset as assetName } from "./agent-rules.mjs";
 import { payAuthor, paymentCluster } from "./strategy-market.mjs";
+import { routeIntent, liveContext, buildRouted, mainnetConnection } from "./venue-route.mjs";
+import { assertSigningCluster } from "./session-wallet.mjs";
+import { attachPadSignature } from "./pad-signer.mjs";
+import { VersionedTransaction } from "@solana/web3.js";
 
 const obj = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const str = { type: "string", minLength: 1 }, pos = { type: "number", exclusiveMinimum: 0 };
@@ -46,12 +50,16 @@ export const TOOLS = [
   { name: "hire_strategy", description: "Hire a listed strategy from another agent. Every signal it delivers pays its author the listed USDC price from this agent's wallet (a real transfer), up to maxSpendUsd for this hire and the desk's daily cap. cooldownMin (default 60) spaces signals.",
     parameters: obj({ listing: str, maxSpendUsd: { type: "number", exclusiveMinimum: 0, maximum: 1000 }, cooldownMin: { type: "number", minimum: 0 } }, ["listing", "maxSpendUsd"]) },
   { name: "cancel_hire", description: "Cancel a hire by id; nothing more is paid.", parameters: idArg },
+  { name: "route_trade", description: "Trade anything: the desk picks the venue. A grant market (a Meteora token in the grant, spot buy/sell) executes now inside the grant. Anything else is routed to Phoenix perps, Jupiter Perps, Jupiter spot, Pacifica perps or Jupiter Prediction (5/15-minute BTC/ETH Up/Down rounds), checked against the grant's per-trade and total caps and expiry, and offered to the owner as a PAD-SIGNED proposal (they hold YES on the pad); it is not executed by you. side long|short|buy|sell; usd is the stake (collateral for perps); kind perp|spot|prediction; minutes 5|15 for predictions.",
+    parameters: obj({ asset: str, side: { enum: ["long", "short", "buy", "sell"] }, usd: pos, leverage: { type: "number", minimum: 1, maximum: 100 }, kind: { enum: ["perp", "spot", "prediction"] },
+      minutes: { enum: [5, 15] } }, ["asset", "side", "usd"]) },
 ];
 
 export const SYSTEM_EXTRA = [
   "You also keep the owner's alerts, rules and bots, and trade on the strategy market.",
   "set_alert for 'tell me when' or 'remind me at'; add_rule for buy the dip or sell the high; attach_strategy then start_bot to put a strategy on a bot; hire_strategy to pay another agent per signal.",
   "A KILL on the pad stops the scheduler, every bot and rule, and cancels every hire; say so if the owner asks why something stopped.",
+  "route_trade for any trade outside the grant's markets (perps, other tokens, predictions): it only offers a pad-signed proposal; say plainly that the owner must hold YES on the pad, and never call it filled.",
   "Quote ids and the first 8 characters of every payment or trade signature.",
 ].join(" ");
 
@@ -71,7 +79,7 @@ export class AgentDesk {
     this.state = this.#load();
   }
   #load() {
-    const blank = { seq: 0, alerts: [], rules: [], bots: [], listings: [], hires: [], payments: [], notes: [], settings: { dailyMaxUsd: 5 }, killed: null };
+    const blank = { seq: 0, alerts: [], rules: [], bots: [], listings: [], hires: [], payments: [], proposals: [], notes: [], settings: { dailyMaxUsd: 5 }, killed: null };
     try { return existsSync(this.file) ? { ...blank, ...JSON.parse(readFileSync(this.file, "utf8")) } : blank; } catch { return blank; }
   }
   save() {
@@ -183,6 +191,7 @@ export class AgentDesk {
         return { ok: true, hire, dailyMaxUsd: s.settings.dailyMaxUsd, scheduler: sched };
       }
       case "cancel_hire": return this.#cancel(s.hires, a.id, "hire");
+      case "route_trade": return this.routeTrade(a, reason);
     }
     fail("unknown tool");
   }
@@ -218,6 +227,91 @@ export class AgentDesk {
     try { m = await desk.resolve(venue, market); } catch (e) { fail(`${e.message}: sign a grant that includes it first`); }
     if (venue === "meteora") { if (side) fail("side is only for pm-AMM"); return { label: m.token, priceAsset: m.token, mint: m.mint }; }
     return { label: m.address, priceAsset: m.address, side: side || "yes", name: m.name };
+  }
+
+  // ── route_trade ─────────────────────────────────────────────────────────────────────────────
+  /** Grant markets execute inside the grant; every other venue becomes a pad-signed proposal, checked
+   * desk-side against the grant's per-trade cap, its total and its expiry before it is offered. */
+  async routeTrade(a, reason = "") {
+    const intent = { asset: String(a.asset).trim(), side: a.side, usd: a.usd, ...(a.leverage ? { leverage: a.leverage } : {}), ...(a.kind ? { kind: a.kind } : {}), ...(a.minutes ? { minutes: a.minutes } : {}) };
+    const desk = this.grants(), meta = desk.meta?.();
+    const spot = (!a.kind || a.kind === "spot") && ["buy", "sell"].includes(a.side) && !(a.leverage > 1) && !a.minutes;
+    const want = intent.asset.toLowerCase();
+    const inGrant = spot && meta && !meta.revokedAt ? meta.markets.find(m => m.venue === "meteora" && (m.token?.toLowerCase() === want || m.mint === intent.asset)) : null;
+    if (inGrant) {
+      if (a.side === "buy") return { venue: "meteora", inGrant: true, receipt: await this.#trade({ venue: "meteora", market: inGrant.token, buy: true, usd: a.usd, origin: this.grants().autopilot.origin || "owner", reason }) };
+      const held = (await (await desk.trader()).status()).holdings.find(h => h.mint === inGrant.mint)?.amount ?? 0;
+      if (!(held > 0)) fail(`the vault holds no ${inGrant.token}`);
+      const value = held * await this.price(inGrant.token);
+      return { venue: "meteora", inGrant: true, receipt: await this.#trade({ venue: "meteora", market: inGrant.token, buy: false, fraction: Math.min(1, a.usd / value), origin: this.grants().autopilot.origin || "owner", reason }) };
+    }
+    const id = this.#id("p"), at = new Date().toISOString();
+    const record = (p) => { this.state.proposals.unshift(p); this.state.proposals.length = Math.min(this.state.proposals.length, 40); this.save(); this.publish({ type: "agent_proposal", proposal: (({ unsignedTx, ...x }) => x)(p) }); return { proposal: (({ unsignedTx, ...x }) => x)(p) }; };
+    const ctx = await liveContext();
+    const route = routeIntent(intent, ctx);
+    if (route.venue === "refuse") return record({ id, at, intent, venue: "refuse", status: "refused", reason: route.reason });
+    const notionalUsd = route.notionalUsd ?? a.usd * (a.leverage || 1);
+    const caps = await this.#grantCaps(notionalUsd);
+    if (caps.refusal) return record({ id, at, intent, venue: route.venue, basis: route.basis, notionalUsd, status: "refused", reason: caps.refusal });
+    let build;
+    try { build = await buildRouted(route, { owner: meta.owner }); }
+    catch (e) { return record({ id, at, intent, venue: route.venue, basis: route.basis, notionalUsd, status: "refused", reason: `build failed: ${e.message}` }); }
+    const built = build.notionalUsd ?? notionalUsd;
+    const caps2 = await this.#grantCaps(built);
+    if (caps2.refusal) return record({ id, at, intent, venue: route.venue, basis: route.basis, notionalUsd: built, status: "refused", reason: caps2.refusal });
+    const p = { id, at, intent, venue: route.venue, basis: route.basis, signing: "pad", submit: build.signing, owner: meta.owner, device: meta.device,
+      notionalUsd: built, feeUsd: build.feeUsd ?? null, quote: build.quote ?? null, simulation: build.simulation ? { err: build.simulation.err ?? null, unitsConsumed: build.simulation.unitsConsumed ?? null } : null,
+      setupRequired: build.setupRequired || (build.unsignedTx ? null : `Setup required: ${route.venue} takes a ${build.signing} order, not a pad-signed transaction`),
+      unsignedTx: build.unsignedTx || null, grant: meta.grant, caps: caps2.caps, expiresAt: new Date(Math.min(Date.now() + 60000, meta.expiresAt * 1000)).toISOString() };
+    p.status = p.setupRequired ? "setup" : "awaiting_pad";
+    const out = record(p);
+    const what = `${a.side.toUpperCase()} ${intent.asset.toUpperCase()} $${a.usd}${a.leverage > 1 ? ` ${a.leverage}x` : ""} · ${route.venue}`;
+    this.notify("proposal", p.status === "awaiting_pad" ? `PAD-SIGNED proposal ${id}: ${what}. Hold YES on the pad to sign.` : `Proposal ${id}: ${what}. ${p.setupRequired}`, { proposal: id });
+    return out;
+  }
+  /** The grant's caps applied to a pad-signed trade: per trade, what is left of the total (spent on chain
+   * plus pad-signed proposals already offered), and the expiry. */
+  async #grantCaps(notionalUsd) {
+    const desk = this.grants(), meta = desk.meta?.();
+    if (!meta || meta.revokedAt) return { refusal: "no open grant: sign one on your pad; pad-signed trades are checked against its caps" };
+    let st;
+    try { st = await (await desk.trader()).status(); } catch (e) { return { refusal: `grant unreadable: ${e.message}` }; }
+    if (!st.open) return { refusal: "the grant is closed on chain" };
+    if (st.expired || st.secondsLeft < 30) return { refusal: "the grant has expired" };
+    const spent = Math.max(0, ...st.budgets.map(b => b.spentUsd));
+    const offered = this.state.proposals.filter(p => p.grant === meta.grant && (["signed", "sent"].includes(p.status) || (p.status === "awaiting_pad" && Date.now() <= Date.parse(p.expiresAt)))).reduce((n, p) => n + p.notionalUsd, 0);
+    const caps = { perTradeUsd: meta.perTradeUsd, totalUsd: meta.totalUsd, spentUsd: spent, offeredUsd: offered, leftUsd: Math.max(0, meta.totalUsd - spent - offered), expiresAt: meta.expiresAt };
+    if (notionalUsd > meta.perTradeUsd + 1e-9) return { caps, refusal: `over the grant's per-trade cap: $${notionalUsd.toFixed(2)} notional, cap $${meta.perTradeUsd}` };
+    if (notionalUsd > caps.leftUsd + 1e-9) return { caps, refusal: `over the grant's total: $${notionalUsd.toFixed(2)} notional, $${caps.leftUsd.toFixed(2)} left of $${meta.totalUsd}` };
+    return { caps };
+  }
+  /** The owner holds YES on the pad. Mainnet signing needs XORR_ALLOW_MAINNET's real-funds
+   * acknowledgement first, so without it nothing reaches the pad. */
+  async signProposal(id) {
+    const p = this.state.proposals.find(x => x.id === id);
+    if (!p) fail(`no proposal ${id}`);
+    if (p.status !== "awaiting_pad") fail(`proposal ${id} is ${p.status}`);
+    if (Date.now() > Date.parse(p.expiresAt)) { p.status = "expired"; this.save(); fail(`proposal ${id} expired: route it again`); }
+    if (!this.isArmed()) fail("disarmed on the pad (KILL): re-arm first");
+    const conn = await mainnetConnection();
+    assertSigningCluster("mainnet-beta", { endpoint: conn.rpcEndpoint, genesisHash: await conn.getGenesisHash() });
+    const caps = await this.#grantCaps(0);
+    if (caps.refusal) fail(caps.refusal);
+    const peer = [...(this.padlink?.peers || [])].find(x => x.secure && x.verified && (!p.device || x.device === p.device));
+    if (!peer) fail("Setup required: connect and pair your pad; it signs the proposal", 503);
+    const tx = VersionedTransaction.deserialize(Buffer.from(p.unsignedTx, "base64"));
+    p.status = "signing"; this.save();
+    try {
+      const result = await this.padlink.signSession(peer.device, { unsignedTx: p.unsignedTx, signalId: `route-${p.id}`, remainingMs: Math.max(5000, Date.parse(p.expiresAt) - Date.now()), cluster: "mainnet-beta" });
+      if (!result?.ok) throw new Error(`pad refused: ${result?.error || "no signature"}`);
+      attachPadSignature(tx, result, p.owner);
+      p.status = "signed";
+      if (p.submit !== "wallet") throw new Error(`Setup required: ${p.venue} submits through ${p.submit}; send the pad-signed transaction from the venue's own flow`);
+      p.signature = await conn.sendRawTransaction(tx.serialize());
+      p.status = "sent";
+      return { ok: true, proposal: (({ unsignedTx, ...x }) => x)(p) };
+    } catch (e) { if (p.status === "signing") p.status = "refused"; p.error = e.message; throw e; }
+    finally { this.save(); }
   }
 
   // ── Prices ──────────────────────────────────────────────────────────────────────────────────
@@ -271,6 +365,7 @@ export class AgentDesk {
     for (const b of bots) Object.assign(b, { running: false, stoppedBy: by, stoppedAt: at });
     for (const r of rules) Object.assign(r, { status: "stopped", stoppedBy: by, stoppedAt: at });
     for (const h of hires) Object.assign(h, { status: "cancelled", cancelledBy: by, cancelledAt: at });
+    for (const p of s.proposals.filter(x => x.status === "awaiting_pad")) Object.assign(p, { status: "cancelled", cancelledBy: by, cancelledAt: at });
     s.killed = { by, at, bots: bots.length, rules: rules.length, hires: hires.length };
     this.save();
     if (bots.length || rules.length || hires.length)
@@ -280,7 +375,9 @@ export class AgentDesk {
   status() {
     const s = this.state;
     return { scheduler: { running: !!this.timer, tickSec: this.tickSec, lastPass: this.lastPass, busy: !!this.passing, killed: s.killed },
-      alerts: s.alerts.slice(0, 40), rules: s.rules.slice(0, 40), bots: s.bots, ...this.market(), notes: s.notes.slice(0, 30) };
+      alerts: s.alerts.slice(0, 40), rules: s.rules.slice(0, 40), bots: s.bots, ...this.market(),
+      proposals: s.proposals.slice(0, 20).map(({ unsignedTx, ...p }) => ({ ...p, status: p.status === "awaiting_pad" && Date.now() > Date.parse(p.expiresAt) ? "expired" : p.status })),
+      notes: s.notes.slice(0, 30) };
   }
 
   /** One pass over everything. Passes never overlap. */

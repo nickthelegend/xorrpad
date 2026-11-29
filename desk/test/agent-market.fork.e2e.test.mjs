@@ -10,7 +10,10 @@
  *      read back from chain) and the bot trades on each inside the grant.
  *   3. KILL stops the scheduler, the bot and the rules and cancels the hire: a further pass pays nothing.
  *   4. Sell-the-high closes the BONK (closing works after KILL).
- *   5. With ANTHROPIC_API_KEY in the environment: the owner talks to Autopilot (Claude Haiku) and it
+ *   5. route_trade: a grant market executes inside the grant; a 5x SOL perp is routed (live Phoenix /
+ *      Jupiter rows from mainnet) and refused desk-side over the grant's per-trade cap; a 1x one becomes
+ *      a pad-signed proposal, which cannot be signed without the mainnet real-funds acknowledgement.
+ *   6. With ANTHROPIC_API_KEY in the environment: the owner talks to Autopilot (Claude Haiku) and it
  *      sets the alert and the dip rule itself, as visible tool calls.
  *
  * Runs only with tools/localfork/start.sh up and its exported env (otherwise it skips). */
@@ -145,7 +148,26 @@ test("LOCAL FORK: rules trade inside the grant; a hired strategy pays its author
     step(`rule ${r3.id} (sell the high: BONK above $0.000000001, sell all) closed the position while disarmed`, { signature: f3.signature, ok: true });
     assert.ok(events.some(e => e.type === "agent_note" && e.note.kind === "hire" && /^Signal from Momo/.test(e.note.text)), "hire notifications reach the desk");
 
-    // ── 5. Talk to it ───────────────────────────────────────────────────────────────────────
+    // ── 5. route_trade ─────────────────────────────────────────────────────────────────────
+    // The router reads live venues from mainnet (read-only) while trades here run on the fork.
+    process.env.XORR_MAINNET_RPC ||= "https://api.mainnet-beta.solana.com";
+    armed = true;
+    const inGrant = await tool("route_trade", { asset: "Bonk", side: "buy", usd: 1 });
+    assert.equal(inGrant.inGrant, true); assert.equal(inGrant.receipt.ok, true, inGrant.receipt.refused || inGrant.receipt.error);
+    step("route_trade buy Bonk $1: a grant market, executed inside the grant", { signature: inGrant.receipt.signature, ok: true });
+    const lev = (await tool("route_trade", { asset: "SOL", side: "long", usd: 2, leverage: 5, kind: "perp" })).proposal;
+    assert.notEqual(lev.venue, "refuse", `routed: ${lev.reason}`);
+    assert.equal(lev.status, "refused"); assert.match(lev.reason, /^over the grant's per-trade cap: \$10\.00 notional, cap \$3/);
+    step(`route_trade long SOL $2 5x: routed to ${lev.venue}, refused desk-side before the pad (${lev.reason})`, { ok: false, refused: lev.reason });
+    const one = (await tool("route_trade", { asset: "SOL", side: "long", usd: 2, kind: "perp" })).proposal;
+    assert.ok(["phoenix-perp", "jupiter-perps"].includes(one.venue), JSON.stringify(one));
+    assert.equal(one.signing, "pad"); assert.equal(one.caps.perTradeUsd, 3); assert.ok(["awaiting_pad", "setup"].includes(one.status), one.status);
+    await assert.rejects(desk.signProposal(one.id), one.status === "setup" ? /is setup/ : /Mainnet signing refused/);
+    step(`route_trade long SOL $2 1x: ${one.venue} proposal for the owner's pad, inside the caps; ${one.status === "setup" ? one.setupRequired : "awaiting a pad hold"}; never signed without XORR_ALLOW_MAINNET`, { ok: true });
+    const sold = await tool("route_trade", { asset: "Bonk", side: "sell", usd: 100 });
+    assert.equal(sold.receipt.ok, true, sold.receipt.refused || sold.receipt.error);
+
+    // ── 6. Talk to it ───────────────────────────────────────────────────────────────────────
     if (!process.env.ANTHROPIC_API_KEY) t.diagnostic("Haiku chat part skipped: Setup required: ANTHROPIC_API_KEY");
     else {
       armed = true;
@@ -160,6 +182,11 @@ test("LOCAL FORK: rules trade inside the grant; a hired strategy pays its author
       assert.ok(rule && rule.arguments.mode === "dip" && rule.arguments.pct === 5 && rule.arguments.usd === 1 && results.get(rule.id)?.ok, `dip rule set: ${JSON.stringify(calls)}`);
       const alerts = (await tool("list_alerts", {})).alerts;
       assert.ok(alerts.some(a => a.kind === "time" && a.at === results.get(remind.id).alert.at));
+      const lever = await grants.autopilot.turn("Go long SOL with $2 at 5x leverage.");
+      const rc = lever.messages.filter(x => x.role === "assistant").flatMap(x => x.toolCalls || []).find(c => c.name === "route_trade");
+      const rr = rc && JSON.parse(lever.messages.find(x => x.role === "tool" && x.toolCallId === rc.id).content);
+      assert.ok(rc && rc.arguments.leverage === 5 && rr.proposal?.status === "refused", `route_trade refused over the cap: ${JSON.stringify(rr)}`);
+      step(`owner: "Go long SOL with $2 at 5x leverage." -> Haiku called route_trade; refused desk-side; it answered: ${lever.text}`, { ok: false, refused: rr.proposal.reason });
       step(`owner: "${said.messages[0].content}" -> Haiku called ${calls.map(c => c.name).join(", ")}; it answered: ${said.text}`, { ok: true,
         model: said.model, toolCalls: calls.map(c => ({ name: c.name, arguments: c.arguments })) });
     }
