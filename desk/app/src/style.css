@@ -2953,3 +2953,6 @@ summary {
   .ob-list ul { max-height: 320px; }
   .xs-list li .badge { display: none; }
 }
+.ob-order { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ob-order p { font-size: 12px; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.ob-order pre { max-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-all; font-size: 11px; }

@@ -438,7 +438,7 @@ export function createServer(mem) {
     }
     // Live Phoenix markets and L2 books, every verified xStock (markets-live.mjs).
     if (url.pathname.startsWith('/phoenix/') || url.pathname === '/xstocks') {
-      try { if (await liveRoute(url, send)) return; }
+      try { if (await liveRoute(url, send, body)) return; }
       catch (e) { return send(e.status || 502, { error: String(e.message || e) }); }
     }
     // The agent grant and its Autopilot (programs/xorr-grant, grant-desk.mjs).

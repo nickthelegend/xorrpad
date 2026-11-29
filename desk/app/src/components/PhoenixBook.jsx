@@ -45,14 +45,14 @@ function Book({ symbol, onPrice }) {
 function Ticket({ market, price }) {
   const { api, notify } = useDesk();
   const [side, setSide] = useState("buy"), [type, setType] = useState("market"), [lev, setLev] = useState(2), [busy, setBusy] = useState(false);
-  const [limit, setLimit] = useState("");
+  const [limit, setLimit] = useState(""), [order, setOrder] = useState(null);
   useEffect(() => { if (price) { setLimit(String(price)); if (type === "market") setType("limit"); } }, [price]);
-  useEffect(() => setLev((l) => Math.min(l, market.maxLeverage)), [market.symbol]);
+  useEffect(() => { setLev((l) => Math.min(l, market.maxLeverage)); setOrder(null); }, [market.symbol]);
   return (
     <form className="ob-ticket" onSubmit={async (e) => {
-      e.preventDefault(); setBusy(true);
+      e.preventDefault(); setBusy(true); setOrder(null);
       const f = new FormData(e.currentTarget);
-      try { await api("/phoenix/order", { symbol: market.symbol, side, type, usd: Number(f.get("usd")), leverage: lev, price: type === "market" ? null : Number(limit) }); }
+      try { setOrder(await api("/phoenix/order", { symbol: market.symbol, side, type, usd: Number(f.get("usd")), leverage: lev, price: type === "market" ? null : Number(limit) })); }
       catch (err) { notify(err.message); } finally { setBusy(false); }
     }}>
       <div className="ob-sides" role="group" aria-label="Side">
@@ -74,6 +74,20 @@ function Ticket({ market, price }) {
         <div><dt>Max</dt><dd>{market.maxLeverage}×{market.isolatedOnly ? " · isolated" : ""}</dd></div>
       </dl>
       <button className={"primary ob-submit " + side} disabled={busy}>{side === "buy" ? "Buy" : "Sell"} {market.symbol}</button>
+      {order && (
+        <div className="ob-order" role="status">
+          <dl className="ob-facts">
+            <div><dt>Size</dt><dd>{order.baseUnits} {order.market} · ${fmt(order.notionalUsd)}</dd></div>
+            <div><dt>Limit</dt><dd>{fmt(order.limitPrice, decimals(order.limitPrice))}</dd></div>
+            <div><dt>Simulated</dt><dd>{order.simulation.ok ? `OK · ${order.simulation.unitsConsumed.toLocaleString()} CU` : "Refused"}</dd></div>
+          </dl>
+          {!order.simulation.ok && <p role="alert">{order.simulation.log?.at(-1) || JSON.stringify(order.simulation.err)}</p>}
+          {order.simulation.ok && (order.transaction.requestUrl
+            ? <a className="button primary" href={order.transaction.requestUrl}>Sign in wallet</a>
+            : <p>{order.transaction.setupRequired}</p>)}
+          <details><summary>Unsigned transaction</summary><pre>{order.transaction.unsignedTx}</pre></details>
+        </div>
+      )}
     </form>
   );
 }

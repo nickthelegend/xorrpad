@@ -61,12 +61,47 @@ export async function xstocks({ q = "", limit = 60, offset = 0 } = {}) {
   return { total: all.length, matched: hits.length, rows: hits.slice(offset, offset + Math.min(200, limit)) };
 }
 
-export async function route(url, send) {
+/** The desk ticket's order: built for the desk owner's registered Phoenix trader (PHOENIX_AUTHORITY),
+ * simulated against mainnet, and handed to that wallet unsigned. The desk never signs or sends. */
+export async function phoenixOrder(body = {}) {
+  const authority = process.env.PHOENIX_AUTHORITY;
+  if (!authority) throw Object.assign(new Error("Setup required: PHOENIX_AUTHORITY (your registered, funded Phoenix trader: node tools/mainnet/prove.mjs --phoenix)"), { status: 503 });
+  const px = await import("./chains/phoenix-trade.mjs");
+  const { walletHandoff } = await import("./wallet-requests.mjs");
+  const status = await px.traderStatus(authority);
+  if (!status.registered) throw Object.assign(new Error("Setup required: register this Phoenix trader first (node tools/mainnet/prove.mjs --phoenix)"), { status: 503 });
+  const usd = Number(body.usd), leverage = Number(body.leverage || 1);
+  if (!(usd > 0)) throw Object.assign(new Error("size must be a positive USDC amount"), { status: 400 });
+  if (status.collateralUsd < usd) throw Object.assign(new Error(`Phoenix collateral is $${status.collateralUsd}; deposit more before a $${usd} order`), { status: 400 });
+  const input = { authority, market: body.symbol, side: body.side, type: body.type || "market", usd, leverage,
+    price: body.price == null ? undefined : Number(body.price) };
+  const build = async () => {
+    const o = await px.orderInstruction(input).catch(e => { throw Object.assign(e, { status: 400 }); });
+    const connection = await px.simulationConnection();
+    const { tx, microLamports } = await px.transaction({ connection, payer: authority, instructions: [o.instruction], cuLimit: 1400000 });
+    return { o, tx, microLamports, connection, unsignedTx: Buffer.from(tx.serialize()).toString("base64") };
+  };
+  const built = await build();
+  const sim = await px.simulate(built.connection, built.tx);
+  const handoff = walletHandoff(authority, async () => ({ unsignedTx: (await build()).unsignedTx }),
+    { label: `xorrpad Phoenix ${built.o.market}-PERP ${built.o.side === "long" ? "buy" : "sell"} · mainnet`, variable: "PHOENIX_PUBLIC_URL", path: "/perps/request" });
+  return { status: sim.ok ? "built" : "simulation failed", market: built.o.market, side: built.o.side, type: built.o.type, baseUnits: built.o.baseUnits,
+    limitPrice: built.o.limitPrice, notionalUsd: built.o.notionalUsd, feeUsd: built.o.notionalUsd * built.o.takerFeeRate, signWith: authority,
+    simulation: { ok: sim.ok, err: sim.err, unitsConsumed: sim.unitsConsumed, log: sim.logs?.filter(l => /Program log:/.test(l)).slice(-3) },
+    transaction: { unsignedTx: built.unsignedTx, ...handoff }, priorityMicroLamports: built.microLamports };
+}
+
+export async function route(url, send, body) {
   if (url.pathname === "/phoenix/markets") { const rows = await phoenixMarkets(); return send(200, { count: rows.length, markets: rows }), true; }
   if (url.pathname === "/phoenix/book") return send(200, await phoenixBook(url.searchParams.get("symbol"), Number(url.searchParams.get("depth") || 12))), true;
   if (url.pathname === "/xstocks") return send(200, await xstocks({ q: url.searchParams.get("q") || "", limit: Number(url.searchParams.get("limit") || 60), offset: Number(url.searchParams.get("offset") || 0) })), true;
-  // Order entry is wired to the ticket; trading needs a registered, funded Phoenix trader.
-  if (url.pathname === "/phoenix/order") return send(503, { status: "Setup required", error: "Setup required: register and fund a Phoenix trader (tools/mainnet, docs/MAINNET-BUDGET.md)" }), true;
+  if (url.pathname === "/phoenix/order") {
+    try { return send(200, await phoenixOrder(body)), true; }
+    catch (e) {
+      const setup = String(e.message).startsWith("Setup required:");
+      return send(e.status || 502, { error: e.message, ...(setup ? { status: "Setup required" } : {}) }), true;
+    }
+  }
   return false;
 }
 export const LIVE_ROUTES = { "/phoenix/markets": ["GET"], "/phoenix/book": ["GET"], "/xstocks": ["GET"], "/phoenix/order": ["POST"] };
