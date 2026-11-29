@@ -2,15 +2,16 @@
  * candles.mjs — real hourly OHLCV, because the strategies need it.
  *
  * The ported strategies read EMAs, RSI, ATR and relative volume. None of that
- * can be computed from a spot quote, so the pad pulls actual hourly candles
- * from Binance's public endpoint (no key, no auth) for each market's reference
- * pair. The Base pool is where the trade fills; Binance is where the history
- * comes from. Every market in markets.mjs was chosen partly because a real
- * reference pair exists.
+ * can be computed from a spot quote. A market's own candles come from the
+ * desk's pool history (history.mjs: the market's largest USDC/USDT Solana pool
+ * on GeckoTerminal, Pyth Benchmarks secondary), the same source backtests and
+ * the agent keys read; no key is needed. Binance's public klines (no key, no
+ * auth) still supply the BTC daily series for the market-wide trend gate.
  *
  * Cached for the length of a candle — a strategy pass must not fire off eight
  * HTTP requests every tick.
  */
+import { History } from "./history.mjs";
 
 const BASE = "https://api.binance.com/api/v3/klines";
 const TTL_MS = 5 * 60e3;
@@ -36,6 +37,24 @@ export async function klines(binanceSymbol, { interval = "1h", limit = 300 } = {
   }));
   cache.set(key, { at: Date.now(), rows });
   return rows;
+}
+
+/**
+ * Completed hourly candles for a desk market (SOL, an xStock, a catalog ticker), newest last, from
+ * the desk's pool history. `budgetMs` bounds the wait: GeckoTerminal paces public requests (about 30
+ * a minute), and an answer later than the budget is reported, never waited out. The request keeps
+ * running and lands in the history cache, so the next read is immediate.
+ */
+export async function marketCandles(symbol, { hours = 300, budgetMs } = {}) {
+  const to = Math.floor(Date.now() / 3600000) * 3600;
+  const job = new History().get({ symbol, from: to - hours * 3600, to, resolution: "60" });
+  let timer;
+  const h = !budgetMs ? await job : await Promise.race([job, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${symbol} pool history did not answer within ${budgetMs / 1000}s`)), budgetMs);
+    timer.unref?.();
+  })]).finally(() => clearTimeout(timer));
+  job.catch(() => {});
+  return { candles: h.candles, source: h.source || h.provider };
 }
 
 /**

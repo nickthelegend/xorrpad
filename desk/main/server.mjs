@@ -53,7 +53,7 @@ import { networkInterfaces } from "node:os";
 import { stt, tts, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
 import { DeepgramVoice } from "./voice-deepgram.mjs";
 import { scan } from "./scan.mjs";
-import { klines, regimeOf } from "./candles.mjs";
+import { marketCandles, regimeOf } from "./candles.mjs";
 import { MARKETS, SYMBOLS, DELISTED, delistReason, VERIFIED_MARKETS } from "./markets.mjs";
 import { active as activeChain, survey as surveyChains, assertNeverSigns } from "./chains/index.mjs";
 import * as pmamm from "./chains/pmamm.mjs";
@@ -726,17 +726,17 @@ export function createServer(mem) {
 
       // ── the display pod's chart ─────────────────────────────────────────
       // The pad's 1.54" screen draws the market in hand as a line. Hourly
-      // closes from the same cached candle feed /pad prices from, so this
-      // never touches the chain either, and the newest close is the live
-      // price. A dead feed still answers 200 — with no closes and the reason —
-      // so the screen can say why instead of freezing on a stale line.
+      // closes from the market's own pool history (the cached feed SCAN and
+      // the agent keys read), so this never touches the chain either, and the
+      // newest close is the last completed hour. A dead or slow feed still
+      // answers 200 — with no closes and the reason — inside the pad's 5 s
+      // read, so the screen can say why instead of freezing on a stale line.
       if (url.pathname === "/pad/chart" && req.method === "GET") {
         const sym = url.searchParams.get("symbol") || state.market;
         const hours = Math.min(Math.max(Number(url.searchParams.get("hours")) || 48, 12), 168);
         try {
-          const ref = MARKETS[sym]?.binance;
-          if (!ref) throw new Error(`${sym} has no reference feed`);
-          const c = await klines(ref, { limit: hours + 1 });
+          if (!MARKETS[sym]) throw new Error(`unknown market '${sym}'`);
+          const { candles: c } = await marketCandles(sym, { hours: hours + 1, budgetMs: 4000 });
           const closes = c.map((k) => Number(k.close.toPrecision(6)));
           const last = closes[closes.length - 1];
           const dayAgo = closes.length > 24 ? closes[closes.length - 25] : NaN;
