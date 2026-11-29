@@ -2,33 +2,33 @@
   "provenance": "Actual live /scan result or provider Setup required from the isolated F8 suite; no financial fixtures.",
   "record": {
     "type": "scan",
-    "summary": "Setup required: market candle feeds unavailable — BTC $69,225 is below its 200-day mean $73,137 — dip buying is switched off",
-    "checkedCount": 0,
-    "unavailableCount": 7549,
+    "summary": "no setup on 4 of 18 markets — BTC $59,306 is below its 200-day mean $71,765 — dip buying is switched off",
+    "checkedCount": 4,
+    "unavailableCount": 14,
     "markets": [
       {
-        "symbol": "0",
-        "error": "Setup required: SOLANA_CANDLE_API — no verified candle source for 0"
+        "symbol": "SOL",
+        "error": ""
       },
       {
-        "symbol": "7",
-        "error": "Setup required: SOLANA_CANDLE_API — no verified candle source for 7"
+        "symbol": "SPYx",
+        "error": ""
       },
       {
-        "symbol": "8",
-        "error": "Setup required: SOLANA_CANDLE_API — no verified candle source for 8"
+        "symbol": "QQQx",
+        "error": ""
       },
       {
-        "symbol": "21",
-        "error": "Setup required: SOLANA_CANDLE_API — no verified candle source for 21"
+        "symbol": "NVDAx",
+        "error": ""
       },
       {
-        "symbol": "42",
-        "error": "Setup required: SOLANA_CANDLE_API — no verified candle source for 42"
+        "symbol": "AAPLx",
+        "error": "AAPLx pool history did not answer within 0.915s"
       },
       {
-        "symbol": "47",
-        "error": "Setup required: SOLANA_CANDLE_API — no verified candle source for 47"
+        "symbol": "TSLAx",
+        "error": "not read: the 40s scan budget ran out; the next SCAN continues from cache"
       }
     ],
     "top": null
