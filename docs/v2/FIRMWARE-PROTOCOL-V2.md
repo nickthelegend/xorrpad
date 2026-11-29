@@ -80,7 +80,11 @@ subprotocol authentication. Browser management APIs still require desk auth.
 `fee, market, price, side, signalId, size, venue`. Serialize compact JSON, hash
 its UTF-8 bytes with SHA-256, encode the **whole digest** as Bitcoin base58, then
 take six characters. Decimal values contain no exponent or grouping. Fee and
-executable price must be present; unavailable fee data yields `QUOTE_REQUIRED`.
+executable price must be present; a missing fee yields `QUOTE_REQUIRED`. When
+the venue's quote states that its fee cannot be separated from its price (a
+Jupiter route reports no per-hop `feeAmount`), the fee is the string `unknown`,
+which the pad shows as `FEE UNKNOWN`: never a zero, never an estimate. A fresh
+quote re-approves an unknown fee only while it is still unknown.
 Example native/JS conformance vector in the tests yields `AgrJHn`.
 
 The pad recomputes the fingerprint and renders venue, full market, side, size,

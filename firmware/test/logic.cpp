@@ -14,6 +14,7 @@ TEST_CASE("valid quoted signal"){CHECK(sample().valid());}
 TEST_CASE("signal missing price"){auto s=sample();s.price="";CHECK_FALSE(s.valid());}
 TEST_CASE("signal negative size"){auto s=sample();s.size="-1";CHECK_FALSE(s.valid());}
 TEST_CASE("signal nonfinite fee"){auto s=sample();s.fee="NaN";CHECK_FALSE(s.valid());}
+TEST_CASE("signal unknown fee is explicit, never a number"){auto s=sample();s.fee="unknown";CHECK(s.valid());CHECK(fingerprint(s)!=fingerprint(sample()));s.fee="Unknown";CHECK_FALSE(s.valid());s.fee="";CHECK_FALSE(s.valid());}
 TEST_CASE("signal invalid side"){auto s=sample();s.side="execute";CHECK_FALSE(s.valid());}
 TEST_CASE("signal missing venue"){auto s=sample();s.venue="";CHECK_FALSE(s.valid());}
 TEST_CASE("fingerprint six base58 chars"){CHECK(fingerprint(sample()).size()==6);}

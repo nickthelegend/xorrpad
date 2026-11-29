@@ -21,21 +21,37 @@ async function bounded(fn,ms=TIMEOUT){
  try{return await Promise.race([Promise.resolve().then(fn),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`venue timed out after ${ms}ms`)),ms);})]);}
  finally{clearTimeout(timer);}
 }
+/** The fee of a spot quote in USD, from the quote's own numbers. Meteora's DLMM quote states its fee
+ * (feeUsd). A Jupiter quote may carry each hop's feeAmount/feeMint and a platformFee; they are converted
+ * at the quote's own price. Jupiter's current quote omits the per-hop fee, so its route fees sit inside
+ * the quoted output and cannot be shown separately: that is `usd: null`, which the pad shows as FEE
+ * UNKNOWN. Unknown never becomes zero, and a fee in a mint the quote cannot price is unknown too. */
 export function spotFees(q,market){
  if(q.feeUsd!=null)return {usd:q.feeUsd,basis:'included in quoted output'};
- const target=tokenOf(market).mint,usdc=tokenOf('USDC').mint;
- const details=(q.raw?.routePlan||[]).map(r=>r.swapInfo).filter(Boolean);
- // Jupiter may omit fee data. Unknown never becomes zero.
- if(!details.length||details.some(d=>d.feeAmount==null||!d.feeMint))return {usd:null,basis:'Jupiter output includes route fees; separate fee data unavailable'};
+ const target=tokenOf(market).mint,usdc=tokenOf('USDC').mint,raw=q.raw||{};
+ const usdOf=(amount,mint)=>{
+  if(mint===usdc)return Number(amount)/1e6;
+  if(mint!==target)return null;
+  const scale=raw.inputMint===target?Number(raw.inAmount)/q.amountIn:Number(raw.outAmount)/q.amountOut;
+  return scale>0?Number(amount)/scale*q.price:null;
+ };
+ const details=(raw.routePlan||[]).map(r=>r.swapInfo).filter(Boolean);
+ if(!details.length||details.some(d=>d.feeAmount==null||!d.feeMint))
+  return {usd:null,basis:'fee unknown: the Jupiter quote reports no per-hop fee (routePlan feeAmount), so route fees are inside the quoted price'};
  let usd=0;
  for(const d of details){
-  if(d.feeMint===usdc)usd+=Number(d.feeAmount)/1e6;
-  else if(d.feeMint===target){
-   const decimals=q.raw.inputMint===target?Number(q.raw.inAmount)/q.amountIn:Number(q.raw.outAmount)/q.amountOut;
-   usd+=Number(d.feeAmount)/decimals*q.price;
-  }else return {usd:null,basis:'included in output; intermediate mint fee has no USD conversion',details};
+  const v=usdOf(d.feeAmount,d.feeMint);
+  if(!Number.isFinite(v))return {usd:null,basis:'fee unknown: a route fee is in a mint this quote cannot price',details};
+  usd+=v;
  }
- return {usd,basis:'included in quoted output',details};
+ // Jupiter takes a platform fee (when one is requested) from the output mint of an ExactIn swap.
+ const platform=raw.platformFee;
+ if(platform?.amount!=null){
+  const v=usdOf(platform.amount,raw.swapMode==='ExactOut'?raw.inputMint:raw.outputMint);
+  if(!Number.isFinite(v))return {usd:null,basis:'fee unknown: the platform fee is in a mint this quote cannot price',details};
+  usd+=v;
+ }
+ return {usd,basis:'included in quoted output',details,...(platform?.amount!=null?{platformFee:platform}:{})};
 }
 const REGISTRY=[
  {venue:'jupiter',kind:'spot',network:'mainnet-beta',signing:'external unsigned',list:()=>jupiter.markets().symbols,health:()=>jupiter.quote('USDC','SOL',1)},

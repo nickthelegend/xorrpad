@@ -9,9 +9,10 @@ namespace xorr {
 inline uint32_t crc32(const std::string &s) { uint32_t c=~0u;for(unsigned char b:s){c^=b;for(int i=0;i<8;i++)c=(c>>1)^(0xedb88320u&-(c&1));}return ~c; }
 inline std::string quote(const std::string &s) {std::string o="\"";for(unsigned char c:s){if(c=='"'||c=='\\'){o+='\\';o+=c;}else if(c<32){const char *h="0123456789abcdef";o+="\\u00";o+=h[c>>4];o+=h[c&15];}else o+=c;}return o+'"';}
 struct Signal {
+ // fee is a decimal, or "unknown" when the venue quote has no separable fee (shown as FEE UNKNOWN, never 0).
  std::string fee,market,price,side,id,size,venue;
  std::string canonical() const {return "{\"fee\":"+quote(fee)+",\"market\":"+quote(market)+",\"price\":"+quote(price)+",\"side\":"+quote(side)+",\"signalId\":"+quote(id)+",\"size\":"+quote(size)+",\"venue\":"+quote(venue)+"}";}
- bool valid() const {auto number=[](const std::string&s){if(s.empty()||s.size()>32)return false;bool dot=false,digit=false;for(char c:s){if(c=='.'&&!dot){dot=true;continue;}if(c<'0'||c>'9')return false;digit=true;}return digit;};return !id.empty()&&id.size()<=96&&!market.empty()&&market.size()<=64&&!venue.empty()&&venue.size()<=64&&(side=="buy"||side=="sell"||side=="yes"||side=="no")&&number(size)&&number(price)&&number(fee);}
+ bool valid() const {auto number=[](const std::string&s){if(s.empty()||s.size()>32)return false;bool dot=false,digit=false;for(char c:s){if(c=='.'&&!dot){dot=true;continue;}if(c<'0'||c>'9')return false;digit=true;}return digit;};return !id.empty()&&id.size()<=96&&!market.empty()&&market.size()<=64&&!venue.empty()&&venue.size()<=64&&(side=="buy"||side=="sell"||side=="yes"||side=="no")&&number(size)&&number(price)&&(number(fee)||fee=="unknown");}
 };
 inline std::string base58(const uint8_t *p,size_t n){const char*a="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";std::vector<uint8_t>d(1,0);size_t z=0;while(z<n&&!p[z])z++;for(size_t i=z;i<n;i++){unsigned c=p[i];for(auto &v:d){c+=unsigned(v)*256;v=c%58;c/=58;}while(c){d.push_back(c%58);c/=58;}}std::string o(z,'1');if(z<n)for(auto i=d.rbegin();i!=d.rend();++i)o+=a[*i];return o;}
 class Hold {

@@ -15,7 +15,10 @@ import {
   manifestText,
   signHandshake,
   verifyHandshake,
+  withinApproval,
+  FEE_UNKNOWN,
 } from "../main/pad-v2.mjs";
+import { spotFees } from "../main/aggregate.mjs";
 import { sign, randomBytes } from "node:crypto";
 const signal = {
   fee: "0.25",
@@ -65,6 +68,42 @@ test("trusted signal uses the executable route and prediction outcome", () => {
   assert.deepEqual(trusted, { ...signal, venue: "executed", side: "yes" });
   for (const side of ["long", "short"]) assert.doesNotThrow(() => canonicalSignal({ ...signal, side }));
   assert.equal(fingerprint(signal), "AgrJHn");
+});
+// A Jupiter /swap/v1/quote as the live API returns it today: no feeAmount/feeMint on any hop, platformFee null.
+const jupiterQuote = (hop = {}) => ({ venue: "jupiter", sell: "USDC", buy: "SOL", amountIn: 5, amountOut: 0.070845351, price: 5 / 0.070845351,
+  raw: { inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", inAmount: "5000000", outputMint: "So11111111111111111111111111111111111111112",
+    outAmount: "70845351", swapMode: "ExactIn", platformFee: null,
+    routePlan: [{ swapInfo: { label: "Manifest", inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", outputMint: "So11111111111111111111111111111111111111112", ...hop }, percent: 100 }] } });
+const routed = (fees) => ({ id: signal.signalId, proposal: { signal: { symbol: "SOL", side: "BUY" }, verdict: { sizeUsd: 100 },
+  routing: { best: { venue: "jupiter", effectivePrice: 150.5, fees } } } });
+test("a quote with no separable fee is shown as unknown, never zero", () => {
+  const fees = spotFees(jupiterQuote(), "SOL");
+  assert.equal(fees.usd, null); assert.match(fees.basis, /fee unknown/);
+  const trusted = trustedSignal(routed(fees));
+  assert.equal(trusted.fee, FEE_UNKNOWN);
+  assert.notEqual(fingerprint(trusted), fingerprint({ ...trusted, fee: "0" }));
+  // No routing fee object at all is still a missing quote: it fails closed.
+  assert.throws(() => trustedSignal(routed(undefined)));
+  for (const fee of ["", "Unknown", "n/a", "-1"]) assert.throws(() => canonicalSignal({ ...signal, fee }));
+});
+test("per-hop and platform fees are converted at the quote's own price", () => {
+  const sol = jupiterQuote({ feeAmount: "1000", feeMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" });
+  assert.equal(spotFees(sol, "SOL").usd, 0.001);
+  const q = jupiterQuote({ feeAmount: "70845", feeMint: "So11111111111111111111111111111111111111112" });
+  q.raw.platformFee = { amount: "70845", feeBps: 10 };
+  // 70845 lamports (0.000070845 SOL) at 5 USDC per 0.070845351 SOL, twice (hop fee plus platform fee).
+  assert.ok(Math.abs(spotFees(q, "SOL").usd - 2 * 0.000070845 * q.price) < 1e-9);
+  assert.equal(trustedSignal(routed(spotFees(sol, "SOL"))).fee, "0.001");
+  const odd = jupiterQuote({ feeAmount: "5", feeMint: "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB" });
+  assert.equal(spotFees(odd, "SOL").usd, null);
+  assert.equal(spotFees({ feeUsd: 0.0042 }, "SOL").usd, 0.0042);
+});
+test("an unknown fee only re-approves against an unknown fee", () => {
+  const shown = { ...signal, fee: FEE_UNKNOWN };
+  assert.equal(withinApproval(shown, { ...shown }), true);
+  assert.equal(withinApproval(shown, { ...shown, fee: "0.01" }), false);
+  assert.equal(withinApproval(signal, { ...signal, fee: FEE_UNKNOWN }), false);
+  assert.equal(withinApproval(signal, { ...signal, fee: "0.2501" }), true);
 });
 function sessions(serial = false) {
   const d = keypair(),

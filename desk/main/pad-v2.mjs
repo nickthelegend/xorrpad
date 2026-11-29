@@ -34,6 +34,9 @@ export function base58(bytes) {
   }
   return s;
 }
+/** The trusted fee when the venue's quote states the fee cannot be separated from its price (Jupiter
+ * reports no per-hop fee). The pad shows it as FEE UNKNOWN: never a zero, never an estimate. */
+export const FEE_UNKNOWN = "unknown";
 export function canonicalSignal(s) {
   const out = {};
   for (const k of [
@@ -54,7 +57,8 @@ export function canonicalSignal(s) {
     out[k] = s[k];
   }
   for (const k of ["size", "price", "fee"])
-    if (!/^\d+(?:\.\d+)?$/.test(out[k]) || !Number.isFinite(Number(out[k])))
+    if (!(k === "fee" && out.fee === FEE_UNKNOWN) &&
+        (!/^\d+(?:\.\d+)?$/.test(out[k]) || !Number.isFinite(Number(out[k]))))
       throw Error("missing executable price/fee/size");
   if (!["buy", "sell", "yes", "no", "long", "short"].includes(out.side))
     throw Error("invalid signal side");
@@ -78,7 +82,8 @@ export function trustedSignal(e) {
     });
   };
   const t = {
-    fee: decimal(q?.fees?.usd ?? s.feeUsd),
+    // `fees.usd === null` is the router saying the quote carries no separable fee (aggregate.mjs spotFees).
+    fee: q?.fees && q.fees.usd === null ? FEE_UNKNOWN : decimal(q?.fees?.usd ?? s.feeUsd),
     market: String(s.symbol || s.market || ""),
     price: decimal(q?.effectivePrice ?? s.price),
     side: String(s.kind === "predict" && s.side === "SELL" ? "sell" : s.outcomeSide || s.side).toLowerCase(),
@@ -101,7 +106,7 @@ export function withinApproval(shown, fresh, slippageBps = 50) {
   if (!(p0 > 0 && p1 > 0)) return false;
   const sell = ["sell", "short", "no_sell"].includes(shown.side);
   if (sell ? p1 < p0 * (1 - tol) : p1 > p0 * (1 + tol)) return false;
-  if (shown.fee === "" && fresh.fee === "") return true;
+  if (shown.fee === FEE_UNKNOWN || fresh.fee === FEE_UNKNOWN) return shown.fee === fresh.fee;
   const f0 = Number(shown.fee), f1 = Number(fresh.fee);
   return Number.isFinite(f0) && Number.isFinite(f1) && f1 <= f0 * (1 + tol) + 1e-9;
 }
