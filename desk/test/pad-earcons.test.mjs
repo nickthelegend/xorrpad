@@ -19,13 +19,13 @@ test('one shared table renders every native PCM sample within one quantization u
  createInterface({input:child.stdout}).on('line',line=>pending.shift()(JSON.parse(line)));
  const call=d=>new Promise(resolve=>{pending.push(resolve);child.stdin.write(JSON.stringify(d)+'\n');});
  try{
-  assert.equal(Object.keys(table).length,8);const signatures=new Set();
+  assert.equal(Object.keys(table).length,16);const signatures=new Set();
   for(const [kind,e] of Object.entries(table)){
    const sounds={...DEFAULT_SOUNDS,volume:65,knobTick:true};const native=await call({kind,sounds,minute:720});assert.equal(native.ok,true);
    const js=renderEarcon(e,65);assert.equal(native.pcm.length,js.length);assert(js.length>0);
    for(let i=0;i<js.length;i++)assert(Math.abs(native.pcm[i]-js[i])<=1,kind+' sample '+i);
    signatures.add(Buffer.from(js.buffer).toString('base64'));
-  }assert.equal(signatures.size,8);
+  }assert.equal(signatures.size,16);
   for(const sounds of [{...DEFAULT_SOUNDS,mute:true},{...DEFAULT_SOUNDS,volume:0},{...DEFAULT_SOUNDS,quietHours:{startMinute:1320,endMinute:420}}]){
    assert.deepEqual((await call({kind:'kill',sounds,minute:10})).pcm,[]);
   }

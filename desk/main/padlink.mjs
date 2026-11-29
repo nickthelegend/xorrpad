@@ -79,6 +79,8 @@ const ACTIONS = [
   "sell",
   "portfolio",
 ];
+/** Every earcon the firmware can play: firmware/xorrpad/logic/earcons-table.h (desk/test/pad-keys.test.mjs checks they match). */
+export const EARCON_KINDS = Object.freeze(["accept","refuse","fill","alert","kill","liq_alarm","cooldown","tick","select","buy","sell","kill_hold","mic_open","mic_close","scan","ledger"]);
 export const DEFAULT_KEYMAP = {
   revision: 0,
   keys: CELLS.map(([row, col], i) => ({
@@ -1376,7 +1378,7 @@ export class PadLink extends EventEmitter {
       this.screenEvent(p);return;
     }
     if(m.type==="earcon") {
-      if(!p.secure || !p.verified || this.preferred(p.device)!==p || typeof m.audible!=="boolean" || !Number.isInteger(m.volume) || m.volume<0 || m.volume>100 || !['accept','refuse','fill','alert','liq_alarm','kill','cooldown','tick'].includes(m.kind))throw Error("verified earcon required");
+      if(!p.secure || !p.verified || this.preferred(p.device)!==p || typeof m.audible!=="boolean" || !Number.isInteger(m.volume) || m.volume<0 || m.volume>100 || !EARCON_KINDS.includes(m.kind))throw Error("verified earcon required");
       this.signals?.publish({type:"pad_earcon",device:p.device,kind:m.kind,id:m.id,audible:m.audible,sounds:{...this.options.sounds,volume:m.volume}});return;
     }
     if(m.type==="tilt_state") {
@@ -1477,6 +1479,7 @@ export class PadLink extends EventEmitter {
             }
           : m,
     });
+    let summary, botRunning;
     if (m.type === "key") {
       if(['flatten:yes','flatten:no'].includes(m.action)) {
         if(!p.secure || !p.verified || m.edge!=='down' || this.preferred(p.device)!==p)throw Error('Verified physical flatten answer required');
@@ -1544,6 +1547,10 @@ export class PadLink extends EventEmitter {
           });
         else {
           const result = await this.request("/key", { id: m.action, ...p.knobDefaults });
+          summary = typeof result.summary === "string" ? result.summary.slice(0, 120) : undefined;
+          if (typeof result.bot?.running === "boolean") botRunning = result.bot.running;
+          // An agent key, a hold or BUY/SELL can change the baton or the market in hand.
+          if (result.agent || result.market) this.pushStatus(p.device);
           if (['portfolio','fund'].includes(m.action) && result.portfolio)
             this.send(p,{type:'portfolio',...result.portfolio});
           if(m.action === 'fund' && result.fund)this.send(p,result.fund);
@@ -1568,6 +1575,12 @@ export class PadLink extends EventEmitter {
         this.send(p,p.predict);
         this.send(p,{type:"result",id:m.id,ok:true});return;
       }
+      if(m.mode==="market") {
+        if(!Number.isInteger(m.delta) || m.delta===0 || Math.abs(m.delta)>16)throw Error("invalid market scroll");
+        const result=await this.request("/key",{id:"market",delta:m.delta});
+        summary=typeof result.summary==="string"?result.summary.slice(0,120):undefined;
+        this.pushStatus(p.device);
+      } else {
       if (!Number.isFinite(m.sizeUsd) || m.sizeUsd <= 0)
         throw new Error("invalid knob size");
       if (m.mode && m.mode !== "size") {
@@ -1583,6 +1596,7 @@ export class PadLink extends EventEmitter {
           [m.mode === "slippage" ? "slippageBps" : "leverage"]: m.value,
         };
       } else await this.request("/size", { usd: m.sizeUsd });
+      }
     } else {
       let pcm;
       if (m.codec === "opus") {
@@ -1679,7 +1693,7 @@ export class PadLink extends EventEmitter {
         }
       }
     }
-    this.send(p, { type: "result", id: m.id, ok: true });
+    this.send(p, { type: "result", id: m.id, ok: true, ...(summary ? { summary } : {}), ...(botRunning !== undefined ? { bot: botRunning } : {}) });
   }
   async http(req, res, device) {
     let p = [...this.peers].find((p) => p.httpDevice === device);
