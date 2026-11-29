@@ -9,6 +9,7 @@
 #include "logic/predict-state.h"
 #include "logic/perps-state.h"
 #include "logic/flatten-state.h"
+#include "logic/key-anim.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // What the pad knows, as plain data.
@@ -50,6 +51,9 @@ struct PadState {
   uint32_t replyAt=0;
   bool factory=false; int factoryStage=0, factoryMic=0;
   String factoryInstruction;
+  // The last key's animation (logic/key-anim.h), the live KILL hold (0..1), the
+  // agent-key hold toward start/stop (0..1) and the words the animation carries.
+  xorr::KeyAnimation keyAnim; float killHold=0, agentHold=0; String animLabel;
   String knobMode="size";
   double knobValue=100;
   float rearmProgress = 0;

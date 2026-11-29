@@ -75,6 +75,14 @@ public:
     for(unsigned i=0;i<n;++i)pcm[i]=xorr::earconSample(active,cursor++);
     writeSpk(pcm,n);if(cursor>=xorr::earconLength(active))playing=false;
   }
+  // Play a whole earcon now, blocking (~80 ms). Only for MIC open/close, where
+  // the cue must finish before the microphone starts or after it stops.
+  void chimeNow(xorr::Chime kind) {
+    if(onChime)onChime(kind);
+    if(!speakerUp || !sounds.allowed(kind,utcMinute()))return;
+    playing=false;int16_t pcm[128];const unsigned n=xorr::earconLength(kind);
+    for(unsigned i=0;i<n;){unsigned m=std::min(128u,n-i);for(unsigned j=0;j<m;++j)pcm[j]=xorr::earconSample(kind,i+j);writeSpk(pcm,m);i+=m;}
+  }
   // A short sine cue. Used for start/stop/error feedback.
   void beep(float hz, uint32_t ms, int16_t amp = 8000) {
     uint32_t n = (AUDIO_SAMPLE_RATE * ms) / 1000;

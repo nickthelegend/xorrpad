@@ -5,6 +5,7 @@
 #include "logic/presentation.h"
 #include <qrcode.h>
 #include <ctime>
+#include <cmath>
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ui.h — every pixel the pad draws, and nothing that knows about hardware.
@@ -583,7 +584,7 @@ static void drawScan(GFXcanvas16 &c,const xorr::Scan &s) {
  wrap(c,12,158,296,1,INK,s.top.empty()?String("Top setup: none"):String("Top: ")+s.top.c_str(),4);
  text(c,12,221,1,MUTE,"Any key: dismiss / returns after 8 seconds");
 }
-static void drawFrame(GFXcanvas16 &c, const PadState &pad, const ChartState &ch) {
+static void drawScreen(GFXcanvas16 &c, const PadState &pad, const ChartState &ch) {
   highContrastTheme=pad.highContrast;
   c.fillScreen(BG);
   c.setTextWrap(false);
@@ -694,6 +695,127 @@ static void drawFrame(GFXcanvas16 &c, const PadState &pad, const ChartState &ch)
   }
   if(!pad.pending)textClip(c,12,H-44,210,1,pad.highContrast?INK:MUTE,pad.profile+" / "+pad.layer);
   if(pad.link.length())textR(c,W-12,H-44,1,MUTE,pad.link.c_str());
+}
+
+// ── key animations ─────────────────────────────────────────────────────────
+// One short, distinct animation per key class (logic/key-anim.h), drawn over
+// whatever screen the press landed on. They live in a card on the right so the
+// price and the decision stay readable; KILL takes the centre because it stops
+// everything. Green (UP) is only ever CONFIRM and red (DOWN) only REFUSE/KILL.
+// Nothing here is data: no bar, blip or number is drawn that the desk did not send.
+static void arcDots(GFXcanvas16 &c,int cx,int cy,int r,float from,float to,int dot,uint16_t col) {
+  if(to<from)std::swap(from,to);
+  for(float a=from;a<=to;a+=3.f){float rad=a*0.01745329252f;c.fillCircle(cx+int(r*sinf(rad)),cy-int(r*cosf(rad)),dot,col);}
+}
+static void animCard(GFXcanvas16 &c,int &cx,int &cy,uint16_t edge) {
+  const int x=W-96,y=50,w=86,h=96;c.fillRoundRect(x,y,w,h,10,BG);c.drawRoundRect(x,y,w,h,10,edge);
+  cx=x+w/2;cy=y+40;
+}
+static void animLabel(GFXcanvas16 &c,int cx,uint16_t col,const String &label) {
+  String l=ascii(label);if(l.length()>13)l=l.substring(0,13);
+  text(c,cx-tw(1,l.c_str())/2,50+80,1,col,l.c_str());
+}
+static void chevron(GFXcanvas16 &c,int cx,int cy,int half,bool up,uint16_t col) {
+  int dy=up?-half/2:half/2;
+  for(int t=0;t<3;++t){c.drawLine(cx-half,cy-dy+t,cx,cy+dy+t,col);c.drawLine(cx,cy+dy+t,cx+half,cy-dy+t,col);}
+}
+inline void drawKeyAnim(GFXcanvas16 &c,const PadState &pad,uint32_t now) {
+  using xorr::KeyAnim;
+  const auto &a=pad.keyAnim;int cx,cy;
+  if(pad.killHold>0 && !pad.killed) {
+    // KILL held: a red ring fills over the full two seconds; release cancels it.
+    const int r=58,X=W/2,Y=H/2-6;c.fillRoundRect(X-74,Y-74,148,148,14,BG);c.drawRoundRect(X-74,Y-74,148,148,14,DOWN);
+    arcDots(c,X,Y,r,0,360,1,GRID);arcDots(c,X,Y,r,0,360*std::min(1.f,pad.killHold),3,DOWN);
+    text(c,X-tw(2,"KILL")/2,Y-14,2,DOWN,"KILL");
+    char b[24];snprintf(b,sizeof b,"HOLD %.1fs",2.f*(1.f-std::min(1.f,pad.killHold)));text(c,X-tw(1,b)/2,Y+8,1,INK,b);
+    return;
+  }
+  if(pad.agentHold>0) {
+    // An agent key on its way to a hold: the ring fills toward start/stop.
+    animCard(c,cx,cy,a.tint?a.tint:GRID);arcDots(c,cx,cy,26,0,360,1,GRID);
+    arcDots(c,cx,cy,26,0,360*pad.agentHold,2,a.tint?a.tint:INK);
+    text(c,cx-tw(1,"HOLD")/2,cy-4,1,INK,"HOLD");animLabel(c,cx,MUTE,"START / STOP");return;
+  }
+  if(!a.active(now))return;
+  const float p=a.progress(now),e=xorr::easeOut(p);
+  const uint16_t tint=a.tint?a.tint:INK;   // a remapped (ability) key has no orb colour
+  switch(a.kind) {
+    case KeyAnim::Select: {
+      // Orb sweep: the agent's orb runs once round its ring, trailing light.
+      animCard(c,cx,cy,tint);arcDots(c,cx,cy,26,0,360,1,GRID);
+      for(int i=5;i>=0;--i){float ang=360.f*e-i*14.f;if(ang<0)continue;float rad=ang*0.01745329252f;
+        c.fillCircle(cx+int(26*sinf(rad)),cy-int(26*cosf(rad)),i==0?6:std::max(1,4-i/2),i==0?tint:(i<3?tint:GRID));}
+      c.fillCircle(cx,cy,int(4+6*e),tint);animLabel(c,cx,tint,pad.animLabel);break;
+    }
+    case KeyAnim::BotToggle: {
+      // A held agent key: ON/OFF once the desk answers, a spinning wait before it does.
+      animCard(c,cx,cy,tint);
+      if(a.value<0){arcDots(c,cx,cy,26,0,360,1,GRID);arcDots(c,cx,cy,26,360*e,360*e+60,2,tint);text(c,cx-tw(1,"BOT")/2,cy-4,1,INK,"BOT");}
+      else {arcDots(c,cx,cy,26,0,360*e,2,a.value?tint:GRID);const char *w=a.value?"ON":"OFF";text(c,cx-tw(2,w)/2,cy-7,2,a.value?tint:MUTE,w);}
+      animLabel(c,cx,tint,pad.animLabel);break;
+    }
+    case KeyAnim::Buy: case KeyAnim::Sell: {
+      // Chevrons climb for BUY (cobalt) and fall for SELL (lavender).
+      bool up=a.kind==KeyAnim::Buy;uint16_t col=up?BLUE:SOL;animCard(c,cx,cy,col);
+      for(int i=0;i<3;++i){float t=xorr::easeOut(std::clamp(p*1.6f-i*0.25f,0.f,1.f));if(t<=0)continue;
+        int y=up?cy+26-int(52*t):cy-26+int(52*t);chevron(c,cx,y,14-i*2,up,i==0?col:(i==1?col:MUTE));}
+      animLabel(c,cx,col,pad.animLabel);break;
+    }
+    case KeyAnim::Confirm: {
+      // Fill pulse: the frame's edge flashes green and a check draws itself.
+      int edge=int(6*(1-e));for(int i=0;i<edge;++i)c.drawRect(i,i,W-2*i,H-2*i,UP);
+      animCard(c,cx,cy,UP);c.fillCircle(cx,cy,int(28*e),UP_DIM);arcDots(c,cx,cy,28,0,360*e,2,UP);
+      float t=std::clamp(p*1.5f,0.f,1.f);int x0=cx-14,y0=cy,x1=cx-4,y1=cy+10,x2=cx+16,y2=cy-12;
+      float l1=std::min(1.f,t*2),l2=std::clamp(t*2-1,0.f,1.f);
+      for(int k=0;k<3;++k){c.drawLine(x0,y0+k,x0+int((x1-x0)*l1),y0+k+int((y1-y0)*l1),UP);if(l2>0)c.drawLine(x1,y1+k,x1+int((x2-x1)*l2),y1+k+int((y2-y1)*l2),UP);}
+      animLabel(c,cx,UP,pad.animLabel);break;
+    }
+    case KeyAnim::Refuse: {
+      // The ring closes in and an X strikes through it.
+      animCard(c,cx,cy,DOWN);arcDots(c,cx,cy,int(30-8*e),0,360,1,DOWN);
+      float l1=std::min(1.f,p*2),l2=std::clamp(p*2-1,0.f,1.f);
+      for(int k=-1;k<=1;++k){c.drawLine(cx-14+k,cy-14,cx-14+k+int(28*l1),cy-14+int(28*l1),DOWN);if(l2>0)c.drawLine(cx+14+k,cy-14,cx+14+k-int(28*l2),cy-14+int(28*l2),DOWN);}
+      animLabel(c,cx,DOWN,pad.animLabel);break;
+    }
+    case KeyAnim::KillDone: {
+      // Latched: a red shock ring leaves the centre and the edge burns in.
+      int r=int(20+150*e);for(int k=0;k<3;++k)c.drawCircle(W/2,H/2,r+k,DOWN);
+      int edge=int(8*(1-p))+2;for(int i=0;i<edge;++i)c.drawRect(i,i,W-2*i,H-2*i,DOWN);break;
+    }
+    case KeyAnim::Scan: {
+      // Radar: the book sweeps once across every market.
+      animCard(c,cx,cy,WARN);arcDots(c,cx,cy,28,0,360,1,GRID);c.drawCircle(cx,cy,14,GRID);
+      for(int i=0;i<6;++i){float ang=(360.f*e-i*9.f)*0.01745329252f;c.drawLine(cx,cy,cx+int(28*sinf(ang)),cy-int(28*cosf(ang)),i==0?WARN:(i<3?MUTE:GRID));}
+      animLabel(c,cx,WARN,pad.animLabel);break;
+    }
+    case KeyAnim::Portfolio: {
+      // Ledger: three rows rule themselves in, left to right.
+      animCard(c,cx,cy,INK);
+      for(int i=0;i<3;++i){float t=std::clamp(p*1.8f-i*0.3f,0.f,1.f);int y=cy-16+i*16;
+        c.fillCircle(cx-24,y,2,t>0?INK:GRID);c.fillRect(cx-16,y-1,int(40*xorr::easeOut(t)),3,i==0?INK:MUTE);}
+      animLabel(c,cx,INK,pad.animLabel);break;
+    }
+    case KeyAnim::MicOpen: case KeyAnim::MicClose: {
+      // Rings open outward when the mic opens and fold in when it closes.
+      bool open=a.kind==KeyAnim::MicOpen;animCard(c,cx,cy,SOL);
+      for(int i=0;i<3;++i){float t=std::fmod(e+i/3.f,1.f);if(!open)t=1-t;c.drawCircle(cx,cy,6+int(24*t),i==0?SOL:MUTE);}
+      c.fillRoundRect(cx-4,cy-9,8,14,4,SOL);c.drawFastVLine(cx,cy+6,5,SOL);
+      animLabel(c,cx,SOL,pad.animLabel);break;
+    }
+    case KeyAnim::Knob: {
+      // Knob tick: eleven detents round the dial, the live one lit.
+      animCard(c,cx,cy,INK);int dir=a.value>0?1:a.value<0?-1:0;
+      for(int i=-5;i<=5;++i){float ang=i*27.f*0.01745329252f;int r0=18,r1=i==dir?28:24;
+        c.drawLine(cx+int(r0*sinf(ang)),cy-int(r0*cosf(ang)),cx+int(r1*sinf(ang)),cy-int(r1*cosf(ang)),i==dir?WARN:GRID);}
+      float pa=dir*27.f*(1-e)*0.01745329252f;c.drawLine(cx,cy,cx+int(12*sinf(pa)),cy-int(12*cosf(pa)),INK);c.fillCircle(cx,cy,3,INK);
+      animLabel(c,cx,INK,pad.animLabel);break;
+    }
+    default: break;
+  }
+}
+static void drawFrame(GFXcanvas16 &c, const PadState &pad, const ChartState &ch) {
+  drawScreen(c,pad,ch);
+  if(!pad.factory)drawKeyAnim(c,pad,millis());
 }
 
 }  // namespace ui
