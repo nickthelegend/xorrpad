@@ -1,0 +1,295 @@
+{
+  "source": "firmware/xorrpad/logic/earcons-table.h",
+  "sampleRate": 16000,
+  "synthesis": "two sine cues, 3 ms raised-cosine edges, phase restarts per cue (logic/earcons.h earconSample)",
+  "earcons": [
+    {
+      "name": "accept",
+      "file": "accept.wav",
+      "plays": "✓ CONFIRM sent",
+      "cues": [
+        {
+          "hz": 1000,
+          "ms": 40
+        },
+        {
+          "hz": 1400,
+          "ms": 60
+        }
+      ],
+      "peak": 8000,
+      "samples": 1600,
+      "sha256": "a796bcf6166f75d4e99f30e6f59a8973c6d28e052ff495241caa28a806789f16"
+    },
+    {
+      "name": "refuse",
+      "file": "refuse.wav",
+      "plays": "✗ REFUSE",
+      "cues": [
+        {
+          "hz": 700,
+          "ms": 50
+        },
+        {
+          "hz": 450,
+          "ms": 70
+        }
+      ],
+      "peak": 8000,
+      "samples": 1920,
+      "sha256": "b08757567acb34972b92d381f7d601394c07536e5e10934cfd0a753b7c31546e"
+    },
+    {
+      "name": "fill",
+      "file": "fill.wav",
+      "plays": "receipt: the fill landed",
+      "cues": [
+        {
+          "hz": 1400,
+          "ms": 50
+        },
+        {
+          "hz": 1900,
+          "ms": 90
+        }
+      ],
+      "peak": 8000,
+      "samples": 2240,
+      "sha256": "b75866840c75c37d1c02a15c4869657a0529f503e038a8b99c2424d11945809a"
+    },
+    {
+      "name": "alert",
+      "file": "alert.wav",
+      "plays": "desk error / price alert",
+      "cues": [
+        {
+          "hz": 250,
+          "ms": 60
+        },
+        {
+          "hz": 250,
+          "ms": 100
+        }
+      ],
+      "peak": 8000,
+      "samples": 2560,
+      "sha256": "e7d0df9c0f54033699e4f876af6e7446ac9dac094903343a90f9fc2cc5f33d12"
+    },
+    {
+      "name": "kill",
+      "file": "kill.wav",
+      "plays": "KILL latched",
+      "cues": [
+        {
+          "hz": 350,
+          "ms": 100
+        },
+        {
+          "hz": 180,
+          "ms": 160
+        }
+      ],
+      "peak": 10000,
+      "samples": 4160,
+      "sha256": "a884041f1129302be8e0e5b3d763b2d25a2db8c784e4f2d3503a614a3a3826bf"
+    },
+    {
+      "name": "liq_alarm",
+      "file": "liq_alarm.wav",
+      "plays": "liquidation guard",
+      "cues": [
+        {
+          "hz": 1800,
+          "ms": 140
+        },
+        {
+          "hz": 650,
+          "ms": 180
+        }
+      ],
+      "peak": 10000,
+      "samples": 5120,
+      "sha256": "3668a0b527e25c41c23ecae3c54fa03e7d029375ecdf907595f3d1d818584d6d"
+    },
+    {
+      "name": "cooldown",
+      "file": "cooldown.wav",
+      "plays": "tilt cooldown",
+      "cues": [
+        {
+          "hz": 880,
+          "ms": 90
+        },
+        {
+          "hz": 440,
+          "ms": 140
+        }
+      ],
+      "peak": 8000,
+      "samples": 3680,
+      "sha256": "3786111cd90114765880e0fff8f0ea7ad80b9be545051421e8b0cd3e0dec5ca2"
+    },
+    {
+      "name": "tick",
+      "file": "tick.wav",
+      "plays": "knob detent (when enabled)",
+      "cues": [
+        {
+          "hz": 2200,
+          "ms": 8
+        },
+        {
+          "hz": 0,
+          "ms": 0
+        }
+      ],
+      "peak": 3000,
+      "samples": 128,
+      "sha256": "362fb615a6d507a6449a29e341d701eed5ecce24499494d6d83e629a45422c83"
+    },
+    {
+      "name": "select",
+      "file": "select.wav",
+      "plays": "agent keys (MOMENTUM GRID DCA RISK YIELD REBALANCE), agent hold",
+      "cues": [
+        {
+          "hz": 1320,
+          "ms": 30
+        },
+        {
+          "hz": 1760,
+          "ms": 45
+        }
+      ],
+      "peak": 6000,
+      "samples": 1200,
+      "sha256": "e208d3fb8b137167aee9d78547faa90482c2bde13a475203331aaf5d62ea04bd"
+    },
+    {
+      "name": "buy",
+      "file": "buy.wav",
+      "plays": "BUY",
+      "cues": [
+        {
+          "hz": 880,
+          "ms": 50
+        },
+        {
+          "hz": 1320,
+          "ms": 80
+        }
+      ],
+      "peak": 8000,
+      "samples": 2080,
+      "sha256": "0b30ab34d7c64d67c43111ef2465531610f04f54d0f2ba7e49d43137f7e12c8c"
+    },
+    {
+      "name": "sell",
+      "file": "sell.wav",
+      "plays": "SELL",
+      "cues": [
+        {
+          "hz": 1320,
+          "ms": 50
+        },
+        {
+          "hz": 880,
+          "ms": 80
+        }
+      ],
+      "peak": 8000,
+      "samples": 2080,
+      "sha256": "dc67fda8a872fbfeedc6f2bde298b6b10e349a17a7961d75539f07c6a6ccb8b6"
+    },
+    {
+      "name": "kill_hold",
+      "file": "kill_hold.wav",
+      "plays": "KILL pressed (hold two seconds)",
+      "cues": [
+        {
+          "hz": 300,
+          "ms": 90
+        },
+        {
+          "hz": 320,
+          "ms": 140
+        }
+      ],
+      "peak": 7000,
+      "samples": 3680,
+      "sha256": "8df3f26fda70f10bef2c3242bd31ea3b5909045f52f23649952bc42bd35a554e"
+    },
+    {
+      "name": "mic_open",
+      "file": "mic_open.wav",
+      "plays": "MIC (or knob) held: recording starts",
+      "cues": [
+        {
+          "hz": 1200,
+          "ms": 40
+        },
+        {
+          "hz": 1600,
+          "ms": 40
+        }
+      ],
+      "peak": 6000,
+      "samples": 1280,
+      "sha256": "40feae6d05ccbbdf1e87a5dbaa895b90fd008a91f29ac1a6a818c38ec8302a2b"
+    },
+    {
+      "name": "mic_close",
+      "file": "mic_close.wav",
+      "plays": "MIC released: recording sent",
+      "cues": [
+        {
+          "hz": 1600,
+          "ms": 40
+        },
+        {
+          "hz": 1200,
+          "ms": 40
+        }
+      ],
+      "peak": 6000,
+      "samples": 1280,
+      "sha256": "b835a700ec3b9ebc1964c061be39e3710416dbeeecbc90c90ca3c932f0ca0e9e"
+    },
+    {
+      "name": "scan",
+      "file": "scan.wav",
+      "plays": "SCAN",
+      "cues": [
+        {
+          "hz": 1100,
+          "ms": 30
+        },
+        {
+          "hz": 2000,
+          "ms": 60
+        }
+      ],
+      "peak": 6000,
+      "samples": 1440,
+      "sha256": "67583df844d9d962f145e6ac4534e290d37b766b9be7f764deaee4f4347cce09"
+    },
+    {
+      "name": "ledger",
+      "file": "ledger.wav",
+      "plays": "PORTFOLIO",
+      "cues": [
+        {
+          "hz": 660,
+          "ms": 40
+        },
+        {
+          "hz": 990,
+          "ms": 50
+        }
+      ],
+      "peak": 6000,
+      "samples": 1440,
+      "sha256": "5e8e63f5bddbb65b5f1441b689e2b51accfb05b939c203e6002035b38934c62e"
+    }
+  ]
+}
