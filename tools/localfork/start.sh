@@ -14,7 +14,11 @@ mkdir -p "$D/keys" "$D/accounts"; cd "$D"
 [ -f keys/trader.json ] || solana-keygen new --no-bip39-passphrase -s -o keys/trader.json >/dev/null
 A=$(solana-keygen pubkey keys/mint-authority.json)
 [ -f accounts/musdc-localfork.json ] || python3 "$HERE/override-mint.py"
-[ -f accounts/mainnet/snapshot.json ] || XORR_LOCALFORK_DIR="$D" node "$HERE/dump-mainnet.mjs" "$A"
+# Re-dump when the snapshot predates the SOL/USDC pools (the desk's SOL spot path needs them).
+if ! grep -q '"solPools"' accounts/mainnet/snapshot.json 2>/dev/null; then
+  find accounts/mainnet -maxdepth 1 -name '*.json' -delete   # one consistent snapshot, no stale bin arrays
+  XORR_LOCALFORK_DIR="$D" node "$HERE/dump-mainnet.mjs" "$A" || { echo "Setup required: mainnet snapshot (dump-mainnet.mjs) failed"; exit 1; }
+fi
 # The XORR agent grant program (programs/xorr-grant), built locally with `anchor build`.
 GRANT_SO="$HERE/../../target/deploy/xorr_grant.so"
 [ -f "$GRANT_SO" ] || (cd "$HERE/../.." && anchor build -p xorr_grant >/dev/null) || { echo "Setup required: anchor build (Anchor 0.32.1)"; exit 1; }
