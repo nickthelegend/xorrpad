@@ -1,0 +1,327 @@
+{
+  "prove-dry-run-kkUbnzG1": {
+    "cluster": "mainnet-beta",
+    "dryRun": true,
+    "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wallet": "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
+    "started": "2026-11-29T06:51:47.217Z",
+    "steps": [
+      {
+        "step": "start",
+        "solBalance": 2.557887644,
+        "at": "2026-11-29T06:51:47.284Z"
+      },
+      {
+        "step": "Phoenix trader before",
+        "registered": false,
+        "state": "uninitialized",
+        "collateralUsd": 0,
+        "gated": true,
+        "at": "2026-11-29T06:51:48.619Z"
+      },
+      {
+        "step": "simulated: register Phoenix trader (no referral; Phoenix co-signs as onboarder)",
+        "ok": true,
+        "err": null,
+        "traderPda": "85tzPfxPrn9Shy2u2tWMVsu4GZP2gXwc4Pd8e49vHHxm",
+        "onboarder": "EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z",
+        "at": "2026-11-29T06:51:49.150Z"
+      },
+      {
+        "step": "dry run stops here: deposit, order, close and withdraw need the registered trader on chain (docs/proof/phoenix-sim.json simulates those as public traders)",
+        "at": "2026-11-29T06:51:49.150Z"
+      }
+    ],
+    "finished": "2026-11-29T06:51:49.150Z",
+    "solBalance": 2.557881327
+  },
+  "updated": "2026-11-29T06:57:50.046Z",
+  "prove-dry-run-1imt7zeK": {
+    "cluster": "mainnet-beta",
+    "dryRun": true,
+    "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wallet": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+    "started": "2026-11-29T06:51:59.687Z",
+    "steps": [
+      {
+        "step": "start",
+        "solBalance": 62.901730146,
+        "at": "2026-11-29T06:51:59.748Z"
+      },
+      {
+        "step": "simulated: Jupiter Perps SOL long open request ($10, 1.1x)",
+        "submit": "jupiter-execute",
+        "action": "increase-position",
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 239815,
+        "logs": [
+          "Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu success",
+          "Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu consumed 107913 of 155992 compute units",
+          "Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu success",
+          "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+          "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 48079 compute units",
+          "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+        ],
+        "at": "2026-11-29T06:52:00.066Z"
+      },
+      {
+        "step": "simulated: Meteora DLMM buy BONK $2",
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 51943,
+        "logs": [
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo consumed 772 of 51872 compute units",
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo success",
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo consumed 38376 of 88376 compute units",
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo success"
+        ],
+        "at": "2026-11-29T06:52:04.307Z"
+      }
+    ],
+    "finished": "2026-11-29T06:52:04.308Z",
+    "solBalance": 62.901710146
+  },
+  "phoenix-simulation": {
+    "source": "docs/proof/phoenix-sim.json",
+    "kind": "phoenix mainnet simulation (sigVerify off, nothing signed or sent)",
+    "started": "2026-11-28T20:19:36.083Z",
+    "actors": {
+      "register": {
+        "address": "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
+        "solBalance": 2.626860887,
+        "why": "has SOL, no Phoenix trader"
+      },
+      "deposit": {
+        "address": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+        "usdcInWallet": 150000.0001,
+        "why": "registered, holds USDC"
+      },
+      "trade": {
+        "address": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "collateralUsd": 87.177534,
+        "solBaseLots": "-1",
+        "why": "registered, has collateral"
+      },
+      "close": {
+        "address": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "positions": 100,
+        "why": "registered, holds open positions"
+      }
+    },
+    "summary": {
+      "passed": 8,
+      "total": 8
+    },
+    "steps": [
+      {
+        "step": "register trader (build-register-ixs, maxPositions 32)",
+        "actor": "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
+        "includeRegisterTrader": true,
+        "traderPda": "85tzPfxPrn9Shy2u2tWMVsu4GZP2gXwc4Pd8e49vHHxm",
+        "traderOnboarder": "EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z",
+        "signers": [
+          "kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX",
+          "EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z"
+        ],
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 24894,
+        "cuLimit": 600000,
+        "microLamports": 1196,
+        "programs": [
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085782
+      },
+      {
+        "step": "deposit $10 USDC",
+        "actor": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+        "usd": 10,
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 56181,
+        "cuLimit": 600000,
+        "microLamports": 1000,
+        "programs": [
+          "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+          "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085788
+      },
+      {
+        "step": "market buy SOL-PERP, 1 base lot (minimum)",
+        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "baseUnits": 0.01,
+        "limitPrice": 71.2252,
+        "notionalUsd": 0.7051999999999999,
+        "feeUsd": 0.00024681999999999997,
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 443867,
+        "cuLimit": 1400000,
+        "microLamports": 2230,
+        "programs": [
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085794
+      },
+      {
+        "step": "round trip in one transaction: open 1 lot, close it reduce-only",
+        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "open": "sell",
+        "close": "buy reduce-only",
+        "actorSolBaseLotsBefore": "-1",
+        "note": "market orders are all-or-nothing IOC; a reduce-only order that would add exposure is refused on chain (0x600c OrderReduceOnlyIncreaseExposure)",
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 928787,
+        "cuLimit": 1400000,
+        "microLamports": 2067,
+        "programs": [
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085801
+      },
+      {
+        "step": "close a whole open position (reduce-only, fresh snapshot)",
+        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "market": "SOL",
+        "side": "long",
+        "baseUnits": 0.01,
+        "notionalUsd": 0.7051999999999999,
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 494259,
+        "cuLimit": 1400000,
+        "microLamports": 1989,
+        "programs": [
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085806
+      },
+      {
+        "step": "limit buy SOL-PERP 1 lot at mark -5% (desk ticket)",
+        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "limitPrice": 66.98,
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 858067,
+        "cuLimit": 1400000,
+        "microLamports": 1982,
+        "programs": [
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085808
+      },
+      {
+        "step": "post-only sell SOL-PERP 1 lot at mark +5% (desk ticket)",
+        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "limitPrice": 74.04,
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 886264,
+        "cuLimit": 1400000,
+        "microLamports": 1982,
+        "programs": [
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        ],
+        "slot": 475085812
+      },
+      {
+        "step": "withdraw $10 to USDC",
+        "actor": "BJsbrDPdpxvzP35TYJ7gmrcumqxVSqwDeEb4Gg3aV4Ax",
+        "usd": 10,
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 364818,
+        "cuLimit": 600000,
+        "microLamports": 1834,
+        "programs": [
+          "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+          "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy"
+        ],
+        "slot": 475085818
+      }
+    ]
+  },
+  "deploy": {
+    "cluster": "localfork",
+    "genesis": "27F5k4duqvvNuAqcpXoDj8eaYMRBAuBt2jLHtmtDHKSv",
+    "programId": "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ",
+    "programData": "bSDJtUAifsmC27ut6rWtKB7pMdQVh55V1qZ8dnc4d24",
+    "upgradeAuthority": "3qvtnjZz8BuUz1dHCWdEBtLBt5fBFXxSaY68X4rK91mD",
+    "lastDeploySlot": 81,
+    "dataLen": 284568,
+    "programDataLamports": 1981797360,
+    "signature": "5Sc1FwQCp13e5wyyqtU6BcUsuifJu4tXa9AxcfFf395e1Ki611X8e1ryECWdPJKfamHqCihpN8fteaU1eFpY9HdN",
+    "soBytes": 284568,
+    "soSha256": "692c7e7f8f98063995a3d828d46aa7cf7abbbc46b6ac5882d714b5dca1428381",
+    "payer": "2AZfbD9LnTefmjovZhDzpsR8V1EpeoA1BNSjzoNL98d2",
+    "payerSpentLamports": 1984464955,
+    "deployedAt": "2026-11-29T06:54:37.516Z"
+  },
+  "fork": {
+    "what": "mainnet-fork dry run: solana-test-validator with the real Meteora DLMM program + a mainnet BONK/USDC pool snapshot + mainnet USDC (local mint authority) and the real pm-AMM (devnet bytes); grant program NOT preloaded, deployed by tools/mainnet/deploy-grant.sh",
+    "genesis": "27F5k4duqvvNuAqcpXoDj8eaYMRBAuBt2jLHtmtDHKSv",
+    "ran": "2026-11-29T06:57:50.043Z",
+    "deployCommand": "tools/mainnet/deploy-grant.sh --url <fork> --wallet <throwaway> --upgrade-authority <return address>",
+    "tests": [
+      {
+        "suite": "grant.fork.e2e + localfork.trade.e2e + localfork.gates",
+        "pass": 6,
+        "fail": 0
+      },
+      {
+        "suite": "grant.desk.e2e (pad -> Claude Haiku -> chain -> revoke)",
+        "pass": 1,
+        "fail": 0
+      }
+    ],
+    "rehearsal": {
+      "command": "prove.mjs --phoenix --perps --meme --return <addr> --wallet <throwaway>",
+      "steps": [
+        {
+          "step": "start",
+          "signature": null
+        },
+        {
+          "step": "Phoenix Perps: mainnet only (the exchange is not on the fork); skipped. Mainnet simulation: tools/mainnet/phoenix-sim.mjs",
+          "signature": null
+        },
+        {
+          "step": "Jupiter Perps: mainnet only (its keepers fill on mainnet); skipped on the fork",
+          "signature": null
+        },
+        {
+          "step": "Meteora DLMM buy BONK $2",
+          "signature": "4fdYzgcpSm24uP1xTCFB8y6VszE9DW3Vb3RRA4SRpZmkGgGxkuwFTABeAXByE7fajdQykoVKnxU7YN4wsqtEwtfW"
+        },
+        {
+          "step": "Meteora DLMM sell all BONK",
+          "signature": "cusNZD9A5jCY3iwSSA5gBZwXQJeU2akErGJcUmLc3CPKs6J2MRRtqn9u5VseBNnCSmwtrfUEeLPH5MBEMjbfTjH"
+        },
+        {
+          "step": "sweep 0 of DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 to the return address; account closed",
+          "signature": "2vQMEQsPMtGvjipzeYTS8MTxkkNgvVYwwFTwLpTmLMBYmxU5bSY9KMBvdWw75mbxNNbazmVwohiw6PfqhH5fZG5W"
+        },
+        {
+          "step": "sweep 19.991816 of EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v to the return address; account closed",
+          "signature": "3zS3APaJ4gdi16KuohcsuFFJLeC3omY7gPLjhn9eGPa64ttsbeBkitbkrDUvzUAshGmcYLHAqT4hWruy5zFAyGW9"
+        },
+        {
+          "step": "sweep 0.99995888 SOL to the return address (wallet now 0)",
+          "signature": "5xKxqcEG9EfG3Jxoe7JCENXXfKU96FarmZ7eWrufdf9i6NxCKR7j164Kx1UHGh3sJ15R6c1moRbsv6KXYEYzz8sY"
+        }
+      ],
+      "walletEndSol": 0
+    },
+    "notOnFork": [
+      "Phoenix (exchange state + onboarder): simulated on mainnet instead, phoenix-simulation",
+      "Jupiter Perps fills (keepers): open request simulated on mainnet, prove-dry-run-1imt7zeK"
+    ]
+  }
+}

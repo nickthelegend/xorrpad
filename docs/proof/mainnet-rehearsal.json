@@ -1,51 +1,56 @@
 {
   "cluster": "localfork",
-  "genesis": "38MiX6qJaJRghm4WbEyrPZVKPmg5BhA5a4yJH8WpaHjQ",
-  "wallet": "Gnkmkdehu4pozPHjfo4W6QirhENy9oeh9pqy4aDDAGaa",
-  "started": "2026-11-28T13:35:20.521Z",
+  "dryRun": false,
+  "genesis": "27F5k4duqvvNuAqcpXoDj8eaYMRBAuBt2jLHtmtDHKSv",
+  "wallet": "DqhyeKXx5YoDMidxh4JCjE5aFr6qSCVocMZYBXLg3c7e",
+  "started": "2026-11-29T06:57:32.917Z",
   "steps": [
     {
       "step": "start",
       "solBalance": 1,
-      "at": "2026-11-28T13:35:20.523Z"
+      "at": "2026-11-29T06:57:32.922Z"
+    },
+    {
+      "step": "Phoenix Perps: mainnet only (the exchange is not on the fork); skipped. Mainnet simulation: tools/mainnet/phoenix-sim.mjs",
+      "at": "2026-11-29T06:57:32.922Z"
     },
     {
       "step": "Jupiter Perps: mainnet only (its keepers fill on mainnet); skipped on the fork",
-      "at": "2026-11-28T13:35:20.539Z"
+      "at": "2026-11-29T06:57:33.004Z"
     },
     {
       "step": "Meteora DLMM buy BONK $2",
-      "signature": "2PpRGzLRH3AgRdKdZwGWe5kt4BAKWyxFuBxnTpUZHZR83Vcv56shrK5MkVnfxKci8SCDcuVCbyGfXeED6KA7XZfy",
-      "explorer": "https://explorer.solana.com/tx/2PpRGzLRH3AgRdKdZwGWe5kt4BAKWyxFuBxnTpUZHZR83Vcv56shrK5MkVnfxKci8SCDcuVCbyGfXeED6KA7XZfy?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+      "signature": "4fdYzgcpSm24uP1xTCFB8y6VszE9DW3Vb3RRA4SRpZmkGgGxkuwFTABeAXByE7fajdQykoVKnxU7YN4wsqtEwtfW",
+      "explorer": "https://explorer.solana.com/tx/4fdYzgcpSm24uP1xTCFB8y6VszE9DW3Vb3RRA4SRpZmkGgGxkuwFTABeAXByE7fajdQykoVKnxU7YN4wsqtEwtfW?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
       "readBack": "944753.54127 BONK",
-      "at": "2026-11-28T13:35:23.163Z"
+      "at": "2026-11-29T06:57:36.556Z"
     },
     {
       "step": "Meteora DLMM sell all BONK",
-      "signature": "4w15Q8n5hS1M27vr4dMt4eDNkTZexnPfSAFCEJS1Bt3NfaPkfmFD35C663Z2pC4rHZx66WMaR8dGGuX2ncg3nfyq",
-      "explorer": "https://explorer.solana.com/tx/4w15Q8n5hS1M27vr4dMt4eDNkTZexnPfSAFCEJS1Bt3NfaPkfmFD35C663Z2pC4rHZx66WMaR8dGGuX2ncg3nfyq?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+      "signature": "cusNZD9A5jCY3iwSSA5gBZwXQJeU2akErGJcUmLc3CPKs6J2MRRtqn9u5VseBNnCSmwtrfUEeLPH5MBEMjbfTjH",
+      "explorer": "https://explorer.solana.com/tx/cusNZD9A5jCY3iwSSA5gBZwXQJeU2akErGJcUmLc3CPKs6J2MRRtqn9u5VseBNnCSmwtrfUEeLPH5MBEMjbfTjH?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
       "readBack": "0 BONK left",
-      "at": "2026-11-28T13:35:23.697Z"
-    },
-    {
-      "step": "sweep 4.991816 of EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v to the return address; account closed",
-      "signature": "RNybJcftvzJi3Bh68cy2MeGBwadoqx1q5uyeZ8RrskCC36B94QQvFnB247nnpYmTwJgCpLa7BM1PDz9hgfER2kV",
-      "explorer": "https://explorer.solana.com/tx/RNybJcftvzJi3Bh68cy2MeGBwadoqx1q5uyeZ8RrskCC36B94QQvFnB247nnpYmTwJgCpLa7BM1PDz9hgfER2kV?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
-      "at": "2026-11-28T13:35:24.210Z"
+      "at": "2026-11-29T06:57:37.048Z"
     },
     {
       "step": "sweep 0 of DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 to the return address; account closed",
-      "signature": "62pYwSGqiUgAsdGkq2edLYKUVFiMXZQw6JFqP54mFfrW6WbYqSdaTHpvWna5g6ox5fgh61zHCBRVvuq1rRf5Cy55",
-      "explorer": "https://explorer.solana.com/tx/62pYwSGqiUgAsdGkq2edLYKUVFiMXZQw6JFqP54mFfrW6WbYqSdaTHpvWna5g6ox5fgh61zHCBRVvuq1rRf5Cy55?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
-      "at": "2026-11-28T13:35:24.748Z"
+      "signature": "2vQMEQsPMtGvjipzeYTS8MTxkkNgvVYwwFTwLpTmLMBYmxU5bSY9KMBvdWw75mbxNNbazmVwohiw6PfqhH5fZG5W",
+      "explorer": "https://explorer.solana.com/tx/2vQMEQsPMtGvjipzeYTS8MTxkkNgvVYwwFTwLpTmLMBYmxU5bSY9KMBvdWw75mbxNNbazmVwohiw6PfqhH5fZG5W?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+      "at": "2026-11-29T06:57:37.561Z"
     },
     {
-      "step": "sweep 1.00199816 SOL to the return address (wallet now 0)",
-      "signature": "3pyjfrYkPbaQ6o9QFRuzLh1YfJ3vtnWH1YhNVdMkGNidqA3fzyFKpaZb7KSeSHFdXVBQWx2ssT6VUURTm9xvYCzJ",
-      "explorer": "https://explorer.solana.com/tx/3pyjfrYkPbaQ6o9QFRuzLh1YfJ3vtnWH1YhNVdMkGNidqA3fzyFKpaZb7KSeSHFdXVBQWx2ssT6VUURTm9xvYCzJ?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
-      "at": "2026-11-28T13:35:25.181Z"
+      "step": "sweep 19.991816 of EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v to the return address; account closed",
+      "signature": "3zS3APaJ4gdi16KuohcsuFFJLeC3omY7gPLjhn9eGPa64ttsbeBkitbkrDUvzUAshGmcYLHAqT4hWruy5zFAyGW9",
+      "explorer": "https://explorer.solana.com/tx/3zS3APaJ4gdi16KuohcsuFFJLeC3omY7gPLjhn9eGPa64ttsbeBkitbkrDUvzUAshGmcYLHAqT4hWruy5zFAyGW9?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+      "at": "2026-11-29T06:57:37.991Z"
+    },
+    {
+      "step": "sweep 0.99995888 SOL to the return address (wallet now 0)",
+      "signature": "5xKxqcEG9EfG3Jxoe7JCENXXfKU96FarmZ7eWrufdf9i6NxCKR7j164Kx1UHGh3sJ15R6c1moRbsv6KXYEYzz8sY",
+      "explorer": "https://explorer.solana.com/tx/5xKxqcEG9EfG3Jxoe7JCENXXfKU96FarmZ7eWrufdf9i6NxCKR7j164Kx1UHGh3sJ15R6c1moRbsv6KXYEYzz8sY?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+      "at": "2026-11-29T06:57:38.496Z"
     }
   ],
-  "finished": "2026-11-28T13:35:25.181Z",
+  "finished": "2026-11-29T06:57:38.496Z",
   "solBalance": 0
 }
