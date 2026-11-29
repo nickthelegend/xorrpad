@@ -110,6 +110,13 @@ try {
       log(`Jupiter Perps SOL ${side} closed`, { solBalance: await sol() });
     }
   }
+  if (!flag("--sweep-only") && flag("--meme") && dryRun && mainnet) {
+    const meteora = await import("../../desk/main/chains/meteora.mjs");
+    const q = await meteora.quote("USDC", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", 2, { slippageBps: 100 });
+    const buy = await meteora.buildSwap(q, owner.toBase58(), { request: false });
+    const sim = await conn.simulateTransaction(Transaction.from(Buffer.from(buy.unsignedTx, "base64")));
+    log("simulated: Meteora DLMM buy BONK $2", { ok: !sim.value.err, err: sim.value.err, unitsConsumed: sim.value.unitsConsumed, logs: sim.value.logs?.slice(-4) });
+  }
   if (!flag("--sweep-only") && flag("--meme") && !dryRun) {
     const meteora = await import("../../desk/main/chains/meteora.mjs");
     const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
@@ -161,10 +168,14 @@ try {
     }
     } catch (e) { log("sweep failed; funds remain in the wallet", { error: e.message.slice(0, 400) }); process.exitCode = 1; }
   proof.finished = new Date().toISOString(); proof.solBalance = await sol();
-  const name = dryRun ? "mainnet-dryrun-wallet" : mainnet ? "mainnet" : "mainnet-rehearsal";
-  const out = new URL(`../../docs/proof/${name}.json`, import.meta.url);
-  await mkdir(new URL("../../docs/proof/", import.meta.url), { recursive: true });
-  await writeFile(out, JSON.stringify(proof, null, 2) + "\n");
+  // mainnet.json / mainnet-dryrun.json keep the deploy record (deploy-grant.sh) beside this run.
+  const name = dryRun ? "mainnet-dryrun" : mainnet ? "mainnet" : "mainnet-rehearsal";
+  const record = await import("./record.mjs");
+  if (name === "mainnet-rehearsal") {
+    await mkdir(new URL("../../docs/proof/", import.meta.url), { recursive: true });
+    await writeFile(new URL(`../../docs/proof/${name}.json`, import.meta.url), JSON.stringify(proof, null, 2) + "\n");
+  } else await record.setKey(`${name}.json`, dryRun ? `prove-dry-run-${owner.toBase58().slice(0, 8)}` : "prove", proof);
+  if (name === "mainnet") await record.table();
   console.log(`proof written: docs/proof/${name}.json`);
 }
 

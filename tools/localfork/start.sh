@@ -21,14 +21,17 @@ GRANT_SO="$HERE/../../target/deploy/xorr_grant.so"
 [ -f accounts/mainnet/dlmm.so ] || solana program dump -u m LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so
 MAINNET=()
 for f in accounts/mainnet/*.json; do [ "${f:t}" = snapshot.json ] || MAINNET+=(--account "${${f:t}%.json}" "$f"); done
+# XORR_FORK_NO_GRANT=1 leaves the grant program out, so tools/mainnet/deploy-grant.sh can deploy it
+# for real (the mainnet deploy dry run).
+GRANT=(--bpf-program 84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ "$GRANT_SO")
+[ "${XORR_FORK_NO_GRANT:-}" = 1 ] && GRANT=()
 solana-test-validator --ledger ledger --reset --rpc-port 8930 --faucet-port 8933 --gossip-port 8932 --dynamic-port-range 8934-8959 \
   --url https://api.devnet.solana.com \
   --clone-upgradeable-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y \
   --clone-upgradeable-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s \
   --account 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ accounts/musdc-localfork.json \
   --bpf-program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so \
-  --bpf-program 84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ "$GRANT_SO" \
-  "${MAINNET[@]}" --quiet > validator.log 2>&1 &
+  "${GRANT[@]}" "${MAINNET[@]}" --quiet > validator.log 2>&1 &
 echo $! > validator.pid
 for i in {1..40}; do solana cluster-version --url http://127.0.0.1:8930 >/dev/null 2>&1 && break; sleep 1; done
 U=http://127.0.0.1:8930; T=$(solana-keygen pubkey keys/trader.json)
