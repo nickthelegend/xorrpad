@@ -1,0 +1,111 @@
+# Every key on the xorrpad
+
+Fourteen keys and a knob. Each one has a real job on the desk, a short animation
+on the pad's screen and its own earcon. Nothing on the pad moves money by
+itself: agent keys, BUY, SELL, SCAN and a spoken order all raise a decision
+through the same `propose()` gate, and only ✓ executes one, through the
+executor, while the desk is armed.
+
+**Where it lives**
+
+- Pad: `firmware/xorrpad/agents.h` (matrix cells), `keymap.h` (desk remaps),
+  `logic/keys.h` (class, earcon, agent tap/hold), `logic/key-anim.h` and
+  `ui.h` `drawKeyAnim()` (animations), `xorrpad.ino` `onKey()` / `sendKey()` / `loop()`.
+- Desk: every key goes pad → `padlink.mjs` → `POST /key` → `desk/main/pad-keys.mjs`.
+  The on-screen keys post to the same route, so a dead switch never blocks a demo.
+  The Device screen's **Every key** panel (`desk/app/src/components/PadKeys.jsx`)
+  shows each key's last answer live.
+- Earcons: one table, `firmware/xorrpad/logic/earcons-table.h`, synthesized on the
+  pad (`logic/earcons.h`), in the desk's mirror (`desk/renderer/ui/earcons.mjs`) and
+  as WAVs by `node tools/earcons/generate.mjs` → `docs/audio/earcons/`.
+- Film frames: `node tools/padsim/keys-capture.mjs` → `docs/screens/keys/`.
+
+## The keys
+
+Cell = scanned matrix cell `(row, col)` in `agents.h`. Tests: **F** = native
+firmware test in `firmware/test/keys.cpp` (or the file named), **D** = desk test
+in `desk/test/pad-keys.test.mjs` against a running desk, **P** = the encrypted
+pad path in the same file.
+
+| Key | Cell | Id sent | Job | Pad screen | Earcon | Animation | Proof |
+|---|---|---|---|---|---|---|---|
+| MOMENTUM | (0,0) | `momentum` tap, `momentum:hold` hold | Tap: select the bot and run its evaluator on the market in hand (live quote + 24h change from hourly pool history); a signal becomes a decision that waits on ✓. Hold 0.7 s: start or stop the bot (re-evaluates every 60 s, every signal still waits on ✓). | Desk's answer line, e.g. `MOMENTUM · SOL +0.8% over 24h is inside the ±2% trigger`; a decision opens the ✓/✗ screen | `select` | Orb sweep in the agent's colour; hold ring, then ON/OFF | F: tap/hold gesture, dispatch; D: every agent, hold on/off; P: hold over the link |
+| GRID | (0,1) | `grid`, `grid:hold` | Same, with the grid evaluator (ladder from the remembered entry). | as above | `select` | Orb sweep (lavender) | F, D |
+| DCA | (0,2) | `dca`, `dca:hold` | Same, recurring-buy evaluator. | as above | `select` | Orb sweep (amber) | F, D, P |
+| RISK | (1,0) | `risk`, `risk:hold` | Same, stop-loss evaluator. | as above | `select` | Orb sweep (violet) | F, D |
+| YIELD | (1,1) | `yield`, `yield:hold` | Same, idle-cash evaluator. | as above | `select` | Orb sweep (lime: the desk's YIELD orb is green, and green is CONFIRM's) | F, D, P |
+| REBALANCE | (1,2) | `rebalance`, `rebalance:hold` | Same, target-weight evaluator. | as above | `select` | Orb sweep (cyan) | F, D |
+| ✗ NO | (2,0) | `no` | Refuse the pending decision (journaled as the operator's answer). | `Refused`; back home | `refuse` | Ring closes, X strikes through | F; D: refuses BUY's decision; `pad-v2.e2e` |
+| ✓ YES | (2,1) | `yes` (trusted tap, or 800 ms hold above the threshold) | Execute the pending decision through the executor. The only key that can cause a fill. | Decision screen → `CONFIRMED`, then the receipt or the executor's refusal | `accept` (`fill` on the receipt) | Fill pulse: green edge flash, check draws itself | F; D: reaches the real executor (`Setup required: SOLANA_ADDRESS` with no wallet); `pad-v2.e2e` |
+| BUY | (2,2) | `buy` | Open a buy on the market in hand at the knob's size. | Decision screen | `buy` | Chevrons climb (cobalt) | F; D |
+| SCAN | (2,3) | `base` | Run the strategy book across every market; the top setup becomes a decision. | SCAN card for 8 s (first key only dismisses it) | `scan` | Radar sweep (lime) | F; D; `pad-scan.test.mjs` |
+| KILL | (3,0) | `kill` (local latch first) | Hold 2 s: latch the pad, disarm the desk, cancel every decision, stop every pad bot and the Autopilot; the desk then offers a reduce-only FLATTEN ALL plan on the pad. | Red ring fills over the hold, then KILLED / FLATTEN ALL | `kill_hold` on press, `kill` on latch | Hold ring, then a red shock ring | F: ring progress, reset, `kill-switch.cpp`; D: stops bots, refuses trades after; `pad-flatten.test.mjs` |
+| MIC | (3,1) | voice stream (`/voice`); desk: `mic` + `{text}` | Hold to talk to the agent: an order goes through the gate and waits on ✓, anything else is answered by the agent's brain. | LISTENING with the live waveform; the reply | `mic_open`, `mic_close` | Rings open outward / fold in | D: typed order, empty request refused; `voice.cpp`; capture shows the pad path |
+| SELL | (3,2) | `sell` | Open a sell at the knob's size, never more than the wallet holds on chain. | Decision screen | `sell` | Chevrons fall (lavender) | F; D |
+| PORTFOLIO | (3,3) | `portfolio` (hold 1 s: `fund`) | Positions and P&L of the signing wallet (hold: the funding QR). | Portfolio card | `ledger` | Ledger rows rule in | F; D; `pad-mirror.test.mjs` |
+| Knob click | encoder switch | — | Cycle size → market → leverage → slippage. Long press: push-to-talk (as MIC). | Mode label | — | Dial | F: `keys.cpp`, `knob.cpp` |
+| Knob turn | encoder | `knob` with mode, value or delta, sizeUsd | Size: set the trade size (capped by the remembered per-trade limit). Market: scroll the market in hand through the pinned xStocks and SOL (`market` `{delta}`). Leverage / slippage: carried on the next BUY/SELL. | `MARKET SOL`, `size 6` | `tick` (when enabled in Sounds) | Dial tick, the lit detent | F: market detents never change size; D: both directions, bad detent refused; P: over the link |
+
+Other keys a desk keymap can bind (`autopilot`, `ability:<id>`, a market
+symbol, `profile:next`, `layer:next`, `voice`) keep their existing jobs; they
+animate as a plain select.
+
+## Sounds
+
+Two sine cues with 3 ms raised-cosine edges, 16 kHz mono, at the Sounds volume,
+muted by mute and quiet hours. MIC open/close play blocking so the cue finishes
+before recording starts. Files: `docs/audio/earcons/*.wav`, `manifest.json`.
+
+| Earcon | Cues (Hz/ms) | Plays on |
+|---|---|---|
+| `select` | 1320/30 → 1760/45 | agent keys, agent hold |
+| `buy` | 880/50 → 1320/80 | BUY |
+| `sell` | 1320/50 → 880/80 | SELL |
+| `accept` | 1000/40 → 1400/60 | ✓ sent |
+| `refuse` | 700/50 → 450/70 | ✗, tilt guard refusing ✓ |
+| `kill_hold` | 300/90 → 320/140 | KILL pressed |
+| `kill` | 350/100 → 180/160 | KILL latched |
+| `scan` | 1100/30 → 2000/60 | SCAN |
+| `ledger` | 660/40 → 990/50 | PORTFOLIO |
+| `mic_open` / `mic_close` | 1200→1600 / 1600→1200, 40 ms each | MIC |
+| `fill`, `alert`, `liq_alarm`, `cooldown`, `tick` | unchanged | receipt, errors, guards, knob |
+
+## Proof
+
+- `sh firmware/test/run.sh`: 319 cases / 4,832 assertions pass (11 new key cases in
+  `firmware/test/keys.cpp`), plus 22 mirror-view checks.
+- `node --test desk/test/pad-keys.test.mjs`: 4/4. Every default key id and the knob
+  on a running desk with live quotes, plus the encrypted pad path. Also passing with
+  these changes: `pad-earcons` (all 16 earcons held to the firmware's samples),
+  `padlink` (9 pass, 1 skip that needs a funded devnet wallet), `pad-v2`,
+  `pad-v2-robust`, `pad-scan`, `pad-mirror`.
+- Firmware compiles for the ESP32-S3 (arduino-cli, esp32 core 3.3.10): 2,045,602
+  bytes (65%), globals 69,748 bytes. Not flashed.
+- `docs/screens/keys/`: one still per key, `keys-tour.mp4` (30 s, with earcons) and
+  `manifest.json` holding the desk's answer to each press, from
+  `node tools/padsim/keys-capture.mjs`. `device-keys-1440.png` / `-375.png` show the
+  Device screen panel.
+
+## What the capture shows today
+
+These are the desk's real answers at capture time, not bugs in the keys:
+
+- BUY, SELL and agent signals reach the pad as **ACTION NEEDED: QUOTE_REQUIRED**.
+  Jupiter spot quotes carry no separate fee figure (`fees.usd` is null), and the
+  trusted display (`pad-v2.mjs` `trustedSignal`) requires one, so the pad never
+  shows a Jupiter decision to ✓. The capture therefore cannot film a ✓ on the pad.
+- MIC on the pad answers `Setup required: DEEPGRAM_API_KEY` without a speech key.
+- SCAN answers `Setup required: market candle feeds unavailable`: no market in the
+  Solana book has a candle source.
+- With no wallet, PORTFOLIO answers `Create your agent wallet in XOR Desktop`, and
+  KILL's FLATTEN ALL lists the venue setup each one needs.
+- GeckoTerminal rate-limits pool history. Past the 6 s budget, an agent answers
+  `pool history did not answer within 6s` instead of waiting.
+
+## Not yet proven on hardware
+
+The board was not connected. Nothing here was flashed. Of the matrix cells,
+row 0 and row 1, BUY and SCAN were measured with `firmware/keytest`; ✓, ✗,
+PORTFOLIO, MIC and KILL are unverified, and SELL has a cold joint that has never
+fired (its cell is a guess). Speaker playback, the TFT frame rate during an
+animation and the encoder on real detents are untested on the device.
