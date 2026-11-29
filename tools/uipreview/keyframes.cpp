@@ -1,0 +1,113 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+// keyframes — render the pad's per-key animations as PNGs, from real desk records.
+//
+// Compiles the firmware's own ui.h (every pixel) and presentation.h (the wire-to-
+// screen adapter) against the shim, with a controllable clock. The handful of
+// record types the sketch handles itself in onPadMessage() (status, signal,
+// signal_state, receipt, result, kill_sync) are mirrored below line for line,
+// with a pointer to the sketch. tools/padsim/keys-capture.mjs drives it.
+//
+// NDJSON on stdin, one answer per line on stdout:
+//   {"cmd":"record","record":{...}}           a record the desk sent the pad
+//   {"cmd":"chart","chart":{...}}             GET /pad/chart, as net.h parses it
+//   {"cmd":"clock","millis":N}                the pad's millis()
+//   {"cmd":"anim","kind":"select","start":N,"tint":N,"value":V,"label":"..."}
+//   {"cmd":"hold","kill":0..1,"agent":0..1}   live KILL / agent-key hold
+//   {"cmd":"listening","on":true}             MIC held (the firmware's pad.listening)
+//   {"cmd":"latch"} / {"cmd":"dismiss"}       latchKill() / a key dismissing the wallet card
+//   {"cmd":"wake"}                            a key press that only clears ACTION NEEDED
+//   {"cmd":"render","out":"f.png","scale":2}  -> {"ok":true,"view":"home","hash":N}
+#define SCREEN_CLOCK
+#define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
+#define ARDUINOJSON_ENABLE_ARDUINO_PRINT 0
+#include "shim/Arduino.h"
+#include <Adafruit_GFX.h>
+#include "../../firmware/xorrpad/ui.h"
+#include "../../firmware/xorrpad/presentation.h"
+#include "png.h"
+#include <iostream>
+#include <string>
+
+static PadState pad; static ChartState chart; static GFXcanvas16 canvas(ui::W, ui::H);
+
+static xorr::KeyAnim animNamed(const char *n) {
+  for (int i = 0; i <= 13; ++i) if (!strcmp(n, xorr::keyAnimName(xorr::KeyAnim(i)))) return xorr::KeyAnim(i);
+  return xorr::KeyAnim::None;
+}
+
+// Mirrors firmware/xorrpad/xorrpad.ino onPadMessage() for the types it handles itself.
+static void sketchMessage(JsonVariantConst d) {
+  String type = d["type"] | "";
+  if (type == "status") {
+    pad.ok = true; pad.armed = !pad.killed && (d["armed"] | false); pad.autoAccept = !pad.killed && (d["autoAccept"] | false);
+    pad.market = d["market"].as<String>(); pad.agent = d["agent"].as<String>(); pad.venue = d["venue"].as<String>();
+    if (d["remembers"].is<bool>()) pad.remembers = d["remembers"];
+  } else if (type == "signal") {
+    if (pad.killed) return;
+    pad.signalId = d["signalId"].as<String>(); pad.signalState = "awaiting";
+    pad.signalDeadline = millis() + std::min((uint32_t)86400000, d["remainingMs"].as<uint32_t>());
+    pad.pending = d["remainingMs"].as<uint32_t>() > 0; pad.market = d["market"].as<String>();
+    pad.verdict = d["side"].as<String>() + " $" + String(d["sizeUsd"].as<float>()) + " " + d["why"].as<String>();
+    pad.venue = d["venue"].as<String>(); pad.receiptUntil = 0;
+  } else if (type == "signal_state") {
+    if (d["signalId"].as<String>() == pad.signalId) { pad.signalState = d["state"].as<String>(); pad.pending = !pad.killed && pad.signalState == "awaiting"; }
+  } else if (type == "receipt") {
+    pad.pending = false; pad.receiptSignature = d["signature"].as<String>(); pad.receiptExplorer = d["explorer"].as<String>(); pad.receiptUntil = millis() + 15000;
+  } else if (type == "result" && d["ok"] == true && d["summary"].is<const char *>()) {
+    pad.lastKeyLabel = d["summary"].as<String>(); pad.labelUntil = millis() + 3500;
+    if (d["bot"].is<bool>()) { bool on = d["bot"]; pad.keyAnim.begin(xorr::KeyAnim::BotToggle, millis(), pad.keyAnim.tint, on ? 1 : 0); pad.animLabel = on ? "BOT ON" : "BOT OFF"; }
+  } else if (type == "result" && d["ok"] == false) {
+    pad.lastKeyLabel = d["error"].as<String>(); pad.labelUntil = millis() + 5000;
+  } else if (type == "kill_sync") {
+    pad.killed = true; pad.pending = false; pad.armed = false; pad.signalId = "";
+  } else if (type == "rearm_complete") {
+    pad.killed = false;
+  }
+}
+
+int main() {
+  initCrc();
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    JsonDocument d, out;
+    if (deserializeJson(d, line)) { std::cout << "{\"ok\":false,\"error\":\"bad json\"}" << std::endl; continue; }
+    String cmd = d["cmd"] | "";
+    out["ok"] = true;
+    if (cmd == "clock") screenMillis = d["millis"] | 0u;
+    else if (cmd == "record") { JsonVariantConst r = d["record"]; presentationMessage(r, pad, chart); sketchMessage(r); }
+    else if (cmd == "chart") {
+      JsonVariantConst c = d["chart"]; chart = ChartState();
+      chart.ok = true; chart.symbol = c["symbol"] | ""; chart.error = c["error"] | ""; chart.price = c["price"] | 0.f;
+      chart.hasChange = c["change24h"].is<float>(); chart.change24h = chart.hasChange ? c["change24h"].as<float>() : 0;
+      chart.hi = c["hi"] | 0.f; chart.lo = c["lo"] | 0.f;
+      for (JsonVariantConst v : c["closes"].as<JsonArrayConst>()) if (chart.n < sizeof(chart.closes) / sizeof(chart.closes[0])) chart.closes[chart.n++] = v.as<float>();
+      if (chart.price > 0) pad.price = chart.price;
+      pad.chainOk = chart.n > 0 || chart.price > 0;
+    }
+    else if (cmd == "anim") {
+      pad.keyAnim.begin(animNamed(d["kind"] | ""), d["start"] | 0u, d["tint"] | 0, d["value"] | 0);
+      pad.animLabel = d["label"] | "";
+    }
+    else if (cmd == "hold") { pad.killHold = d["kill"] | 0.f; pad.agentHold = d["agent"] | 0.f; }
+    else if (cmd == "listening") pad.listening = d["on"] | false;
+    // The pad's own state changes, mirrored from the sketch: latchKill() and a
+    // key press that only dismisses the wallet card (onKey), and the size the knob holds.
+    else if (cmd == "latch") { pad.killed = true; pad.pending = false; pad.armed = pad.autoAccept = false; pad.signalId = ""; pad.listening = false; }
+    else if (cmd == "dismiss") { pad.fund.visible = pad.portfolio.visible = pad.predict.positionsVisible = false; }
+    // accessibility.h keyEvent(): a press while ACTION NEEDED (or a reply) is up only clears it.
+    else if (cmd == "wake") { pad.errorCode = ""; pad.reply = ""; }
+    else if (cmd == "chain") pad.chain = d["chain"] | "";
+    else if (cmd == "render") {
+      ui::drawFrame(canvas, pad, chart);
+      const uint16_t *px = canvas.getBuffer(); uint32_t h = 2166136261u;
+      for (int i = 0; i < ui::W * ui::H; ++i) { h ^= px[i]; h *= 16777619u; }
+      out["view"] = padMirrorView(pad, millis()); out["hash"] = h;
+      if (pad.errorCode.length()) out["error"] = pad.errorCode.c_str();
+      out["anim"] = xorr::keyAnimName(pad.keyAnim.active(millis()) ? pad.keyAnim.kind : xorr::KeyAnim::None);
+      const char *file = d["out"] | "";
+      if (*file && !writePng(file, px, ui::W, ui::H, d["scale"] | 2)) { out["ok"] = false; out["error"] = "write failed"; }
+    }
+    else { out["ok"] = false; out["error"] = "unknown cmd"; }
+    serializeJson(out, std::cout); std::cout << std::endl;
+  }
+}

@@ -13,6 +13,7 @@ __pycache__/
 *.db-shm
 .DS_Store
 tools/uipreview/preview
+tools/uipreview/keyframes
 tools/uipreview/out/
 firmware/build/
 # Loom's local state (event log, attachments, machine config)

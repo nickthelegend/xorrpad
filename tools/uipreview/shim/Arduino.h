@@ -62,6 +62,10 @@ public:
   String(int v) { char b[24]; snprintf(b, sizeof b, "%d", v); _s = b; }
   String(unsigned v) { char b[24]; snprintf(b, sizeof b, "%u", v); _s = b; }
   String(float v) { char b[32]; snprintf(b, sizeof b, "%.2f", v); _s = b; }
+  String(float v, int decimals) { char b[48]; snprintf(b, sizeof b, "%.*f", decimals, v); _s = b; }
+  String(double v, int decimals) { char b[48]; snprintf(b, sizeof b, "%.*f", decimals, v); _s = b; }
+  // ArduinoJson's Arduino String writer appends through concat().
+  bool concat(const char *s) { if (s) _s += s; return true; }
 
   size_t length() const { return _s.size(); }
   const char *c_str() const { return _s.c_str(); }
