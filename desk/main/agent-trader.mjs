@@ -14,6 +14,9 @@ import { clusterLabel, explorerTx } from "./localfork.mjs";
 
 const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 export const MEMO = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+/** The compute limit of a grant trade: the grant's own checks around a pm-AMM swap measured 696,701 and 700,000+ CU on the
+ * local fork (a first buy on a fresh market ran out at 700k), so the cap is 1M; it is a ceiling, not what a trade uses. */
+export const GRANT_TRADE_CU = 1_000_000;
 const ALLOWED = new Set([PROGRAM_ID.toBase58(), ComputeBudgetProgram.programId.toBase58(), ATA_PROGRAM, MEMO.toBase58()]);
 
 /** The agent's activity log, on chain: a memo the agent key signs inside the same transaction as the
@@ -89,7 +92,7 @@ export class AgentTrader {
     const memo = activityMemo({ grant: this.grant, label: `${label}${intent.usd ? ` $${intent.usd}` : ""}`, reason: intent.reason || "", agent: this.agent });
     const microLamports = await priorityFee(this.connection, built.swap);
     const tx = await agentTransaction(this.connection, this.agent,
-      [computeLimit(700000), ComputeBudgetProgram.setComputeUnitPrice({ microLamports }), memo.ix,
+      [computeLimit(GRANT_TRADE_CU), ComputeBudgetProgram.setComputeUnitPrice({ microLamports }), memo.ix,
         ...vaultAtaInstructions(this.agent, this.grant, built.mints), ...(built.setup || []), ix]);
     const genesis = await this.connection.getGenesisHash();
     await this.key.signGrantTrade(tx, { cluster: this.cluster, connection: this.connection, check: grantTradeOnly(this.grant, (built.setup || []).map(ix => ix.keys[2].pubkey)) });
