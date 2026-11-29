@@ -123,16 +123,28 @@ function ownerKey(owner){
  if(!owner)throw new Error('Setup required: JUPPERPS_AUTHORITY (funded wallet public key)');
  const k=new PublicKey(owner);if(!PublicKey.isOnCurve(k.toBytes()))throw new Error('owner must be an on-curve wallet public key');return k.toBase58();
 }
-function unsigned(j,owner){
+// Jupiter now co-signs some perps transactions itself (its perpSnt... key) and leaves another slot for
+// its execute relay; the owner's slot must still be empty. Such a transaction is partially signed by
+// the owner and posted to /transaction/execute (as Jupiter's own CLI does), not sent to RPC directly.
+function unsigned(j,owner,action){
  const tx=VersionedTransaction.deserialize(Buffer.from(j.serializedTxBase64,'base64'));
- if(tx.message.staticAccountKeys[0].toBase58()!==owner||tx.signatures.some(s=>s.some(b=>b!==0)))throw new Error('Jupiter API did not return an unsigned transaction for this owner');
- return {unsignedTx:j.serializedTxBase64,signWith:owner,signing:'external',cluster:'mainnet-beta',quote:j.quote,...j.txMetadata};
+ if(tx.message.staticAccountKeys[0].toBase58()!==owner||tx.signatures[0].some(b=>b!==0))throw new Error('Jupiter API did not return an unsigned transaction for this owner');
+ const relay=tx.message.header.numRequiredSignatures>1;
+ return {unsignedTx:j.serializedTxBase64,signWith:owner,signing:'external',cluster:'mainnet-beta',quote:j.quote,...j.txMetadata,
+  action,submit:relay?'jupiter-execute':'rpc'};
+}
+/** Post an owner-signed perps transaction to Jupiter's execute relay; returns the signature. */
+export async function execute(action,signedTxBase64){
+ if(!['increase-position','decrease-position','close-position'].includes(action))throw new Error('invalid Jupiter execute action');
+ const r=await api('transaction/execute',{action,serializedTxBase64:signedTxBase64});
+ if(!r.txid)throw new Error('Jupiter execute returned no signature');
+ return r.txid;
 }
 export async function buildOpen({owner,authority,market,side,usd,leverage,slippageBps=100}){
  owner=ownerKey(owner||authority);await perpQuote({market,side,usd,leverage});
  if(!Number.isInteger(slippageBps)||slippageBps<0||slippageBps>9999)throw new Error('invalid slippageBps');
  return unsigned(await api('positions/increase',{asset:market.toUpperCase().replace(/-PERP$/,''),inputToken:'USDC',
-  inputTokenAmount:String(Math.floor(Number(usd)*1e6)),side,leverage:String(leverage),maxSlippageBps:String(slippageBps),walletAddress:owner}),owner);
+  inputTokenAmount:String(Math.floor(Number(usd)*1e6)),side,leverage:String(leverage),maxSlippageBps:String(slippageBps),walletAddress:owner}),owner,'increase-position');
 }
 // API decimal USD fields use 6 places; no inferred liquidation or leverage.
 export function positionRow(p,owner) {
@@ -177,7 +189,7 @@ export async function buildCancel({owner,positionRequestPubkey,path}) {
  owner=ownerKey(owner);if(!['orders/limit','tpsl'].includes(path) || !positionRequestPubkey)throw Error('invalid cancel input');
  const result=await api(path,{positionRequestPubkey},'DELETE');
  if(result.requireKeeperSignature || (result.transactionType && result.transactionType!=='legacy'))throw Error('Setup required: Jupiter cancellation requires an external keeper signing flow');
- return {...unsigned(result,owner),reduceOnly:true,cancel:true};
+ return {...unsigned(result,owner,'cancel-tpsl'),reduceOnly:true,cancel:true};
 }
 export function decreaseSize(sizeUsd,reducePct=100) {
  if(![50,100].includes(reducePct) || typeof sizeUsd!=='string' || !/^\d+$/.test(sizeUsd))throw Error('invalid reduce size');
@@ -193,7 +205,7 @@ export async function buildClose({owner,position,slippageBps=100,reducePct=100,e
  const sizeUsdDelta=decreaseSize(p.sizeUsd,reducePct);
  const result=await api('positions/decrease',{positionPubkey:position,receiveToken:'USDC',entirePosition:reducePct===100,
   ...(reducePct===50?{sizeUsdDelta,collateralUsdDelta:'0'}:{}),maxSlippageBps:String(slippageBps)});
- return {...unsigned(result,owner),reduceOnly:true,reducePct,sizeUsdDelta};
+ return {...unsigned(result,owner,reducePct===100?'close-position':'decrease-position'),reduceOnly:true,reducePct,sizeUsdDelta};
 }
 export async function quoteClose(input) {
  const p=(await positions(input.owner)).find(p=>p.position===input.position);
