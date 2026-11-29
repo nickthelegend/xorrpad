@@ -63,28 +63,42 @@ export async function buildSwap({ taker, inputMint, outputMint, amount, slippage
   return jup(`/swap/v2/build?${q}`);
 }
 
-/** One swap as a v0 transaction for `taker` (fee payer and signer). */
+/** Serialized size, or Infinity when the message doesn't fit a transaction at all. */
+function sizeOf(tx) { try { return tx.serialize().length; } catch { return Infinity; } }
+const MAX_TX = 1232, ACCOUNT_STEPS = [undefined, 40, 28, 20];
+
+/** One swap as a v0 transaction for `taker` (fee payer and signer). Jupiter's route can exceed Solana's 1232-byte
+ * limit, so a route that doesn't fit is rebuilt with fewer accounts (maxAccounts 40, 28, 20). */
 export async function spotSwap({ connection, taker, inputMint, outputMint, amount, slippageBps = 100 }) {
-  const b = await buildSwap({ taker, inputMint, outputMint, amount, slippageBps });
-  const instructions = [...(b.computeBudgetInstructions ?? []).map(ix), ...body(b)];
-  if (!instructions.some(i => i.programId.equals(ComputeBudgetProgram.programId))) instructions.unshift(ComputeBudgetProgram.setComputeUnitLimit({ units: 800_000 }));
-  const latest = await connection.getLatestBlockhash("confirmed");
-  const message = new TransactionMessage({ payerKey: new PublicKey(taker), recentBlockhash: latest.blockhash, instructions }).compileToV0Message(luts(b));
-  return { tx: new VersionedTransaction(message), latest, inputMint: b.inputMint, outputMint: b.outputMint, inAmount: BigInt(b.inAmount), outAmount: BigInt(b.outAmount),
-    minOut: BigInt(b.otherAmountThreshold), slippageBps: b.slippageBps, priceImpactPct: Number(b.priceImpactPct ?? 0), route: labels(b) };
+  for (const maxAccounts of ACCOUNT_STEPS) {
+    const b = await buildSwap({ taker, inputMint, outputMint, amount, slippageBps, maxAccounts });
+    const instructions = [...(b.computeBudgetInstructions ?? []).map(ix), ...body(b)];
+    if (!instructions.some(i => i.programId.equals(ComputeBudgetProgram.programId))) instructions.unshift(ComputeBudgetProgram.setComputeUnitLimit({ units: 800_000 }));
+    const latest = await connection.getLatestBlockhash("confirmed");
+    const message = new TransactionMessage({ payerKey: new PublicKey(taker), recentBlockhash: latest.blockhash, instructions }).compileToV0Message(luts(b));
+    const tx = new VersionedTransaction(message), bytes = sizeOf(tx);
+    if (bytes > MAX_TX) continue;
+    return { tx, bytes, maxAccounts: maxAccounts ?? null, latest, inputMint: b.inputMint, outputMint: b.outputMint, inAmount: BigInt(b.inAmount), outAmount: BigInt(b.outAmount),
+      minOut: BigInt(b.otherAmountThreshold), slippageBps: b.slippageBps, priceImpactPct: Number(b.priceImpactPct ?? 0), route: labels(b) };
+  }
+  throw new Error(`no Jupiter route for this swap fits one ${MAX_TX}-byte transaction, even at 20 accounts`);
 }
 
 /** Buy `mint` with `usdc` (6-dp units) then sell the buy's guaranteed minimum back to USDC, in ONE transaction: the
- * open and the close of a spot position proven together against live pools. */
+ * open and the close of a spot position proven together against live pools (each leg limited to 24, then 16, 12 accounts). */
 export async function spotRoundTrip({ connection, taker, mint, usdc, slippageBps = 100 }) {
-  const buy = await buildSwap({ taker, inputMint: USDC_MINT, outputMint: mint, amount: usdc, slippageBps, maxAccounts: 24 });
-  const minOut = BigInt(buy.otherAmountThreshold);
-  const sell = await buildSwap({ taker, inputMint: mint, outputMint: USDC_MINT, amount: minOut, slippageBps, maxAccounts: 24 });
-  const instructions = [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }), ...body(buy), ...body(sell)];
-  const latest = await connection.getLatestBlockhash("confirmed");
-  const message = new TransactionMessage({ payerKey: new PublicKey(taker), recentBlockhash: latest.blockhash, instructions }).compileToV0Message([...luts(buy), ...luts(sell)]);
-  const tx = new VersionedTransaction(message);
-  return { tx, latest, bytes: tx.serialize().length, buyOut: BigInt(buy.outAmount), boughtMin: minOut, sellOutUsdc: BigInt(sell.outAmount), route: [...labels(buy), ...labels(sell)] };
+  for (const maxAccounts of [24, 16, 12]) {
+    const buy = await buildSwap({ taker, inputMint: USDC_MINT, outputMint: mint, amount: usdc, slippageBps, maxAccounts });
+    const minOut = BigInt(buy.otherAmountThreshold);
+    const sell = await buildSwap({ taker, inputMint: mint, outputMint: USDC_MINT, amount: minOut, slippageBps, maxAccounts });
+    const instructions = [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }), ...body(buy), ...body(sell)];
+    const latest = await connection.getLatestBlockhash("confirmed");
+    const message = new TransactionMessage({ payerKey: new PublicKey(taker), recentBlockhash: latest.blockhash, instructions }).compileToV0Message([...luts(buy), ...luts(sell)]);
+    const tx = new VersionedTransaction(message), bytes = sizeOf(tx);
+    if (bytes > MAX_TX) continue;
+    return { tx, latest, bytes, maxAccounts, buyOut: BigInt(buy.outAmount), boughtMin: minOut, sellOutUsdc: BigInt(sell.outAmount), route: [...labels(buy), ...labels(sell)] };
+  }
+  throw new Error(`no Jupiter round trip for this token fits one ${MAX_TX}-byte transaction, even at 12 accounts a leg`);
 }
 
 /** Jupiter's USD price and the mint's decimals (sizes a "sell $X of a token" swap). */
