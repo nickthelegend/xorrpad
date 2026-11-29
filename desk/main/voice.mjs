@@ -3,7 +3,9 @@
  *
  *   PCM in -> speech-to-text -> a brain that has read memory -> text-to-speech
  *
- * Speech is Deepgram (verified working). The brain is whichever is available:
+ * Speech-to-text is Deepgram. Speech out is local Chatterbox only (CHATTERBOX_URL, default
+ * http://127.0.0.1:8004); with it down, speaking answers "Setup required: CHATTERBOX_URL".
+ * The brain is whichever is available:
  *
  *   claude   the Claude Code CLI (`claude -p`). Preferred, because Sibyl wires
  *            itself into Claude Code as a memory provider, so the same store
@@ -67,12 +69,19 @@ export async function stt(wav) {
   return j.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || "";
 }
 
-/** Local, open-source fallback: a Chatterbox TTS server (OpenAI-style /v1/audio/speech returning
- * 16-bit mono WAV), resampled to the pad's linear16 rate. Used only when CHATTERBOX_URL is set. */
+export const CHATTERBOX_DEFAULT = "http://127.0.0.1:8004";
+export const chatterboxUrl = () => process.env.CHATTERBOX_URL || CHATTERBOX_DEFAULT;
+/** The only speech out: a local Chatterbox TTS server (OpenAI-style /v1/audio/speech returning
+ * 16-bit mono WAV), resampled to the pad's linear16 rate. */
 async function chatterboxPcm(text) {
-  const r = await fetch(new URL("/v1/audio/speech", process.env.CHATTERBOX_URL), {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ input: text, response_format: "wav" }), ...DEADLINE(120_000) });
+  let url, r;
+  try { url = new URL("/v1/audio/speech", chatterboxUrl()); } catch { throw new Error("Setup required: CHATTERBOX_URL (not a URL)"); }
+  try {
+    r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ input: text, response_format: "wav" }), ...DEADLINE(120_000) });
+  } catch (e) {
+    throw new Error(`Setup required: CHATTERBOX_URL (Chatterbox at ${url.origin} did not answer${e.name === "TimeoutError" ? " in 120 s" : ""})`);
+  }
   if (!r.ok) throw new Error(`chatterbox tts ${r.status}`);
   const wav = Buffer.from(await r.arrayBuffer());
   if (wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") throw new Error("chatterbox tts: not a WAV");
@@ -93,17 +102,10 @@ async function chatterboxPcm(text) {
   return out;
 }
 
+/** Text to the pad's 16 kHz linear16 PCM, through Chatterbox only. */
 export async function tts(text) {
-  if (!(await dgKey())) {
-    if (process.env.CHATTERBOX_URL) return chatterboxPcm(text);
-    throw new Error("Setup required: DEEPGRAM_API_KEY (or CHATTERBOX_URL for local speech)");
-  }
-  const r = await fetch(
-    `https://api.deepgram.com/v1/speak?model=aura-2-thalia-en&encoding=linear16&container=none&sample_rate=${SR}`,
-    { method: "POST", headers: { Authorization: `Token ${(await dgKey())}`, "content-type": "application/json" },
-      body: JSON.stringify({ text }), ...DEADLINE(30_000) });
-  if (!r.ok) throw new Error(`tts ${r.status}: ${(await r.text()).slice(0, 160)}`);
-  return Buffer.from(await r.arrayBuffer());
+  if (typeof text !== "string" || !text.trim() || text.length > 10000) throw new Error("invalid speech text");
+  return chatterboxPcm(text);
 }
 
 /** The memory a spoken answer must be grounded in. */

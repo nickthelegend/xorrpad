@@ -104,9 +104,16 @@ test('explain_refusal reads the actual gate and queue; no execution receipt appe
     assert.equal(result.ruleId,verdict.ruleId);assert.deepEqual(result.why,verdict.why);assert.equal(result.signature,undefined);
   }finally{signals.close();}
 });
-test('Deepgram missing key is actionable for STT and TTS',async()=>{
+test('Deepgram missing key is actionable for STT; Deepgram has no speech-out path',async()=>{
   const voice=new DeepgramVoice();await assert.rejects(voice.transcribeLive(),/Setup required: Deepgram API key/);
-  await assert.rejects(voice.speak('Ser, check the venue and risk.'),/Setup required: Deepgram API key/);
+  assert.equal(voice.speak,undefined);
+});
+test('speech out is Chatterbox only: with it down, Setup required: CHATTERBOX_URL',async()=>{
+  const {tts}=await import('../main/voice.mjs'),prev=process.env.CHATTERBOX_URL,prevKey=process.env.DEEPGRAM_API_KEY;
+  // A closed local port, and a Deepgram key present: no Deepgram speech is tried in its place.
+  process.env.CHATTERBOX_URL='http://127.0.0.1:9';process.env.DEEPGRAM_API_KEY='unused-for-speech';
+  try{await assert.rejects(tts('Solana crossed one fifty.'),/^Error: Setup required: CHATTERBOX_URL/);}
+  finally{if(prev===undefined)delete process.env.CHATTERBOX_URL;else process.env.CHATTERBOX_URL=prev;if(prevKey===undefined)delete process.env.DEEPGRAM_API_KEY;else process.env.DEEPGRAM_API_KEY=prevKey;}
 });
 test('real localhost Ollama model list and provider chat', {timeout:90000},async t=>{
   try {
@@ -127,14 +134,14 @@ test('live Anthropic /models and specified default model', {timeout:90000},async
   const response=await llm.chat({system:assemblePrompt(),messages:[{role:'user',content:'Say hello in one short sentence.'}]});
   assert.ok(response.content.trim());assert.equal(response.provider,'anthropic');
 });
-test('live Deepgram Aura PCM streams back through Nova-3', {timeout:120000},async t=>{
-  if(!process.env.DEEPGRAM_API_KEY)return t.skip('DEEPGRAM_API_KEY is not set in the environment; no config files read');
-  const voice=new DeepgramVoice({getKey:async()=>process.env.DEEPGRAM_API_KEY}),audio=[];
-  const pcm=await voice.speak('Hello ser. Check the venue and risk before trading.',{onAudio:c=>audio.push(c)});
-  assert.ok(pcm.length>3200);assert.notEqual(pcm.subarray(0,4).toString(),'RIFF');
-  assert.ok(audio.length>1);assert.equal(audio.at(-1).end,true);assert.ok(audio.every((c,i)=>c.seq===i&&c.pcm.length<=512&&c.pcm.length%2===0));
-  assert.deepEqual(Buffer.concat(audio.map(c=>c.pcm)),pcm);
-  const updates=[],live=await voice.transcribeLive({onTranscript:t=>updates.push(t)});
+test('live Chatterbox speech (16 kHz PCM for the pad), heard back by Nova-3', {timeout:300000},async t=>{
+  const {tts,chatterboxUrl}=await import('../main/voice.mjs');
+  const up=await fetch(new URL('/v1/audio/voices',chatterboxUrl()),{signal:AbortSignal.timeout(3000)}).then(r=>r.ok,()=>false);
+  if(!up)return t.skip('Setup required: CHATTERBOX_URL (start wave1/chatterbox-api/run.sh)');
+  const pcm=await tts('Hello ser. Check the venue and risk before trading.');
+  assert.ok(pcm.length>16000);assert.notEqual(pcm.subarray(0,4).toString(),'RIFF');assert.equal(pcm.length%2,0);
+  if(!process.env.DEEPGRAM_API_KEY)return t.diagnostic('Nova-3 read-back skipped: DEEPGRAM_API_KEY is not set in the environment');
+  const voice=new DeepgramVoice({getKey:async()=>process.env.DEEPGRAM_API_KEY}),updates=[],live=await voice.transcribeLive({onTranscript:t=>updates.push(t)});
   try {for(let i=0;i<pcm.length;i+=512)live.write(pcm.subarray(i,i+512));const text=await live.finish();assert.match(text,/venue|risk|trading/i);assert.ok(updates.some(t=>t.final));}
   finally{live.abort();}
 });

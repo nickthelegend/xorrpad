@@ -190,14 +190,10 @@ export function createServer(mem) {
     announce:async e => {
       if (!state.armed) throw new Error('disarmed — re-arm before trading');
       const text = `Auto-accepting. ${proposalSpeech(e.proposal)}`;
-      if (await credentials.get('deepgram')) await speakReply(text);
-      else {
-        // Local speech (Chatterbox) is slower than the 60 s signal can wait for a full read-out, so it
-        // announces only the essentials: what, how much, where. Nothing executes until it has spoken.
-        const sig = e.proposal.signal, short = `Auto-accepting ${sig.outcomeSide ? `${sig.side.toLowerCase()} ${sig.outcomeSide}` : sig.side.toLowerCase()} ${sig.symbol?.startsWith("pmamm:") ? "outcome" : sig.symbol}, ${e.proposal.verdict.sizeUsd} dollars, ${sig.venue || e.proposal.routing?.best?.venue || ""}.`;
-        const pcm = await tts(short);
-        signals.publish({type:'speech',text:short,pcm:pcm.toString('base64'),sampleRate:16000});
-      }
+      // Local speech (Chatterbox) is slower than the 60 s signal can wait for a full read-out, so it
+      // announces only the essentials: what, how much, where. Nothing executes until it has spoken.
+      const sig = e.proposal.signal, short = `Auto-accepting ${sig.outcomeSide ? `${sig.side.toLowerCase()} ${sig.outcomeSide}` : sig.side.toLowerCase()} ${sig.symbol?.startsWith("pmamm:") ? "outcome" : sig.symbol}, ${e.proposal.verdict.sizeUsd} dollars, ${sig.venue || e.proposal.routing?.best?.venue || ""}.`;
+      await speakReply(short);
       note(text);
     },
   });
@@ -216,9 +212,13 @@ export function createServer(mem) {
     if (e.type === 'signal' && state.pending?.id === e.signal.id && ['refused','expired','executed','failed'].includes(e.signal.state)) state.pending = null;
   });
   let speechTail=Promise.resolve();
+  // Speech out is Chatterbox only (voice.mjs tts); pads get it as ordered 512-byte chunks, the first carrying the text.
   const speakReply = text => {
-    const result=speechTail.then(() => deepgram.speak(text,{onAudio:chunk => signals.publish({type:'speech_chunk',text,
-      ...chunk,pcm:chunk.pcm.toString('base64')})}));
+    const result=speechTail.then(async () => {
+      const pcm=await tts(text),stream=randomUUID();
+      for(let o=0,seq=0;;o+=512,seq++){const end=o+512>=pcm.length;signals.publish({type:'speech_chunk',text,stream,seq,end,pcm:pcm.subarray(o,o+512).toString('base64'),sampleRate:16000});if(end)break;}
+      return pcm;
+    });
     speechTail=result.catch(()=>{});return result;
   };
   async function answerAgent(message,{chatId,title='Voice conversation'}={}) {
@@ -337,9 +337,10 @@ export function createServer(mem) {
         try {
           const transcript=await deepgram.transcribe(pcm,{onTranscript:t => signals.publish({type:'transcript',device:'desk',...t})});
           const reply=await voiceAnswer(transcript,'desk');
+          let speech;
+          try{speech=await tts(reply);}catch(e){return send(e.message.startsWith('Setup required:')?503:502,{error:e.message,transcript,reply});}
           res.writeHead(200,{'content-type':'application/octet-stream','x-transcript':encodeURIComponent(transcript),'x-reply':encodeURIComponent(reply),'x-action':'ANSWER'});
-          await deepgram.speak(reply,{onAudio:chunk => {if(!res.destroyed && chunk.pcm.length)res.write(chunk.pcm);}});
-          return res.end();
+          return res.end(speech);
         }catch(e){if(!res.headersSent)return send(e.message.startsWith('Setup required:')?503:502,{error:e.message});res.destroy();return;}
       }
       try {
@@ -408,7 +409,7 @@ export function createServer(mem) {
         return res.end(out);
       } catch (e) {
         console.error("[voice]", e.message);
-        if (!res.headersSent) { res.writeHead(500, { "content-type": "application/json" });
+        if (!res.headersSent) { res.writeHead(String(e.message).startsWith("Setup required:") ? 503 : 500, { "content-type": "application/json" });
           res.end(JSON.stringify({ error: String(e.message) })); }
         return;
       }
@@ -888,7 +889,7 @@ export function createServer(mem) {
                                "x-sample-rate": "16000" });
           return res.end(pcm);
         } catch (e) {
-          return send(502, { error: `speech failed: ${String(e.message || e).slice(0, 120)}` });
+          return send(String(e.message).startsWith("Setup required:") ? 503 : 502, { error: `speech failed: ${String(e.message || e).slice(0, 120)}` });
         }
       }
 
@@ -1167,8 +1168,12 @@ export function createServer(mem) {
     if(!(await credentials.get('deepgram')))return null;
     const live=await deepgram.transcribeLive({onTranscript:t => signals.publish({type:'transcript',device,...t})});
     return {write:pcm => live.write(pcm),abort:() => live.abort(),finish:async () => {
-      const transcript=await live.finish();
-      await speakReply(await voiceAnswer(transcript,device));
+      const transcript=await live.finish(),reply=await voiceAnswer(transcript,device);
+      // With Chatterbox down the pad still shows the answer, and says why it is silent.
+      try{await speakReply(reply);}catch(e){
+        signals.publish({type:'speech_error',device,text:reply,error:e.message});
+        for(const p of srv.padlink.peers)if(p.device===device && (!p.secure || p.verified))srv.padlink.send(p,{type:'reply',text:`${reply}\n${e.message}`.slice(0,2000)});
+      }
     }};
   },status:() => ({...livePulse,armed:state.armed,market:state.market,sizeUsd:state.sizeUsd,remembers:!!padBrief?.limits,
     agent:state.agent,venue:state.pending?.sig?.venue || '',autoAccept:Object.values(permissions.read().autoAccept).some(group => Object.values(group).some(Boolean))})});
@@ -1178,10 +1183,7 @@ export function createServer(mem) {
   signals.on('event',e=>{
     if(e.type!=='pad_signer' || !e.ok || !e.automatic)return;
     const text=`Pad policy auto-accepted signing for ${e.signalId}.`;note(text);
-    (async()=>{
-      if(await credentials.get('deepgram'))await speakReply(text);
-      else {const pcm=await tts(text);signals.publish({type:'speech',text,pcm:pcm.toString('base64'),sampleRate:16000});}
-    })().catch(error=>signals.publish({type:'pad_signer_speech_error',error:error.message}));
+    speakReply(text).catch(error=>signals.publish({type:'pad_signer_speech_error',error:error.message}));
   });
   srv.padlink.bind(srv);
   let seenDevices=new Set();

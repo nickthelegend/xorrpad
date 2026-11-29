@@ -1,6 +1,5 @@
-/** Live Nova-3 input and raw Aura PCM output. Keys never leave this process except to Deepgram. */
+/** Live Nova-3 speech-to-text. Speech out is Chatterbox (voice.mjs tts). Keys never leave this process except to Deepgram. */
 import { WebSocket } from 'ws';
-import { randomUUID } from 'node:crypto';
 const missing = () => new Error('Setup required: Deepgram API key');
 async function socket(endpoint,key) {
   if (!key) throw missing();
@@ -56,40 +55,5 @@ export class DeepgramVoice {
   async transcribe(pcm,options) {
     const input=await this.transcribeLive(options);
     try {input.write(pcm);return await input.finish();}catch(e){input.abort();throw e;}
-  }
-  async speak(text,{onAudio=()=>{}}={}) {
-    if(typeof text!=='string' || !text.trim() || text.length>10000)throw new Error('invalid speech text');
-    const ws=await socket('speak?model=aura-2-thalia-en&encoding=linear16&sample_rate=16000&container=none',await this.getKey());
-    const stream=randomUUID(),chunks=[];let seq=0,bytes=0,pending=Buffer.alloc(0);
-    return new Promise((resolve,reject)=>{
-      let settled=false;
-      const cleanup=()=>clearTimeout(timeout);
-      const fail=e=>{if(settled)return;settled=true;cleanup();ws.terminate();reject(e);};
-      const timeout=setTimeout(()=>fail(new Error('Deepgram speech timed out')),45000);
-      ws.on('error',()=>fail(new Error('Deepgram speech connection failed')));
-      ws.on('close',()=>{if(!settled)fail(new Error('Deepgram speech closed before flush'));});
-      ws.on('message',(data,binary)=>{
-        try {
-          if(binary) {
-            bytes+=data.length;if(bytes>4*1024*1024)throw new Error('Deepgram speech output limit');
-            pending=Buffer.concat([pending,data]);
-            while(pending.length>=512){const pcm=Buffer.from(pending.subarray(0,512));pending=pending.subarray(512);chunks.push(pcm);onAudio({stream,seq:seq++,end:false,pcm,sampleRate:16000});}
-          } else {
-            const m=JSON.parse(data.toString());
-            if(m.type==='Error')throw new Error('Deepgram speech failed');
-            if(m.type==='Flushed') {
-              if(pending.length%2)throw new Error('Deepgram returned partial PCM sample');
-              if(pending.length)chunks.push(pending);
-              onAudio({stream,seq:seq++,end:true,pcm:pending,sampleRate:16000});
-              if(!bytes)throw new Error('Deepgram returned no speech');
-              settled=true;cleanup();ws.send('{"type":"Close"}');ws.close();resolve(Buffer.concat(chunks));
-            }
-          }
-        }catch(e){fail(e);}
-      });
-      // Speak messages stay below the provider's per-message text limit.
-      for(let offset=0;offset<text.length;offset+=1800)ws.send(JSON.stringify({type:'Speak',text:text.slice(offset,offset+1800)}));
-      ws.send('{"type":"Flush"}');
-    });
   }
 }

@@ -95,9 +95,9 @@ test("LOCAL FORK: pad YES and capped auto-accept both fill real pm-AMM trades th
     console.log(`LOCAL FORK fill 1 (pad YES): ${receipt.signature} YES=${afterManual / 1e6}`);
 
     // 5. Opt-in auto-accept for pm-AMM predictions, capped at $5: fills with no key press.
-    // Auto-accepted trades are always spoken first (Deepgram, or local Chatterbox via CHATTERBOX_URL);
+    // Auto-accepted trades are always spoken first, through local Chatterbox (CHATTERBOX_URL, default :8004);
     // warm the local model so its cold load doesn't outlive the 60 s signal.
-    if (process.env.CHATTERBOX_URL) await fetch(new URL("/v1/audio/speech", process.env.CHATTERBOX_URL), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: "Auto-accepting.", response_format: "wav" }) });
+    await fetch(new URL("/v1/audio/speech", process.env.CHATTERBOX_URL || "http://127.0.0.1:8004"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: "Auto-accepting.", response_format: "wav" }) }).catch(() => {});
     await fetch(origin + "/permissions", { method: "POST", headers, body: JSON.stringify({ autoAccept: { venues: { pmamm: true }, kinds: { predict: true } }, maxTradeUsd: 5, maxDayUsd: 20, alwaysAskAboveUsd: 5 }) });
     const n1 = pad.history.length; pad.key(action);
     const auto = await pad.waitFor((m) => m.type === "receipt", { after: n1, timeout: 120000 });
