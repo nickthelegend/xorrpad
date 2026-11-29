@@ -4,25 +4,47 @@
  * Everything here BUILDS unsigned transactions; the caller's wallet signs. `simulate()` runs a
  * built transaction against mainnet RPC with signature checks off, which is how the dry run
  * proves the instructions without money. */
-import { createPhoenixClient, Side, OrderFlags, baseLotsToBaseUnits } from "@ellipsis-labs/rise";
+import { createPhoenixClient, Side, OrderFlags, baseLotsToBaseUnits, baseUnitsToBaseLotsWithMarketParams, flight as Flight } from "@ellipsis-labs/rise";
 import { PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } from "@solana/web3.js";
 import { API, PROGRAM, perpMarkets, perpQuote, simulationConnection } from "./phoenix.mjs";
 
 export const USDC_DECIMALS = 6;
 const MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 
-function client() {
+/** Phoenix Flight, the builder-code proxy program: an order routed with a builder authority pays that builder its
+ * fee (bps, set once with registerBuilder) on top of Phoenix's taker fee, into the builder's own Phoenix trader
+ * account, in the fill transaction (docs.phoenix.trade/builder-codes). */
+export const FLIGHT_PROGRAM = new PublicKey("F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W");
+
+/** The desk's Flight builder from XORR_PHOENIX_BUILDER (a public address; absent = orders carry no builder). */
+export function flightFromEnv(env = process.env) {
+  const v = env.XORR_PHOENIX_BUILDER;
+  if (!v) return null;
+  let key;
+  try { key = new PublicKey(v); } catch { throw new Error("XORR_PHOENIX_BUILDER must be a Solana public address"); }
+  if (!PublicKey.isOnCurve(key.toBytes())) throw new Error("XORR_PHOENIX_BUILDER must be an on-curve wallet address");
+  return { builderAuthority: key.toBase58() };
+}
+/** `flight` undefined = the env builder; null/false = no builder; { builderAuthority, feeBpsOverride? } = that one. */
+function resolveFlight(flight) {
+  if (flight === undefined) return flightFromEnv();
+  if (!flight) return null;
+  return { builderAuthority: new PublicKey(flight.builderAuthority).toBase58(), feeBpsOverride: flight.feeBpsOverride ?? null };
+}
+
+function client(flight) {
   return createPhoenixClient({ apiUrl: API, phoenixEnv: "prod", programAddress: PROGRAM.toBase58(),
     auth: false, ws: false, exchangeMetadata: { stream: false, rpc: { enabled: false } },
-    timeout: 20000, rateLimitRetry: false, rateLimitCooldown: false });
+    timeout: 20000, rateLimitRetry: false, rateLimitCooldown: false,
+    ...(flight ? { flight: { builderAuthority: flight.builderAuthority, feeBpsOverride: flight.feeBpsOverride ?? null } } : {}) });
 }
-async function using(fn) { const c = client(); try { return await fn(c); } finally { c.dispose(); } }
+async function using(fn, flight) { const c = client(flight); try { return await fn(c); } finally { c.dispose(); } }
 
-const ALLOWED_PROGRAMS = new Set([PROGRAM.toBase58(),
+const ALLOWED_PROGRAMS = new Set([PROGRAM.toBase58(), FLIGHT_PROGRAM.toBase58(),
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
   "11111111111111111111111111111111", "ComputeBudget111111111111111111111111111111"]);
-/** Kit-style instruction (programAddress, accounts[role], data) to web3.js. Only Phoenix, Ember and
- * the SPL/ATA/system programs are accepted, so a changed API cannot slip another program in. */
+/** Kit-style instruction (programAddress, accounts[role], data) to web3.js. Only Phoenix, Ember, Flight
+ * (builder codes) and the SPL/ATA/system programs are accepted, so a changed API cannot slip another program in. */
 export function web3(ix, { ember } = {}) {
   const programId = ix.programAddress ?? ix.programId;
   if (!ALLOWED_PROGRAMS.has(programId) && programId !== ember) throw new Error(`unexpected program in a Phoenix instruction: ${programId}`);
@@ -96,9 +118,11 @@ export async function withdrawInstructions({ authority, usd, units, traderPdaInd
 
 const SIDE = { buy: "long", long: "long", sell: "short", short: "short" };
 /** One order instruction. type: market (IOC with a price limit from the live book + slippage),
- * limit, or post (post-only, never takes). Size is in base lots (`lots`) or USD notional (`usd`). */
+ * limit, or post (post-only, never takes). Size is in base lots (`lots`) or USD notional (`usd`).
+ * `flight`: undefined routes through the env builder (XORR_PHOENIX_BUILDER), null sends no builder. */
 export async function orderInstruction({ authority, market, side, type = "market", lots, usd, leverage = 1, price, slippageBps = 100,
-  reduceOnly = false, traderPdaIndex = 0, subaccountIndex = 0 }) {
+  reduceOnly = false, traderPdaIndex = 0, subaccountIndex = 0, flight }) {
+  const builder = resolveFlight(flight);
   side = SIDE[side];
   if (!side) throw new Error('side must be "buy" or "sell"');
   if (!["market", "limit", "post"].includes(type)) throw new Error("type must be market, limit or post");
@@ -140,18 +164,67 @@ export async function orderInstruction({ authority, market, side, type = "market
           clientOrderId: 0n, slide: false, lastValidSlot: null, orderFlags, cancelExisting: false } });
     }
     return { instruction: web3(ix), market: m.market, side, type, baseUnits: Number(size), limitPrice, reduceOnly, quote,
-      notionalUsd: Number(size) * (type === "market" ? quote.entryPrice : limitPrice), takerFeeRate: m.takerFeeRate };
-  });
+      notionalUsd: Number(size) * (type === "market" ? quote.entryPrice : limitPrice), takerFeeRate: m.takerFeeRate,
+      builder: builder?.builderAuthority ?? null };
+  }, builder);
 }
 /** Reduce-only close of the trader's whole position in `market`, from a fresh (uncached) trader
  * snapshot, priced by walking the live book at that exact size. */
-export async function closeInstruction({ authority, market, slippageBps = 100, traderPdaIndex = 0 }) {
+export async function closeInstruction({ authority, market, slippageBps = 100, traderPdaIndex = 0, flight }) {
   const status = await traderStatus(authority, traderPdaIndex);
   const p = status.positions.find(x => x.market === String(market).toUpperCase());
   if (!p) throw new Error(`no open Phoenix position in ${market}`);
   const lots = BigInt(p.baseLots), magnitude = lots < 0n ? -lots : lots;
   return orderInstruction({ authority, market: p.market, side: lots > 0n ? "sell" : "buy", type: "market", lots: magnitude,
-    leverage: 1, slippageBps, reduceOnly: true, traderPdaIndex, subaccountIndex: p.subaccountIndex });
+    leverage: 1, slippageBps, reduceOnly: true, traderPdaIndex, subaccountIndex: p.subaccountIndex, flight });
+}
+
+/** Register `authority` as a Flight builder charging `feeBps` (1 to 100) on top of Phoenix's fee on every order
+ * routed with it; the fees land in `authority`'s own Phoenix trader account. One-time; built here, signed by
+ * `authority` in its own wallet. */
+export async function registerBuilder(authority, feeBps) {
+  if (!Number.isInteger(feeBps) || feeBps < 1 || feeBps > 100) throw new Error("feeBps must be a whole number from 1 to 100");
+  return web3(await Flight.buildRegisterBuilderIx({ traderAuthority: new PublicKey(authority).toBase58(), feeBps: BigInt(feeBps), phoenixEnv: "prod" }));
+}
+/** A builder's Flight state read from chain: null when `authority` never registered as a builder. */
+export async function builderState(connection, authority) {
+  const address = await Flight.getFlightBuilderStateAddress(new PublicKey(authority).toBase58(), PROGRAM.toBase58());
+  const a = await connection.getAccountInfo(new PublicKey(address));
+  if (!a) return null;
+  if (!a.owner.equals(FLIGHT_PROGRAM)) throw new Error("Flight builder state is not owned by the Flight program");
+  const b = Flight.decodeBuilderState(a.data);
+  return { address, authority: b.authorityKey, feeCollectorTrader: b.traderKey, active: b.isActive, feeBps: Number(b.feeBps) };
+}
+
+/** Base lots for a USD notional at the live mark, rounded down to the market's lot size. */
+export async function lotsFor(market, notionalUsd) {
+  const m = (await perpMarkets()).find(x => x.market === String(market).toUpperCase().replace(/-PERP$/, ""));
+  if (!m) throw new Error(`unknown Phoenix market: ${market}`);
+  if (!(m.markPrice > 0)) throw new Error(`Phoenix ${m.market} has no mark price`);
+  if (!(Number(notionalUsd) > 0)) throw new Error("notionalUsd must be positive");
+  const lots = baseUnitsToBaseLotsWithMarketParams(Number(notionalUsd) / m.markPrice, m);
+  return { market: m.market, lots, baseUnits: baseLotsToBaseUnits(lots, m.baseLotsDecimals), markPrice: m.markPrice };
+}
+/** Walk the live Phoenix book for `lots` base lots on one side: average fill, worst level touched, notional and fee. */
+export async function bookQuote({ market, side, lots }) {
+  side = SIDE[side];
+  if (!side) throw new Error('side must be "buy" or "sell"');
+  const m = (await perpMarkets()).find(x => x.market === String(market).toUpperCase().replace(/-PERP$/, ""));
+  if (!m) throw new Error(`unknown Phoenix market: ${market}`);
+  const n = BigInt(lots);
+  if (n <= 0n) throw new Error("lots must be at least 1");
+  const units = baseLotsToBaseUnits(n, m.baseLotsDecimals);
+  const book = await using(c => c.api.orderbook().getOrderbook(m.market, { includeSplines: true }));
+  const levels = (side === "long" ? book.asks : book.bids).slice().sort((a, b) => side === "long" ? a[0] - b[0] : b[0] - a[0]);
+  let left = units, cost = 0, worst = 0;
+  for (const [p, size] of levels) {
+    if (!(p > 0) || !(size > 0)) continue;
+    const take = Math.min(left, size); cost += take * p; left -= take; worst = p;
+    if (left <= Math.max(1e-12, units * 1e-12)) break;
+  }
+  if (left > Math.max(1e-12, units * 1e-12) || !worst) throw new Error("not enough live Phoenix order-book depth for this size");
+  return { market: m.market, side, lots: n.toString(), baseUnits: units, entryPrice: cost / units, worstPrice: worst, notionalUsd: cost,
+    takerFeeUsd: cost * m.takerFeeRate, takerFeeRate: m.takerFeeRate, markPrice: m.markPrice, slot: book.slot };
 }
 
 /** Phoenix trader readiness for an authority: uninitialized / registered, collateral (USD) and positions. */
@@ -189,4 +262,4 @@ export async function simulate(connection, tx) {
   return { ok: !r.value.err, err: r.value.err, unitsConsumed: r.value.unitsConsumed, logs: r.value.logs, slot: r.context.slot };
 }
 
-export { simulationConnection };
+export { simulationConnection, perpMarkets };
