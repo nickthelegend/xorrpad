@@ -71,6 +71,8 @@ import { BOOK } from './strategies.mjs';
 import { GrantDesk, GRANT_ROUTES } from './grant-desk.mjs';
 import { handleAction, ACTION_HEADERS, chainHeader } from './actions.mjs';
 import { route as liveRoute, LIVE_ROUTES } from './markets-live.mjs';
+import { route as venueRoute, ROUTES as VENUE_ROUTES } from './venue-routes.mjs';
+import { route as agentRoute, ROUTES as AGENT_ROUTES } from './agent-routes.mjs';
 
 /** Solana venues share the same read-only interface. */
 const CHAIN = activeChain();
@@ -440,6 +442,13 @@ export function createServer(mem) {
     if (url.pathname.startsWith('/phoenix/') || url.pathname === '/xstocks') {
       try { if (await liveRoute(url, send, body)) return; }
       catch (e) { return send(e.status || 502, { error: String(e.message || e) }); }
+    }
+    // Venue router: Phoenix, Jupiter spot + Prediction, Pacifica (venue-routes.mjs); agent alerts, rules, bots and the
+    // strategy market (agent-routes.mjs). Each owns exactly the paths in its ROUTES table.
+    for (const [table, handler] of [[VENUE_ROUTES, venueRoute], [AGENT_ROUTES, agentRoute]]) {
+      if (!Object.hasOwn(table, url.pathname)) continue;
+      try { if (await handler(url, send, body)) return; }
+      catch (e) { const m = String(e.message || e); return send(e.status || (m.startsWith('Setup required:') ? 503 : 502), { error: m, ...(m.startsWith('Setup required:') ? { status: 'Setup required' } : {}) }); }
     }
     // The agent grant and its Autopilot (programs/xorr-grant, grant-desk.mjs).
     if (url.pathname.startsWith('/grant')) {
@@ -1454,7 +1463,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
-  ...GRANT_ROUTES, ...LIVE_ROUTES,
+  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 
