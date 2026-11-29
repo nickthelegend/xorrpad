@@ -61,8 +61,9 @@ const fail = (m, status = 400) => { throw Object.assign(new Error(m), { status }
 
 export class AgentDesk {
   /** grants: () => GrantDesk (lazy); speak: text => Promise (Chatterbox). */
-  constructor({ grants, padlink = null, publish = () => {}, speak = async () => {}, isArmed = () => true, dir = appDataDir(), wallet, tickSec } = {}) {
-    Object.assign(this, { grants, padlink, publish, speak, isArmed, dir });
+  /** autostart: adding an alert, rule, hire or starting a bot starts the scheduler (tests drive passes by hand). */
+  constructor({ grants, padlink = null, publish = () => {}, speak = async () => {}, isArmed = () => true, dir = appDataDir(), wallet, tickSec, autostart = true } = {}) {
+    Object.assign(this, { grants, padlink, publish, speak, isArmed, dir, autostart });
     this.wallet = wallet || new SessionWallet({ dir });
     this.tickSec = tickSec ?? Number(process.env.XORR_AGENT_TICK_SEC || 15);
     this.file = path.join(dir, "agent-desk.json");
@@ -242,7 +243,7 @@ export class AgentDesk {
     return s.alerts.some(a => a.status === "active") || s.rules.some(r => r.status === "active") || s.bots.some(b => b.running) || s.hires.some(h => h.status === "active");
   }
   #autostart() {
-    if (this.timer) return this.status().scheduler;
+    if (this.timer || !this.autostart) return this.status().scheduler;
     if (!this.isArmed()) return { running: false, reason: "disarmed on the pad (KILL): saved, the scheduler starts when you re-arm and ask" };
     return this.start().scheduler;
   }
