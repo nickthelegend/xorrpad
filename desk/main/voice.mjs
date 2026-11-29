@@ -17,6 +17,8 @@
  * grounded in the same memory that gates the trades.
  */
 import { assemblePrompt } from './persona.mjs';
+import { MARKETS } from './markets.mjs';
+import { XSTOCKS } from './xstocks.mjs';
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const exec = promisify(execFile);
@@ -216,8 +218,13 @@ async function brainGroq(question, context, system=SYSTEM) {
 // together before matching so the pad hears a ticker as a ticker.
 const glue = (s) => s.replace(/\b(?:[a-z][\s.]+)+[a-z]\b/g, (m) => m.replace(/[\s.]/g, ""));
 
-// One alias set per tradeable market, spelled the way people actually say them.
+// One alias set per market, spelled the way people actually say them. The desk's verified book
+// comes first: SOL, and each xStock by its ticker with the x said or spelled ("spy x", "s p y x").
+// A spoken alias names a ticker; resolveMarket() then checks the desk really trades it.
 const ALIASES = {
+  SOL:     /\b(sol|solana)\b/,
+  ...Object.fromEntries(Object.keys(XSTOCKS).map((s) => [s, new RegExp(`\\b${s.replace(/x$/, "").toLowerCase()}\\s?(?:x|ex)\\b`)])),
+  // Kept from the Base book so a spoken ETH or AERO is refused by name here, never swapped for the market in hand.
   // "ETA" is what Deepgram returns for a spoken "ETH" often enough to have
   // bought the wrong asset once. "E T A" and "eath" are the same slip.
   // "e t eight" is Deepgram spelling E-T-H aloud and hearing the H as "eight".
@@ -398,7 +405,14 @@ export function parseAmount(t) {
 }
 
 /** Does this sound like an order? Returns a signal, or null for chit-chat. */
-export function parseIntent(text, fallbackAgent = "momentum", market = "ETH") {
+/** The desk's own spelling of a ticker, matched case-insensitively against the markets it trades
+ * (the verified book and the plain catalog tickers; `X@mint` and `mint:` entries need the exact name). */
+const PLAIN = new Map(Object.keys(MARKETS).filter((s) => !/[@:]/.test(s)).map((s) => [s.toUpperCase(), s]));
+export function resolveMarket(name, markets = PLAIN) {
+  return markets.get(String(name || "").toUpperCase()) ?? null;
+}
+
+export function parseIntent(text, fallbackAgent = "momentum", market = "SOL") {
   const raw = (text || "").toLowerCase();
   const t = glue(raw);
   // "buy", "by" and "my" are homophones and speech-to-text picks the wrong one
@@ -415,7 +429,12 @@ export function parseIntent(text, fallbackAgent = "momentum", market = "ETH") {
   if (!side) return null;
   const usd = parseAmount(t);
   if (usd == null) return null;
-  const matched = Object.keys(ALIASES).find((s) => ALIASES[s].test(t));
+  const spoken = Object.keys(ALIASES).find((s) => ALIASES[s].test(t));
+  // A spoken alias for a ticker this desk does not trade (ETH, AERO, USDC) is a named market that
+  // resolved to nothing, and is refused by name below.
+  let matched = spoken ? resolveMarket(spoken) : null;
+  if (spoken && !matched)
+    return { needsMarket: true, side, sizeUsd: usd, heard: spoken, reason: `spoken: "${text}"` };
 
   // "buy forty dollars" with NO market named is still an order — the pad always
   // has one in hand, so use it. But if the operator clearly named something and
@@ -441,7 +460,9 @@ export function parseIntent(text, fallbackAgent = "momentum", market = "ETH") {
       .replace(/[^a-z\s]/g, " ")
       .split(/\s+/).filter((w) => w.length > 1);
 
-    if (leftover.length)
+    // One word left that is exactly a ticker the desk trades ("bonk", "JUP") names that market.
+    if (leftover.length === 1) matched = resolveMarket(leftover[0]);
+    if (leftover.length && !matched)
       return { needsMarket: true, side, sizeUsd: usd, heard: leftover.join(" "),
                reason: `spoken: "${text}"` };
   }

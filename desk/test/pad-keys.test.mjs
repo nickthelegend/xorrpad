@@ -123,11 +123,14 @@ test("keys: every key id on a running desk answers for real", { timeout: 420000 
     assert.ok(portfolio.body.summary.startsWith("PORTFOLIO"), portfolio.body.summary);
 
     // MIC: a spoken (here typed) order goes through the same gate; no text is refused with how to use it.
-    // (An order naming a market, "of SOL", is refused by voice.mjs parseIntent today: it does not resolve
-    // SOL or the xStocks. The market in hand is what an unnamed order uses.)
+    // An unnamed order uses the market in hand; a named one ("of SPYx") trades the market it names.
     const mic = await key("mic", { text: "buy 5 dollars" });
     assert.equal(mic.status, 200); assert.equal(mic.body.ok, true, mic.body.error);
     assert.equal(mic.body.heard, "buy 5 dollars"); assert.equal(mic.body.signal.side, "BUY"); assert.equal(mic.body.signal.symbol, "SOL");
+    await server.signals.cancelAll();
+    const named = await key("mic", { text: "buy 5 dollars of SPYx" });
+    assert.equal(named.status, 200); assert.equal(named.body.ok, true, named.body.error); assert.equal(named.body.signal.symbol, "SPYx");
+    assert.match((await key("mic", { text: "buy 5 dollars of ETH" })).body.error, /"ETH" is not one this desk trades/);
     assert.match((await key("mic")).body.error, /streams to \/voice/);
     await server.signals.cancelAll();
 
