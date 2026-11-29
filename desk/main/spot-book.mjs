@@ -9,7 +9,9 @@ export const TOKENS = Object.assign(Object.create(null), { ...Object.fromEntries
 const byMint = new Map(Object.entries(TOKENS).map(([s,t])=>[t.mint,{...t,symbol:s}]));
 for (const t of catalog.spotMarkets) {
   if (!t.jupiter || !t.symbol || byMint.has(t.mint)) continue;
-  const safeTicker = /^[A-Za-z0-9][A-Za-z0-9._-]{0,20}$/.test(t.symbol);
+  // A ticker needs a letter. Number-only tickers ("0", "7549") are junk memecoins, and as object keys
+  // they enumerate before every other symbol, which made "0" the first market in the book.
+  const safeTicker = /^[A-Za-z0-9][A-Za-z0-9._-]{0,20}$/.test(t.symbol) && /[A-Za-z]/.test(t.symbol);
   const symbol = !safeTicker ? `mint:${t.mint}` : counts.get(t.symbol.toUpperCase())===1 && !Object.keys(TOKENS).some(s=>s.toUpperCase()===t.symbol.toUpperCase())
     ? t.symbol : `${t.symbol}@${t.mint}`;
   const token = {symbol,mint:t.mint,name:t.name,assetClass:t.assetClass,venue:"Jupiter",routeStatus:"quote required",riskNote:REJECTED[t.symbol] || null};

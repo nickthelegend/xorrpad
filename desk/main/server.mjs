@@ -54,7 +54,7 @@ import { stt, tts, think, parseIntent, pcmToWav, configureVoiceKeys } from "./vo
 import { DeepgramVoice } from "./voice-deepgram.mjs";
 import { scan } from "./scan.mjs";
 import { klines, regimeOf } from "./candles.mjs";
-import { MARKETS, SYMBOLS, DELISTED, delistReason } from "./markets.mjs";
+import { MARKETS, SYMBOLS, DELISTED, delistReason, VERIFIED_MARKETS } from "./markets.mjs";
 import { active as activeChain, survey as surveyChains, assertNeverSigns } from "./chains/index.mjs";
 import * as pmamm from "./chains/pmamm.mjs";
 import * as phoenix from "./chains/phoenix.mjs";
@@ -98,10 +98,8 @@ function lanAddress() {
 }
 const TOKEN = process.env.PAD_TOKEN || randomBytes(16).toString("hex");
 
-/** Open on a tradeable asset from the venue book. */
-const DEFAULT_MARKET = process.env.MARKET
-  || CHAIN.markets().symbols.find((sym) => sym !== CHAIN.markets().quoteAsset)
-  || CHAIN.markets().symbols[0];
+/** Open on SOL, the first verified market. The catalog's first symbol is whatever Jupiter lists first. */
+const DEFAULT_MARKET = process.env.MARKET || VERIFIED_MARKETS[0];
 
 /** Seed the gate from the Solana book. */
 const CHAIN_LIMITS = {
