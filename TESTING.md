@@ -1,3 +1,24 @@
+# Round 4 · mainnet-ready + Phoenix trading (2026-11-29)
+
+Every number is from a real run on 2026-11-29 on this Mac. Nothing signed or sent on mainnet.
+
+| Suite | Command | Tests | Pass | Fail | Skipped | Time |
+|---|---|---:|---:|---:|---:|---:|
+| Desk (whole suite, no fork env, no keys) | `SIBYL_PY=$PWD/.venv/bin/python npm test --prefix desk` | 320 | 305 | 0 | 15 | 1,134.0 s |
+| Phoenix trading, live mainnet (new) | `node --test desk/test/phoenix-trade.live.test.mjs` | 4 | 4 | 0 | 0 | 5.7 s |
+| Phoenix transactions simulated on mainnet | `node tools/mainnet/phoenix-sim.mjs` (paid RPC from `.env`) | 8 txs | 8 | 0 | 0 | — |
+| Mainnet dry runs of `prove.mjs` | `prove.mjs --phoenix --perps --meme --dry-run --as <public address>` | register, Jupiter open, Meteora buy | 3 | 0 | — | — |
+| Fork: deploy command, then grant + trade + gates e2e on that program | `XORR_FORK_NO_GRANT=1 tools/localfork/start.sh`, `tools/mainnet/deploy-grant.sh`, `node --test test/grant.fork.e2e.test.mjs test/localfork.trade.e2e.test.mjs test/localfork.gates.test.mjs` | 6 | 6 | 0 | 0 | 47 s |
+| Fork: pad → Haiku → chain → revoke on the script-deployed program | `node --test test/grant.desk.e2e.test.mjs` (+ `ANTHROPIC_API_KEY`) | 1 | 1 | 0 | 0 | 63.6 s |
+| Fork: `prove.mjs` rehearsal with sweep | `prove.mjs --phoenix --perps --meme --return <addr> --wallet <throwaway>` | BONK buy + sell + sweep | wallet ends at 0 | — | — | — |
+| Desk ticket in the browser | `/phoenix/order` via Markets → Order book, 1440 and 375 px | 2 | no overflow | — | — | — |
+
+The 15 desk skips: Ollama not running; `ANTHROPIC_API_KEY` / `DEEPGRAM_API_KEY` not in the suite's env; Electron
+binary not installed; 4 local-fork suites (run separately above); devnet signal receipt and pm-AMM devnet swap
+(need funded devnet keys); Phoenix live quote/build/simulate in `phoenix.live` (Phoenix API answered an error
+during that run; the new `phoenix-trade.live` covers the same paths and passed); Meteora unsigned build (public RPC
+refused the read during that run).
+
 # Autopilot and the agent grant · full verification (2026-11-28)
 
 Every number below is from a real run on this Mac on 2026-11-28 (IST), at commit `8c3c2f3` or its
