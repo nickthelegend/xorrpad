@@ -3,6 +3,7 @@ import { useDesk, useRead, State, Sheet, Field, money } from "../core";
 import { PadModel } from "../three/PadModel";
 import { BlurWords } from "../brand/BlurWords";
 import { DeviceControls } from "../components/DeviceControls";
+import { PadKeys } from "../components/PadKeys";
 import { Icon } from "../brand/Icon";
 const fixed = ["mic", "kill", "yes", "no"];
 const actions = [
@@ -196,6 +197,7 @@ export function Device() {
         }}
         keymap={map.data}
       />
+      <PadKeys />
       {link.error && <State state={link} />}
       {map.error && <State state={map} />}{" "}
       {edit && (
