@@ -1,0 +1,293 @@
+{
+  "kind": "Phoenix perps on a local mainnet fork: XORR's desk-built trader flow and a Flight (builder code) order flow as real transactions on a local validator loaded with mainnet's accounts (no real money)",
+  "at": "2026-11-29T21:15:02.180Z",
+  "validator": "solana-test-validator 4.5.0-beta.0 (src:ef54b258; feat:5ee01731, client:Agave)",
+  "forkGenesis": "Ci8irKSi8VQxRSiVkYbbCSxpcgkpRfesR9cFt3PUk3yt",
+  "forkedFromSlot": 475505834,
+  "builtWith": "desk/main/chains/phoenix-trade.mjs (buildRegister, depositInstructions, orderInstruction, withdrawInstructions, registerBuilder; Flight via XORR_PHOENIX_BUILDER semantics)",
+  "trader": "2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+  "traderPda": "6kFLVUC1wHAzJZvKSUgf4FiQMhws1pcMKEw8BbfkbPhG",
+  "player": "7L5VU93YvKKYSNffhCS8WsiYGuF4GpbLr7RLsHPPCtbH",
+  "playerTraderPda": "2FyKsnUCS5oHvtDyQbJr6TLng8GV6aMXy1yfRsnMy8zJ",
+  "order": {
+    "market": "SOL",
+    "lots": "70",
+    "baseUnits": 0.7,
+    "mainnetEntryPrice": 71.38,
+    "notionalUsd": 49.965999999999994,
+    "limitPrice": 72.0938,
+    "closeLimitPrice": 70.6563
+  },
+  "patches": [
+    "Phoenix global configuration: acknowledged restart slot 246464040 -> 0 (the local LastRestartSlot sysvar)",
+    "Phoenix onboarder Permission copied to a throwaway local onboarder key",
+    "trader and player USDC token accounts written with 50 USDC each"
+  ],
+  "steps": [
+    {
+      "step": "register trader",
+      "ok": true,
+      "err": null,
+      "signature": "2sYK6UjjB2zCSomzTT81hDugh7SZ9k2Z2QXF2uDwF9KBMRnTMj98Ljd8bmRzAuZmaMWGNzCPV1raNeE83Vm1wD2k",
+      "slot": 6,
+      "computeUnits": 24783,
+      "programs": [
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "collateralQuoteLots": {
+        "before": null,
+        "after": "0"
+      },
+      "walletUsdc": {
+        "before": 50,
+        "after": 50
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "deposit 50 USDC",
+      "ok": true,
+      "err": null,
+      "signature": "22ep4ZxXUtGGisV2x8PE2HPJbSg63dzzj3VEmPSuwB7vnNCR3a1eoBMZK6zkvVwQhP3HZWomRvErKnEHLxnnaEbi",
+      "slot": 7,
+      "computeUnits": 35237,
+      "programs": [
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "collateralQuoteLots": {
+        "before": "0",
+        "after": "50000000"
+      },
+      "walletUsdc": {
+        "before": 50,
+        "after": 0
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "open SOL long (70 lots)",
+      "ok": true,
+      "err": null,
+      "signature": "2vPQvstGjpFbRuGbuQznvvkaUaRffCuj7g4CfGTajS6GHpQn7CG3PePB7Yzm8yDhvr2UjDNCkTEdKwiDWEVQkCvC",
+      "slot": 8,
+      "computeUnits": 169448,
+      "programs": [
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "collateralQuoteLots": {
+        "before": "50000000",
+        "after": "49982511"
+      },
+      "walletUsdc": {
+        "before": 0,
+        "after": 0
+      },
+      "positionsAfter": [
+        {
+          "key": "0",
+          "value": {
+            "baseLotPosition": "70",
+            "virtualQuoteLotPosition": "-49966000",
+            "cumulativeFundingSnapshot": "50954",
+            "positionSequenceNumber": 1,
+            "accumulatedFundingForActivePosition": "0"
+          }
+        }
+      ]
+    },
+    {
+      "step": "close it reduce-only",
+      "ok": true,
+      "err": null,
+      "signature": "2hmxDyUJmXqhoztnL2M3PBcKMZf8WCbc9d5pXemYhRzEQWqSdptQ5Xf679KJqL5z6tRWuYqd3As7TPVkZQ7qpgjo",
+      "slot": 9,
+      "computeUnits": 173257,
+      "programs": [
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "collateralQuoteLots": {
+        "before": "49982511",
+        "after": "49958025"
+      },
+      "walletUsdc": {
+        "before": 0,
+        "after": 0
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "withdraw 45 USDC",
+      "ok": true,
+      "err": null,
+      "signature": "zq7CRPcoFybsDYCD41pwp9AvW3VGZavn8nxLX3Bzr3UKhbWRR1oPQkrL7jSdEeggRgcPgJZTCKuy2rKsAw4dPU5",
+      "slot": 10,
+      "computeUnits": 42551,
+      "programs": [
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy"
+      ],
+      "collateralQuoteLots": {
+        "before": "49958025",
+        "after": "4958025"
+      },
+      "walletUsdc": {
+        "before": 0,
+        "after": 45
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "register the trader as XORR's Flight builder (5 bps)",
+      "ok": true,
+      "err": null,
+      "signature": "5WUM2MKeF824Vi5SV5eCgM7VvgCXcjBS6vMMfSmYH3dfo39XqmYFUMBSwXX9oAKvRPk8bWT4Dc7hsqNLUrrSCd6k",
+      "slot": 11,
+      "computeUnits": 25924,
+      "programs": [
+        "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W"
+      ],
+      "collateralQuoteLots": {
+        "before": "4958025",
+        "after": "4958025"
+      },
+      "walletUsdc": {
+        "before": 45,
+        "after": 45
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "register a player",
+      "ok": true,
+      "err": null,
+      "signature": "75z6EPJ5WTQVscKYMmWM4itaAQv1gxrL1rxQw3xiLXoB6eE7xjNsddpdoz6XhfLvYaMwsuT9GiToMGVV1f9nHsp",
+      "slot": 12,
+      "computeUnits": 24742,
+      "programs": [
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "collateralQuoteLots": {
+        "before": null,
+        "after": "0"
+      },
+      "walletUsdc": {
+        "before": 50,
+        "after": 50
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "player deposits 50 USDC",
+      "ok": true,
+      "err": null,
+      "signature": "3ibbuJG6JrwyMzd6QFXtF7LgqfRJM9WQVaSpYzCvv7iW1rT4JwHmcLYLtqt8HqwYpbH31pgRqqK7aPRftEMqYhFb",
+      "slot": 13,
+      "computeUnits": 35196,
+      "programs": [
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "collateralQuoteLots": {
+        "before": "0",
+        "after": "50000000"
+      },
+      "walletUsdc": {
+        "before": 50,
+        "after": 0
+      },
+      "positionsAfter": []
+    },
+    {
+      "step": "player opens SOL long through Flight",
+      "ok": true,
+      "err": null,
+      "signature": "2PgSdX7cHv5wieXeCySJ6E4Z1ofXPiSF5ksQ8UvE7tkWD1Pnb43igAUUFpt6iSx5a1xzLJSuKACzZbi4XNtgK2a7",
+      "slot": 14,
+      "computeUnits": 240747,
+      "programs": [
+        "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W"
+      ],
+      "collateralQuoteLots": {
+        "before": "50000000",
+        "after": "49957520"
+      },
+      "walletUsdc": {
+        "before": 0,
+        "after": 0
+      },
+      "positionsAfter": [
+        {
+          "key": "0",
+          "value": {
+            "baseLotPosition": "70",
+            "virtualQuoteLotPosition": "-49966000",
+            "cumulativeFundingSnapshot": "50954",
+            "positionSequenceNumber": 1,
+            "accumulatedFundingForActivePosition": "0"
+          }
+        }
+      ]
+    },
+    {
+      "step": "player closes reduce-only through Flight",
+      "ok": true,
+      "err": null,
+      "signature": "56rvi97TMDnNaZVfreA1bBCRvsVtKwsgXnmwzdkTgJmquHv6v6db7GkWsZkD3RnfJi5REdiQoN3BwAEn2BUd9cbG",
+      "slot": 15,
+      "computeUnits": 232423,
+      "programs": [
+        "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W"
+      ],
+      "collateralQuoteLots": {
+        "before": "49957520",
+        "after": "49901069"
+      },
+      "walletUsdc": {
+        "before": 0,
+        "after": 0
+      },
+      "positionsAfter": []
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "total": 10
+  },
+  "flight": {
+    "builderFeeBps": 5,
+    "playerOrderUsd": 49.965999999999994,
+    "program": "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W",
+    "builder": "2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+    "builderFees": [
+      {
+        "step": "player opens SOL long through Flight",
+        "builderCollateralBefore": "4958025",
+        "builderCollateralAfter": "4983016",
+        "feeQuoteLots": "24991"
+      },
+      {
+        "step": "player closes reduce-only through Flight",
+        "builderCollateralBefore": "4983016",
+        "builderCollateralAfter": "5007983",
+        "feeQuoteLots": "24967"
+      }
+    ]
+  },
+  "final": {
+    "trader": {
+      "collateralQuoteLots": "5007983",
+      "positions": []
+    },
+    "player": {
+      "collateralQuoteLots": "49901069",
+      "positions": []
+    },
+    "traderWalletUsdc": 45,
+    "playerWalletUsdc": 0
+  }
+}
