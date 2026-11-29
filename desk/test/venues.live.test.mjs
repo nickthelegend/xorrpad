@@ -181,3 +181,19 @@ live("HTTP: /venues/markets, /venues/route and /venues/build answer through the 
   const x = await call("/venues/build", { intent: { asset: "SOL", side: "short", usd: 5, kind: "spot" }, owner: USDC_HOLDER });
   assert.equal(x.json.route.venue, "refuse"); assert.equal(x.json.build, null);
 });
+
+live("the Markets venue strip lists Pacifica perps and the live Jupiter Prediction Up/Down rounds, read-only", async () => {
+  const { venues } = await import("../main/aggregate.mjs");
+  const rows = await venues({ includeMarkets: true });
+  for (const name of ["pacifica", "jupiter-prediction"]) {
+    const v = rows.find(r => r.venue === name);
+    assert.ok(v, `${name} is listed`);
+    if (!v.ok) { if (unavailable(v.error)) return; assert.fail(`${name}: ${v.error}`); }
+    assert.equal(v.listOnly, true);
+    assert.ok(v.marketCount > 0, `${name} has live markets: ${v.marketCount}`);
+    assert.equal(v.markets, undefined, `${name} adds no symbols the Markets ticket could not quote`);
+  }
+  const { route } = await import("../main/aggregate.mjs");
+  const perp = await route({ kind: "perp", market: "SOL", side: "long", size: 2 }).catch(e => ({ error: e.message }));
+  assert.ok(!perp.alternatives?.some(a => a.venue === "pacifica"), "route() still quotes only its own venues");
+});

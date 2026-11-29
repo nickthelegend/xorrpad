@@ -60,14 +60,24 @@ const REGISTRY=[
  {venue:'jupperps',kind:'perp',network:'mainnet-beta',signing:'external unsigned API build',list:()=>jupperps.perpMarkets()},
  {venue:'pmamm',kind:'predict',network:'devnet',signing:'external unsigned',list:()=>pmamm.markets()},
 ];
+/** Listed read-only beside the quoting venues: route_trade reaches them through venue-route.mjs (Pacifica perps,
+ * Jupiter Prediction's live 5/15-minute Up/Down rounds) as pad-signed proposals, never through route() here. They
+ * carry no `markets` array, so the Markets ticket never offers a symbol route() cannot quote. */
+const LISTED=[
+ {venue:'pacifica',kind:'perp',network:'Pacifica (off-chain book, settles on Solana)',signing:'route_trade proposal, owner-signed',listOnly:true,
+  list:async()=>(await import('./chains/pacifica.mjs')).markets().then(rows=>rows.map(r=>({market:r.symbol,name:r.symbol})))},
+ {venue:'jupiter-prediction',kind:'predict',network:'mainnet-beta',signing:'route_trade proposal, owner-signed',listOnly:true,
+  list:async()=>(await import('./chains/jupiter-venue.mjs')).upDownRounds().then(rows=>rows.map(r=>({market:r.market,name:`${r.asset} ${r.minutes}m Up/Down`})))},
+];
 export async function venues({includeMarkets=false}={}){
- return Promise.all(REGISTRY.map(v=>bounded(async()=>{
+ return Promise.all([...REGISTRY,...LISTED].map(v=>bounded(async()=>{
   const [rows,healthError]=await Promise.all([v.list(),v.health?.().then(()=>null,e=>e.message)]);
   return {venue:v.venue,kind:v.kind,network:v.network,signing:v.signing,ok:!healthError,...(healthError?{error:healthError}:{}),
-   ...(includeMarkets?{markets:[...new Map(rows.map(r=>{const market=typeof r==='string'?r:r.market;return [market,{market,name:typeof r==='string'?r:r.name,markPrice:r.markPrice??null,observedAt:r.observedAt??null}];})).values()]}:{}),
+   ...(includeMarkets&&!v.listOnly?{markets:[...new Map(rows.map(r=>{const market=typeof r==='string'?r:r.market;return [market,{market,name:typeof r==='string'?r:r.name,markPrice:r.markPrice??null,observedAt:r.observedAt??null}];})).values()]}:{}),
    marketCount:new Set(rows.map(r=>typeof r==='string'?r:r.market)).size,
    ...(v.venue==='meteora'?{poolCount:rows.length}:{}),
-   ...(v.venue==='jupiter'?{marketCountSource:'pinned mint catalog; each market still requires a live quote'}:{}),observedAt:new Date().toISOString()};
+   ...(v.venue==='jupiter'?{marketCountSource:'pinned mint catalog; each market still requires a live quote'}:{}),
+   ...(v.venue==='jupiter-prediction'?{marketCountSource:'live 5/15-minute BTC/ETH Up/Down rounds open now'}:{}),...(v.listOnly?{listOnly:true}:{}),observedAt:new Date().toISOString()};
  }).catch(e=>({venue:v.venue,kind:v.kind,network:v.network,signing:v.signing,ok:false,marketCount:null,error:e.message}))));
 }
 export async function route({kind,market,side,size,leverage=1}){
