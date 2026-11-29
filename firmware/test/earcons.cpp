@@ -4,7 +4,7 @@
 #include "../xorrpad/logic/status-led.h"
 #include <vector>
 using namespace xorr;
-TEST_CASE("all eight earcons render distinct bounded PCM with silent edges"){
+TEST_CASE("all sixteen earcons render distinct bounded PCM with silent edges"){
  std::vector<std::vector<int16_t>> renders;
 #define EARCON(kind,name,a,b,c,d,peak) \
  {auto k=Chime::kind;std::vector<int16_t> pcm;int maximum=0; \
@@ -15,7 +15,7 @@ TEST_CASE("all eight earcons render distinct bounded PCM with silent edges"){
  for(const auto &prior:renders)CHECK(pcm!=prior);renders.push_back(pcm);}
 #include "../xorrpad/logic/earcons-table.h"
 #undef EARCON
- CHECK(renders.size()==8);
+ CHECK(renders.size()==16);
 }
 TEST_CASE("sound policy respects mute volume default detents UTC wrap and unavailable clock"){
  SoundOptions s;CHECK(s.allowed(Chime::Accept,0));CHECK_FALSE(s.allowed(Chime::Tick,0));

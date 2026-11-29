@@ -5,13 +5,18 @@ class KnobControl {
   bool turned=false;
   uint32_t last=0;
 public:
-  enum Mode {Size,Leverage,Slippage};
+  // Market scrolls the market in hand; the desk owns the list, so its value is
+  // only the last detent (+1/-1) sent, never an index the pad could get wrong.
+  enum Mode {Size,Leverage,Slippage,Market};
   Mode mode=Size;
-  double values[3]={100,1,50};
-  void cycle(){mode=Mode((mode+1)%3);}
-  const char *name()const{return mode==Size?"size":mode==Leverage?"leverage":"slippage";}
+  double values[4]={100,1,50,0};
+  // Size -> Market -> Leverage -> Slippage -> Size: the two settings a trade
+  // needs most are one click apart.
+  void cycle(){static const Mode next[4]={Market,Slippage,Size,Leverage};mode=next[mode];}
+  const char *name()const{return mode==Size?"size":mode==Leverage?"leverage":mode==Slippage?"slippage":"market";}
   double turn(int delta,uint32_t now) {
     if(delta!=1 && delta!=-1)return values[mode];
+    if(mode==Market){turned=true;last=now;return values[Market]=delta;}
     uint32_t interval=turned?uint32_t(now-last):1000;
     turned=true;last=now;
     return values[mode]=knob(values[mode],delta,interval,1,mode==Size?1000000:mode==Leverage?100:5000);

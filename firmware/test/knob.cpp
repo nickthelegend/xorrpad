@@ -1,8 +1,8 @@
 #include "doctest.h"
 #include "../xorrpad/logic/knob.h"
 using namespace xorr;
-TEST_CASE("S3 knob press cycles size leverage slippage size") {
-  KnobControl k;CHECK(k.mode==KnobControl::Size);k.cycle();CHECK(k.mode==KnobControl::Leverage);
+TEST_CASE("S3 knob press cycles size market leverage slippage size") {
+  KnobControl k;CHECK(k.mode==KnobControl::Size);k.cycle();CHECK(k.mode==KnobControl::Market);k.cycle();CHECK(k.mode==KnobControl::Leverage);
   k.cycle();CHECK(k.mode==KnobControl::Slippage);k.cycle();CHECK(k.mode==KnobControl::Size);
 }
 TEST_CASE("S3 first rotation never accelerates even at boot") {
@@ -16,10 +16,10 @@ TEST_CASE("S3 fast and medium rotation accelerate in both directions") {
   CHECK(k.turn(-1,1079)==107);CHECK(k.turn(-1,1179)==106);
 }
 TEST_CASE("S3 knob modes keep independent bounded values") {
-  KnobControl k;k.cycle();for(int i=0;i<100;++i)k.turn(1,i);CHECK(k.values[1]==100);
+  KnobControl k;k.cycle();k.cycle();for(int i=0;i<100;++i)k.turn(1,i);CHECK(k.values[1]==100);
   k.cycle();for(int i=0;i<600;++i)k.turn(1,i);CHECK(k.values[2]==5000);
   CHECK(k.values[0]==100);k.cycle();k.values[0]=1000000;CHECK(k.turn(1,1000)==1000000);
-  for(int mode=0;mode<3;++mode){k.values[k.mode]=1;CHECK(k.turn(-1,2000+mode)==1);k.cycle();}
+  for(int mode=0;mode<3;++mode){k.values[k.mode]=1;CHECK(k.turn(-1,2000+mode)==1);k.cycle();if(k.mode==KnobControl::Market)k.cycle();}
 }
 TEST_CASE("S3 invalid knob deltas cannot jump settings") {
   KnobControl k;CHECK(k.turn(400,0)==100);CHECK(k.turn(0,0)==100);

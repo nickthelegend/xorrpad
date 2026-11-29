@@ -23,6 +23,9 @@ public:
     if (down) killTimer.press(now); else killTimer.release();
   }
   bool killDue(uint32_t now) { return killTimer.ready(now, 2000); }
+  // 0..1 of the two-second KILL hold, for the on-screen ring; 0 when not held.
+  float killProgress(uint32_t now) const { return killed ? 0.f : killTimer.progress(now, 2000); }
+  bool killHeld() const { return killTimer.held(); }
   void request(bool online, uint32_t now) {
     cancelRearm();
     requested = killed && online;
