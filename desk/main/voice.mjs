@@ -3,7 +3,8 @@
  *
  *   PCM in -> speech-to-text -> a brain that has read memory -> text-to-speech
  *
- * Speech-to-text is Deepgram. Speech out is local Chatterbox only (CHATTERBOX_URL, default
+ * Speech-to-text is Deepgram when DEEPGRAM_API_KEY is set, else local whisper.cpp (WHISPER_CLI + WHISPER_MODEL, no
+ * key, nothing leaves the Mac). Speech out is local Chatterbox only (CHATTERBOX_URL, default
  * http://127.0.0.1:8004); with it down, speaking answers "Setup required: CHATTERBOX_URL".
  * The brain is whichever is available:
  *
@@ -20,6 +21,10 @@ import { assemblePrompt } from './persona.mjs';
 import { MARKETS } from './markets.mjs';
 import { XSTOCKS } from './xstocks.mjs';
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir, homedir } from "node:os";
+import { join } from "node:path";
 import { promisify } from "node:util";
 const exec = promisify(execFile);
 
@@ -60,8 +65,28 @@ export function pcmToWav(pcm, sampleRate = SR) {
  */
 const DEADLINE = (ms) => ({ signal: AbortSignal.timeout(ms) });
 
+/** whisper.cpp's CLI and a ggml model: the keyless, local speech-to-text. */
+export const WHISPER_CLI = () => process.env.WHISPER_CLI || "/opt/homebrew/bin/whisper-cli";
+export const WHISPER_MODEL = () =>
+  process.env.WHISPER_MODEL || join(homedir(), ".cache/hyperframes/whisper/models/ggml-small.en.bin");
+export async function localStt(wav) {
+  const [cli, model] = [WHISPER_CLI(), WHISPER_MODEL()];
+  for (const [f, name] of [[cli, "WHISPER_CLI"], [model, "WHISPER_MODEL"]])
+    if (!existsSync(f)) throw new Error(`Setup required: DEEPGRAM_API_KEY or ${name} (no file at ${f})`);
+  const dir = await mkdtemp(join(tmpdir(), "xorrpad-stt-"));
+  try {
+    const file = join(dir, "in.wav");
+    await writeFile(file, wav);
+    // -nt: no timestamps; -np: only the transcript on stdout. Two threads keep it light beside a desk and a fork.
+    const { stdout } = await exec(cli, ["-m", model, "-f", file, "-nt", "-np", "-t", "2", "-l", "en"], { timeout: 60_000 });
+    return stdout.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 export async function stt(wav) {
-  if (!(await dgKey())) throw new Error("Setup required: DEEPGRAM_API_KEY");
+  if (!(await dgKey())) return localStt(wav);
   const r = await fetch(
     "https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&punctuate=true",
     { method: "POST", headers: { Authorization: `Token ${(await dgKey())}`, "content-type": "audio/wav" },

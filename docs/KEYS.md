@@ -97,7 +97,7 @@ These are the desk's real answers at capture time, not bugs in the keys:
   A Meteora DLMM route, or a Jupiter quote that states its fees, shows the fee in USD.
   The capture refuses BUY with ✗. SELL is refused by the gate (`SELL SOL $0 REJECT`):
   with no wallet there is nothing to sell, so no ✓ press is filmed.
-- MIC on the pad answers `Setup required: DEEPGRAM_API_KEY` without a speech key.
+- MIC transcribes locally with whisper.cpp when no Deepgram key is set; it answers `Setup required` only when neither is available.
 - SCAN runs the strategy book on SOL and the pinned xStocks from their own Solana pool
   candles (GeckoTerminal). GeckoTerminal paces public requests, so one SCAN reads the
   markets in order within 40 s and names the rest; at capture time it read 3 of 18, and

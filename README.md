@@ -327,9 +327,9 @@ select the installed model. Other choices are Anthropic or an OpenAI-compatible
 provider with its API base URL and selected model. Enter keys in Electron's UI;
 never include credentials in the provider URL. [Agent and chat guide](docs/v1/T3-AGENT-VOICE.md).
 
-Enter a Deepgram key for Nova-3 STT and Aura TTS. Hold MIC to stream 16 kHz mono
-PCM; enable desk playback with a user gesture. A missing key shows
-`Setup required: DEEPGRAM_API_KEY`; no speech is synthesized locally to hide it.
+Hold MIC to stream 16 kHz mono PCM. Speech-to-text is Deepgram when a key is set, otherwise local whisper.cpp
+(`WHISPER_CLI`, `WHISPER_MODEL`; nothing leaves the Mac). Speech out is local Chatterbox only (`CHATTERBOX_URL`); with it
+down the answer is shown as text with `Setup required: CHATTERBOX_URL`. Enable desk playback with a user gesture.
 Live model/voice verification and physical mic/amp verification remain separate.
 
 ### Keeper, backtest and landing
