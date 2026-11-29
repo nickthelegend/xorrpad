@@ -1,4 +1,64 @@
-# Phoenix perps: venue research
+# Venues: where a trade goes
+
+XORR and xorrpad trade on every Solana venue Clashy reaches. The venue layer was ported from Clashy
+(`projects/clashy/chain/scripts/{phoenix/venue.ts,venues/*}`) on Nov 30, 2026 and reshaped for a trader's
+intent instead of a game round. Solana only.
+
+## The router (`desk/main/venue-route.mjs`)
+
+`routeIntent(intent, ctx)` is pure; `liveContext()` reads the live rows; `buildRouted(route, { owner })` builds the
+trade unsigned for the owner's wallet and simulates it on mainnet (sigVerify off). Nothing signs or sends.
+HTTP: `GET /venues/markets`, `POST /venues/route` (`{ intent }`), `POST /venues/build` (`{ intent, owner }`).
+
+Intent: `{ asset, side: long|short|buy|sell, usd, leverage?, kind?: perp|spot|prediction, minutes?: 5|15 }`, plus
+two optional fields: `venue` (`jupiter-perps`, `phoenix-perp` or `pacifica-perp`: the caller asks for one) and
+`mint` (pins a spot token).
+
+| Intent | Venue | Limits checked | Signing |
+|---|---|---|---|
+| `kind: prediction` (or `minutes`), BTC/ETH, long/buy = Up, short/sell = Down | **Jupiter Prediction** "Up or Down" round | 5 or 15 minutes, the live round with 30+ s left, at least 5 USDC, no leverage | `jupiter-execute` (owner signs, Jupiter's `/prediction/v1/execute` relays) |
+| `buy` / `sell` (or `kind: spot`) | **Jupiter spot** (Swap API v2 `/swap/v2/build`, Metis routing) | a Jupiter-verified mint (deepest liquidity per ticker) or `intent.mint`; no leverage; a spot short is refused | `wallet` |
+| perp long/short on a market Phoenix lists as active cross-margin | **Phoenix perps** (on-chain order book) | status, mark price, leverage within the live size tier, at least one base lot | `wallet`, or `phoenix-register-first` when the owner has no Phoenix trader |
+| perp on SOL/BTC/ETH that the caller sends to Jupiter, or that Phoenix can't take | **Jupiter Perps** | Jupiter's live max leverage | `jupiter-execute` (Jupiter co-signs; `/transaction/execute`) or `wallet` |
+| perp on gold / silver, either side | **Pacifica perps** (XAU / XAG) | Phoenix's GOLD and SILVER are isolated-margin only | `pacifica-signature` |
+| perp long at 1x on a token Phoenix doesn't list | **Jupiter spot** buy | an unlevered long is the token itself | `wallet` |
+| perp short Phoenix can't take, or a levered long only Pacifica lists | **Pacifica perps** | leverage within its max, notional at least its minimum order (10 USD) | `pacifica-signature` |
+| anything else | **refuse** | `reason` names what each venue lacked (and any source that was down) | – |
+
+Rules and refusals: `desk/test/venue-route.test.mjs` (14 tests, pure). The same router on the live rows, one built
+and simulated route per venue: `LIVE=1 node --test desk/test/venues.live.test.mjs` (7 tests).
+
+## What each venue needs, and its fees
+
+| Venue | Module | Needs | Fees |
+|---|---|---|---|
+| Phoenix perps | `chains/phoenix-trade.mjs` | A registered Phoenix trader (register is built for the owner; Phoenix co-signs as onboarder) with USDC collateral | Taker fee per market from Phoenix's live list (SOL: 3.5 bps), plus the Flight builder fee when set |
+| Phoenix Flight (builder codes) | `phoenix-trade.mjs` `orderInstruction({ flight })`, `registerBuilder`, `builderState` | `XORR_PHOENIX_BUILDER` = a public address that ran `registerBuilder(authority, feeBps)` once; absent = no builder | Builder fee (1–100 bps, set at registration) on top of Phoenix's fee, paid into the builder's own Phoenix trader account in the fill transaction. `buildRouted` applies it only when the builder is active on mainnet, and reports the fee separately |
+| Jupiter Perps | `chains/jupperps.mjs` | A wallet with USDC and SOL; Jupiter's keepers fill | Open/close fee and price impact from the on-chain custody (quoted per order), plus hourly borrow |
+| Jupiter spot | `chains/jupiter-venue.mjs` | A wallet holding the input token and SOL; `JUPITER_API_KEY` optional (keyless is spaced 2.2 s per call) | No Jupiter platform fee is requested; pool fees and price impact are inside the quote (`feeUsd: null`, never 0) |
+| Jupiter Prediction | `chains/jupiter-venue.mjs` | A wallet with at least 5 USDC | Jupiter's `estimatedProtocolFeeUsd` from the order (0 on Nov 30); the outcome price is in the quote |
+| Pacifica perps | `chains/pacifica.mjs` | A Pacifica account: the wallet's first deposit on Pacifica. Orders are Ed25519-signed by the wallet over Pacifica's sorted JSON; the module takes a Keypair passed in and never loads one | Depends on the account's fee tier; not assumed (`feeUsd: null`) |
+
+## Simulated, fork-proven, blocked
+
+| Venue | Simulated on mainnet (sigVerify off) | Fork-proven (real transactions) | Blocked |
+|---|---|---|---|
+| Phoenix perps | 8/8 steps (`proof/phoenix-sim.json`); `buildRouted` order and register (`venues.live`) | **10/10** on a local mainnet fork (`proof/phoenix-fork.json`, `tools/phoenix-fork/run.sh`): register, deposit 50 USDC, open 0.7 SOL, reduce-only close, withdraw 45 USDC | Real fills: Nick's funded wallet (`PHOENIX_AUTHORITY`, `go.sh`) |
+| Phoenix Flight | Flight-wrapped order and `registerBuilder` built (`venues.live`) | Trader registered as builder at 5 bps; a player's open and close through Flight paid it 24,991 and 24,967 quote lots (0.025 USD each on a 49.97 USD order) | Mainnet builder: `XORR_PHOENIX_BUILDER` must be a funded, registered Phoenix trader that signs `registerBuilder` (Nick) |
+| Jupiter Perps | Open built and simulated for a public USDC holder (`venues.live`) | Not forkable (keeper co-signs) | Real fills: a funded owner |
+| Jupiter spot | 10 USDC → SOL swap and a 25 USDC WIF round trip in one transaction, as a public USDC holder | – | Real swaps: a funded owner |
+| Jupiter Prediction | 5 USDC "Up" order in the live BTC round, simulated | – | Real order: a funded owner signs; Jupiter's relay executes |
+| Pacifica perps | Not simulable (off-chain book): priced on the live book; Pacifica's testnet accepts our signature (stopped only at "first deposit") and refuses a tampered one | – | Live orders: **Setup required: a Pacifica account** (first deposit) for the owner wallet |
+
+The fork runner patches two documented things so Phoenix runs on a local validator: the global configuration's
+acknowledged restart slot (to the local LastRestartSlot sysvar, 0) and a Permission account for a throwaway onboarder
+key. It reads mainnet through `XORR_MAINNET_RPC` (by name, never printed), keeps fork state outside the repo
+(`XORR_PHOENIX_FORK_DIR`, default `../xorrpad-phoenix-fork`), uses Agave 4.5 (`XORR_AGAVE_VALIDATOR`) and takes the
+shared chain lock (v2) only while the validator runs.
+
+---
+
+## Phoenix perps: venue research (Nov 12)
 
 Observed 2026-11-12 (Asia/Kolkata). Phoenix is the chosen perps venue. This
 confirms the existing decision; Drift is excluded by the project brief and
