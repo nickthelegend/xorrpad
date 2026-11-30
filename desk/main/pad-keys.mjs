@@ -180,7 +180,15 @@ export function keySummary(id, r) {
   if (r.armed === false) return `KILLED · ${r.botsStopped?.length ?? 0} bots stopped`;
   if (r.reply) return `AGENT · ${r.reply}`.slice(0, 120);
   if (r.fund) return "FUND · scan the QR";
-  if (r.portfolio && "balances" in r) return r.setupRequired ? `PORTFOLIO · ${r.message}`.slice(0, 120) : `PORTFOLIO · $${Number(r.totalUsd ?? 0).toFixed(2)}${r.portfolio.partial ? " (partly priced)" : ""}`;
+  if (r.portfolio && "balances" in r) {
+    if (r.setupRequired) return `PORTFOLIO · ${r.message}`.slice(0, 120);
+    // No USD feed for these balances (the local fork, devnet): say so, never "$0.00" beside a priced P&L.
+    const cluster = r.portfolio.cluster;
+    if (r.totalUsd == null && (cluster === "localfork" || cluster === "devnet"))
+      return `PORTFOLIO · value: ${cluster === "localfork" ? "fork" : "devnet"}, no USD feed`;
+    if (r.totalUsd == null) return `PORTFOLIO · $${Number(r.wallet?.pricedTotalUsd ?? 0).toFixed(2)} priced, some holdings unpriced`;
+    return `PORTFOLIO · $${Number(r.totalUsd).toFixed(2)}`;
+  }
   if (r.signature || r.receipt) return "FILLED";
   return id.toUpperCase();
 }
