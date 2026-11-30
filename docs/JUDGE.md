@@ -187,3 +187,51 @@ What changed, each checked by running it:
 Gap list changes: "a perp fill" now needs only Nick's funds and `go.sh`. New gap, no money but
 not fixable inside Solana Pay: a phone wallet signing a Jupiter Perps request broadcasts it itself,
 without Jupiter's relay; the desk and `prove.mjs` paths are unaffected.
+
+## Round 5 (2026-11-30): the product film, judged frame by frame
+
+The film is [docs/film/xorr-product-film.mp4](film/xorr-product-film.mp4) (cut 2, 2:37, 1920 × 1080),
+beat sheet [FILM.md](FILM.md). I judged it from a contact sheet every 10 s, a pad-beat sheet every 3 s
+and the audio, against Nick's film rules: story first, live product inside 15 s, whole screens, no
+replays, Chatterbox voice, nothing text-edited.
+
+**Cut 1 (2:58) scored 6.** Its pad beat read as a run of errors ("No open positions",
+"SELL SOL $0 REJECT", "phoenix: Setup required"), MIC fell back to a canned answer (an expired
+`claude` CLI login) and whisper heard "SOL" as "Seoul", and one explorer frame said "Account does not
+exist". Fixes landed before cut 2: Haiku over the API as the pad's brain, whisper primed with the
+desk's tickers (`ba19b3f`); SELL counts native SOL (`e3993f9`); a pad fill is remembered as a
+position (`ca618e1`); a re-quoted sell keeps its amount (`64b46d1`); the fork clones the SOL/USDC
+pools (`6229b30`); spoken answers kept short and prices rounded (`eb582ad`, `4709b4e`).
+
+**Cut 2 scores 7.** What works, all live:
+
+- Landing hero held 5 s, desk on screen at 0:08.
+- Autopilot: a chat buy fills on Meteora, an alert is set, a 5× long is refused over the $3 cap.
+- Buy-the-dip fills by itself; its $4 twin is refused on chain (`PerTradeCapExceeded` in the log).
+- A strategy hire pays two real $0.05 USDC payments.
+- On the pad: BUY → decision (venue Meteora, fee $0.0018) → ✓ → a real receipt. PORTFOLIO shows
+  SOL 0.0712722 with P&L +$0.08, the six agent keys evaluate that position, SELL → ✓ → confirmed,
+  then SCAN.
+- MIC answers aloud in Chatterbox from Haiku: "SOL's sitting at $71.26 right now, per Jupiter…".
+- KILL stops the scheduler, bot, rule and hire, and the desk speaks the notice.
+
+What holds it below 8, each visible in the frames:
+
+1. The decision screen prints `PRICE $70.1535792335079`: the feed price is unrounded on screen, the
+   same bug `4709b4e` fixed for speech.
+2. The pad's one-line status row cuts every agent answer ("RISK – no remembere…",
+   "REBALANCE – BUY SPY…", "MOMENTUM BOT ON – S…"). The evaluations are real; the viewer can't read
+   them.
+3. "PORTFOLIO – $0.00 (…" next to a positions view that shows +$0.08. Fork balances carry no USD value
+   by design, but on screen it reads as a contradiction.
+4. The KILL screen's main text is "Phoenix: Setup required: PHOENIX_AUTHORITY…". It's honest (no
+   Phoenix trader on the fork), but it puts a setup error in the climax of the film.
+5. Two desk shots show "Setup required: CHATTERBOX_URL" in Notifications. Chatterbox timed out while
+   another agent's GPU render ran.
+
+| Film | Cut 1 | Cut 2 | To reach 8.5 |
+|---|---:|---:|---|
+| Flow and story | 6 | 7.5 | Unchanged |
+| Pad beat | 4.5 | 6.5 | Items 1–4 fixed in firmware/desk, pad beat re-recorded |
+| Honesty (no fakes, errors explained) | 8 | 8 | Unchanged |
+| **Film overall** | **6** | **7** | Items 1–5; a mainnet fill instead of the fork is what reaches 9 |
