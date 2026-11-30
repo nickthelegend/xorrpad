@@ -24,35 +24,42 @@ const work = out + ".parts"; rmSync(work, { recursive: true, force: true }); mkd
 // kind: desk (1440×900 webm) | pad (640×480 mp4 + earcons.wav) | still (png)
 // vo: [line, offset]; fx: [earcon, offset, gainDb]; lift: offset where the bed lifts; zoom: [x, y, w] in 1440×900 (h = w·0.625).
 const EDL = [
-  { beat: "Landing: the pad hero, then scroll", src: "landing-1.webm", in: 0.6, out: 9.0, vo: [["L01", 0.4]] },
+  { beat: "Landing: the pad hero, then scroll", src: "landing-1.webm", in: 0.6, out: 8.6, vo: [["L01", 0.4]] },
   { beat: "Desk: sign the grant on the pad", src: "chat-1.webm", in: 2.0, out: 8.4, vo: [["L02", 0.2]], fx: [["accept", 5.56]] },
   { beat: "Desk: type to Autopilot", src: "chat-1.webm", in: "@type-0.2", out: "@send+0.9", vo: [["L03", 0.3]] },
   { beat: "Desk: the answer lands (fill + alert)", src: "chat-1.webm", in: "@answer-0.7", out: "@answer+2.0", vo: [["L04", 0.5]], fx: [["fill", 0.7]], lift: 0.7 },
   { beat: "Explorer: the BONK fill on the fork", src: "chat-1.webm", in: "@explorer-loaded-0.4", out: "@explorer-loaded+3.2" },
   { beat: "Markets: venue strip incl. Pacifica + Jupiter Prediction (zoom)", src: "venues-1.webm", in: "@markets-0.4", out: "@markets+3.4", zoom: [0, 0, 1120], vo: [["L05", 2.0]] },
   { beat: "Markets: Phoenix order book", src: "venues-1.webm", in: "@book-3.0", out: "@book+0.4" },
-  { beat: "Autopilot: long SOL 1x -> Phoenix, pad-signed", src: "venues-1.webm", in: "@autopilot-0.1", out: "@answer+0.8", vo: [["L06", 3.9]], fx: [["select", "@answer"]] },
+  { beat: "Autopilot: long SOL 1x -> Phoenix, pad-signed", src: "venues-1.webm", in: "@autopilot-0.1", out: "@answer+0.4", vo: [["L06", 3.9]], fx: [["select", "@answer"]] },
   { beat: "Autopilot: 5x refused over the cap", src: "venues-1.webm", in: "@type#2-0.1", out: "@answer#2+0.6", fx: [["refuse", "@answer#2"]] },
   { beat: "Explorer: Phoenix Flight fill (Phoenix fork)", src: "phoenix-1.webm", in: "@explorer-loaded-0.3", out: "@explorer-logs", vo: [["L07", 0.3]] },
   { beat: "Explorer: Flight -> Phoenix Eternal logs (zoom)", src: "phoenix-1.webm", in: "@explorer-logs", out: "@explorer-logs+3.6", zoom: [320, 200, 1120] },
   { beat: "Rules: buy the dip, sell the high", src: "rules-1.webm", in: "@type-0.1", out: "@send+0.3", vo: [["L08", 0.3]] },
   { beat: "Rules: set", src: "rules-1.webm", in: "@answer-0.4", out: "@answer+1.0" },
   { beat: "Rules: the $4 rule", src: "rules-1.webm", in: "@type#2-0.1", out: "@send#2+0.3", vo: [["L09", 0.6]] },
-  { beat: "Rules: fired on their own", src: "rules-1.webm", in: "@board", out: "@fired+1.2", fx: [["refuse", 1.0]] },
+  { beat: "Rules: fired on their own", src: "rules-1.webm", in: "@fired-4.0", out: "@fired+1.2", fx: [["refuse", 1.0]] },
   { beat: "Explorer: PerTradeCapExceeded in the program log (zoom)", src: "rules-1.webm", in: "@explorer-logs+0.1", out: "@explorer-logs+4.6", zoom: [320, 200, 1120] },
   { beat: "Strategy market: hire Momo", src: "hire-1.webm", in: "@type-0.1", out: "@type+2.8", vo: [["L10", 0.3]] },
   { beat: "Strategy market: hired", src: "hire-1.webm", in: "@answer-0.4", out: "@answer+1.2" },
-  { beat: "Strategy market: the bot runs on the hired signal", src: "hire-1.webm", in: "@board", out: "@board+2.6", vo: [["L11", 1.6]] },
+  { beat: "Strategy market: the bot runs on the hired signal", src: "hire-1.webm", in: "@board", out: "@board+2.0", vo: [["L11", 1.6]] },
   { beat: "Strategy market: two paid signals", src: "hire-1.webm", in: "@paid-1.0", out: "@paid+2.6", fx: [["fill", 1.0]] },
   { beat: "Explorer: Momo's USDC token account, balance 0.1 (zoom)", src: "hire-1.webm", in: "@explorer#2+3.2", out: "@explorer#2+6.6", zoom: [160, 120, 1120] },
-  { beat: "Pad: knob, BUY -> fee -> ✓ fill, PORTFOLIO, agent keys, hold MOMENTUM, SELL -> ✓ fill, SCAN", src: "pad-keys-1", kind: "pad", in: 0.5, out: 26.2,
-    vo: [["L12", 0.1], ["L13", 3.9], ["L14", 9.1], ["L15", 20.2]] },
+  { beat: "Pad: knob (market, leverage, slippage, size), BUY -> CHECK with venue and fee -> ✓ -> RECEIPT, PORTFOLIO", src: "pad-keys-1", kind: "pad", in: 0.5, out: "@portfolio+2.5",
+    vo: [["L12", 0.1], ["L13", "@buy"], ["L14", "@portfolio"]] },
+  { beat: "Pad: MOMENTUM, its whole answer scrolling", src: "pad-keys-1", kind: "pad", in: "@momentum", out: "@grid" },
+  { beat: "Pad: GRID", src: "pad-keys-1", kind: "pad", in: "@grid", out: "@grid+1.8" },
+  { beat: "Pad: DCA raises a decision, ✗ refuses it", src: "pad-keys-1", kind: "pad", in: "@dca", out: "@dca-refuse+0.8" },
+  { beat: "Pad: RISK, its whole answer scrolling", src: "pad-keys-1", kind: "pad", in: "@risk", out: "@yield" },
+  { beat: "Pad: YIELD", src: "pad-keys-1", kind: "pad", in: "@yield", out: "@yield+1.8" },
+  { beat: "Pad: REBALANCE", src: "pad-keys-1", kind: "pad", in: "@rebalance", out: "@rebalance+2.6" },
+  { beat: "Pad: hold MOMENTUM (bot on), SELL -> ✓ -> RECEIPT, SCAN", src: "pad-keys-1", kind: "pad", in: "@momentum-hold-on-0.6", out: "@scan+2.6", vo: [["L15", "@sell"]] },
   { beat: "Pad: MIC, asked aloud, answered by Haiku in Chatterbox through the pad", src: "pad-mic-1", kind: "pad", in: 0.0, out: "@reply-end+0.6", vo: [["L16", -1.9]], extra: [["Q16", 0.5, -2], ["reply", "@reply", 0]] },
-  { beat: "Pad: KILL", src: "pad-kill-1", kind: "pad", in: 0.0, out: 4.6, vo: [["L17", 0.1]] },
-  { beat: "Desk: everything stopped", src: "killed-1.webm", in: "@rules-2.4", out: "@bots+0.6", extra: [["kill-spoken", "@rules-1.1", 0]] },
+  { beat: "Pad: KILL: hold, latch, FLATTEN ALL leads with what it stopped", src: "pad-kill-1", kind: "pad", in: 0.0, out: "@flatten+3.2", vo: [["L17", 0.1]] },
+  { beat: "Desk: everything stopped", src: "killed-1.webm", in: "@rules-2.0", out: "@bots", extra: [["kill-spoken", "@rules-1.1", 0]] },
   { beat: "pm-AMM: YES on SOL above 80", src: "pmamm-1.webm", in: "@type-0.1", out: "@send+0.4", vo: [["L18", 0.3]] },
   { beat: "pm-AMM: filled", src: "pmamm-1.webm", in: "@answer-0.4", out: "@answer+2.8", fx: [["fill", 0.4]] },
-  { beat: "Explorer: the pm-AMM trade", src: "pmamm-1.webm", in: "@explorer-loaded-0.2", out: "@explorer-loaded+3.2" },
+  { beat: "Explorer: the pm-AMM trade", src: "pmamm-1.webm", in: "@explorer-loaded-0.2", out: "@explorer-loaded+2.8" },
   { beat: "Close: the pad on the desk", src: "device-1.webm", in: 4.4, out: 9.2, vo: [["L19", 0.3]] },
   { beat: "Close card + honesty line", src: card, kind: "still", dur: 7.0, vo: [["L20", 0.6]] },
 ];
@@ -68,9 +75,20 @@ function at(seg, v) {
   const [, ev, nth = "1", delta = "0"] = m;
   let t;
   if (seg.kind === "pad") {
-    const man = JSON.parse(readFileSync(path.join(takes, seg.src, "manifest.json"), "utf8")), mic = man.steps.find(x => x.speechAtFrame != null);
-    if (!mic) throw Error(`${seg.src}: no spoken answer in the manifest`);
-    t = mic.speechAtFrame / man.fps + (ev === "reply-end" ? probe(path.join(takes, seg.src, "reply.wav")) : 0);
+    const man = JSON.parse(readFileSync(path.join(takes, seg.src, "manifest.json"), "utf8"));
+    if (ev === "reply" || ev === "reply-end") {
+      const mic = man.steps.find(x => x.speechAtFrame != null);
+      if (!mic) throw Error(`${seg.src}: no spoken answer in the manifest`);
+      t = mic.speechAtFrame / man.fps + (ev === "reply-end" ? probe(path.join(takes, seg.src, "reply.wav")) : 0);
+    } else if (ev === "flatten") {
+      const k = man.steps.find(x => x.flattenAtFrame != null);
+      if (!k) throw Error(`${seg.src}: no FLATTEN ALL plan in the manifest`);
+      t = k.flattenAtFrame / man.fps;
+    } else {
+      const step = man.steps.find(x => x.key === ev);   // a pad key press, by its manifest name
+      if (!step) throw Error(`${seg.src}: no key ${ev}`);
+      t = step.frame / man.fps;
+    }
   } else {
     const marks = JSON.parse(readFileSync(path.join(takes, seg.src.replace(/\.webm$/, ".json")), "utf8")).marks.filter(x => x.event === ev);
     if (marks.length < Number(nth)) throw Error(`${seg.src}: no mark ${ev}#${nth}`);
@@ -83,6 +101,7 @@ for (const seg of EDL) {
   if (seg.out != null) seg.out = at(seg, seg.out);
   if (seg.out != null && !(seg.out > seg.in)) throw Error(`empty segment: ${seg.beat} ${seg.in} -> ${seg.out}`);
   for (const f of seg.fx || []) if (typeof f[1] === "string") f[1] = +(at(seg, f[1]) - seg.in).toFixed(3);
+  for (const v of seg.vo || []) if (typeof v[1] === "string") v[1] = +(at(seg, v[1]) - seg.in).toFixed(3);
   for (const x of seg.extra || []) if (typeof x[1] === "string") x[1] = at(seg, x[1]);
 }
 
@@ -101,7 +120,7 @@ EDL.forEach((s, i) => {
   } else if (kind === "pad") {
     vf = `scale=${Math.round(Hh * 4 / 3)}:${Hh}:flags=neighbor,pad=${W}:${Hh}:(ow-iw)/2:0:black,fps=30,format=yuv420p`;
     run(["-ss", String(s.in), "-to", String(s.out), "-i", path.join(takes, s.src, "screen.mp4"), "-an", "-vf", vf, ...vcodec, file], s.beat);
-    cues.push({ file: path.join(takes, s.src, "earcons.wav"), at: T - s.in, gain: -6, trimStart: 0 });
+    cues.push({ file: path.join(takes, s.src, "earcons.wav"), at: T, gain: -6, window: [s.in, dur] });   // only this segment's part of the take's earcons
   } else {
     run(["-loop", "1", "-t", String(dur), "-i", s.src, "-vf", `scale=${W}:${Hh},fps=30,format=yuv420p`, ...vcodec, file], s.beat);
   }
@@ -128,7 +147,8 @@ const inputs = ["-i", bed], parts = [], voLabels = [], fxLabels = [];
 cues.forEach((c, k) => {
   inputs.push("-i", c.file);
   const delay = Math.max(0, Math.round(c.at * 1000)), skip = c.at < 0 ? -c.at : 0;
-  parts.push(`[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,${skip ? `atrim=start=${skip},asetpts=PTS-STARTPTS,` : ""}volume=${c.gain}dB,adelay=${delay}|${delay}[c${k}]`);
+  const trim = c.window ? `atrim=start=${c.window[0]}:duration=${c.window[1]},asetpts=PTS-STARTPTS,` : skip ? `atrim=start=${skip},asetpts=PTS-STARTPTS,` : "";
+  parts.push(`[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,${trim}volume=${c.gain}dB,adelay=${delay}|${delay}[c${k}]`);
   (c.vo || ["reply", "Q16", "kill-spoken"].includes(c.id) ? voLabels : fxLabels).push(`[c${k}]`);
 });
 parts.push(`${voLabels.join("")}amix=inputs=${voLabels.length}:normalize=0,asplit=2[voice][key]`);

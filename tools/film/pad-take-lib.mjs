@@ -35,7 +35,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
     // Prime the screen with the desk's latest status and pulse, then everything the desk sends from now on.
     inbox.length = 0;
     for (const m of latest.values()) if (m.type !== "session_state") await call({ cmd: "record", record: m });
-    const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") replyText = m.text; };
+    let flattenState = null;
+    const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") replyText = m.text; if (m.type === "flatten") flattenState = m.state; };
     pad.on("message", onMsg);
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "14", path.join(out, "screen.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
     // A killed encoder (the memory watchdog stops ffmpeg under pressure) must fail this take, not the desk process.
@@ -76,6 +77,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await delay(settle);
       }
       const still = { at: stillAt, file: `${String(steps.length + 1).padStart(2, "0")}-${name}.png` };
+      if (typeof count === "function") count = count(step.answer || "");
       await render(count, still);
       steps.push({ ...step, still: still.file, view: still.view });
       console.log(`  pad ${still.file.padEnd(26)} ${step.ok === false ? "refused: " : ""}${step.answer ?? ""}`);
@@ -128,7 +130,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 75, stillAt: 40, settle: 1500 });
         await call({ cmd: "dismiss" });
         for (const agent of AGENT_KEYS) {
-          await press(agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), frames: 36, stillAt: 24 });
+          await press(agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), stillAt: 24,
+            frames: answer => Math.round(FPS * (0.9 + Math.max(0, answer.length - 24) * 0.11 + 0.7)) });
           if (awaiting()) await press(`${agent}-refuse`, { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
         }
         await call({ cmd: "anim", kind: "none", start: t, tint: rgb565(TINT.momentum) });
@@ -162,7 +165,11 @@ export async function padTaker({ pad, inbox, latest, root }) {
         earcon("kill_hold");
         await hold("kill", 2000, p => p);
         await call({ cmd: "latch" });
-        await press("kill", { anim: "kill_done", label: "KILLED", earconKind: "kill", send: () => { const before = pad.history.length; pad.kill(2000); return pad.history[before]?.id ?? `${pad.device}:${pad.seq}`; }, frames: 75, stillAt: 6 });
+        await press("kill", { anim: "kill_done", label: "KILLED", earconKind: "kill", send: () => { const before = pad.history.length; pad.kill(2000); return pad.history[before]?.id ?? `${pad.device}:${pad.seq}`; }, frames: 150, settle: 2500, stillAt: 6 });
+        // The desk reads live inventory before it sends the FLATTEN ALL plan: film that wait in real time, then hold the plan.
+        for (let i = 0; i < 900 && !(flattenState && flattenState !== "building"); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
+        steps.at(-1).flattenState = flattenState; steps.at(-1).flattenAtFrame = frames;
+        await render(120);
       }
       await render(20);
     } finally {
