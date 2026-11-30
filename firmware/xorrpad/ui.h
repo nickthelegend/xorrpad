@@ -603,11 +603,11 @@ static void drawScreen(GFXcanvas16 &c, const PadState &pad, const ChartState &ch
       text(c,12,46,1,WARN,"KILLED / REDUCE ONLY / LATCH STAYS ON");
       // What KILL did on the desk leads; venue setup notes follow, smaller and muted, never hidden.
       const bool led=!f.stopped.empty();
-      const int top=led?wrap(c,12,64,296,2,INK,f.stopped.c_str(),2)*18+70:68;
+      const int top=led?wrap(c,12,64,296,2,INK,f.stopped.c_str(),3)*19+68:68;
       textClip(c,12,top,296,1,INK,String(f.orders)+" orders / "+String(f.perps)+" perps / "+String(f.outcomes)+" outcomes");
       if(f.rows.empty())wrap(c,12,top+22,296,1,led?MUTE:INK,f.message.c_str(),led?3:6);
       else {
-        const size_t per=led?3:4;size_t pages=(f.rows.size()+per-1)/per,page=f.page%pages;
+        const size_t per=led?size_t(std::max(1,(178-(top+22))/20+1)):4; /* rows stay above the page line at y=180 */size_t pages=(f.rows.size()+per-1)/per,page=f.page%pages;
         for(size_t i=0;i<per && page*per+i<f.rows.size();++i)textClip(c,12,top+22+i*20,296,1,INK,f.rows[page*per+i].c_str());
         textClip(c,12,180,296,1,MUTE,f.message.empty()?String("Page ")+String(unsigned(page+1))+"/"+String(unsigned(pages))+" / turn knob":String(f.message.c_str()));
       }
