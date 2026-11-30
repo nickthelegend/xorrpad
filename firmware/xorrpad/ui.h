@@ -83,15 +83,7 @@ static String ascii(const String &in) {
     long cp = ch & (0x7F >> (extra + 1));
     for (int k = 1; k <= extra && i + k < n; k++) cp = (cp << 6) | ((unsigned char)in[i + k] & 0x3F);
     i += extra;
-    switch (cp) {
-      case 0x00B7: case 0x2022: put(" - "); break;        // middot, bullet
-      case 0x2014: case 0x2013: put("-");   break;        // em / en dash
-      case 0x2018: case 0x2019: put("'");   break;
-      case 0x201C: case 0x201D: put("\"");  break;
-      case 0x2026: put("...");              break;
-      case 0x2192: put("->");               break;
-      default:     buf[w++] = '?';          break;
-    }
+    if (const char *t = xorr::asciiFor(cp)) put(t); else buf[w++] = '?';
   }
   buf[w] = 0;
   String out(buf);

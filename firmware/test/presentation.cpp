@@ -250,3 +250,10 @@ TEST_CASE("a key answer longer than the status row scrolls in place instead of b
   CHECK(xorr::labelHoldMs(10,3500)==3500);
   CHECK(xorr::labelHoldMs(risk.size(),3500)>=3500);
 }
+
+TEST_CASE("the panel spells the desk's check, cross and plus-minus instead of drawing ?") {
+  CHECK(std::string(xorr::asciiFor(0x2713))=="YES");CHECK(std::string(xorr::asciiFor(0x2717))=="NO");
+  CHECK(std::string(xorr::asciiFor(0x00B1))=="+/-");CHECK(std::string(xorr::asciiFor(0x00B7))==" - ");
+  CHECK(xorr::asciiFor(0x1F600)==nullptr);
+  for(long cp:{0x00B7L,0x2014L,0x2026L,0x2192L,0x2713L,0x2717L,0x00B1L})CHECK(std::string(xorr::asciiFor(cp)).size()<=3);  // fits ascii()'s 3x buffer
+}

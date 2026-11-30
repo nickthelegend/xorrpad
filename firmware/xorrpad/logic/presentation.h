@@ -77,4 +77,19 @@ inline uint32_t labelHoldMs(size_t length, uint32_t baseMs, size_t columns=24) {
   if(length<=columns) return baseMs;
   return std::max<uint32_t>(baseMs, marqueeHoldMs + uint32_t(length-columns)*marqueeStepMs + 1500);
 }
+/** ASCII for the punctuation the desk sends (the panel font is ASCII only). nullptr: not one we know. */
+inline const char *asciiFor(long cp) {
+  switch (cp) {
+    case 0x00B7: case 0x2022: return " - ";            // middot, bullet
+    case 0x2014: case 0x2013: return "-";              // em / en dash
+    case 0x2018: case 0x2019: return "'";
+    case 0x201C: case 0x201D: return "\"";
+    case 0x2026: return "...";
+    case 0x2192: return "->";
+    case 0x2713: case 0x2714: return "YES";            // ✓: "press YES", the key's own name
+    case 0x2717: case 0x2715: return "NO";             // ✗
+    case 0x00B1: return "+/-";                         // ±
+    default: return nullptr;
+  }
+}
 } // namespace xorr
