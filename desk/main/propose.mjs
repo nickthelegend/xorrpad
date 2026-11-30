@@ -46,7 +46,11 @@ export async function propose(signal,brief,{price}={}) {
     side:sig.side.toLowerCase(),effectivePrice:q.entryPrice,fees:{usd:q.fee},quote:q,closeInput:input},alternatives:[]}};
  }
  let size=verdict.sizeUsd;
- if(kind==='spot'&&sig.side==='SELL'){
+ if(kind==='spot'&&sig.side==='SELL'&&Number.isFinite(sig.baseQty)&&sig.baseQty>0){
+  // A re-quote of an accepted sell (the gate at ✓) keeps the base amount the owner was shown: re-deriving it from
+  // another reference price changed the quoted fee and refused the sell as signals.quote_changed.
+  size=sig.baseQty;
+ }else if(kind==='spot'&&sig.side==='SELL'){
   // Identical base input across venues, derived from a real quoted reference.
   if(!(price>0)){
    const reference=await route({kind:'spot',market:sig.symbol,side:'buy',size});
@@ -56,6 +60,7 @@ export async function propose(signal,brief,{price}={}) {
   size/=price;
   if(brief?.positions?.[sig.symbol]?.qty!=null)size=Math.min(size,brief.positions[sig.symbol].qty);
   if(Number.isFinite(sig.maxBaseQty)&&sig.maxBaseQty>0)size=sig.sellAll===true?sig.maxBaseQty:Math.min(size,sig.maxBaseQty);
+  sig.baseQty=size;
  }
  const routing=await route({kind,market:sig.market||sig.symbol,side:sig.outcomeSide||sig.side,size,leverage:sig.leverage});
  if(!routing.best)return {signal:sig,routing,verdict:{...verdict,action:'REJECT',sizeUsd:0,ruleId:'routing.no_quote',rules:[...verdict.rules,'routing.no_quote'],why:[...verdict.why,'no venue returned a quote; see routing alternatives']}};
