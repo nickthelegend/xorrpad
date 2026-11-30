@@ -223,3 +223,15 @@ TEST_CASE("liquidation LED pulses red below the unchanged KILL priority") {
  CHECK(hi.r>lo.r);CHECK(hi.g==0);CHECK(hi.b==0);
  auto killed=xorr::statusLed(0,true,true,true,true,1,true);CHECK(killed.r==100);CHECK(killed.g==0);CHECK(killed.b==0);
 }
+
+TEST_CASE("the decision screen rounds the feed price it draws: 2 decimals from $1, 4 significant figures below") {
+  CHECK(xorr::displayPrice("70.1535792335079")=="70.15");
+  CHECK(xorr::displayPrice("1")=="1.00");
+  CHECK(xorr::displayPrice("59952.731")=="59952.73");
+  CHECK(xorr::displayPrice("0.5630000001")=="0.5630");
+  CHECK(xorr::displayPrice("0.0000020341234")=="0.000002034");
+  CHECK(xorr::displayPrice("0.98765")=="0.9877");
+  CHECK(xorr::displayPrice("")=="");
+  CHECK(xorr::displayPrice("unknown")=="unknown");
+  CHECK(xorr::displayPrice("-3")=="-3");
+}

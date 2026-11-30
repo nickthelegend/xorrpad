@@ -321,7 +321,7 @@ void drawConfirm(GFXcanvas16 &c, const PadState &pad, const ChartState &ch) {
   wrap(c,12,36,296,1,INK,pad.market,2);
   wrap(c,12,64,296,1,INK,"VENUE "+pad.venue,2);
   textClip(c,12,92,296,1,INK,"SIZE $"+pad.signalSize);
-  textClip(c,12,110,296,1,INK,"PRICE $"+pad.signalPrice);
+  textClip(c,12,110,296,1,INK,"PRICE $"+String(xorr::displayPrice(pad.signalPrice.c_str()).c_str()));
   textClip(c,12,128,296,1,INK,pad.signalFee=="unknown"?String("FEE UNKNOWN"):"FEE $"+pad.signalFee);
   if(pad.fingerprint.length()) text(c,12,148,1,MUTE,"COMPARE WITH DESK + PHONE");
   text(c,12,161,2,WARN,pad.fingerprint.c_str());

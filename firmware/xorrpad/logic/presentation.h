@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 namespace xorr {
 struct Fund { bool visible=false; std::string address,uri,cluster; };
@@ -44,5 +47,20 @@ inline std::vector<std::string> replyLines(const std::string &s, size_t columns 
 inline size_t replyPages(size_t lines) { return std::max(size_t(1), (lines + 7) / 8); }
 inline size_t replyPage(uint32_t now, uint32_t started, size_t lines) {
   return (uint32_t(now - started) / 6000) % replyPages(lines);
+}
+/** A price as the pad shows it: two decimals from $1 up, four significant figures below. The desk sends the
+ * feed's own decimal string (70.1535792335079) inside the trusted fields the fingerprint covers; only the
+ * drawn copy is rounded, and anything that is not a positive finite number is shown as sent. */
+inline std::string displayPrice(const std::string &raw) {
+  char *end=nullptr; const double v=std::strtod(raw.c_str(),&end);
+  if(raw.empty() || !end || *end || !std::isfinite(v) || v<=0) return raw;
+  char buf[48];
+  if(v>=1) std::snprintf(buf,sizeof buf,"%.2f",v);
+  else {
+    int decimals=3-int(std::floor(std::log10(v)));
+    decimals=std::max(0,std::min(decimals,12));
+    std::snprintf(buf,sizeof buf,"%.*f",decimals,v);
+  }
+  return buf;
 }
 } // namespace xorr
