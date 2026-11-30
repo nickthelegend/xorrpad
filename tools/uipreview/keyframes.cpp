@@ -54,10 +54,10 @@ static void sketchMessage(JsonVariantConst d) {
   } else if (type == "receipt") {
     pad.pending = false; pad.receiptSignature = d["signature"].as<String>(); pad.receiptExplorer = d["explorer"].as<String>(); pad.receiptUntil = millis() + 15000;
   } else if (type == "result" && d["ok"] == true && d["summary"].is<const char *>()) {
-    pad.lastKeyLabel = d["summary"].as<String>(); pad.labelUntil = millis() + 3500;
+    pad.lastKeyLabel = d["summary"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + xorr::labelHoldMs(pad.lastKeyLabel.length(), 3500);
     if (d["bot"].is<bool>()) { bool on = d["bot"]; pad.keyAnim.begin(xorr::KeyAnim::BotToggle, millis(), pad.keyAnim.tint, on ? 1 : 0); pad.animLabel = on ? "BOT ON" : "BOT OFF"; }
   } else if (type == "result" && d["ok"] == false) {
-    pad.lastKeyLabel = d["error"].as<String>(); pad.labelUntil = millis() + 5000;
+    pad.lastKeyLabel = d["error"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + xorr::labelHoldMs(pad.lastKeyLabel.length(), 5000);
   } else if (type == "kill_sync") {
     pad.killed = true; pad.pending = false; pad.armed = false; pad.signalId = "";
   } else if (type == "rearm_complete") {

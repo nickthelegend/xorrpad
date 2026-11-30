@@ -65,7 +65,7 @@ struct PadState {
   bool signalReduceOnly=false;
   bool autoAccept = false;
   String link, signalId, signalState, receiptSignature, receiptExplorer, lastKeyLabel;
-  uint32_t signalDeadline=0, receiptUntil=0, labelUntil=0;
+  uint32_t signalDeadline=0, receiptUntil=0, labelUntil=0, labelAt=0;
   bool   ok        = false;   // did the poll succeed at all
   bool   armed     = false;
   bool   pending   = false;   // a decision is waiting on a ✓

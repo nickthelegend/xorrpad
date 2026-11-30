@@ -691,7 +691,9 @@ static void drawScreen(GFXcanvas16 &c, const PadState &pad, const ChartState &ch
   }
   else                  drawHome(c, pad, ch);
   if(!pad.pending && (int32_t)(pad.labelUntil-millis())>0) {
-    c.fillRect(0,H-76,W,36,BG);textClip(c,12,H-64,W-24,2,INK,pad.lastKeyLabel);
+    // A long answer scrolls in place (same row, same font) rather than being cut with "...".
+    c.fillRect(0,H-76,W,36,BG);
+    text(c,12,H-64,2,INK,xorr::marquee(ascii(pad.lastKeyLabel).c_str(),(W-24)/12,millis()-pad.labelAt).c_str());
   }
   if(!pad.pending)textClip(c,12,H-44,210,1,pad.highContrast?INK:MUTE,pad.profile+" / "+pad.layer);
   if(pad.link.length())textR(c,W-12,H-44,1,MUTE,pad.link.c_str());

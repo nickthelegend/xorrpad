@@ -235,3 +235,18 @@ TEST_CASE("the decision screen rounds the feed price it draws: 2 decimals from $
   CHECK(xorr::displayPrice("unknown")=="unknown");
   CHECK(xorr::displayPrice("-3")=="-3");
 }
+
+TEST_CASE("a key answer longer than the status row scrolls in place instead of being cut with ...") {
+  const std::string risk="RISK - no remembered position is past its 8% stop";
+  CHECK(xorr::marquee("MARKET SOL",24,0)=="MARKET SOL");
+  CHECK(xorr::marquee(risk,24,0)==risk.substr(0,24));
+  CHECK(xorr::marquee(risk,24,xorr::marqueeHoldMs)==risk.substr(0,24));
+  CHECK(xorr::marquee(risk,24,xorr::marqueeHoldMs+xorr::marqueeStepMs*5)==risk.substr(5,24));
+  CHECK(xorr::marquee(risk,24,600000)==risk.substr(risk.size()-24));       // holds on its last characters
+  for(uint32_t t=0;t<20000;t+=37) CHECK(xorr::marquee(risk,24,t).size()==24);
+  // Every character is on screen before the label times out.
+  const uint32_t shown=xorr::labelHoldMs(risk.size(),3500);
+  CHECK(xorr::marquee(risk,24,shown-1500)==risk.substr(risk.size()-24));
+  CHECK(xorr::labelHoldMs(10,3500)==3500);
+  CHECK(xorr::labelHoldMs(risk.size(),3500)>=3500);
+}

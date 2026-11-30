@@ -63,4 +63,18 @@ inline std::string displayPrice(const std::string &raw) {
   }
   return buf;
 }
+/** The one-line status row (size-2 font, `columns` wide) shows a key's answer. One that does not fit scrolls as a
+ * marquee in the same row and font instead of being cut with "...": it holds `holdMs`, moves one character every
+ * `stepMs`, then holds on its last characters. labelHoldMs() keeps a long answer up long enough to be read. */
+constexpr uint32_t marqueeHoldMs=900, marqueeStepMs=110;
+inline std::string marquee(const std::string &s, size_t columns, uint32_t elapsedMs) {
+  if(s.size()<=columns || !columns) return s;
+  const size_t room=s.size()-columns;
+  size_t offset=elapsedMs<=marqueeHoldMs?0:size_t((elapsedMs-marqueeHoldMs)/marqueeStepMs);
+  return s.substr(std::min(offset,room),columns);
+}
+inline uint32_t labelHoldMs(size_t length, uint32_t baseMs, size_t columns=24) {
+  if(length<=columns) return baseMs;
+  return std::max<uint32_t>(baseMs, marqueeHoldMs + uint32_t(length-columns)*marqueeStepMs + 1500);
+}
 } // namespace xorr
