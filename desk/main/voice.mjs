@@ -192,12 +192,22 @@ const CLAUDE_TIMEOUT_MS = Number(process.env.CLAUDE_TIMEOUT_MS || 60000);
 const NO_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep",
                   "WebSearch", "WebFetch", "Task", "NotebookEdit"];
 
+/** What the pad can say: no markdown, one paragraph, whole sentences up to `max` characters. Haiku's answers
+ * ran past Chatterbox's 1,200-character limit (HTTP 413) and the pad's screen; a spoken answer is a sentence or two. */
+export function spokenAnswer(text, max = 320) {
+  const flat = String(text || "").replace(/\*\*|__|`/g, "").replace(/^\s*[-*#]+\s*/gm, "").replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+  if (flat.length <= max) return flat;
+  let out = "";
+  for (const s of flat.split(/(?<=[.!?])\s+/)) { if ((out ? out + " " + s : s).length > max) break; out = out ? out + " " + s : s; }
+  return out || flat.slice(0, max - 1).replace(/\s+\S*$/, "") + "…";
+}
+
 /** Haiku over the Anthropic API, the same model and key the Autopilot uses (llm.mjs). No CLI login involved. */
 async function brainHaiku(question, context, system=SYSTEM) {
   const llm = new LLM({ provider: "anthropic", model: process.env.XORR_VOICE_MODEL || "claude-haiku-5-5" }, { getKey: async () => anthropicKey() });
-  const r = await llm.chat({ system, messages: [{ role: "user", content: `--- pad memory ---\n${context}\n--- end memory ---\n\nOperator said: "${question}"` }] });
-  // Spoken through the pad and drawn on its small screen: no markdown.
-  return String(r.content || "").replace(/\*\*|__|`/g, "").replace(/^\s*[-*#]+\s*/gm, "").replace(/\n{2,}/g, "\n").trim();
+  const r = await llm.chat({ system, messages: [{ role: "user", content: `--- pad memory ---\n${context}\n--- end memory ---\n\nOperator said: "${question}"\n\nAnswer aloud in one or two short sentences.` }] });
+  // Spoken through the pad and drawn on its small screen.
+  return spokenAnswer(r.content);
 }
 
 async function brainClaude(question, context, system=SYSTEM) {
