@@ -112,9 +112,10 @@ try {
     await glide(".markets-page section.surface:nth-of-type(2), .phoenix-book, [aria-label*=book i]", 120, 1000); await wait(4000); mark("book");
     await page.goto(DESK + "#autopilot", { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".ap-input input", { timeout: 60000 }); await wait(1500); mark("autopilot");
-    await say("Long SOL $2 at 1x.");
-    await wait(3000);
-    await say("Same, but 5x.");
+    // A 1x perp on the fork becomes a Phoenix proposal that first needs a registered Phoenix trader (a real, but
+    // setup-only, answer); the film asks for the over-cap 5x, which the grant refuses before anything is signed.
+    if (process.env.FILM_ASK_1X) { await say("Long SOL $2 at 1x."); await wait(3000); }
+    await say("Long SOL $2 at 5x.");
     await wait(4000);
   }
 
@@ -138,7 +139,7 @@ try {
     await page.waitForSelector(".ap-input input", { timeout: 60000 }); await wait(1200);
     await glide("[aria-label='Strategy market']", 100, 10); await wait(2500); mark("market");
     await glide(".ap-chat", 100, 1200); await wait(500);
-    await say("Hire Momo's SOL accumulate strategy, max $0.10, no cooldown, and put it on a bot called follower that buys $1 of BONK on each signal.");
+    await say("Hire Momo's SOL accumulate strategy, max $0.10, no cooldown. Put the hire on a bot called follower that buys $1 of BONK per paid signal.");
     await wait(2500);
     await glide("[aria-label='Bots']", 100, 1400); mark("board");
     await page.waitForFunction(() => (document.querySelector("[aria-label='Strategy market']")?.innerText.match(/Local fork/g) || []).length >= 2, null, { timeout: 120000 });
@@ -171,6 +172,15 @@ try {
     const open = proof.steps.find(s => /opens SOL long through Flight/.test(s.step));
     mark("proof", { step: open.step, signature: open.signature, builderFees: proof.flight?.builderFees });
     await explorer(`https://explorer.solana.com/tx/${open.signature}?cluster=custom&customUrl=${encodeURIComponent("http://127.0.0.1:8970")}`, { logs: true, label: "phoenix flight open", logRe: process.env.FILM_LOG_RE || "[Bb]uilder|[Ff]ee" });
+  }
+
+  if (take === "momo") {
+    // Momo's USDC token account on its own (a retake when the hire take's explorer step timed out).
+    const info = await (await fetch(CTL + "/info")).json();
+    const { getAssociatedTokenAddressSync } = require("@solana/spl-token"), { PublicKey } = require("@solana/web3.js");
+    const ata = getAssociatedTokenAddressSync(new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), new PublicKey(info.momo), true).toBase58();
+    await explorer(`https://explorer.solana.com/address/${ata}?cluster=custom&customUrl=${encodeURIComponent(info.rpc)}`, { label: "Momo's USDC account" });
+    await wait(3000);
   }
 
   if (take === "device") {
