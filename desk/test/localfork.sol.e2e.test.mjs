@@ -4,7 +4,8 @@
  * The fork holds mainnet snapshots of the SOL/USDC Meteora DLMM pools the desk's spot path quotes
  * (tools/localfork/dump-mainnet.mjs, the top three by TVL from Meteora's API), with the real DLMM program.
  * The pad's BUY on SOL reaches a decision that names Meteora and its fee, ✓ fills it on the fork, /portfolio
- * reads the SOL back, and SELL sells it (capped to what the wallet holds).
+ * reads the SOL back, memory remembers the position (RISK, GRID, PORTFOLIO read it), and SELL sells it (capped to
+ * what the wallet holds; its base amount is kept when ✓ re-quotes it).
  *
  * Runs only with tools/localfork/start.sh up and its exported env (otherwise it skips). Every fill is
  * labelled `localfork`. */
@@ -28,7 +29,7 @@ const TOKEN = "localfork-sol-test";
 const key = async (f) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(await readFile(path.join(DIR, "keys", f), "utf8"))));
 const until = async (fn, ms = 20000) => { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) throw Error("timeout"); await delay(20); } };
 
-test("LOCAL FORK: pad BUY SOL fills on a mainnet-snapshot Meteora SOL/USDC pool, reads back, SELL closes it", { timeout: 600000 }, async (t) => {
+test("LOCAL FORK: pad BUY SOL fills on a mainnet-snapshot Meteora SOL/USDC pool, reads back and is remembered, SELL fills", { timeout: 600000 }, async (t) => {
   if (process.env.XORR_LOCALFORK !== "1" || !RPC || !DIR) return t.skip("Setup required: tools/localfork/start.sh and its env");
   const conn = new Connection(RPC, "confirmed");
   try { if ((await conn.getGenesisHash()) !== process.env.XORR_LOCALFORK_GENESIS) return t.skip("local fork genesis mismatch"); }
@@ -86,12 +87,16 @@ test("LOCAL FORK: pad BUY SOL fills on a mainnet-snapshot Meteora SOL/USDC pool,
     const bought = await solHeld();
     assert.ok(bought > before, `read back: SOL on /portfolio went ${before} -> ${bought}`);
     console.log(`LOCAL FORK Meteora SOL/USDC buy $5: ${buy.receipt.signature} -> ${bought} SOL held`);
+    const remembered = (await mem.recallBrief()).positions?.SOL;
+    assert.ok(remembered?.qty > 0 && remembered.avg_entry_usd > 0, `the fill is remembered as a position: ${JSON.stringify(remembered)}`);
 
     state.sizeUsd = 5;
     const sell = await fill("SOL sell", () => pad.key("sell"));
     const after = await solHeld();
     assert.ok(after < bought, `read back: SOL sold, ${bought} -> ${after}`);
     console.log(`LOCAL FORK Meteora SOL/USDC sell: ${sell.receipt.signature} -> ${after} SOL held`);
+    const left = (await mem.recallBrief()).positions?.SOL?.qty ?? 0;
+    assert.ok(left < remembered.qty, `the sell reduces the remembered position: ${remembered.qty} -> ${left}`);
   } finally {
     server.padlink.close(); server.signals.close(); await pad.close().catch(() => {});
     await new Promise((r) => server.close(r)); mem.stop(); await rm(dir, { recursive: true, force: true });

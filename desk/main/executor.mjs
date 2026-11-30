@@ -12,6 +12,7 @@ import { propose, buildRouted } from './propose.mjs';
 import { walletHandoff } from './wallet-requests.mjs';
 import { PadSigner } from './pad-signer.mjs';
 import { withTradeLock } from './lock.mjs';
+import { applyFill } from './trader.mjs';
 
 const GENESIS = {devnet:'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
   'mainnet-beta':'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'};
@@ -209,6 +210,14 @@ export class Executor {
     await this.mem.journal({evaluated:{signal:record.proposal.signal,verdict:record.proposal.verdict},
       acted:{action:'EXECUTED',executed:true,usd:receipt.usd,signature,explorer,ruleId:record.proposal.verdict.ruleId},forward:{receipt}});
     await this.mem.setEntity('receipt',id,receipt);
+    // A confirmed spot fill is remembered as a position (qty and cost basis), so RISK, GRID, REBALANCE and
+    // PORTFOLIO see what the wallet now holds. Amounts are the accepted quote's (the transaction was built from it
+    // with its slippage bound); a memory failure never turns a confirmed fill into an error.
+    const sig = record.proposal.signal, q = record.proposal.routing?.best?.quote;
+    if (sig.kind === 'spot' && ['BUY','SELL'].includes(sig.side) && q && Number(q.amountOut) > 0)
+      await applyFill(this.mem,{symbol:sig.symbol,side:sig.side,usd:receipt.usd,price:q.price,agent:sig.agent,
+        fill:{received:String(q.amountOut),sold:`${q.amountIn} ${sig.side === 'BUY' ? 'USDC' : sig.symbol}`}})
+        .catch(e => console.error('[executor] fill not remembered:',e.message));
     await this.signals.transition(id,'executed',{receipt});
     this.signals.publish({type:'receipt',receipt}); this.#pending.delete(id);
     return {ok:true,receipt};
