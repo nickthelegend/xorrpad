@@ -65,7 +65,7 @@ async function explorer(url, { logs = false, label, logRe = "AnchorError" } = {}
   mark("explorer", { label, url });
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("text=Summary", { timeout: 60000 }).catch(() => {});
-  await page.waitForFunction(() => /Finalized|Confirmed|Error|Success/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
+  await page.waitForFunction(() => /Finalized|Confirmed|Error|Success|Token Account|Mint/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
   await wait(2500); mark("explorer-loaded", { label });
   if (logs) {
     // The program's own log line (Programs & Logs), glided to the middle of the screen.
@@ -79,7 +79,8 @@ try {
   if (take === "landing") {
     await page.goto("http://127.0.0.1:8717/", { waitUntil: "networkidle" }).catch(() => {});
     await wait(1500); mark("landing");
-    for (let i = 0; i < 4; i++) { await glideBy(620, 2200); await wait(500); }
+    await wait(3500); mark("landing-scroll");
+    for (let i = 0; i < 3; i++) { await glideBy(620, 2200); await wait(500); }
     mark("landing-end"); await wait(800);
   }
 
@@ -146,7 +147,10 @@ try {
     const info = await (await fetch(CTL + "/info")).json(), b = await desk("/autopilot/desk");
     const pay = b.payments.find(p => p.ok);
     if (pay) await explorer(pay.explorer, { label: "payment to Momo" });
-    await explorer(`https://explorer.solana.com/address/${info.momo}/tokens?cluster=custom&customUrl=${encodeURIComponent(info.rpc)}`, { label: "Momo's balance" });
+    // Momo's USDC token account itself: its balance is the number to read.
+    const { getAssociatedTokenAddressSync } = require("@solana/spl-token"), { PublicKey } = require("@solana/web3.js");
+    const ata = getAssociatedTokenAddressSync(new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), new PublicKey(info.momo), true).toBase58();
+    await explorer(`https://explorer.solana.com/address/${ata}?cluster=custom&customUrl=${encodeURIComponent(info.rpc)}`, { label: "Momo's USDC account" });
     await wait(3000);
   }
 

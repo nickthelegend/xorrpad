@@ -6,10 +6,11 @@
  *   node --env-file=.env --env-file=$HOME/.config/grokbot/anthropic.env tools/film/rig.mjs   (with start.sh's env exported)
  *
  * Setup on the fork only (throwaway keys, fork mint authority): the pad owner gets 2 SOL + 50 USDC + 50 mUSDC,
- * the desk's agent wallet 1 SOL + 1 USDC (it pays hired strategies), and a second agent ("Momo") publishes a
- * strategy listing over the desk's own HTTP route. Two pm-AMM markets are created as in demo.mjs.
+ * the desk's agent wallet 2 SOL + 25 USDC (it pays hired strategies, and the pad's ✓ fills through it in session
+ * mode), and a second agent ("Momo") publishes a strategy listing over the desk's own HTTP route. Two pm-AMM
+ * markets are created as in demo.mjs. Everything the desk speaks through the pad is kept under <data>/spoken/.
  *
- * Control (loopback :8797): POST /pad {"part": "keys"|"mic"|"kill", "out": dir, "speech": wav16k path}
+ * Control (loopback :8797): POST /pad {"part": "fork-keys"|"keys"|"mic"|"kill", "out": dir, "speech": wav16k path}
  * presses that part of the pad beat on the paired pad and films its screen through the firmware renderer
  * (tools/uipreview/keyframes) with the earcons it played; GET /info for the ids the recorder needs. */
 import path from "node:path";
@@ -51,6 +52,21 @@ pad.firmware = "4.0.0";
 await pad.listen(8716);
 const inbox = [], latest = new Map();
 pad.on("message", m => { inbox.push(m); if (["status", "pulse", "session_state"].includes(m.type)) latest.set(m.type, m); });
+// Everything the desk speaks through the pad (notifications, answers), kept as WAVs with the wall-clock time it started.
+const spoken = new Map();
+await mkdir(path.join(data, "spoken"), { recursive: true });
+pad.on("message", m => {
+  if (m.type !== "tts") return;
+  const s = spoken.get(m.stream) || { at: new Date().toISOString(), chunks: [] };
+  s.chunks.push(m); spoken.set(m.stream, s);
+  if (m.end) {
+    const pcm = Buffer.concat(s.chunks.sort((a, b) => a.seq - b.seq).map(c => Buffer.from(c.pcm, "base64")));
+    const h = Buffer.alloc(44); h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+    h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
+    writeFile(path.join(data, "spoken", `${s.at.replace(/[:.]/g, "-")}.wav`), Buffer.concat([h, pcm])).catch(() => {});
+    console.log(`spoken: ${s.at} ${(pcm.length / 32000).toFixed(1)}s`); spoken.delete(m.stream);
+  }
+});
 const peer = server.padlink.attach(net.createConnection(8716, "127.0.0.1"), "usb");
 for (let i = 0; i < 400 && !(peer.candidate || server.padlink.pendingPairings.has(pad.device)); i++) await delay(25);
 server.padlink.pair(pad.pairing);
@@ -80,7 +96,11 @@ for (const [name, bps] of [["SOL above 80 in 1h", 5600], ["BTC above 90k in 1h",
 await api("/memory/seed", {}); await api("/size", { usd: 5 });
 // The desk's agent wallet (pays hired strategies), created through the desk's own route.
 const agentWallet = (await api("/session-wallet", {})).publicKey || (await api("/session-wallet")).publicKey;
-await fund(new PublicKey(agentWallet), 1, 1);
+await fund(new PublicKey(agentWallet), 2, 25);
+// The pad's ✓ fills through this desk wallet (session mode, signed in the desk within the gate), and it is the
+// wallet PORTFOLIO and SELL read: no phone wallet is involved on the fork.
+await api("/wallet/mode", { mode: "session" });
+process.env.SOLANA_ADDRESS = agentWallet;
 // Another agent publishes a strategy on this desk's market (its own wallet, in its own dir).
 const momoDir = await mkdtemp(path.join(data, "momo-"));
 const momo = (await new SessionWallet({ dir: momoDir }).create()).publicKey;
@@ -91,7 +111,7 @@ const padTake = await padTaker({ pad, inbox, latest, root });
 const ctl = http.createServer(async (req, res) => {
   const done = (code, j) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(j)); };
   try {
-    if (req.method === "GET" && req.url === "/info") return done(200, { desk: `${base}/?token=${process.env.PAD_TOKEN}`, owner: owner.toBase58(), agentWallet, momo, listing, rpc: RPC });
+    if (req.method === "GET" && req.url === "/info") return done(200, { desk: `${base}/?token=${process.env.PAD_TOKEN}`, owner: owner.toBase58(), agentWallet, momo, listing, rpc: RPC, data });
     if (req.method === "POST" && req.url === "/pad") {
       let body = ""; for await (const c of req) body += c;
       return done(200, await padTake(JSON.parse(body)));

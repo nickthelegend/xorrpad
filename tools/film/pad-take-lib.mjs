@@ -38,16 +38,25 @@ export async function padTaker({ pad, inbox, latest, root }) {
     const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") replyText = m.text; };
     pad.on("message", onMsg);
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "14", path.join(out, "screen.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
+    // A killed encoder (the memory watchdog stops ffmpeg under pressure) must fail this take, not the desk process.
+    let ffError = null;
+    ff.stdin.on("error", e => { ffError = e; });
+    ff.on("exit", (code, sig) => { if (code || sig) ffError ||= Error(`ffmpeg exited ${code ?? sig}`); });
     const frameFile = path.join(out, ".frame.png");
     async function render(n, still) {
       for (let i = 0; i < n; i++) {
         t += FRAME_MS;
-        for (const record of inbox.splice(0)) if (record.type !== "tts") await call({ cmd: "record", record });
+        for (const record of inbox.splice(0)) {
+          if (record.type === "tts") continue;
+          if (record.type === "receipt") earcon("fill");   // the firmware plays `fill` on a receipt
+          await call({ cmd: "record", record });
+        }
         await call({ cmd: "clock", millis: t });
         const r = await call({ cmd: "render", out: frameFile, scale: 2 });
         if (!r.ok) throw Error("keyframes: " + r.error);
         errorShown = r.error ?? null;
-        await new Promise(res => ff.stdin.write(readFileSync(frameFile), res));
+        if (ffError) throw Error(`pad take encoder failed: ${ffError.message}`);
+        await new Promise(res => ff.stdin.write(readFileSync(frameFile), () => res()));
         if (still && i === still.at) { spawnSync("ffmpeg", ["-v", "error", "-y", "-i", frameFile, path.join(out, still.file)]); still.view = r.view; }
         frames++;
       }
@@ -106,18 +115,46 @@ export async function padTaker({ pad, inbox, latest, root }) {
         if (awaiting()) await press("scan-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no") });
         await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 70, stillAt: 30 });
         await call({ cmd: "dismiss" });
+      } else if (part === "fork-keys") {
+        // On a funded desk (tools/film/rig.mjs): the knob, BUY -> its decision and fee -> ✓ fills, PORTFOLIO shows the
+        // position, the six agent keys evaluate it, MOMENTUM held on (left running for KILL), SELL -> ✓ fills, SCAN.
+        await press("knob-click-market", { anim: "knob", value: 0, label: "MARKET", frames: 12, stillAt: 4 });
+        await press("knob-market-next", { anim: "knob", value: 1, label: "MARKET", earconKind: "tick", send: () => pad.knob("market", { delta: 1, sizeUsd: 5 }), frames: 22 });
+        await press("knob-market-previous", { anim: "knob", value: -1, label: "MARKET", earconKind: "tick", send: () => pad.knob("market", { delta: -1, sizeUsd: 5 }), frames: 22 });
+        for (const mode of ["LEVERAGE", "SLIPPAGE", "SIZE"]) await press(`knob-click-${mode.toLowerCase()}`, { anim: "knob", value: 0, label: mode, frames: 8, stillAt: 4 });
+        await press("knob-size", { anim: "knob", value: 1, label: "SIZE 5", earconKind: "tick", send: () => pad.knob("size", { value: 5, sizeUsd: 5 }), frames: 22 });
+        await press("buy", { anim: "buy", label: "BUY", earconKind: "buy", send: () => pad.key("buy"), frames: 60, stillAt: 35 });
+        if (awaiting()) await press("yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
+        await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 75, stillAt: 40, settle: 1500 });
+        await call({ cmd: "dismiss" });
+        for (const agent of AGENT_KEYS) {
+          await press(agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), frames: 36, stillAt: 24 });
+          if (awaiting()) await press(`${agent}-refuse`, { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
+        }
+        await call({ cmd: "anim", kind: "none", start: t, tint: rgb565(TINT.momentum) });
+        await hold("agent", 525, p => p);
+        await press("momentum-hold-on", { anim: "bot_toggle", tint: rgb565(TINT.momentum), label: "MOMENTUM BOT", earconKind: "select", send: () => pad.hold("momentum"), frames: 36, stillAt: 20 });
+        if (awaiting()) await press("momentum-bot-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
+        await press("sell", { anim: "sell", label: "SELL", earconKind: "sell", send: () => pad.key("sell"), frames: 55, stillAt: 35 });
+        if (awaiting()) await press("sell-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
+        await press("scan", { anim: "scan", label: "SCAN", earconKind: "scan", send: () => pad.key("base"), frames: 75, stillAt: 30 });
+        t += 8200;
+        if (awaiting()) await press("scan-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
       } else if (part === "mic") {
         // Hold MIC and speak (the owner's voice is a recorded WAV played into the mic path); release; the desk answers aloud.
         const w = readFileSync(speech), pcm = w.subarray(44);
+        speechChunks.length = 0;   // only what the desk says from here on
         await call({ cmd: "listening", on: true });
         await press("mic-open", { anim: "mic_open", label: "MIC OPEN", earconKind: "mic_open", frames: Math.round((pcm.length / 32000) * FPS), stillAt: 10 });
         await call({ cmd: "listening", on: false });
         const t0 = frames;
         await press("mic-close", { anim: "mic_close", label: "SENT TO AGENT", earconKind: "mic_close", send: () => pad.talk(pcm), frames: 30, stillAt: 6 });
         // Wait for the spoken answer in real time (one frame per ~33 ms), up to 90 s.
-      for (let i = 0; i < 2700 && !speechChunks.some(c => c.end); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
+        for (let i = 0; i < 2700 && !speechChunks.some(c => c.end && c.stream === speechChunks[0].stream); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
         steps.at(-1).speechAtFrame = frames;
         steps.at(-1).replyText = replyText;
+        const answer = speechChunks.filter(c => c.stream === speechChunks[0]?.stream);
+        speechChunks.splice(0, speechChunks.length, ...answer);
         const ms = speechChunks.reduce((n, c) => n + Buffer.from(c.pcm, "base64").length / 32, 0);
         await render(Math.round((ms / 1000) * FPS) + 20);
         steps.at(-1).waitFrames = steps.at(-1).speechAtFrame - t0;
@@ -130,7 +167,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
       await render(20);
     } finally {
       pad.off("message", onMsg);
-      kf.stdin.end(); ff.stdin.end(); await new Promise(r => ff.once("close", r));
+      kf.stdin.end(); ff.stdin.end(); if (ff.exitCode == null && ff.signalCode == null) await new Promise(r => ff.once("close", r));
     }
     const rate = 16000, track = new Int16Array(Math.ceil((frames / FPS) * rate) + rate);
     const mix = (pcm, at) => { for (let i = 0; i < pcm.length && at + i < track.length; i++) track[at + i] = Math.max(-32768, Math.min(32767, track[at + i] + pcm[i])); };
