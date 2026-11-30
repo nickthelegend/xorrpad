@@ -100,3 +100,12 @@ TEST_CASE("S3 rearm window tolerates clock wrap") {
   s.confirmKey(true, 0xffffff01u, true); REQUIRE(s.tick(545, true));
   CHECK(s.complete(546, true, true));
 }
+
+TEST_CASE("the flatten plan carries what KILL stopped on the desk, bounded") {
+ JsonDocument d;d["id"]="kill-plan";d["state"]="setup";d["reduceOnly"]=true;d["orders"]=0;d["perps"]=0;d["outcomes"]=0;d["rows"].to<JsonArray>();
+ d["message"]="Phoenix: Setup required: PHOENIX_AUTHORITY";
+ xorr::Flatten p;REQUIRE(xorr::parseFlatten(d,p,0));CHECK(p.stopped.empty());
+ d["stopped"]="STOPPED: SCHEDULER, 1 BOT, 1 RULE, 1 HIRE";REQUIRE(xorr::parseFlatten(d,p,0));
+ CHECK(p.stopped=="STOPPED: SCHEDULER, 1 BOT, 1 RULE, 1 HIRE");CHECK(p.message=="Phoenix: Setup required: PHOENIX_AUTHORITY");
+ d["stopped"]=std::string(97,'x');CHECK_FALSE(xorr::parseFlatten(d,p,0));
+}

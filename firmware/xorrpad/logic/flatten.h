@@ -14,6 +14,7 @@ inline bool parseFlatten(JsonVariantConst d,Flatten &out,uint32_t now) {
  for(auto row:d["rows"].as<JsonArrayConst>()){if(!row.is<const char*>())return false;auto s=row.as<std::string>();if(s.empty() || s.size()>96)return false;p.rows.push_back(s);}
  if(p.state=="awaiting" && p.rows.empty())return false;
  p.message=d["message"] | "";if(p.message.size()>500)return false;
+ p.stopped=d["stopped"] | "";if(p.stopped.size()>96)return false;   // what KILL stopped on the desk, led with on screen
  if(p.state=="executing" && d["legReduceOnly"]==true){p.legId=d["legId"] | "";if(p.legId.size()>96)return false;}
  p.ttl=d["remainingMs"] | 0u;p.at=now;out=std::move(p);return true;
 }

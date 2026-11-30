@@ -609,11 +609,14 @@ static void drawScreen(GFXcanvas16 &c, const PadState &pad, const ChartState &ch
       const auto &f=pad.flatten;
       text(c,12,12,3,DOWN,"FLATTEN ALL");
       text(c,12,46,1,WARN,"KILLED / REDUCE ONLY / LATCH STAYS ON");
-      textClip(c,12,68,296,1,INK,String(f.orders)+" orders / "+String(f.perps)+" perps / "+String(f.outcomes)+" outcomes");
-      if(f.rows.empty())wrap(c,12,96,296,1,INK,f.message.c_str(),6);
+      // What KILL did on the desk leads; venue setup notes follow, smaller and muted, never hidden.
+      const bool led=!f.stopped.empty();
+      const int top=led?wrap(c,12,64,296,2,INK,f.stopped.c_str(),2)*18+70:68;
+      textClip(c,12,top,296,1,INK,String(f.orders)+" orders / "+String(f.perps)+" perps / "+String(f.outcomes)+" outcomes");
+      if(f.rows.empty())wrap(c,12,top+22,296,1,led?MUTE:INK,f.message.c_str(),led?3:6);
       else {
-        size_t pages=(f.rows.size()+3)/4,page=f.page%pages;
-        for(size_t i=0;i<4 && page*4+i<f.rows.size();++i)textClip(c,12,96+i*20,296,1,INK,f.rows[page*4+i].c_str());
+        const size_t per=led?3:4;size_t pages=(f.rows.size()+per-1)/per,page=f.page%pages;
+        for(size_t i=0;i<per && page*per+i<f.rows.size();++i)textClip(c,12,top+22+i*20,296,1,INK,f.rows[page*per+i].c_str());
         textClip(c,12,180,296,1,MUTE,f.message.empty()?String("Page ")+String(unsigned(page+1))+"/"+String(unsigned(pages))+" / turn knob":String(f.message.c_str()));
       }
       textClip(c,12,202,296,1,f.live(millis())?UP:WARN,f.live(millis())?"HOLD YES 800ms: EXECUTE / NO: KEEP LATCH":String(f.state.c_str())+" / latch remains on");

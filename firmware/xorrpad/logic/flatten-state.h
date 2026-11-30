@@ -5,7 +5,7 @@
 #include "safety.h"
 namespace xorr {
 struct Flatten {
- std::string id,fingerprint,state,message,legId;
+ std::string id,fingerprint,state,message,legId,stopped;
  std::vector<std::string> rows;uint32_t at=0,ttl=0;unsigned orders=0,perps=0,outcomes=0,page=0;
  bool visible()const{return !id.empty();}
  bool live(uint32_t now)const{return state=="awaiting" && ttl && uint32_t(now-at)<ttl;}

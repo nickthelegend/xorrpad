@@ -1,5 +1,5 @@
 import {readPerps} from './perps-cockpit.mjs';
-import {PanicFlatten} from './panic-flatten.mjs';
+import {PanicFlatten,killSummary} from './panic-flatten.mjs';
 import { connectionStatus } from './connection-status.mjs';
 import { Abilities } from './abilities.mjs';
 import { Profiles } from './profiles.mjs';
@@ -197,7 +197,7 @@ export function createServer(mem) {
     },
   });
   const executor = new Executor({mem,signals,guard:signal => srv.padlink.tiltRefusal(signal),isArmed:(id,p) => p?.signal.source==="pad-flatten"?flatten.allows(id,p):state.armed});
-  const flatten=new PanicFlatten({signals,executor,propose:async sig=>propose(sig,await mem.recallBrief()),
+  const flatten=new PanicFlatten({signals,executor,propose:async sig=>propose(sig,await mem.recallBrief()),stopped:()=>srv.killSummary || '',
     killed:device=>srv.padlink.killed.has(device),publish:(device,record)=>{
       for(const p of srv.padlink.peers)if(p.device===device && p.secure && p.verified){p.flatten=record;srv.padlink.send(p,record);}
       signals.publish({...record,device});
@@ -1128,7 +1128,12 @@ export function createServer(mem) {
         if(raw.startsWith('ability:'))return send(200,await abilities().run(raw.slice(8)));
         // A pad key bound to `autopilot` starts or pauses the agent; KILL always stops it.
         if(raw==='autopilot')return send(200,await grants().togglePad());
-        if(raw.toLowerCase()==='kill'){grants().autopilot.stop();agentDesk.kill('KILL');}
+        if(raw.toLowerCase()==='kill'){
+          grants().autopilot.stop();agentDesk.kill('KILL');
+          const killed=await onKey(mem,'kill',body,signals,executor);
+          srv.killSummary=killSummary(agentDesk.state.killed || {},killed.botsStopped || []);
+          return send(200,{...killed,stopped:srv.killSummary});
+        }
         const controls = new Set(["dca","grid","momentum","rebalance","yield","risk","market","scan","buy","sell","long","short","yes","no","base","portfolio","fund","kill","mic"]);
         const asSymbol = !controls.has(raw.toLowerCase()) && (SYMBOLS.find((k) => k.toLowerCase() === raw.toLowerCase())
           || Object.keys(DELISTED).find((k) => k.toLowerCase() === raw.toLowerCase()));

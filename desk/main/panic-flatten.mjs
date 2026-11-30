@@ -42,18 +42,24 @@ export function flattenPlan({legs,messages=[]},id=randomUUID(),now=Date.now()) {
  return {record,signals,expiresAt:now+60000};
 }
 /** One immutable plan per latch episode. NO and every failure retain the latch. */
+/** What KILL stopped on the desk, for the pad's FLATTEN ALL screen to lead with (the venue setup notes follow it). */
+export function killSummary({bots=0,rules=0,hires=0}={},padBots=[]) {
+ const n=(k,w)=>`${k} ${w}${k===1?'':'S'}`;
+ return `STOPPED: SCHEDULER, AUTOPILOT, ${n(bots+padBots.length,'BOT')}, ${n(rules,'RULE')}, ${n(hires,'HIRE')}`.slice(0,96);
+}
 export class PanicFlatten {
  #plans=new Map();#grants=new Map();
- constructor({inventory=readFlattenInventory,propose,signals,executor,killed,publish=()=>{},now=Date.now}){Object.assign(this,{inventory,propose,signals,executor,killed,publish,now});}
+ constructor({inventory=readFlattenInventory,propose,signals,executor,killed,publish=()=>{},now=Date.now,stopped=()=>''}){Object.assign(this,{inventory,propose,signals,executor,killed,publish,now,stopped});}
  record(device){const p=this.#plans.get(device);if(!p)return null;const r=structuredClone(p.record);r.remainingMs=r.state==='awaiting'?Math.max(0,p.expiresAt-this.now()):0;r.observedAt=new Date(this.now()).toISOString();return r;}
  emit(device,p){if(this.#plans.get(device)===p)this.publish(device,this.record(device));}
  async begin(device){
   if(this.#plans.has(device))return this.record(device);
-  const p={record:{type:'flatten',id:randomUUID(),reduceOnly:true,state:'building',orders:0,perps:0,outcomes:0,rows:[],message:'Reading live orders and positions',remainingMs:0}};
+  const stopped=String(this.stopped(device) || '').slice(0,96);
+  const p={record:{type:'flatten',id:randomUUID(),reduceOnly:true,state:'building',orders:0,perps:0,outcomes:0,rows:[],message:'Reading live orders and positions',remainingMs:0,...(stopped?{stopped}:{})}};
   this.#plans.set(device,p);this.emit(device,p);
   let inventory;try{inventory=await this.inventory();}catch(e){inventory={legs:[],messages:['Setup required: '+e.message]};}
   if(this.#plans.get(device)!==p || !this.killed(device))return null;
-  Object.assign(p,flattenPlan(inventory,p.record.id,this.now()));this.emit(device,p);return this.record(device);
+  Object.assign(p,flattenPlan(inventory,p.record.id,this.now()));if(stopped)p.record.stopped=stopped;this.emit(device,p);return this.record(device);
  }
  allows(id,proposal,device){const g=this.#grants.get(id);return !!g && (!device || device===g.device) && this.killed(g.device) && this.#plans.get(g.device)===g.plan &&
   g.plan.record.state==='executing' && isFlattenLeg(proposal?.signal) && digest(proposal.signal)===g.digest;}
