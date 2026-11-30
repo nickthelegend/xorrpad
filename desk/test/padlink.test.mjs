@@ -79,17 +79,19 @@ test('TCP: keymap push/persistence, key and knob use actual desk routes; duplica
 test('real serialport over a PTY receives keymap and sends a key',{timeout:30000},async t => {
  await lab(async ({pad,mem}) => {const id=pad.key('dca');assert.equal((await pad.waitFor(m=>m.type==='result'&&m.id===id)).ok,true);assert.equal((await mem.recallBrief()).baton.agent,'dca');},{serial:true});
 });
-test('voice chunks reach actual voice module; missing key reports Setup required',{timeout:30000},async () => {
- const saved=process.env.DEEPGRAM_API_KEY;delete process.env.DEEPGRAM_API_KEY;
+test('voice chunks reach actual voice module; no speech-to-text at all reports Setup required',{timeout:30000},async () => {
+ // Keyless whisper.cpp is the fallback since a1990a8, so "no STT" means no Deepgram key AND no whisper-cli.
+ const saved=process.env.DEEPGRAM_API_KEY,savedCli=process.env.WHISPER_CLI;delete process.env.DEEPGRAM_API_KEY;process.env.WHISPER_CLI='/nonexistent/whisper-cli';
  try {await lab(async ({pad,server}) => {
   const events=[];server.signals.on('event',e=>{if(e.type==='pad'&&e.message.type==='voice')events.push(e);});
   const id=pad.voice(Buffer.alloc(1024));const result=await pad.waitFor(m=>m.type==='result'&&m.id===id);
-  assert.equal(result.ok,false);assert.equal(result.status,'Setup required');assert.match(result.error,/Setup required: DEEPGRAM_API_KEY/);
+  assert.equal(result.ok,false);assert.equal(result.status,'Setup required');assert.match(result.error,/Setup required: DEEPGRAM_API_KEY or WHISPER_CLI/);
   assert.equal(events.length,2);assert.deepEqual(events.map(e=>e.message.bytes),[512,512]);assert.ok(events.every(e=>e.message.pcm===undefined));
   assert.equal(pad.history.some(m=>m.type==='tts'),false);
   pad.send({type:'voice',id:'bad-seq',stream:'gap',seq:2,end:true,sampleRate:16000,pcm:''});
   assert.match((await pad.waitFor(m=>m.id==='bad-seq')).error,/sequence/);
- });}finally {if(saved===undefined)delete process.env.DEEPGRAM_API_KEY;else process.env.DEEPGRAM_API_KEY=saved;}
+ });}finally {if(saved===undefined)delete process.env.DEEPGRAM_API_KEY;else process.env.DEEPGRAM_API_KEY=saved;
+  if(savedCli===undefined)delete process.env.WHISPER_CLI;else process.env.WHISPER_CLI=savedCli;}
 });
 test('Wi-Fi NDJSON/WS authenticates and forwards actual queue events to /events',{timeout:30000},async () => lab(async ({server}) => {
  const payload={v:1,type:'hello',device:'wifi-lab',fw:'1.0.0',caps:['keys']};

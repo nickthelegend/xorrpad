@@ -235,3 +235,34 @@ What holds it below 8, each visible in the frames:
 | Pad beat | 4.5 | 6.5 | Items 1–4 fixed in firmware/desk, pad beat re-recorded |
 | Honesty (no fakes, errors explained) | 8 | 8 | Unchanged |
 | **Film overall** | **6** | **7** | Items 1–5; a mainnet fill instead of the fork is what reaches 9 |
+
+### Cut 3 (2026-11-30): 8
+
+Cut 3 is 2:43, recorded live on one desk instance. It was checked from a contact sheet every 10 s.
+- **Narration:** rendered offline with Chatterbox.
+- **Live voice:** the in-app voice (MIC answer, KILL notice, notifications) stayed live, using `CHATTERBOX_TIMEOUT_MS=600000` (`0356f8d`). Chatterbox ran on the CPU because Nick's reel renders held the GPU.
+
+Round-5 items:
+1. **Price, fixed.** The decision screen shows `PRICE $70.15` (`f885bd9`, `9dc52f6`).
+2. **Status row, fixed.** Agent answers scroll in place (`e84cb29`). MOMENTUM and RISK scroll in full; the cut shows only the opening words of GRID, YIELD and REBALANCE.
+3. **PORTFOLIO, fixed.** It reads "value: fork, no USD feed" (`0c16a0f`).
+4. **KILL, partly.** The screen now leads with "STOPPED: SCHEDULER, AUTOPILOT, 1 BOT, 1 RULE, 0 HIRES" (`f23f096`, `1129981`). "Phoenix: Setup required: PHOENIX_AUTHORITY" stays underneath, muted. It's genuine: the fork can't have a funded Phoenix trader.
+5. **Notifications, fixed.** No "Setup required" or "Voice busy" in any notification.
+
+Also fixed on the way:
+- ✓, ✗ and ± rendered as `?` on the pad (`600ec96`).
+- The pad cut off its own spoken answer at 65 s (`17a0ff3`).
+
+Still on screen:
+- the Phoenix line under KILL;
+- "jupperps: Jupiter Perps requires mainnet-beta RPC" in the venue strip;
+- Haiku's own retry chip in the hire beat.
+
+| Film | Cut 2 | Cut 3 |
+|---|---:|---:|
+| Flow and story | 7.5 | 8 |
+| Pad beat | 6.5 | 8 |
+| Honesty | 8 | 8.5 |
+| **Film overall** | **7** | **8** |
+
+Fills on mainnet are what take it to 9. They need Nick's funded wallet and `tools/mainnet/go.sh`, which would also remove the Phoenix and Jupiter Perps fork lines.
