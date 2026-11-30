@@ -18,3 +18,11 @@ test("PORTFOLIO on mainnet shows its total, or what is priced when some holdings
   assert.equal(keySummary("portfolio", { ok: true, balances: {}, setupRequired: true, message: "Create your agent wallet in XOR Desktop", portfolio: {} }),
     "PORTFOLIO · Create your agent wallet in XOR Desktop");
 });
+
+test("key answers round unrounded feed prices before the pad shows them", () => {
+  const grid = keySummary("grid", { ok: true, evaluation: { why: "SOL is within 3% of the remembered entry 70.1535792335079" } });
+  assert.match(grid, /remembered entry 70\.15$/);
+  const tiny = keySummary("risk", { ok: true, evaluation: { why: "BONK at 0.0000020341234 is inside its stop" } });
+  assert.match(tiny, /BONK at 0\.000002034 is inside/);
+  assert.match(keySummary("momentum", { ok: true, evaluation: { why: "SOL +0.94% over 24h is inside the ±2% trigger" } }), /SOL \+0\.94% over 24h/);
+});

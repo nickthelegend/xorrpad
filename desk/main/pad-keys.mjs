@@ -167,6 +167,10 @@ async function toggleBot(ctx, mem, agent, signals) {
 
 /** One line a pad label or the Device screen can show for a key's answer. */
 export function keySummary(id, r) {
+  // Feed prices arrive unrounded (70.1535792335079); the pad's status row shows them as a person would say them.
+  return keySummaryRaw(id, r).replace(/\d+\.\d{5,}/g, n => { const v = Number(n); return v >= 1 ? v.toFixed(2) : String(Number(v.toPrecision(4))); });
+}
+function keySummaryRaw(id, r) {
   if (!r) return "";
   if (r.ok === false) return String(r.error || "refused").slice(0, 120);
   const base = id.split(":")[0];
