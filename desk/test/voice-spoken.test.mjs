@@ -12,6 +12,7 @@ test("spoken answers drop markdown, keep whole sentences and fit the pad", () =>
   assert.match(s, /[.!?]$/);
   assert.doesNotMatch(s, /\*\*|\n|^- /m);
   assert.equal(spokenAnswer("Short and fine."), "Short and fine.");
+  assert.equal(spokenAnswer("SOL is at $71.24283119011149 and BONK at $0.0000020341."), "SOL is at $71.24 and BONK at $0.00000203.");
   const run = spokenAnswer("x".repeat(500));
   assert.ok(run.length <= 320 && run.endsWith("…"));
 });

@@ -195,7 +195,9 @@ const NO_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep",
 /** What the pad can say: no markdown, one paragraph, whole sentences up to `max` characters. Haiku's answers
  * ran past Chatterbox's 1,200-character limit (HTTP 413) and the pad's screen; a spoken answer is a sentence or two. */
 export function spokenAnswer(text, max = 320) {
-  const flat = String(text || "").replace(/\*\*|__|`/g, "").replace(/^\s*[-*#]+\s*/gm, "").replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+  // Prices arrive from the desk's feeds unrounded (71.24283119011149); nobody says seventeen digits aloud.
+  const rounded = String(text || "").replace(/\d+\.\d{5,}/g, n => { const v = Number(n); return v >= 1 ? v.toFixed(2) : String(Number(v.toPrecision(3))); });
+  const flat = rounded.replace(/\*\*|__|`/g, "").replace(/^\s*[-*#]+\s*/gm, "").replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
   if (flat.length <= max) return flat;
   let out = "";
   for (const s of flat.split(/(?<=[.!?])\s+/)) { if ((out ? out + " " + s : s).length > max) break; out = out ? out + " " + s : s; }
