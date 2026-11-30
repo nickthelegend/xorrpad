@@ -5,7 +5,7 @@
  *
  * Speech-to-text is Deepgram when DEEPGRAM_API_KEY is set, else local whisper.cpp (WHISPER_CLI + WHISPER_MODEL, no
  * key, nothing leaves the Mac). Speech out is local Chatterbox only (CHATTERBOX_URL, default
- * http://127.0.0.1:8004); with it down, speaking answers "Setup required: CHATTERBOX_URL".
+ * http://127.0.0.1:8004); with it down, speaking answers "Setup required: CHATTERBOX_URL"; up but too slow, "Voice busy".
  * The brain is whichever is available:
  *
  *   claude   the Claude Code CLI (`claude -p`). Preferred, because Sibyl wires
@@ -101,6 +101,7 @@ export async function stt(wav) {
 
 export const CHATTERBOX_DEFAULT = "http://127.0.0.1:8004";
 export const chatterboxUrl = () => process.env.CHATTERBOX_URL || CHATTERBOX_DEFAULT;
+const chatterboxTimeoutMs = () => Number(process.env.CHATTERBOX_TIMEOUT_MS) || 120_000;
 /** The only speech out: a local Chatterbox TTS server (OpenAI-style /v1/audio/speech returning
  * 16-bit mono WAV), resampled to the pad's linear16 rate. */
 async function chatterboxPcm(text) {
@@ -108,9 +109,11 @@ async function chatterboxPcm(text) {
   try { url = new URL("/v1/audio/speech", chatterboxUrl()); } catch { throw new Error("Setup required: CHATTERBOX_URL (not a URL)"); }
   try {
     r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ input: text, response_format: "wav" }), ...DEADLINE(120_000) });
+      body: JSON.stringify({ input: text, response_format: "wav" }), ...DEADLINE(chatterboxTimeoutMs()) });
   } catch (e) {
-    throw new Error(`Setup required: CHATTERBOX_URL (Chatterbox at ${url.origin} did not answer${e.name === "TimeoutError" ? " in 120 s" : ""})`);
+    // Up but slow (its GPU is shared with another job) is not a missing setup: say so plainly.
+    if (e.name === "TimeoutError") throw new Error(`Voice busy: Chatterbox at ${url.origin} is up but gave no audio in ${Math.round(chatterboxTimeoutMs() / 1000)} s`);
+    throw new Error(`Setup required: CHATTERBOX_URL (Chatterbox at ${url.origin} did not answer)`);
   }
   if (!r.ok) throw new Error(`chatterbox tts ${r.status}`);
   const wav = Buffer.from(await r.arrayBuffer());

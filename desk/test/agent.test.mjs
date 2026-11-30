@@ -115,6 +115,17 @@ test('speech out is Chatterbox only: with it down, Setup required: CHATTERBOX_UR
   try{await assert.rejects(tts('Solana crossed one fifty.'),/^Error: Setup required: CHATTERBOX_URL/);}
   finally{if(prev===undefined)delete process.env.CHATTERBOX_URL;else process.env.CHATTERBOX_URL=prev;if(prevKey===undefined)delete process.env.DEEPGRAM_API_KEY;else process.env.DEEPGRAM_API_KEY=prevKey;}
 });
+test('a Chatterbox that is up but silent reads "Voice busy", not Setup required',async()=>{
+  const {createServer}=await import('node:http'),{tts}=await import('../main/voice.mjs');
+  const held=[],srv=createServer((req,res)=>{held.push(res);});// accepts, never answers
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  const prev=process.env.CHATTERBOX_URL,prevT=process.env.CHATTERBOX_TIMEOUT_MS;
+  process.env.CHATTERBOX_URL='http://127.0.0.1:'+srv.address().port;process.env.CHATTERBOX_TIMEOUT_MS='400';
+  try{await assert.rejects(tts('Solana crossed one fifty.'),/^Error: Voice busy: Chatterbox at http:\/\/127\.0\.0\.1:\d+ is up but gave no audio/);}
+  finally{held.forEach(r=>r.destroy());srv.closeAllConnections?.();await new Promise(r=>srv.close(r));
+    if(prev===undefined)delete process.env.CHATTERBOX_URL;else process.env.CHATTERBOX_URL=prev;
+    if(prevT===undefined)delete process.env.CHATTERBOX_TIMEOUT_MS;else process.env.CHATTERBOX_TIMEOUT_MS=prevT;}
+});
 test('real localhost Ollama model list and provider chat', {timeout:90000},async t=>{
   try {
     const probe=await fetch('http://localhost:11434/api/tags',{signal:AbortSignal.timeout(2000)});
