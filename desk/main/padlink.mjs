@@ -8,6 +8,10 @@ import {predictRecord, outcomePositionsRecord, predictProposal} from "./pad-pred
 import {otaEligible, verifyPatch} from "./ota.mjs";
 import {verifyCrewApproval} from "./crew.mjs";
 import {validatePriceAlerts} from "./price-alerts.mjs";
+/** A spoken question's round trip (/voice: speech-to-text, the brain, then Chatterbox) may take as long as the
+ * Chatterbox deadline voice.mjs allows (CHATTERBOX_TIMEOUT_MS, default 120 s) plus a minute for the rest. The flat
+ * 65 s the pad link used aborted an answer Chatterbox was still rendering. */
+export const voiceDeadlineMs = () => (Number(process.env.CHATTERBOX_TIMEOUT_MS) || 120_000) + 60_000;
 import {verifyAbility} from "./wasm-abilities.mjs";
 import { verifyDeviceAttestation, FACTORY_ROOTS } from "./attestation.mjs";
 import { attestationState } from "../renderer/ui/device-attestation.mjs";
@@ -1145,7 +1149,7 @@ export class PadLink extends EventEmitter {
         "content-type": raw ? "application/octet-stream" : "application/json",
       },
       body: raw ? body : JSON.stringify(body),
-      signal: AbortSignal.timeout(65000),
+      signal: AbortSignal.timeout(raw && route === "/voice" ? voiceDeadlineMs() : 65000),
     });
     if (raw && response.ok) return Buffer.from(await response.arrayBuffer());
     const result = await response.json();
