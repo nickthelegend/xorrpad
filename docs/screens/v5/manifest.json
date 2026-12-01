@@ -1,67 +1,69 @@
 {
-  "renderer": "Compiled from the real firmware code: firmware/xorrpad/ui.h with LVGL 9.2, firmware/lv_conf.h, the kit (src/ui), fonts (src/fonts) and art (src/art), built for the host by tools/uipreview (lvhost.h flushes to memory instead of the ILI9341). The ESP32-S3 build compiles the same files.",
-  "capture": "node tools/padsim/keys-capture.mjs --one-x --receipt-replay docs/proof/localfork-trades.json (a live desk on loopback, isolated memory, no wallet)",
-  "capturedAt": "2026-12-01T10:26:19.279Z",
+  "renderer": "Compiled from the real firmware code: firmware/xorrpad/ui.h with LVGL 9.2, firmware/lv_conf.h, the kit (src/ui), fonts (src/fonts) and art (src/art), built for the host by tools/uipreview. The ESP32-S3 build compiles the same files.",
+  "capture": "tools/film/rig.mjs: the real desk on loopback against tools/localfork/start.sh (chain lock v2), owner and desk wallet funded on the fork only, session-mode fills",
+  "provenance": "Every answer, quote, fee, fill, position and KILL summary is the live desk's on the local fork at capture time (mainnet reads only). Fills are fork transactions, not mainnet trades.",
+  "capturedAt": "2026-12-01T12:23:58.987Z",
   "size": "320x240 (the panel) and @2x (nearest-neighbour)",
+  "contactSheet": "contact-sheet.png (every 2x still of docs/screens/keys)",
   "screens": [
     {
-      "screen": "market-pulse",
-      "from": "docs/screens/keys/00-market-pulse.png",
+      "screen": "market",
+      "from": "docs/screens/keys/01-market-pulse.png",
       "desk_answer": null,
-      "what": "the resting screen before the first key: the live SOL quote and its hourly closes from the desk",
+      "what": "the resting market screen: the live SOL quote and its hourly closes",
       "sha256": {
-        "market-pulse.png": "45a23feecd1958b5b5a86b73d93d76adf45c9d112b9a8de5a4abe6a0bfb23959",
-        "market-pulse@2x.png": "6ce8c640595ac0f11a7613e2c8f64d6fbf075351b2139679f2fb525ddc31f688"
+        "market.png": "0bc275b349d3f9639b006c8eb0b12e77902f912fa09196d0db2ef970067010b3",
+        "market@2x.png": "4c368c1ca97165b82b530215a3bc1d7778c08c6dad11c9db7f5a770e75c62662"
       }
     },
     {
-      "screen": "buy-decision",
-      "from": "docs/screens/keys/19-buy.png",
-      "desk_answer": "BUY SOL $6 EXECUTE \u00b7 press \u2713",
-      "what": "BUY at the knob's size: the desk's live decision (side, size, price, fee, venue, compare code); the capture refuses it with NO",
+      "screen": "buy-check",
+      "from": "docs/screens/keys/09-buy.png",
+      "desk_answer": "BUY SOL $5 EXECUTE \u00b7 press \u2713",
+      "what": "BUY at the knob's size: the desk's Meteora decision with its fee and compare code",
       "sha256": {
-        "buy-decision.png": "57a412a6a6413c6184338b028f0482046d25e5f41d3485ce56e5e1efda30a642",
-        "buy-decision@2x.png": "b845484a814be74c03705d726bc442512711775578c70a4fb3e0008c0f0d775a"
+        "buy-check.png": "5af529e2ca70e0477f68d5adb6c59907c5e343e6e7a2f8a44b2ad1c9b08e1389",
+        "buy-check@2x.png": "2f1bd2c45e696c61f6865d85e9b74e333de55aa93af032a73e6c813fde48c828"
       }
     },
     {
       "screen": "receipt",
-      "from": "docs/screens/keys/receipt-replay.png",
-      "desk_answer": null,
-      "what": "A recorded fill replayed as the desk's receipt record; not a new trade. Source: docs/proof/localfork-trades.json (localfork, 2026-11-28T11:03:04.448Z, open (pad YES, $2)).",
+      "from": "docs/screens/keys/10-yes.png",
+      "desk_answer": "ok",
+      "what": "YES held: the receipt of that BUY's fill on the local fork",
       "sha256": {
-        "receipt.png": "2cf46001734bcf1eea8aa41d1765daae32ab669871bd0e52921ac8105386a855",
-        "receipt@2x.png": "cbda88d6c091e7b032dd699d19f3c644a2ae6a84082bca296b188d016cf74df9"
+        "receipt.png": "f9c9ce6118ffbfe8a9cc83f4ea3ac87081a6744767e9ba30fc0dc4d7e98beda1",
+        "receipt@2x.png": "e602549f29e7517f5b4f78e9443d83870250f670d6063a367090bcf7bc459597"
       }
     },
     {
       "screen": "positions",
-      "from": "docs/screens/keys/positions-resting.png",
+      "from": "docs/screens/keys/12-positions.png",
       "desk_answer": null,
-      "what": "the positions page the home screen alternates with, no key held; with no wallet the desk reports no positions and each perp venue's setup",
+      "what": "the positions page holding the SOL the BUY filled",
       "sha256": {
-        "positions.png": "9ac50fa52e65ae05bec26c77fe177a5dca686c1cd41c9ed44173850441d789f0",
-        "positions@2x.png": "a03e5b08e98ab0acd109a3dd72493240f03ea15e73b720ab8234781e177cf3bc"
+        "positions.png": "f5449fc6aae8c8ea3eaefb8a932a5c2352b62110c69810c1fcdae065056f16d1",
+        "positions@2x.png": "b3d86159d1a1b73b381b77dfe006c75a4ec5aec5a22ed57b3b248c81829db944"
       }
     },
     {
       "screen": "agent-answer",
-      "from": "docs/screens/keys/10-grid.png",
-      "desk_answer": "GRID \u00b7 no remembered entry for SOL: grid needs one to ladder from",
-      "what": "GRID tapped: the desk's answer, scrolling in its row when longer",
+      "from": "docs/screens/keys/19-risk.png",
+      "desk_answer": "RISK \u00b7 no remembered position is past its 8% stop",
+      "what": "an agent key's answer on that position, as the desk's headline",
       "sha256": {
-        "agent-answer.png": "42803937930e13aaccbaea5f1ab13eea20343e57976d6d2ba3b33cce32748a7f",
-        "agent-answer@2x.png": "c6e6c3589c86373b46b064928f4d953bb9458fc44f1f6b0b8098b59971be2221"
+        "agent-answer.png": "1c1da90275efa299058e3210fafaa1e672f5b8d96e9eb2fc92605817424d2d94",
+        "agent-answer@2x.png": "c8d8512141874d02c470c7e1be767019a5d849f91b73295a9464035c4108dbf3"
       }
     },
     {
       "screen": "kill",
-      "from": "docs/screens/keys/26-kill.png",
-      "desk_answer": "ok",
-      "what": "KILL held 2 s and latched: the desk's FLATTEN ALL plan (what KILL stopped, the counts, each venue's setup)",
+      "from": "docs/screens/keys/32-kill-plan.png",
+      "desk_answer": null,
+      "what": "KILL held and latched: what it stopped on the desk (a running bot and rule)",
       "sha256": {
-        "kill.png": "8fdaee497df24cac70461805d969ba96f1b3347ce8be1519f5c57624c75e6df1",
-        "kill@2x.png": "679112b024195fb0353d24baec5f154046f6694e8a908bd78c0655820fb0b76a"
+        "kill.png": "faee4b753d244d83db6a593468e007a1aabdd7c27c17ec82179e4f3587021bf8",
+        "kill@2x.png": "885e15e35769f981d857d0beb5857d62b5b8d0b0de6cd0acdcc60f594eeedc34"
       }
     }
   ]
