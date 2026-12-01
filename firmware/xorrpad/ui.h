@@ -81,6 +81,12 @@ static int pagedPara(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String
   lv_obj_set_height(box, per * lh);
   return pages;
 }
+/** "2/3" in a muted pill, right-aligned at (W - M, y), when a paged paragraph has more than one page. */
+static void pageBadge(int pages, int page, int y) {
+  if (pages <= 1) return;
+  char b[16]; snprintf(b, sizeof b, "%d/%d", page % pages + 1, pages);
+  xp_badge_right(S, b, 3, W - M, y);
+}
 /** Desk text in one row: scrolls in place when longer (never cut with "…"). */
 static lv_obj_t *row(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w, uint32_t elapsed) {
   return xp_marquee(p, f, col, s.c_str(), x, y, w, elapsed);
@@ -490,7 +496,8 @@ static void drawPositions(const PadState &pad, uint32_t now) {
   if (!perpN && !pad.perps.message.empty() && !pad.positionN) {
     // the perp venues' own answer, in full: paged when it runs past the room above the hint
     const int y = (emptyEnd ? emptyEnd : 150) + 4;
-    pagedPara(S, &xp_inter_12, XP_MUTED, fold(pad.perps.message), M, y, W - 2 * M, H - 24 - y, int(now / 5000), true);
+    const int pages = pagedPara(S, &xp_inter_12, XP_MUTED, fold(pad.perps.message), M, y, W - 2 * M - 34, H - 24 - y, int(now / 5000), true);
+    pageBadge(pages, int(now / 5000), y);
   }
   snprintf(line, sizeof line, "%d open \xC2\xB7 %u shown \xC2\xB7 page %u/%u", pad.positionCount, unsigned(pad.positionN), unsigned(page + 1), unsigned(pages));
   hint(line);
@@ -565,7 +572,7 @@ inline void drawJournal(const xorr::Journal &j) {
   label(S, &xp_inter_12, XP_MUTED, when, M, y);
   const bool filled = r->result == "filled";
   xp_badge_right(S, fold(r->result).c_str(), filled ? 1 : 2, W - M, y - 2);
-  pagedPara(S, &xp_inter_12, XP_TEXT, fold(filled ? r->signature : r->reason), M, y + 20, W - 2 * M, 48, int(millis() / 5000));
+  pageBadge(pagedPara(S, &xp_inter_12, XP_TEXT, fold(filled ? r->signature : r->reason), M, y + 20, W - 2 * M - 34, 48, int(millis() / 5000)), int(millis() / 5000), y + 20);
   hint("Read only \xC2\xB7 press knob or key to close");
 }
 inline void drawAmbient(const xorr::Ambient &a) {
@@ -605,7 +612,7 @@ static void drawScan(const xorr::Scan &s) {
   xp_badge_right(S, b, 3, W - M, 10);
   xp_image(S, &xp_ghost_scan, W - M - 64, 34);
   // the summary is the answer: wrapped in full, paged when it runs past its box
-  pagedPara(S, &xp_inter_14, XP_TEXT, fold(s.summary), M, 36, W - 2 * M - 70, 68, int(millis() / 4000));
+  pageBadge(pagedPara(S, &xp_inter_14, XP_TEXT, fold(s.summary), M, 36, W - 2 * M - 70, 68, int(millis() / 4000)), int(millis() / 4000), 104);
   String checked;
   for (size_t i = 0; i < s.markets.size(); ++i) { if (i) checked += ", "; checked += s.markets[i].symbol.c_str(); if (!s.markets[i].error.empty()) checked += " (N/A)"; }
   if (s.markets.empty()) checked = "Markets unavailable / Setup required";
@@ -654,8 +661,7 @@ static void drawKilled(const PadState &pad) {
     y += 32;
     const int bottom = H - 42, room = bottom - y - 2;
     if (f.rows.empty()) {
-      const int pages = pagedPara(S, &xp_inter_12, f.stopped.empty() ? XP_TEXT : XP_MUTED, fold(f.message), M, y, W - 2 * M - (f.message.size() > 60 ? 30 : 0), room, int(page));
-      if (pages > 1) { char b[32]; snprintf(b, sizeof b, "%u/%u", unsigned(page % pages + 1), unsigned(pages)); xp_badge_right(S, b, 3, W - M, y); }
+      pageBadge(pagedPara(S, &xp_inter_12, f.stopped.empty() ? XP_TEXT : XP_MUTED, fold(f.message), M, y, W - 2 * M - 34, room, int(page)), int(page), y);
     } else {
       const size_t per = size_t(std::max(1, (room - 16) / 16)), pages = (f.rows.size() + per - 1) / per, pg = f.page % pages;
       for (size_t i = 0; i < per && pg * per + i < f.rows.size(); ++i) loopRow(S, &xp_inter_12, XP_TEXT, fold(f.rows[pg * per + i]), M, y + int(i) * 16, W - 2 * M, millis());
@@ -719,7 +725,7 @@ static void drawReceipt(const PadState &pad) {
   lv_obj_t *s = para(S, &xp_inter_12, XP_TEXT, sig, M, 118, W - 2 * M);
   const int y = 118 + xp_height(s) + 4;
   xp_eyebrow_c(S, "EXPLORER", M, y, XP_MUTED);
-  pagedPara(S, &xp_inter_12, XP_MUTED, pad.receiptExplorer, M, y + 15, W - 2 * M, H - (y + 15) - 4, int(millis() / 5000));
+  pageBadge(pagedPara(S, &xp_inter_12, XP_MUTED, pad.receiptExplorer, M, y + 15, W - 2 * M, H - (y + 15) - 4, int(millis() / 5000)), int(millis() / 5000), y - 3);
 }
 
 static void drawReply(const PadState &pad) {
