@@ -1,4 +1,5 @@
 import {scanRecord} from './pad-scan.mjs';
+import { errorHeadline, replyHeadline } from "./pad-headline.mjs";
 import {journalRecord} from "./pad-journal.mjs";
 import {marketHours} from "./xstocks.mjs";
 import {DEFAULT_SOUNDS,validateSounds} from "../renderer/ui/earcons.mjs";
@@ -1070,9 +1071,11 @@ export class PadLink extends EventEmitter {
             signalId: e.id || e.signalId,
             // Confirmed receipts alone supply realized PnL. Quotes/marks never do.
             ...tiltReceipt(e.receipt,this.signals?.get?.(e.id || e.signalId || e.receipt.signalId)?.proposal?.signal,p.firmware),
+            ...(() => { const sig = this.signals?.get?.(e.id || e.signalId || e.receipt.signalId)?.proposal?.signal;
+              return sig ? { side: String(sig.side || "").slice(0, 8), symbol: String(sig.symbol || "").slice(0, 24) } : {}; })(),
           });
         if (e.type === "speech_chunk" && e.seq === 0 && e.text)
-          this.send(p, { type: "reply", text: e.text.slice(0, 2000) });
+          this.send(p, { type: "reply", text: e.text.slice(0, 2000), headline: replyHeadline(e.text).slice(0, 48) });
         if (e.type === "speech_chunk")
           this.audioChunk(p, Buffer.from(e.pcm, "base64"), e);
         if (e.type === "speech" && e.pcm)
@@ -1360,6 +1363,7 @@ export class PadLink extends EventEmitter {
         id: m.id,
         ok: false,
         error: e.message,
+        headline: errorHeadline(e.message),
         status: e.message.startsWith("Setup required:")
           ? "Setup required"
           : undefined,
@@ -1483,7 +1487,7 @@ export class PadLink extends EventEmitter {
             }
           : m,
     });
-    let summary, botRunning;
+    let summary, headline, botRunning;
     if (m.type === "key") {
       if(['flatten:yes','flatten:no'].includes(m.action)) {
         if(!p.secure || !p.verified || m.edge!=='down' || this.preferred(p.device)!==p)throw Error('Verified physical flatten answer required');
@@ -1552,6 +1556,7 @@ export class PadLink extends EventEmitter {
         else {
           const result = await this.request("/key", { id: m.action, ...p.knobDefaults });
           summary = typeof result.summary === "string" ? result.summary.slice(0, 120) : undefined;
+          headline = typeof result.headline === "string" ? result.headline.slice(0, 48) : undefined;
           if (typeof result.bot?.running === "boolean") botRunning = result.bot.running;
           // An agent key, a hold or BUY/SELL can change the baton or the market in hand.
           if (result.agent || result.market) this.pushStatus(p.device);
@@ -1583,6 +1588,7 @@ export class PadLink extends EventEmitter {
         if(!Number.isInteger(m.delta) || m.delta===0 || Math.abs(m.delta)>16)throw Error("invalid market scroll");
         const result=await this.request("/key",{id:"market",delta:m.delta});
         summary=typeof result.summary==="string"?result.summary.slice(0,120):undefined;
+        headline=typeof result.headline==="string"?result.headline.slice(0,48):undefined;
         this.pushStatus(p.device);
       } else {
       if (!Number.isFinite(m.sizeUsd) || m.sizeUsd <= 0)
@@ -1697,7 +1703,7 @@ export class PadLink extends EventEmitter {
         }
       }
     }
-    this.send(p, { type: "result", id: m.id, ok: true, ...(summary ? { summary } : {}), ...(botRunning !== undefined ? { bot: botRunning } : {}) });
+    this.send(p, { type: "result", id: m.id, ok: true, ...(summary ? { summary } : {}), ...(headline ? { headline } : {}), ...(botRunning !== undefined ? { bot: botRunning } : {}) });
   }
   async http(req, res, device) {
     let p = [...this.peers].find((p) => p.httpDevice === device);

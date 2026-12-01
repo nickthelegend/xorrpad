@@ -1,4 +1,5 @@
 import {readPerps} from './perps-cockpit.mjs';
+import { replyHeadline } from "./pad-headline.mjs";
 import {PanicFlatten,killSummary} from './panic-flatten.mjs';
 import { connectionStatus } from './connection-status.mjs';
 import { Abilities } from './abilities.mjs';
@@ -1183,7 +1184,7 @@ export function createServer(mem) {
       // With Chatterbox down the pad still shows the answer, and says why it is silent.
       try{await speakReply(reply);}catch(e){
         signals.publish({type:'speech_error',device,text:reply,error:e.message});
-        for(const p of srv.padlink.peers)if(p.device===device && (!p.secure || p.verified))srv.padlink.send(p,{type:'reply',text:`${reply}\n${e.message}`.slice(0,2000)});
+        for(const p of srv.padlink.peers)if(p.device===device && (!p.secure || p.verified))srv.padlink.send(p,{type:'reply',text:`${reply}\n${e.message}`.slice(0,2000),headline:replyHeadline(reply).slice(0,48)});
       }
     }};
   },status:() => ({...livePulse,armed:state.armed,market:state.market,sizeUsd:state.sizeUsd,remembers:!!padBrief?.limits,

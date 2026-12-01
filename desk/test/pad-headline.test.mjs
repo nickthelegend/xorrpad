@@ -1,0 +1,57 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+// The pad's main screen shows a key's answer in six words or fewer (the full line is its detail page).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { keyHeadline, keySummary, noSetupHeadline, errorHeadline, replyHeadline } from "../main/pad-keys.mjs";
+
+const words = (s) => s.split(" ").filter(Boolean).length;
+const market = { prices: { SOL: 73.31 }, change24hPct: { SOL: 3.09 } };
+const holding = { positions: { SOL: { qty: 0.08, avg_entry_usd: 73.1 } } };
+
+test("every agent's no-setup answer has a headline of six words or fewer, from the same inputs", () => {
+  for (const agent of ["momentum", "grid", "dca", "rebalance", "yield", "risk"])
+    for (const brief of [{}, holding]) {
+      const h = noSetupHeadline(agent, "SOL", market, brief);
+      assert.ok(h && words(h) <= 6, `${agent}: ${h}`);
+    }
+  assert.equal(noSetupHeadline("grid", "SOL", market, holding), "SOL inside its grid");
+  assert.equal(noSetupHeadline("grid", "SOL", market, {}), "No entry to ladder from");
+  assert.equal(noSetupHeadline("risk", "SOL", market, holding), "No position past its stop");
+  assert.equal(noSetupHeadline("momentum", "SOL", market, {}), "SOL +3.1% · no trigger");
+  assert.equal(noSetupHeadline("rebalance", "SOL", market, holding), "Book inside its band");
+  assert.equal(noSetupHeadline("momentum", "SOL", { prices: {} }, {}), "No quote for SOL");
+});
+
+test("key answers: evaluations, decisions, bots, SCAN, KILL, errors and replies", () => {
+  const evaluation = { agent: "risk", market: "SOL", why: "no remembered position is past its 8% stop", signal: null, headline: "No position past its stop" };
+  const cases = [
+    ["risk", { ok: true, agent: "risk", evaluation }, "No position past its stop"],
+    ["buy", { ok: true, signal: { side: "BUY", symbol: "SOL" }, verdict: { action: "EXECUTE", sizeUsd: 6 }, awaiting: "yes/no" }, "Buy SOL $6 · check"],
+    ["sell", { ok: true, signal: { side: "SELL", symbol: "SOL" }, verdict: { action: "REJECT", sizeUsd: 0 } }, "Sell SOL refused"],
+    ["momentum:hold", { ok: true, bot: { running: true }, evaluation }, "Momentum bot on"],
+    ["base", { ok: true, scan: { markets: [{ symbol: "SOL" }, { symbol: "SPYx" }, { symbol: "QQQx", error: "x" }], signals: [] } }, "No setup in 2 markets"],
+    ["base", { ok: true, scan: { markets: [], signals: [{ side: "BUY", symbol: "SOL" }] } }, "Top: Buy SOL"],
+    ["kill", { ok: true, armed: false, botsStopped: ["momentum"] }, "Killed · 1 bot stopped"],
+    ["market", { ok: true, market: "SPYx", class: "xstock" }, "Market SPYx"],
+    ["no", { ok: true, rejected: true }, "Refused"],
+    ["dca", { ok: true, agent: "dca", evaluation: { ...evaluation, signal: { side: "BUY", symbol: "SOL" } }, heldBack: "x" }, "A decision is waiting"],
+    ["sell", { ok: false, error: "nothing to sell: the wallet holds no SOL" }, "Nothing to sell"],
+  ];
+  for (const [id, r, want] of cases) {
+    const h = keyHeadline(id, r);
+    assert.equal(h, want, id);
+    assert.ok(words(h) <= 6, h);
+    if (r.ok !== false) assert.ok(keySummary(id, r).length >= h.length - 8, "the full line stays the detail");
+  }
+});
+
+test("refusals and spoken answers become six words or fewer", () => {
+  assert.equal(errorHeadline("Setup required: CHATTERBOX_URL (Chatterbox did not answer)"), "Needs setup");
+  assert.equal(errorHeadline("Killed: re-arm on the pad to trade"), "Killed: re-arm first");
+  assert.equal(errorHeadline("something new and long that nobody planned for"), "Refused");
+  assert.equal(replyHeadline("SOL is up 3%."), "SOL is up 3%");
+  assert.equal(replyHeadline("Your bot is watching SOL, which is up 3% over the day. Nothing to do."), "Your bot is watching SOL");
+  assert.equal(replyHeadline("The momentum strategy would wait for a two percent move before buying anything at all"), "The momentum strategy would wait…");
+  for (const t of ["", "Hi.", "A very long answer with many words and no punctuation whatsoever in it at all"])
+    assert.ok(words(replyHeadline(t)) <= 6);
+});

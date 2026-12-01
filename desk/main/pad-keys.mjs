@@ -21,6 +21,8 @@ import { XSTOCKS } from "./xstocks.mjs";
 import { readScan } from "./pad-scan.mjs";
 import { scan } from "./scan.mjs";
 import { parseIntent, think } from "./voice.mjs";
+import { errorHeadline, replyHeadline } from "./pad-headline.mjs";
+export { errorHeadline, replyHeadline };
 
 /** The job of every key id the pad's default keymap sends, plus the knob. */
 export const KEY_JOBS = Object.freeze({
@@ -113,6 +115,7 @@ async function runAgent(ctx, mem, agent, signals, source) {
     inputs: { price: market.prices?.[symbol] ?? null, change24hPct: market.change24hPct?.[symbol] ?? null,
               position: brief.positions?.[symbol] ?? null, source: market.source?.[symbol] ?? null },
     signal: sig, why: sig ? sig.reason : noSetup(agent, symbol, market, brief),
+    headline: sig ? null : noSetupHeadline(agent, symbol, market, brief),
   };
   if (!sig || sig.symbol === "USDC") {
     note(`${agent} on ${symbol}: ${evaluation.why}`);
@@ -165,6 +168,50 @@ async function toggleBot(ctx, mem, agent, signals) {
   return { ...first, bot: { running: true, everyMs: BOT_TICK_MS, runs: 1 }, bots: padBots() };
 }
 
+/**
+ * The pad's main screen says a key's answer in six words or fewer; the full line (keySummary) is its detail page.
+ * Each headline is built from the same evaluation, signal, verdict or record the full line comes from, never from
+ * its words.
+ */
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const side = (s) => cap(String(s || "").toLowerCase());
+const usd = (v) => { const n = Number(v); return Number.isFinite(n) ? `$${n >= 100 ? n.toFixed(0) : String(+n.toFixed(2))}` : ""; };
+export function noSetupHeadline(agent, symbol, market = {}, brief = {}) {
+  const price = market.prices?.[symbol], ch = market.change24hPct?.[symbol], pos = brief.positions?.[symbol];
+  if (price == null && agent !== "rebalance") return `No quote for ${symbol}`;
+  switch (agent) {
+    case "momentum": return ch == null ? "No 24h change yet" : `${symbol} ${ch >= 0 ? "+" : ""}${Number(ch).toFixed(1)}% · no trigger`;
+    case "grid": return pos?.avg_entry_usd ? `${symbol} inside its grid` : "No entry to ladder from";
+    case "dca": return "Recurring buy not due";
+    case "rebalance": return Object.keys(brief.positions || {}).length ? "Book inside its band" : "No positions to rebalance";
+    case "yield": return "Idle USDC under buffer";
+    case "risk": return "No position past its stop";
+    default: return "No setup";
+  }
+}
+export function keyHeadline(id, r) {
+  if (!r) return "";
+  if (r.ok === false) return errorHeadline(r.error);
+  const base = id.split(":")[0];
+  if (r.bot) return `${cap(base)} bot ${r.bot.running ? "on" : "off"}`;
+  if (r.heldBack) return "A decision is waiting";
+  const sig = r.signal || r.evaluation?.signal;
+  if (r.evaluation && !sig) return r.evaluation.headline || "No setup";
+  if (sig && r.verdict) return r.verdict.action === "REJECT" ? `${side(sig.side)} ${sig.symbol} refused` : `${side(sig.side)} ${sig.symbol} ${usd(r.verdict.sizeUsd)} · check`;
+  if (r.scan) {
+    const top = r.scan.signals?.[0], n = (r.scan.markets || []).filter(m => !m.error).length;
+    return top ? `Top: ${side(top.side)} ${top.symbol}` : `No setup in ${n} markets`;
+  }
+  if (r.market && r.class) return `Market ${r.market}`;
+  if (r.rejected) return "Refused";
+  if (r.armed === false) { const n = r.botsStopped?.length ?? 0; return `Killed · ${n} bot${n === 1 ? "" : "s"} stopped`; }
+  if (r.reply) return replyHeadline(r.reply);
+  if (r.fund) return "Scan to fund";
+  if (r.portfolio && "balances" in r) return r.setupRequired ? "No agent wallet yet" : r.totalUsd == null ? "Balances, no USD feed" : `Portfolio ${usd(r.totalUsd)}`;
+  if (r.signature || r.receipt) return "Filled";
+  return cap(base);
+}
+
 /** One line a pad label or the Device screen can show for a key's answer. */
 export function keySummary(id, r) {
   // Feed prices arrive unrounded (70.1535792335079); the pad's status row shows them as a person would say them.
@@ -203,12 +250,12 @@ function keySummaryRaw(id, r) {
  */
 export async function padKey(ctx, mem, id, options = {}, signals, executor) {
   const result = await dispatch(ctx, mem, id, options, signals, executor);
-  const summary = keySummary(id, result);
-  try { signals.publish({ type: "pad_key", key: id, ok: result?.ok !== false, summary, eventId: randomUUID() }); }
+  const summary = keySummary(id, result), headline = keyHeadline(id, result);
+  try { signals.publish({ type: "pad_key", key: id, ok: result?.ok !== false, summary, headline, eventId: randomUUID() }); }
   catch { /* an event listener failing never changes a key's answer */ }
   // The pad shows this one line under the key's animation (padlink sends it back). A refusal
   // already carries its one line as `error`, so its answer is left exactly as it was.
-  return result && typeof result === "object" && result.ok !== false ? { ...result, summary } : result;
+  return result && typeof result === "object" && result.ok !== false ? { ...result, summary, headline } : result;
 }
 
 async function dispatch(ctx, mem, id, options, signals, executor) {
