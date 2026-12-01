@@ -4,6 +4,7 @@
 #include "../xorrpad/logic/fund.h"
 #include <numeric>
 #include "../xorrpad/logic/accessibility.h"
+#include "../xorrpad/src/ui/xp_marquee.h"
 
 TEST_CASE("fund records bind the QR URI to the public address and supported cluster") {
   JsonDocument d;d["address"]="11111111111111111111111111111111";
@@ -249,6 +250,37 @@ TEST_CASE("a key answer longer than the status row scrolls in place instead of b
   CHECK(xorr::marquee(risk,24,shown-1500)==risk.substr(risk.size()-24));
   CHECK(xorr::labelHoldMs(10,3500)==3500);
   CHECK(xorr::labelHoldMs(risk.size(),3500)>=3500);
+}
+
+TEST_CASE("the LVGL answer row scrolls by pixels and stays up until its end has been read") {
+  // the kit's marquee and the sketch's hold time share one clock
+  CHECK(XP_MARQUEE_HOLD_MS==xorr::marqueeHoldMs);CHECK(XP_MARQUEE_STEP_MS==xorr::marqueeStepMs);CHECK(XP_MARQUEE_STEP_PX==xorr::marqueeStepPx);
+  CHECK(xp_marquee_offset(200,214,60000)==0);                       // fits: never moves
+  CHECK(xp_marquee_offset(500,214,0)==0);CHECK(xp_marquee_offset(500,214,XP_MARQUEE_HOLD_MS)==0);
+  CHECK(xp_marquee_offset(500,214,XP_MARQUEE_HOLD_MS+XP_MARQUEE_STEP_MS*3)==3*XP_MARQUEE_STEP_PX);
+  CHECK(xp_marquee_offset(500,214,600000)==286);                    // holds on its end
+  int last=0;for(uint32_t t=0;t<20000;t+=37){int o=xp_marquee_offset(500,214,t);CHECK(o>=last);CHECK(o<=286);last=o;}
+  CHECK(xp_marquee_offset(500,0,5000)==0);
+  CHECK(xorr::labelHoldPx(200,214,3500)==3500);
+  for(int text:{215,300,500,1200,4000}) {
+    const uint32_t shown=xorr::labelHoldPx(text,214,3500);
+    CHECK(shown>=3500);
+    CHECK(xp_marquee_offset(text,214,shown-1500)==text-214);          // the whole answer is shown, then held 1.5 s
+  }
+}
+
+TEST_CASE("desk text keeps every glyph the pad's fonts have and folds the rest") {
+  CHECK(xorr::glyphFold("MOMENTUM \xC2\xB7 SOL +0.98% inside the \xC2\xB1""2% trigger")=="MOMENTUM \xC2\xB7 SOL +0.98% inside the \xC2\xB1""2% trigger");
+  CHECK(xorr::glyphFold("press \xE2\x9C\x93 or \xE2\x9C\x97 \xE2\x80\x94 \xE2\x80\xA6")=="press \xE2\x9C\x93 or \xE2\x9C\x97 \xE2\x80\x94 \xE2\x80\xA6");
+  CHECK(xorr::glyphFold("a\tb\nc")=="a b c");                               // control bytes become spaces
+  CHECK(xorr::glyphFold("\xE2\x82\xAC" "5")=="?5");                            // a glyph the font lacks: ?
+  CHECK(xorr::glyphFold("ok \xF0\x9F\x98\x80")=="ok ?");                    // emoji
+  CHECK(xorr::glyphFold("\xE2\x80\x9Cq\xE2\x80\x9D")=="\xE2\x80\x9Cq\xE2\x80\x9D");    // curly quotes are in the font
+  CHECK(xorr::glyphFold("cut \xE2\x9C")=="cut ?");                            // a sequence cut off at the end
+  CHECK(xorr::glyphFold("\x80x")=="?x");                                      // a stray continuation byte
+  CHECK(xorr::glyphFold("")=="");
+  for(long cp:{0x00B7L,0x2014L,0x2026L,0x2192L,0x2713L,0x2717L,0x00B1L})CHECK(xorr::padGlyph(cp));
+  CHECK_FALSE(xorr::padGlyph(0x20AC));CHECK_FALSE(xorr::padGlyph(0x1F600));CHECK_FALSE(xorr::padGlyph(0x7F));
 }
 
 TEST_CASE("the panel spells the desk's check, cross and plus-minus instead of drawing ?") {

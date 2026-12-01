@@ -77,6 +77,14 @@ inline uint32_t labelHoldMs(size_t length, uint32_t baseMs, size_t columns=24) {
   if(length<=columns) return baseMs;
   return std::max<uint32_t>(baseMs, marqueeHoldMs + uint32_t(length-columns)*marqueeStepMs + 1500);
 }
+/** The LVGL pad scrolls a row by pixels (src/ui/xp_ui.c xp_marquee: hold, then 8 px every marqueeStepMs, then hold on
+ * the end). An answer `textPx` wide in a `boxPx` row stays up long enough to reach its end and be read there. */
+constexpr int marqueeStepPx=8;
+inline uint32_t labelHoldPx(int textPx, int boxPx, uint32_t baseMs) {
+  if(textPx<=boxPx || boxPx<=0) return baseMs;
+  const uint32_t steps=uint32_t((textPx-boxPx+marqueeStepPx-1)/marqueeStepPx);
+  return std::max<uint32_t>(baseMs, marqueeHoldMs + steps*marqueeStepMs + 1500);
+}
 /** ASCII for the punctuation the desk sends (the panel font is ASCII only). nullptr: not one we know. */
 inline const char *asciiFor(long cp) {
   switch (cp) {
@@ -91,5 +99,37 @@ inline const char *asciiFor(long cp) {
     case 0x00B1: return "+/-";                         // ±
     default: return nullptr;
   }
+}
+/** The punctuation the pad's own fonts (src/fonts, Inter) carry beyond ASCII: the desk's middots, dashes, ellipsis,
+ * arrows, ± and ✓ / ✗ are drawn as themselves. */
+inline bool padGlyph(long cp) {
+  if (cp >= 0x20 && cp < 0x7F) return true;
+  switch (cp) {
+    case 0x00B7: case 0x00B1: case 0x00D7: case 0x2022: case 0x2014: case 0x2013: case 0x2026: case 0x2192:
+    case 0x2191: case 0x2193: case 0x2264: case 0x2265: case 0x2713: case 0x2717: case 0x2018: case 0x2019:
+    case 0x201C: case 0x201D: case 0x2248: case 0x2212: return true;
+    default: return false;
+  }
+}
+/** Desk text as the pad's fonts can draw it: what the font has stays as sent, what it lacks folds to the ASCII above
+ * (or '?'), and control bytes become spaces. Never drops a character silently. */
+inline std::string glyphFold(const std::string &in) {
+  std::string out;
+  out.reserve(in.size());
+  const size_t n = in.size();
+  for (size_t i = 0; i < n; i++) {
+    const unsigned char ch = (unsigned char)in[i];
+    if (ch < 0x80) { out += (ch >= 0x20 && ch < 0x7F) ? char(ch) : ' '; continue; }
+    const size_t extra = ch >= 0xF0 ? 3 : ch >= 0xE0 ? 2 : ch >= 0xC0 ? 1 : 0;
+    long cp = ch & (0x7F >> (extra + 1));
+    size_t k = 1;
+    for (; k <= extra && i + k < n && ((unsigned char)in[i + k] & 0xC0) == 0x80; k++) cp = (cp << 6) | ((unsigned char)in[i + k] & 0x3F);
+    if (!extra || k <= extra) { out += '?'; i += k - 1; continue; }  // a stray or cut-off byte sequence
+    if (padGlyph(cp)) out.append(in, i, extra + 1);
+    else if (const char *t = asciiFor(cp)) out += t;
+    else out += '?';
+    i += extra;
+  }
+  return out;
 }
 } // namespace xorr

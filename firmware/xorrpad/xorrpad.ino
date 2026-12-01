@@ -282,10 +282,10 @@ void onPadMessage(JsonVariantConst d) {
     audio.chime(xorr::Chime::Fill);
     pad.pending=false;pad.receiptSignature=d["signature"].as<String>();pad.receiptExplorer=d["explorer"].as<String>();pad.receiptUntil=millis()+15000;
   } else if(type=="result" && d["ok"]==true && d["summary"].is<const char*>()) {
-    pad.lastKeyLabel=d["summary"].as<String>();pad.labelAt=millis();pad.labelUntil=millis()+xorr::labelHoldMs(pad.lastKeyLabel.length(),3500);
+    pad.lastKeyLabel=d["summary"].as<String>();pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,3500);
     if(d["bot"].is<bool>())keyFx(xorr::KeyAnim::BotToggle,keyTintNow,d["bot"].as<bool>()?"BOT ON":"BOT OFF",d["bot"].as<bool>()?1:0);
   } else if(type=="result" && d["ok"]==false) {
-    pad.lastKeyLabel=d["error"].as<String>();pad.labelAt=millis();pad.labelUntil=millis()+xorr::labelHoldMs(pad.lastKeyLabel.length(),5000);
+    pad.lastKeyLabel=d["error"].as<String>();pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,5000);
     if(pad.predict.enabled) {pad.errorCode="PREDICT_REQUEST";pad.errorFix=pad.lastKeyLabel;}
   } else if (type == "tts") {
     if (!d["stream"].is<const char*>() || !d["seq"].is<uint32_t>() ||
@@ -347,7 +347,7 @@ void startRecording(uint32_t autoStopMs = 0) {
   recTransport = padlink.active();
   recStreaming = padlink.ready();
   if (!padlink.newVoice()) {
-    pad.lastKeyLabel="Voice codec unavailable";pad.labelAt=millis();pad.labelUntil=millis()+4000;
+    pad.lastKeyLabel="Voice codec unavailable";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);
     audio.chime(xorr::Chime::Error);return;
   }
   voiceGate.reset();
@@ -374,7 +374,7 @@ void stopAndSend() {
   float secs = (float)recLen / AUDIO_SAMPLE_RATE;
   if (recStreaming) {
     if (padlink.active()==recTransport && !padlink.voice(nullptr,0,true)) {
-      pad.lastKeyLabel="Voice congested: retry";pad.labelAt=millis();pad.labelUntil=millis()+4000;
+      pad.lastKeyLabel="Voice congested: retry";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);
       audio.chime(xorr::Chime::Error);
     }
     nextPoll = 0;
@@ -414,9 +414,9 @@ void sendKey(const KeyBind &kb, const char *action = nullptr) {
   // ✓ animates and chimes where the trusted confirmation is actually emitted (loop()).
   if(cls!=xorr::KeyClass::Confirm)keyFx(action?xorr::KeyAnim::BotToggle:xorr::keyAnimFor(cls),keyTintNow,action?String(kb.label)+" BOT":String(kb.label),-1);
   if(sendLinkedKey(id)){if(kb.role!=ROLE_CONFIRM)audio.chime(xorr::keyChime(cls));return;}
-  if(!padlink.legacy){pad.lastKeyLabel="offline: nothing will execute";pad.labelAt=millis();pad.labelUntil=millis()+4000;return;}
+  if(!padlink.legacy){pad.lastKeyLabel="offline: nothing will execute";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);return;}
   if((kb.role==ROLE_CONFIRM || kb.role==ROLE_REFUSE) && pad.signalId.length()){
-    pad.lastKeyLabel="Signal link offline";pad.labelAt=millis();pad.labelUntil=millis()+4000;return;
+    pad.lastKeyLabel="Signal link offline";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);return;
   }
   if(kb.role==ROLE_CONFIRM && !tiltGuard.accept(std::string(padlink.eventId().c_str())))return;
   String err;
@@ -437,7 +437,7 @@ void walletKeyAction(xorr::PortfolioKey::Action action) {
   if(action==xorr::PortfolioKey::None)return;
   audio.chime(xorr::Chime::Ledger);keyFx(xorr::KeyAnim::Portfolio,0,action==xorr::PortfolioKey::Fund?"FUND":"PORTFOLIO");
   if(!sendLinkedKey(action==xorr::PortfolioKey::Fund?"fund":"portfolio")) {
-    pad.lastKeyLabel="Connect XOR Desktop to view your wallet";pad.labelAt=millis();pad.labelUntil=millis()+4000;
+    pad.lastKeyLabel="Connect XOR Desktop to view your wallet";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);
   }
   screenDirty=true;
 }
@@ -806,9 +806,9 @@ void loop() {
   }
   {float h=agentGesture.progress(millis());pad.agentHold=h>0.25f?(h-0.25f)/0.75f:0;}
   if(pad.keyAnim.active(millis()) || pad.killHold>0 || pad.agentHold>0)screenDirty=true;
-  // A key answer longer than the status row scrolls (ui.h marquee): redraw it at the marquee's step.
+  // A key answer wider than its row scrolls in place (ui.h answer row): redraw it at the marquee's step.
   static uint32_t marqueeTick=0;
-  if((int32_t)(pad.labelUntil-millis())>0 && pad.lastKeyLabel.length()>24 && millis()-marqueeTick>=xorr::marqueeStepMs){marqueeTick=millis();screenDirty=true;}
+  if((int32_t)(pad.labelUntil-millis())>0 && ui::answerScrolls(pad.lastKeyLabel) && millis()-marqueeTick>=xorr::marqueeStepMs){marqueeTick=millis();screenDirty=true;}
   if(killSwitch.tick(millis(),padlink.secureReady() && !padlink.blePairing && rearmTransport==padlink.active())) {
     JsonDocument d; d["type"]="rearm_confirm"; d["heldMs"]=800; padlink.send(d);
   }
@@ -875,7 +875,8 @@ void loop() {
   pad.pairQr = padlink.identity.qr();
   if(!XORR_RELEASE && WiFi.isConnected() && !telnetStarted){telnet.begin(TELNET_PORT);telnet.onCommand(onTelnetCommand);telnetStarted=true;}
   static uint32_t tickScreen=0;
-  if(millis()-tickScreen>=250){tickScreen=millis();screenDirty=true;}
+  // A decision's reason scrolls round in its row, so a decision redraws at the marquee's step.
+  if(millis()-tickScreen>=(pad.pending?xorr::marqueeStepMs:250)){tickScreen=millis();screenDirty=true;}
   if(pad.pending && pad.signalId.length() && (int32_t)(pad.signalDeadline-millis())<=0){pad.pending=false;pad.signalState="expired";tradeJournal.result(pad,"expired","Decision deadline elapsed");}
   if(!padlink.ready() && !padlink.legacy)pad.ok=false;
   {JsonDocument result;
@@ -966,14 +967,14 @@ void loop() {
     size_t n = audio.readMic(block, 256);
     if(recStreaming && (!padlink.ready() || padlink.active()!=recTransport || padlink.connectionEpoch()!=recEpoch)) {
       recording=pad.listening=false;pad.lastKeyLabel="Voice link lost";
-      pad.labelAt=millis();pad.labelUntil=millis()+4000;screenDirty=true;playback.reset();return;
+      pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);screenDirty=true;playback.reset();return;
     }
     int level=voiceGate.process(block,n);
     for(int i=0;i<31;++i) pad.waveform[i]=pad.waveform[i+1];
     pad.waveform[31]=level;
     if(recStreaming && n && !padlink.voice(block,n,false)) {
       recording=pad.listening=false;pad.lastKeyLabel="Voice congested: retry";
-      pad.labelAt=millis();pad.labelUntil=millis()+4000;screenDirty=true;audio.chime(xorr::Chime::Error);return;
+      pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);screenDirty=true;audio.chime(xorr::Chime::Error);return;
     }
     for (size_t i = 0; i < n && recLen < REC_CAP; i++) recBuf[recLen++] = block[i];
     if (recLen >= REC_CAP) { telnet.logf("  (max length)\n"); stopAndSend(); }
