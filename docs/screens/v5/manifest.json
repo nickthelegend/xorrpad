@@ -1,0 +1,68 @@
+{
+  "renderer": "Compiled from the real firmware code: firmware/xorrpad/ui.h with LVGL 9.2, firmware/lv_conf.h, the kit (src/ui), fonts (src/fonts) and art (src/art), built for the host by tools/uipreview (lvhost.h flushes to memory instead of the ILI9341). The ESP32-S3 build compiles the same files.",
+  "capture": "node tools/padsim/keys-capture.mjs --one-x --receipt-replay docs/proof/localfork-trades.json (a live desk on loopback, isolated memory, no wallet)",
+  "capturedAt": "2026-12-01T10:26:19.279Z",
+  "size": "320x240 (the panel) and @2x (nearest-neighbour)",
+  "screens": [
+    {
+      "screen": "market-pulse",
+      "from": "docs/screens/keys/00-market-pulse.png",
+      "desk_answer": null,
+      "what": "the resting screen before the first key: the live SOL quote and its hourly closes from the desk",
+      "sha256": {
+        "market-pulse.png": "45a23feecd1958b5b5a86b73d93d76adf45c9d112b9a8de5a4abe6a0bfb23959",
+        "market-pulse@2x.png": "6ce8c640595ac0f11a7613e2c8f64d6fbf075351b2139679f2fb525ddc31f688"
+      }
+    },
+    {
+      "screen": "buy-decision",
+      "from": "docs/screens/keys/19-buy.png",
+      "desk_answer": "BUY SOL $6 EXECUTE \u00b7 press \u2713",
+      "what": "BUY at the knob's size: the desk's live decision (side, size, price, fee, venue, compare code); the capture refuses it with NO",
+      "sha256": {
+        "buy-decision.png": "57a412a6a6413c6184338b028f0482046d25e5f41d3485ce56e5e1efda30a642",
+        "buy-decision@2x.png": "b845484a814be74c03705d726bc442512711775578c70a4fb3e0008c0f0d775a"
+      }
+    },
+    {
+      "screen": "receipt",
+      "from": "docs/screens/keys/receipt-replay.png",
+      "desk_answer": null,
+      "what": "A recorded fill replayed as the desk's receipt record; not a new trade. Source: docs/proof/localfork-trades.json (localfork, 2026-11-28T11:03:04.448Z, open (pad YES, $2)).",
+      "sha256": {
+        "receipt.png": "2cf46001734bcf1eea8aa41d1765daae32ab669871bd0e52921ac8105386a855",
+        "receipt@2x.png": "cbda88d6c091e7b032dd699d19f3c644a2ae6a84082bca296b188d016cf74df9"
+      }
+    },
+    {
+      "screen": "positions",
+      "from": "docs/screens/keys/positions-resting.png",
+      "desk_answer": null,
+      "what": "the positions page the home screen alternates with, no key held; with no wallet the desk reports no positions and each perp venue's setup",
+      "sha256": {
+        "positions.png": "9ac50fa52e65ae05bec26c77fe177a5dca686c1cd41c9ed44173850441d789f0",
+        "positions@2x.png": "a03e5b08e98ab0acd109a3dd72493240f03ea15e73b720ab8234781e177cf3bc"
+      }
+    },
+    {
+      "screen": "agent-answer",
+      "from": "docs/screens/keys/10-grid.png",
+      "desk_answer": "GRID \u00b7 no remembered entry for SOL: grid needs one to ladder from",
+      "what": "GRID tapped: the desk's answer, scrolling in its row when longer",
+      "sha256": {
+        "agent-answer.png": "42803937930e13aaccbaea5f1ab13eea20343e57976d6d2ba3b33cce32748a7f",
+        "agent-answer@2x.png": "c6e6c3589c86373b46b064928f4d953bb9458fc44f1f6b0b8098b59971be2221"
+      }
+    },
+    {
+      "screen": "kill",
+      "from": "docs/screens/keys/26-kill.png",
+      "desk_answer": "ok",
+      "what": "KILL held 2 s and latched: the desk's FLATTEN ALL plan (what KILL stopped, the counts, each venue's setup)",
+      "sha256": {
+        "kill.png": "8fdaee497df24cac70461805d969ba96f1b3347ce8be1519f5c57624c75e6df1",
+        "kill@2x.png": "679112b024195fb0353d24baec5f154046f6694e8a908bd78c0655820fb0b76a"
+      }
+    }
+  ]
+}
