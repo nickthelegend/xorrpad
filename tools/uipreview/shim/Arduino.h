@@ -74,6 +74,7 @@ public:
   bool operator==(const char *o) const { return _s == (o ? o : ""); }
   bool operator==(const String &o) const { return _s == o._s; }
   bool operator!=(const char *o) const { return !(*this == o); }
+  bool operator!=(const String &o) const { return !(*this == o); }
 
   String operator+(const String &o) const { return String(_s + o._s); }
   String operator+(const char *o) const { return String(_s + (o ? o : "")); }
@@ -81,6 +82,10 @@ public:
   String &operator+=(const char *o) { if (o) _s += o; return *this; }
   String &operator+=(int v) { char b[24]; snprintf(b, sizeof b, "%d", v); _s += b; return *this; }
 
+  int indexOf(const char *n, int from) const {
+    auto p = _s.find(n ? n : "", (size_t)std::max(0, from));
+    return p == std::string::npos ? -1 : (int)p;
+  }
   int indexOf(const char *n) const {
     auto p = _s.find(n ? n : "");
     return p == std::string::npos ? -1 : (int)p;

@@ -14,93 +14,91 @@
 //
 // The screens are LVGL objects built from PadState / ChartState with the pad's kit (src/ui/xp_ui.h, after Nick's Orak
 // shell kit). There is no SPI, WiFi or ESP32 here: display.h hands LVGL a flush that writes the ILI9341, and
-// tools/uipreview hands it one that writes a PNG, so the PNG is the frame the panel shows.
+// tools/uipreview hands it one that writes a PNG, so the PNG is the frame the panel shows. A frame is rebuilt from the
+// state every draw, so it depends on (state, millis) and nothing else.
 //
-// A frame is rebuilt from the state every draw (drawFrame cleans the screen and builds it again), so a frame depends
-// on (state, millis) and nothing else: no LVGL animation runs between draws.
-//
-// WHAT THIS SCREEN IS FOR
-//
-// It is read from two feet away, at a glance, by someone who is doing something else. So it answers three questions
-// in descending size: what is it worth (the price), is anyone minding it (armed / stopped / waiting on you), and is the
-// exchange open (the hours strip). These are tokenized shares: NVDAx trades at 3am on a Sunday and the New York Stock
-// Exchange does not, so the hours strip is never absent and never subtle.
+// THE BUDGET (every main screen, 320x240). It is read from two feet away by someone doing something else, so a
+// screen says one thing:
+//   - one thin header: the X mark, the mode chip, the time (or a decision's countdown);
+//   - at most one hero: a big number with dim cents, or the ghost and a 2-4 word title;
+//   - at most three one-line rows (label left, value right) or one chart;
+//   - at most one row of two or three pill buttons, lavender for the primary;
+//   - no paragraphs, no full signatures or URLs, no setup sentences: at most one small chip ("2 venues need
+//     setup"). The full text lives on the detail page the knob opens (detailText), which may page.
+// Two screens show more because what they show is what is being signed: clear signing (each review row in full) and
+// the trusted-developer key.
 //
 // THE LOOK is XORR's (xorr-v2 src/ui/tokens.ts): a black stage, one lavender accent with deep-purple ink on it, white
-// text, green and red only for up / down and fills, no outlines; Inter, and Baloo 2 for the wordmark; the XORR ghost
-// where a state wants a face.
+// text, green and red only for up / down and fills, no outlines; Inter; the XORR ghost where a state wants a face.
 // ─────────────────────────────────────────────────────────────────────────────
 namespace ui {
 
 constexpr int W = 320, H = 240;
 static constexpr int M = XP_M;
+static constexpr int BAR = 24;
 
 static bool highContrastTheme = false;
 static lv_obj_t *S = nullptr;   // this frame's screen
 
 // ── text ───────────────────────────────────────────────────────────────────
-/** Desk text as the pad's fonts draw it (logic/presentation.h glyphFold): nothing dropped, nothing as noise. */
+/** Desk text as the pad's fonts draw it (logic/presentation.h glyphFold): nothing as noise. */
 static String fold(const String &s) { return String(xorr::glyphFold(std::string(s.c_str())).c_str()); }
 static String fold(const std::string &s) { return String(xorr::glyphFold(s).c_str()); }
 static String upper(String s) { s.toUpperCase(); return s; }
+static String cap(String s) { if (s.length()) { String f = s.substring(0, 1); f.toUpperCase(); s = f + s.substring(1); } return s; }
+static String lowerWord(String s) { s.toLowerCase(); return cap(s); }
 
-static void fmtPrice(char *b, size_t n, float p) {
-  if (p <= 0)          snprintf(b, n, "$--");
-  else if (p >= 10000) snprintf(b, n, "$%.0f", p);
-  else if (p >= 100)   snprintf(b, n, "$%.2f", p);
-  else if (p >= 1)     snprintf(b, n, "$%.3f", p);
-  else                 snprintf(b, n, "$%.4f", p);
+/** A price as the pad says it everywhere: xorr::displayPrice (2 decimals from $1, 4 significant figures below). */
+static String price(double p) {
+  if (!(p > 0) || !std::isfinite(p)) return "$--";
+  char raw[48]; snprintf(raw, sizeof raw, "%.10g", p);
+  return String("$") + String(xorr::displayPrice(raw).c_str());
 }
-/** "$59563" -> "$59,563": the same digits, grouped, for the big price only. */
-static void groupThousands(char *b, size_t n) {
-  char *dot = strchr(b, '.'); size_t whole = dot ? size_t(dot - b) : strlen(b);
-  const size_t lead = b[0] == '$' ? 1 : 0, digits = whole - lead;
-  if (digits <= 3) return;
-  char out[48]; size_t o = 0;
-  for (size_t i = 0; i < strlen(b) && o < sizeof out - 1; i++) {
-    out[o++] = b[i];
-    if (i >= lead && i < whole - 1 && (whole - 1 - i) % 3 == 0) out[o++] = ',';
-  }
-  out[o] = 0; snprintf(b, n, "%s", out);
+/** "$59563.00" -> "$59,563.00": the same digits, grouped. */
+static String grouped(const String &s) {
+  const int dot = s.indexOf("."), whole = dot >= 0 ? dot : int(s.length());
+  const int lead = s.length() && s[0] == '$' ? 1 : 0;
+  if (whole - lead <= 3) return s;
+  String out = s.substring(0, lead);
+  for (int i = lead; i < whole; i++) { out += s[i]; if (i < whole - 1 && (whole - 1 - i) % 3 == 0) out += ","; }
+  return out + s.substring(whole);
+}
+static String money(double v) {   // signed USD, 2 decimals
+  char b[32]; snprintf(b, sizeof b, "%s$%.2f", v < 0 ? "-" : "+", fabs(v)); return b;
 }
 static lv_obj_t *label(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y) {
   return xp_text_at(p, f, col, s.c_str(), x, y);
 }
-static lv_obj_t *para(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w) {
-  return xp_wrap(xp_text_at(p, f, col, s.c_str(), x, y), w);
+static lv_obj_t *centred(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int y) {
+  return xp_text_center(p, f, col, s.c_str(), y);
 }
-/** A paragraph that may not fit in `maxH`: it shows page `page` of the lines that do, never a cut line. Returns the
- * number of pages. */
-static int pagedPara(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w, int maxH, int page, bool centre = false) {
+/** Text that must fit one line of `w`: whole words while they fit, then "…". Used only where the full text is on the
+ * detail page (or is not the desk's). */
+static String fit(const String &s, const lv_font_t *f, int w) {
+  if (xp_text_width(f, s.c_str(), 0) <= w) return s;
+  String out;
+  int start = 0;
+  while (start < int(s.length())) {
+    int sp = s.indexOf(" ", start); if (sp < 0) sp = s.length();
+    const String next = out + (out.length() ? " " : "") + s.substring(start, sp);
+    if (xp_text_width(f, (next + "\xE2\x80\xA6").c_str(), 0) > w) break;
+    out = next; start = sp + 1;
+  }
+  if (!out.length()) { // one long word: cut by characters
+    for (int n = s.length(); n > 0; n--) { out = s.substring(0, n); if (xp_text_width(f, (out + "\xE2\x80\xA6").c_str(), 0) <= w) break; }
+  }
+  return out + "\xE2\x80\xA6";
+}
+/** A paragraph that may not fit in `maxH` shows page `page` of its lines (detail pages only). Returns the pages. */
+static int pagedPara(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w, int maxH, int page) {
   lv_obj_t *box = xp_box(p, x, y, w, maxH, XP_NONE, 0);
-  lv_obj_t *l = para(box, f, col, s, 0, 0, w);
-  if (centre) lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_t *l = xp_wrap(xp_text_at(box, f, col, s.c_str(), 0, 0), w);
   const int lh = lv_font_get_line_height(f), per = std::max(1, maxH / lh), lines = std::max(1, xp_height(l) / lh);
   const int pages = (lines + per - 1) / per;
   lv_obj_set_y(l, -(page % pages) * per * lh);
   lv_obj_set_height(box, per * lh);
   return pages;
 }
-/** "2/3" in a muted pill, right-aligned at (W - M, y), when a paged paragraph has more than one page. */
-static void pageBadge(int pages, int page, int y) {
-  if (pages <= 1) return;
-  char b[16]; snprintf(b, sizeof b, "%d/%d", page % pages + 1, pages);
-  xp_badge_right(S, b, 3, W - M, y);
-}
-/** Desk text in one row: scrolls in place when longer (never cut with "…"). */
-static lv_obj_t *row(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w, uint32_t elapsed) {
-  return xp_marquee(p, f, col, s.c_str(), x, y, w, elapsed);
-}
-/** A row that loops: hold, scroll to the end, hold, start again — for text with no "appeared at" time. */
-static lv_obj_t *loopRow(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w, uint32_t now) {
-  const int tw = xp_text_width(f, s.c_str(), 0);
-  if (tw <= w) return xp_text_at(p, f, col, s.c_str(), x, y);
-  const uint32_t steps = uint32_t((tw - w + XP_MARQUEE_STEP_PX - 1) / XP_MARQUEE_STEP_PX);
-  const uint32_t cycle = XP_MARQUEE_HOLD_MS + steps * XP_MARQUEE_STEP_MS + 1600;
-  return xp_marquee(p, f, col, s.c_str(), x, y, w, now % cycle);
-}
-
-/** Badges laid left to right from (x, y), 4 px apart. Returns where the next thing goes. */
 static int badgeRow(int x, int y, std::initializer_list<std::pair<const char *, int>> badges) {
   for (const auto &b : badges) { lv_obj_t *o = xp_badge_at(S, b.first, b.second, x, y); x += xp_height(o) ? lv_obj_get_width(o) + 4 : 0; }
   return x;
@@ -119,56 +117,57 @@ static lv_obj_t *beginFrame(bool red = false) {
 static String profileChip(const PadState &pad) {
   return pad.layer.length() ? pad.profile + " \xC2\xB7 " + pad.layer : pad.profile;
 }
-static void statusBar(const PadState &pad) {
-  String right;
-  if (pad.link.length()) right = pad.link;
-  if (pad.nyTime.length()) { if (right.length()) right += " \xC2\xB7 "; right += pad.nyTime + " NY"; }
-  xp_status_bar(fold(profileChip(pad)).c_str(), right.c_str(), XP_MUTED);
+/** The header: the X mark, the mode chip, and the time (or `right`). Nothing else up there. */
+static void header(const PadState &pad, const String &right = String(), uint32_t rightCol = XP_MUTED) {
+  const String r = right.length() ? right : pad.nyTime.length() ? pad.nyTime + " NY" : pad.link;
+  xp_status_bar(fold(profileChip(pad)).c_str(), r.c_str(), rightCol);
 }
-/** A sub-screen's top: title, an optional line under it, and the bar's wordmark kept small on the right. */
-static int titleBar(const String &title, const String &sub = String(), uint32_t col = XP_TEXT) {
-  label(S, &xp_inter_20, col, title, M, 6);
-  xp_image(S, &xp_mark_16, W - M - 16, 9);
-  if (sub.length()) { loopRow(S, &xp_inter_12, XP_MUTED, sub, M, 32, W - 2 * M, millis()); return 52; }
-  return 36;
+/** A title under the header (20 px), optionally with a chip on the right. Returns the next y. */
+static int title(const String &t, uint32_t col = XP_TEXT, const char *chip = nullptr, int chipKind = 3) {
+  label(S, &xp_inter_20, col, fit(t, &xp_inter_20, chip ? W - 2 * M - 90 : W - 2 * M), M, BAR + 6);
+  if (chip) xp_badge_right(S, chip, chipKind, W - M, BAR + 10);
+  return BAR + 38;
 }
-/** The bottom hint: what the keys do here, in small caps. */
-static void hint(const String &s) {
-  const String t = fold(s);
-  loopRow(S, &xp_inter_12, XP_DIM, t, M, H - 6 - lv_font_get_line_height(&xp_inter_12), W - 2 * M, millis());
+/** Rows: label left (muted), value right, one line each, in one card. Returns the card's bottom. */
+struct Row { String k, v; uint32_t col; };
+static int rows(int y, std::initializer_list<Row> list) {
+  const int n = int(list.size()), rh = 26;
+  lv_obj_t *card = xp_card(S, M, y, W - 2 * M, n * rh + 6);
+  int i = 0;
+  for (const auto &r : list) {
+    const int ry = 3 + i * rh;
+    if (i) xp_box(card, 12, ry, W - 2 * M - 24, 1, XP_LINE, 0);
+    label(card, &xp_inter_14, XP_MUTED, r.k, 12, ry + 5);
+    const int kw = xp_text_width(&xp_inter_14, r.k.c_str(), 0);
+    lv_obj_t *v = xp_text(card, &xp_inter_14, r.col, fit(r.v, &xp_inter_14, W - 2 * M - 36 - kw).c_str());
+    lv_obj_align(v, LV_ALIGN_TOP_RIGHT, -12, ry + 5);
+    i++;
+  }
+  return y + n * rh + 6;
 }
-static uint32_t hoursColour(const String &st) {
-  if (st == "OPEN") return XP_UP;
-  if (st == "PRE" || st == "AFTER" || st == "CRYPTO") return XP_ACCENT;
-  return XP_MUTED;   // weekend / holiday / overnight: the listing is shut, the token trades anyway
+/** The pill row: secondary on the left, primary (lavender, or red) on the right. A hold primary shows its ring. */
+static void pills(const char *secondary, const char *primary, bool hold = false, float progress = 0, bool red = false) {
+  const int y = H - 44, h = 36;
+  if (secondary && primary) {
+    const int sw = 112;
+    xp_button(S, M, y, sw, h, secondary, false, true);
+    if (hold) xp_hold_button(S, M + sw + 8, y, W - 2 * M - sw - 8, h, primary, progress, red);
+    else if (red) xp_button_red(S, M + sw + 8, y, W - 2 * M - sw - 8, h, primary);
+    else xp_button(S, M + sw + 8, y, W - 2 * M - sw - 8, h, primary, true, true);
+  } else if (primary) {
+    if (hold) xp_hold_button(S, M, y, W - 2 * M, h, primary, progress, red); else xp_button(S, M, y, W - 2 * M, h, primary, true, true);
+  } else if (secondary) xp_button(S, M + 60, y, W - 2 * M - 120, h, secondary, false, true);
 }
-static const char *hoursTag(const String &st) {
-  if (st == "OPEN")      return "NYSE open";
-  if (st == "PRE")       return "Pre-market";
-  if (st == "AFTER")     return "After hours";
-  if (st == "WEEKEND")   return "Weekend";
-  if (st == "HOLIDAY")   return "Holiday";
-  if (st == "OVERNIGHT") return "Overnight";
-  if (st == "CRYPTO")    return "24/7";
-  return "Market";
-}
-/** The hours strip: always drawn on the home screen, at the bottom. Returns its top. */
-static int hoursStrip(const PadState &pad, int bottom) {
-  const bool known = pad.hoursState.length() > 0;
-  const uint32_t col = known ? hoursColour(pad.hoursState) : XP_DIM;
-  const String tag = known ? String(hoursTag(pad.hoursState)) : String("Market");
-  const String note = !known ? String("the desk did not say whether the exchange is open")
-                    : pad.hoursNote.length() ? fold(pad.hoursNote) : String(pad.marketOpen ? "the exchange is open" : "this trades anyway");
-  const int tagW = xp_text_width(&xp_inter_16, tag.c_str(), 0);
-  const int noteX = 26 + tagW + 10, noteW = W - 2 * M - noteX - 10;
-  const int noteH = std::max(16, [&] { lv_obj_t *t = para(S, &xp_inter_12, XP_MUTED, note, 0, 0, noteW); int h = xp_height(t); lv_obj_delete(t); return h; }());
-  const int h = std::max(32, noteH + 14), top = bottom - h;
-  lv_obj_t *c = xp_box(S, M, top, W - 2 * M, h, XP_SURF, 12);
-  xp_box(c, 12, h / 2 - 4, 8, 8, col, 4);
-  label(c, &xp_inter_16, XP_TEXT, tag, 26, h / 2 - 10);
-  lv_obj_t *n = para(c, &xp_inter_12, XP_MUTED, note, noteX, 0, noteW);
-  lv_obj_align(n, LV_ALIGN_LEFT_MID, noteX, 0);
-  return top;
+/** One small muted caption, centred at y. */
+static void caption(const String &s, int y) { centred(S, &xp_inter_12, XP_DIM, fit(fold(s), &xp_inter_12, W - 2 * M), y); }
+/** The one small chip a screen may carry ("2 venues need setup"), centred at y. */
+static void chipAt(const String &s, int y, int kind = 3) { lv_obj_t *b = xp_badge(S, s.c_str(), kind); lv_obj_align(b, LV_ALIGN_TOP_MID, 0, y); }
+/** The ghost and a title, centred: the hero for a state. Returns the y under the title. */
+static int ghostHero(const lv_image_dsc_t *g, const String &t, uint32_t col = XP_TEXT, int y = BAR + 8, const lv_font_t *f = &xp_inter_20) {
+  lv_obj_t *i = xp_image(S, g, 0, y); lv_obj_align(i, LV_ALIGN_TOP_MID, 0, y);
+  y += g->header.h + 4;
+  centred(S, f, col, fit(t, f, W - 2 * M), y);
+  return y + lv_font_get_line_height(f) + 2;
 }
 
 // ── high contrast: every grey becomes white (the accessibility setting) ─────
@@ -184,77 +183,104 @@ static void whiten(lv_obj_t *o) {
   }
 }
 
+// ── what the knob opens: the full text behind a main screen ───────────────
+/** The agent's name an answer starts with ("GRID · no remembered entry …"), or "". */
+static String answerName(const String &said) {
+  const int dot = said.indexOf(" \xC2\xB7 ");
+  return dot > 0 && dot <= 24 ? said.substring(0, dot) : String();
+}
+/** The main screen's words for a key's answer: the desk's headline, or (from an older desk) the answer cut to fit. */
+static String answerHeadline(const PadState &pad, int w) {
+  if (pad.lastKeyHeadline.length()) return fit(fold(pad.lastKeyHeadline), &xp_inter_20, w);
+  String said = fold(pad.lastKeyLabel);
+  const String name = answerName(said);
+  if (name.length()) said = said.substring(name.length() + 4);
+  return fit(cap(said), &xp_inter_20, w);
+}
+/** "TITLE\nbody": the detail page for what is on screen now, or "" when there is nothing more to say. */
+inline String detailText(const PadState &pad, uint32_t now) {
+  const bool answer = (int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length() && fold(pad.lastKeyLabel) != fold(pad.lastKeyHeadline);
+  if (pad.killed && pad.flatten.visible()) {
+    String body;
+    for (const auto &r : pad.flatten.rows) body += String(r.c_str()) + "\n";
+    if (!pad.flatten.message.empty()) body += String(pad.flatten.message.c_str());
+    return body.length() ? "FLATTEN ALL\n" + fold(body) : String();
+  }
+  if (pad.errorCode.length()) return "ACTION NEEDED\n" + fold(pad.errorCode) + "\n" + fold(pad.errorFix);
+  if (pad.reply.length()) return "AGENT REPLY\n" + fold(pad.reply);
+  if (answer) { const String n = answerName(fold(pad.lastKeyLabel)); return (n.length() ? n : String("ANSWER")) + "\n" + fold(pad.lastKeyLabel); }
+  if (padScanVisible(pad, now)) {
+    String m;
+    for (const auto &k : pad.scan.markets) { if (m.length()) m += ", "; m += k.symbol.c_str(); if (!k.error.empty()) m += " (N/A)"; }
+    return "SCAN\n" + fold(pad.scan.summary) + (m.length() ? "\n\nMarkets: " + fold(m) : String()) + (pad.scan.top.empty() ? String() : "\nTop: " + fold(pad.scan.top));
+  }
+  if (pad.tiltBlocked && pad.tiltReason.length()) return "COOLDOWN\n" + fold(pad.tiltReason);
+  if (!pad.perps.message.empty() && padMirrorView(pad, now) == std::string("positions")) return "VENUES\n" + fold(pad.perps.message);
+  return String();
+}
+static void drawDetail(const PadState &pad) {
+  header(pad, "knob: close");
+  const int nl = pad.detailText.indexOf("\n");
+  const String t = nl > 0 ? pad.detailText.substring(0, nl) : String("DETAIL"), body = nl > 0 ? pad.detailText.substring(nl + 1) : pad.detailText;
+  xp_eyebrow(S, t.c_str(), M, BAR + 8);
+  const int page = int((millis() - pad.detailAt) / 6000);
+  const int pages = pagedPara(S, &xp_inter_14, XP_TEXT, body, M, BAR + 28, W - 2 * M, H - BAR - 28 - 28, page);
+  if (pages > 1) { char b[16]; snprintf(b, sizeof b, "%d/%d", page % pages + 1, pages); xp_badge_right(S, b, 3, W - M, BAR + 5); }
+  caption("Knob or any key closes", H - 20);
+}
+
 // ── screens ───────────────────────────────────────────────────────────────
 
 void drawOffline(const PadState &pad) {
-  statusBar(pad);
-  xp_empty_state(S, 34, &xp_ghost_offline, "No answer from the desk",
-                 "The pad is not making anything up while it cannot reach the backend. Check the desk app is running and the URL in settings.");
-  lv_obj_t *b = xp_badge(S, "OFFLINE \xC2\xB7 nothing will execute", 2);
-  lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -8);
+  header(pad);
+  ghostHero(&xp_ghost_offline, "Desk offline", XP_TEXT, BAR + 22);
+  caption("Nothing will execute", 186);
 }
 
-/** Market pulse: what it is worth, who is minding it, is the floor open. */
-void drawHome(const PadState &pad, const ChartState &ch) {
-  statusBar(pad);
-  const String sym = pad.market.length() ? pad.market : String("--");
-  xp_mono(S, sym.c_str(), XP_ACCENT, M, 30, 34);
-  label(S, &xp_inter_20, XP_TEXT, fold(sym), 54, 27);
-  // the agent holding the baton, and what it can spend
-  String sub = pad.agent.length() ? pad.agent : String("no agent");
-  if (pad.dayLimit > 0) sub += String(" \xC2\xB7 $") + String(pad.spentToday >= 0 ? pad.spentToday : 0) + " of $" + String(pad.dayLimit) + " today";
-  int right = W - M;
-  if (!pad.armed) right = xp_badge_right(S, "STOPPED", 5, right, 30) - 4;
-  else            right = xp_badge_right(S, "ARMED", 0, right, 30) - 4;
-  if (pad.autoAccept) right = xp_badge_right(S, "AUTO", 4, right, 30) - 4;
-  if (!pad.remembers) { const int bx = badgeRow(54, 51, {{"MEMORY WIPED", 2}}); label(S, &xp_inter_12, XP_MUTED, "running on fallback limits", bx, 53); }
-  else loopRow(S, &xp_inter_12, XP_MUTED, fold(sub), 54, 52, W - M - 54, millis());
+static uint32_t hoursColourChip(const String &st) { return st == "OPEN" ? 1 : 3; }
+static const char *hoursTag(const String &st) {
+  if (st == "PRE")       return "Pre-market";
+  if (st == "AFTER")     return "After hours";
+  if (st == "WEEKEND")   return "Weekend";
+  if (st == "HOLIDAY")   return "Holiday";
+  if (st == "OVERNIGHT") return "Overnight";
+  return nullptr;   // open, or a 24/7 market: nothing to say
+}
 
-  // the price: the chart's close when it is for this market, else /pad's
+/** Market: the asset, its price with dim cents, the change, the chart with its last-price tag, today's spend. */
+void drawHome(const PadState &pad, const ChartState &ch) {
+  header(pad);
+  const String sym = pad.market.length() ? pad.market : String("--");
+  xp_mono(S, sym.c_str(), XP_ACCENT, M, BAR + 8, 28);
+  label(S, &xp_inter_20, XP_TEXT, fit(fold(sym), &xp_inter_20, 150), M + 36, BAR + 9);
+  // one chip: stopped outranks a shut listing, which outranks the quiet armed state
+  if (!pad.armed) xp_badge_right(S, "Stopped", 5, W - M, BAR + 13);
+  else if (const char *tag = hoursTag(pad.hoursState)) xp_badge_right(S, tag, int(hoursColourChip(pad.hoursState)), W - M, BAR + 13);
+  else xp_badge_right(S, "Armed", 0, W - M, BAR + 13);
+
   const bool fresh = ch.ok && ch.symbol == pad.market;
   const float px = (fresh && ch.price > 0) ? ch.price : pad.price;
-  char buf[48];
-  fmtPrice(buf, sizeof buf, px); groupThousands(buf, sizeof buf);
-  xp_money(S, buf, M - 2, 66, px > 0 ? XP_TEXT : XP_DIM);
-  if (fresh && ch.hasChange) xp_change(S, ch.change24h, " 24h", W - M, 92);
-  else xp_badge_right(S, "24h --", 3, W - M, 92);
+  xp_money(S, grouped(price(px)).c_str(), M - 2, BAR + 40, px > 0 ? XP_TEXT : XP_DIM);
+  if (fresh && ch.hasChange) xp_change(S, ch.change24h, nullptr, W - M, BAR + 66);
 
-  const int stripTop = hoursStrip(pad, H - 6);
-  const int Y0 = 122, Y1 = stripTop - 6;
+  const bool meter = pad.dayLimit > 0 || !pad.remembers;
+  const int Y0 = BAR + 100, Y1 = meter ? H - 34 : H - 10;
   if (fresh && ch.n >= 2 && ch.hi > ch.lo) {
     const bool rising = ch.closes[ch.n - 1] >= ch.closes[0];
-    xp_chart(S, 2, Y0, W - 4, Y1 - Y0, ch.closes, ch.n, rising, nullptr);
-    fmtPrice(buf, sizeof buf, ch.hi); label(S, &xp_inter_12, XP_DIM, buf, M, Y0 - 4);
-    snprintf(buf, sizeof buf, "%uh", (unsigned)(ch.n - 1));
-    xp_text_right(S, &xp_inter_12, XP_DIM, buf, M, Y0 - 4);
+    xp_chart(S, 2, Y0, W - 4, Y1 - Y0, ch.closes, ch.n, rising, price(ch.closes[ch.n - 1]).c_str());
   } else {
-    const String why = ch.error.length() ? fold(ch.error) : !pad.chainOk ? String("the chain is not answering") : String("waiting for the chart");
-    xp_spinner(S, W / 2, (Y0 + Y1) / 2 - 10, 22, millis(), XP_ACCENT);
-    lv_obj_t *t = para(S, &xp_inter_14, XP_MUTED, why, M, 0, W - 2 * M);
-    lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_y(t, (Y0 + Y1) / 2 + 6);
+    xp_spinner(S, W / 2, (Y0 + Y1) / 2 - 8, 22, millis(), XP_ACCENT);
+    caption(!pad.chainOk ? "Chain not answering" : ch.error.length() ? "Chart unavailable" : "Waiting for the chart", (Y0 + Y1) / 2 + 10);
+  }
+  if (!pad.remembers) chipAt("Memory wiped \xC2\xB7 fallback limits", H - 24, 2);
+  else if (pad.dayLimit > 0) {
+    const int spent = std::max(0, pad.spentToday);
+    char b[48]; snprintf(b, sizeof b, "Today $%d of $%d", spent, pad.dayLimit);
+    label(S, &xp_inter_12, XP_MUTED, b, M, H - 26);
+    xp_meter(S, M + 116, H - 20, W - 2 * M - 116, 4, double(spent) / pad.dayLimit, XP_ACCENT);
   }
 }
 
-/** Facts in a 2-column grid card: each cell an eyebrow and its value, wrapped in full. Returns the card's bottom. */
-struct Cell { const char *k; String v; uint32_t col; };
-static int factGrid(int y, const Cell *cells, int n) {
-  lv_obj_t *card = xp_card(S, M, y, W - 2 * M, 10);
-  const int cw = (W - 2 * M - 36) / 2;
-  int cy = 8;
-  for (int i = 0; i < n; i += 2) {
-    int rowH = 0;
-    for (int j = 0; j < 2 && i + j < n; j++) {
-      const int cx = 12 + j * (cw + 12);
-      xp_eyebrow_c(card, cells[i + j].k, cx, cy, XP_MUTED);
-      lv_obj_t *v = para(card, &xp_inter_16, cells[i + j].col, cells[i + j].v, cx, cy + 15, cw);
-      rowH = std::max(rowH, 15 + xp_height(v));
-    }
-    cy += rowH + 6;
-  }
-  lv_obj_set_height(card, cy + 2);
-  return y + cy + 2;
-}
 static uint32_t sideColour(const String &side) {
   String s = side; s.toLowerCase();
   if (s.indexOf("buy") >= 0 || s.indexOf("long") >= 0 || s == "yes") return XP_UP;
@@ -267,82 +293,60 @@ static int secondsLeft(const PadState &pad) {
 }
 
 /**
- * A decision is waiting on a human. The pad never signs on its own: it can reason its way to a trade, but a person
- * presses YES. The fields are exactly the ones the decision has always shown (the desk's trusted side, size, price
- * rounded by xorr::displayPrice, fee, venue, the compare code); only their look changed.
+ * A decision is waiting on a human. The pad never signs on its own. The values are exactly the ones the decision has
+ * always shown, as the desk sent them (trusted side and size, venue, the price rounded by xorr::displayPrice, the
+ * fee, the compare code); only how they are laid out changed.
  */
 void drawConfirm(const PadState &pad, const ChartState &ch) {
   (void)ch;
+  char secs[16]; snprintf(secs, sizeof secs, "%ds", secondsLeft(pad));
   if (pad.clearSigning) {
+    // What is signed is reviewed here in full, one row a page: this screen is the exception to the budget.
     const uint32_t col = pad.blindSigning ? XP_DOWN : XP_ACCENT;
     if (pad.blindSigning) lv_obj_set_style_bg_color(S, lv_color_hex(0x300806), 0);
-    label(S, &xp_inter_20, col, pad.sessionPolicy ? "Signing policy" : pad.blindSigning ? "Blind sign" : "Clear signing", M, 6);
-    char secs[16]; snprintf(secs, sizeof secs, "%ds", secondsLeft(pad));
-    xp_badge_right(S, secs, 3, W - M, 10);
-    int y = 36;
-    if (!pad.sessionPolicy) {
-      xp_eyebrow_c(S, "SHA256 / BASE58", M, y + 8, XP_MUTED);
-      lv_obj_t *fp = xp_text(S, &xp_inter_28, col, pad.fingerprint.c_str());
-      lv_obj_align(fp, LV_ALIGN_TOP_RIGHT, -M, y - 2);
-      y += 36;
-    }
-    const String page = String((unsigned)pad.clearPage + 1) + " / " + String((unsigned)pad.clearRows.size());
-    xp_eyebrow_c(S, (String("TURN KNOB TO REVIEW \xC2\xB7 ") + page).c_str(), M, y, XP_MUTED);
-    lv_obj_t *card = xp_card(S, M, y + 18, W - 2 * M, 96);
-    if (pad.clearPage < pad.clearRows.size()) para(card, &xp_inter_16, XP_TEXT, fold(pad.clearRows[pad.clearPage]), 12, 8, W - 2 * M - 24);
-    const char *h = pad.sessionPolicy ? (!pad.clearReviewed ? "REVIEW ALL PAGES FIRST" : "HOLD YES 3.8s TO STORE POLICY")
-                  : !pad.blindAllowed ? "BLIND SIGNING DISABLED ON DESK" : !pad.clearReviewed ? "REVIEW ALL PAGES FIRST"
-                  : pad.blindSigning ? "HOLD YES 3.8s (+3s BLIND)" : "HOLD YES 800ms";
+    header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
+    label(S, &xp_inter_20, col, pad.sessionPolicy ? "Signing policy" : pad.blindSigning ? "Blind sign" : "Clear signing", M, BAR + 6);
+    if (!pad.sessionPolicy) { lv_obj_t *fp = xp_text(S, &xp_inter_28, col, pad.fingerprint.c_str()); lv_obj_align(fp, LV_ALIGN_TOP_RIGHT, -M, BAR + 2); }
+    lv_obj_t *card = xp_card(S, M, BAR + 40, W - 2 * M, 104);
+    if (pad.clearPage < pad.clearRows.size()) xp_wrap(xp_text_at(card, &xp_inter_16, XP_TEXT, fold(pad.clearRows[pad.clearPage]).c_str(), 12, 8), W - 2 * M - 24);
+    const String page = String((unsigned)pad.clearPage + 1) + " / " + String((unsigned)pad.clearRows.size()) + " \xC2\xB7 turn knob";
+    caption(page, BAR + 148);
+    const char *h = pad.sessionPolicy ? (!pad.clearReviewed ? "Review all pages" : "Hold 3.8s to store")
+                  : !pad.blindAllowed ? "Blind signing off" : !pad.clearReviewed ? "Review all pages"
+                  : pad.blindSigning ? "Hold 3.8s + 3s" : "Hold to sign";
     const bool canHold = pad.clearReviewed && (pad.sessionPolicy || pad.blindAllowed);
-    if (canHold) xp_hold_button(S, M, H - 46, 196, 38, h, pad.holdProgress, pad.blindSigning);
+    if (canHold) pills("No", h, true, pad.holdProgress, pad.blindSigning);
     else {
-      lv_obj_t *b = xp_box(S, M, H - 46, 196, 38, XP_SURF2, 19);
-      lv_obj_t *l = para(b, &xp_inter_12, col, h, 0, 0, 180);
-      lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0); lv_obj_center(l);
+      xp_button(S, M, H - 44, 112, 36, "No", false, true);
+      lv_obj_t *b = xp_box(S, M + 120, H - 44, W - 2 * M - 120, 36, XP_SURF, 18);
+      lv_obj_t *l = xp_text(b, &xp_inter_14, col, h); lv_obj_center(l);
     }
-    xp_button(S, 216, H - 46, W - M - 216, 38, "NO / REFUSE", false, true);
     return;
   }
-
-  // the ask: CHECK and the profile it was asked under, the countdown, AUTO
-  int x = M;
-  if (pad.signalReduceOnly) x = badgeRow(M, 6, {{"REDUCE 50%", 5}});
-  else { xp_eyebrow(S, "CHECK", M, 7); x = M + xp_text_width(&xp_inter_12, "CHECK", 5) + 8; }
-  label(S, &xp_inter_12, XP_MUTED, fold(pad.profile + " / " + pad.layer), x, 7);
-  char secs[16]; snprintf(secs, sizeof secs, "%ds", secondsLeft(pad));
-  int right = xp_badge_right(S, secs, secondsLeft(pad) <= 10 ? 2 : 3, W - M, 5) - 4;
-  if (pad.autoAccept) xp_badge_right(S, "AUTO", 4, right, 5);
-  // the side and the market, as big as they go
-  const String side = pad.signalReduceOnly ? String("Reduce") : upper(fold(pad.signalSide));
-  lv_obj_t *sl = label(S, &xp_inter_28, pad.signalReduceOnly ? XP_DOWN : sideColour(pad.signalSide), side, M, 18);
-  const int sideW = xp_height(sl) ? lv_obj_get_width(sl) : 0;
-  const String market = fold(pad.market);
-  int y = 52;
-  if (xp_text_width(&xp_inter_28, market.c_str(), 0) <= W - 2 * M - sideW - 10) label(S, &xp_inter_28, XP_TEXT, market, M + sideW + 10, 18);
-  else { lv_obj_t *m = para(S, &xp_inter_16, XP_TEXT, market, M + sideW + 10, 22, W - 2 * M - sideW - 10); y = std::max(y, 22 + xp_height(m) + 2); }
-  // the agent's reason: one row that scrolls round
-  loopRow(S, &xp_inter_12, XP_MUTED, fold(pad.verdict), M, y, W - 2 * M, millis());
-  y += 18;
-  const Cell cells[] = {
-    {"VENUE", fold(pad.venue), XP_TEXT},
-    {"SIZE", String("$") + pad.signalSize, XP_TEXT},
-    {"PRICE", String("$") + String(xorr::displayPrice(pad.signalPrice.c_str()).c_str()), XP_TEXT},
-    {"FEE", pad.signalFee == "unknown" ? String("UNKNOWN") : String("$") + pad.signalFee, uint32_t(pad.signalFee == "unknown" ? XP_MUTED : XP_TEXT)},
-  };
-  y = factGrid(y, cells, 4) + 4;
+  header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
+  // the title: side, market, size, as sent
+  const String side = pad.signalReduceOnly ? String("Reduce") : lowerWord(fold(pad.signalSide));
+  const String rest = " " + fold(pad.market) + " \xC2\xB7 $" + pad.signalSize;
+  lv_obj_t *sl = label(S, &xp_inter_20, pad.signalReduceOnly ? XP_DOWN : sideColour(pad.signalSide), side, M, BAR + 6);
+  const int sw = xp_height(sl) ? lv_obj_get_width(sl) : 0;
+  const int room = W - 2 * M - sw - (pad.autoAccept ? 56 : 0);
+  int y = BAR + 38;
+  if (xp_text_width(&xp_inter_20, rest.c_str(), 0) <= room) label(S, &xp_inter_20, XP_TEXT, rest, M + sw, BAR + 6);
+  else { lv_obj_t *m = xp_wrap(xp_text_at(S, &xp_inter_16, XP_TEXT, rest.c_str(), M + sw, BAR + 9), room); y = std::max(y, BAR + 9 + xp_height(m) + 4); }
+  if (pad.autoAccept) xp_badge_right(S, "Auto", 4, W - M, BAR + 10);
+  y = rows(y, {
+    {"Venue", fold(pad.venue), XP_TEXT},
+    {"Price", String("$") + String(xorr::displayPrice(pad.signalPrice.c_str()).c_str()), XP_TEXT},
+    // the drawn fee is rounded like the drawn price (xorr::displayPrice); the trusted fee the compare code covers is not
+    {"Fee", pad.signalFee == "unknown" ? String("Unknown") : String("$") + String(xorr::displayPrice(pad.signalFee.c_str()).c_str()), uint32_t(pad.signalFee == "unknown" ? XP_MUTED : XP_TEXT)},
+  });
   if (pad.fingerprint.length()) {
     // the code the desk and the phone show for this exact decision
-    lv_obj_t *c = xp_box(S, M, y, W - 2 * M, 36, XP_ACCENT_BG, 12);
-    xp_eyebrow_c(c, "COMPARE WITH", 12, 3, XP_MUTED);
-    xp_eyebrow_c(c, "DESK + PHONE", 12, 18, XP_MUTED);
-    lv_obj_t *fp = xp_text(c, &xp_inter_28, XP_ACCENT, pad.fingerprint.c_str());
-    lv_obj_align(fp, LV_ALIGN_RIGHT_MID, -12, 0);
-    y += 40;
+    label(S, &xp_inter_12, XP_DIM, "Compare code", M, y + 16);
+    lv_obj_t *fp = xp_text(S, &xp_inter_28, XP_ACCENT, pad.fingerprint.c_str());
+    lv_obj_align(fp, LV_ALIGN_TOP_RIGHT, -M, y + 6);
   }
-  const int by = std::max(y + 2, H - 40);
-  if (pad.holdRequired) xp_hold_button(S, M, by, 176, 34, "HOLD YES 800ms", pad.holdProgress, false);
-  else xp_button(S, M, by, 176, 34, "TAP YES", true, true);
-  xp_button(S, M + 182, by, W - 2 * M - 182, 34, "NO / REFUSE", false, true);
+  pills("No", pad.holdRequired ? "Hold to sign" : "Yes", pad.holdRequired, pad.holdProgress);
 }
 
 /**
@@ -359,20 +363,15 @@ static void drawBoot(uint8_t rotation) {
   xp_image(S, &xp_mark_28, M + 2, 34);
   lv_obj_t *orr = label(S, &xp_baloo_20, XP_TEXT, "ORR", M + 32, 34 + 28 - (xp_baloo_20.line_height - xp_baloo_20.base_line));
   xp_box(S, M + 34 + (xp_height(orr) ? lv_obj_get_width(orr) : 0), 34 + 28 - 5, 5, 5, XP_MINT, 3);
-  label(S, &xp_inter_14, XP_MUTED, "pad \xC2\xB7 firmware " XORR_FW_VERSION, M + 2, 70);
-  xp_eyebrow_c(S, "DISPLAY", M + 2, 104, XP_DIM);
-  char b[48]; snprintf(b, sizeof b, "ILI9341  %dx%d  rot %u", W, H, rotation);
-  label(S, &xp_inter_14, XP_TEXT, b, M + 2, 120);
-  xp_eyebrow_c(S, "IF THE ARROW POINTS DOWN THE SLANT", M + 2, 146, XP_DIM);
-  label(S, &xp_inter_14, XP_MUTED, "telnet in, type  rot 1  or  rot 3", M + 2, 162);
-  // the arrow: a lavender chevron on a stem
-  lv_obj_t *stem = xp_box(S, 262, 66, 18, 56, XP_ACCENT, 6); (void)stem;
+  label(S, &xp_inter_12, XP_DIM, "firmware " XORR_FW_VERSION, M + 2, 72);
+  char b[48]; snprintf(b, sizeof b, "ILI9341 %dx%d \xC2\xB7 rot %u", W, H, rotation);
+  label(S, &xp_inter_14, XP_TEXT, b, M + 2, 112);
+  label(S, &xp_inter_12, XP_DIM, "Arrow down? telnet: rot 1 or rot 3", M + 2, 134);
+  xp_box(S, 262, 66, 18, 56, XP_ACCENT, 6);
   for (int i = 0; i < 18; i++) xp_box(S, 271 - i - 4, 44 + i, 2 * i + 8 + 1, 2, XP_ACCENT, 0);
   label(S, &xp_inter_20, XP_ACCENT, "UP", 258, 128);
-  lv_obj_t *c = xp_card(S, M, H - 44, W - 2 * M, 34);
-  xp_spinner(c, 20, 17, 16, millis(), XP_ACCENT);
-  label(c, &xp_inter_16, XP_TEXT, "Connecting", 38, 7);
-  label(c, &xp_inter_12, XP_MUTED, "joining wifi, then the desk", 46 + xp_text_width(&xp_inter_16, "Connecting", 0), 10);
+  xp_spinner(S, M + 12, H - 34, 16, millis(), XP_ACCENT);
+  label(S, &xp_inter_14, XP_TEXT, "Connecting", M + 28, H - 43);
 }
 
 // Pairing and funding: LVGL's own QR encoder draws the same URI the desk scans.
@@ -385,309 +384,235 @@ static void drawQr(lv_obj_t *p, const String &uri, int x, int y, int box) {
   if (lv_qrcode_update(qr, uri.c_str(), uri.length()) != LV_RESULT_OK) { lv_obj_delete(qr); label(bg, &xp_inter_14, XP_DOWN, "QR unavailable", 10, box / 2 - 8); return; }
   lv_obj_center(qr);
 }
+static String shortKey(const String &s) { return s.length() > 12 ? s.substring(0, 4) + "\xE2\x80\xA6" + s.substring(s.length() - 4) : s; }
 
-static void drawFund(const xorr::Fund &fund) {
-  label(S, &xp_inter_20, XP_TEXT, "Fund", M, 6);
-  xp_badge_at(S, fund.cluster.c_str(), fund.cluster == "devnet" ? 0 : 1, 70, 10);
-  xp_eyebrow(S, "AGENT WALLET", M, 42);
-  lv_obj_t *t = para(S, &xp_inter_14, XP_TEXT, "Send SOL or USDC to fund your agent", M, 58, 120);
-  const int y = 58 + xp_height(t) + 12;
-  xp_eyebrow_c(S, "ADDRESS", M, y, XP_MUTED);
-  const String address(fund.address.c_str());
-  label(S, &xp_inter_14, XP_TEXT, address.length() > 12 ? address.substring(0, 6) + "\xE2\x80\xA6" + address.substring(address.length() - 6) : address, M, y + 16);
-  drawQr(S, String(fund.uri.c_str()), 140, 30, 168);
-  hint("Any key to close");
+static void drawFund(const PadState &pad, const xorr::Fund &fund) {
+  header(pad);
+  label(S, &xp_inter_20, XP_TEXT, "Fund", M, BAR + 8);
+  xp_badge_at(S, fund.cluster.c_str(), fund.cluster == "devnet" ? 0 : 1, M, BAR + 40);
+  label(S, &xp_inter_14, XP_MUTED, "SOL or USDC", M, BAR + 72);
+  label(S, &xp_inter_16, XP_TEXT, shortKey(String(fund.address.c_str())), M, BAR + 96);
+  drawQr(S, String(fund.uri.c_str()), W - M - 168, BAR + 6, 168);
+  caption("Any key closes", H - 20);
 }
 
-static void drawPortfolio(const xorr::Portfolio &p) {
-  label(S, &xp_inter_20, XP_TEXT, "Portfolio", M, 6);
+static void drawPortfolio(const PadState &pad, const xorr::Portfolio &p) {
+  header(pad);
   if (!p.message.empty()) {
-    xp_badge_right(S, "AGENT WALLET", 0, W - M, 10);
-    xp_empty_state(S, 40, &xp_ghost_fund, fold(p.message).c_str(), "");
-    hint("Any key to close");
+    ghostHero(&xp_ghost_fund, String(p.message.c_str()).indexOf("agent wallet") >= 0 ? String("No agent wallet yet") : fit(fold(p.message), &xp_inter_20, W - 2 * M), XP_TEXT, BAR + 22);
+    caption("Create it in XOR Desktop", 196);
     return;
   }
-  xp_badge_right(S, p.cluster.c_str(), p.cluster == "devnet" ? 0 : 1, W - M, 10);
-  char line[64];
-  if (p.hasTotal) { snprintf(line, sizeof line, "$%.2f", p.totalUsd); xp_money(S, line, M - 1, 30, XP_TEXT); }
-  else label(S, &xp_inter_20, XP_MUTED, "USD unavailable", M, 44);
-  for (size_t i = 0; i < p.rows.size() && i < 5; ++i) {
+  label(S, &xp_inter_12, XP_DIM, "Portfolio", M, BAR + 6);
+  xp_badge_right(S, p.cluster.c_str(), p.cluster == "devnet" ? 0 : 3, W - M, BAR + 6);
+  if (p.hasTotal) xp_money(S, grouped(price(p.totalUsd)).c_str(), M - 2, BAR + 20, XP_TEXT);
+  else label(S, &xp_inter_20, XP_MUTED, "No USD feed", M, BAR + 30);
+  const int y = BAR + 84;
+  for (size_t i = 0; i < p.rows.size() && i < 3; ++i) {
     const auto &r = p.rows[i];
-    const int y = 88 + int(i) * 26;
-    lv_obj_t *rw = xp_row(S, M, y, W - 2 * M, 24, false);
-    xp_mono(rw, r.symbol.c_str(), XP_ACCENT, 6, 2, 20);
-    label(rw, &xp_inter_14, XP_TEXT, fold(r.symbol), 34, 3);
-    snprintf(line, sizeof line, "%.6g", r.amount);
-    lv_obj_t *a = xp_text(rw, &xp_inter_14, XP_TEXT, line); lv_obj_align(a, LV_ALIGN_TOP_RIGHT, -96, 3);
-    if (r.hasUsd) snprintf(line, sizeof line, "$%.2f", r.usd); else snprintf(line, sizeof line, "--");
-    lv_obj_t *u = xp_text(rw, &xp_inter_14, r.hasUsd ? XP_TEXT : XP_DIM, line); lv_obj_align(u, LV_ALIGN_TOP_RIGHT, -10, 3);
+    lv_obj_t *rw = xp_row(S, M, y + int(i) * 34, W - 2 * M, 30, false);
+    xp_mono(rw, r.symbol.c_str(), XP_ACCENT, 6, 4, 22);
+    label(rw, &xp_inter_14, XP_TEXT, fold(r.symbol), 36, 6);
+    char line[48]; snprintf(line, sizeof line, "%.4g", r.amount);
+    lv_obj_t *a = xp_text(rw, &xp_inter_14, XP_MUTED, line); lv_obj_align(a, LV_ALIGN_TOP_RIGHT, -96, 6);
+    lv_obj_t *u = xp_text(rw, &xp_inter_14, r.hasUsd ? XP_TEXT : XP_DIM, r.hasUsd ? price(r.usd).c_str() : "--"); lv_obj_align(u, LV_ALIGN_TOP_RIGHT, -10, 6);
   }
-  hint(p.cluster == "devnet" ? "Devnet \xC2\xB7 test tokens, no USD market value" : "Live balances \xC2\xB7 any key to close \xC2\xB7 -- unpriced");
+  if (p.rows.size() > 3) caption(String("+") + String(unsigned(p.rows.size() - 3)) + " more", H - 20);
 }
 
-static String perpValue(double value, const char *prefix = "", const char *suffix = "") {
-  if (!std::isfinite(value)) return "unavailable";
-  char b[48]; snprintf(b, sizeof b, "%s%.6g%s", prefix, value, suffix); return b;
+static String num(double v, const char *prefix = "", const char *suffix = "") {
+  if (!std::isfinite(v)) return "--";
+  if (prefix[0] == '$') return price(v) + suffix;
+  char b[48]; snprintf(b, sizeof b, "%s%.4g%s", prefix, v, suffix); return b;
 }
-static void drawPerp(const xorr::PerpPosition &p) {
-  label(S, &xp_inter_20, XP_TEXT, "Positions", M, 6);
-  xp_badge_right(S, "PERPS", 0, W - M, 10);
-  xp_mono(S, p.market.c_str(), XP_ACCENT, M, 34, 28);
-  label(S, &xp_inter_20, XP_TEXT, fold(p.market), 48, 33);
-  xp_badge_at(S, upper(fold(p.side)).c_str(), sideColour(String(p.side.c_str())) == XP_DOWN ? 2 : 1, 48 + xp_text_width(&xp_inter_20, fold(p.market).c_str(), 0) + 8, 37);
-  label(S, &xp_inter_12, XP_MUTED, fold(p.venue) + " \xC2\xB7 mainnet read", 48, 56);
-  const Cell cells[] = {
-    {"ENTRY", perpValue(p.entry, "$"), XP_TEXT}, {"MARK", perpValue(p.mark, "$"), XP_TEXT},
-    {"LEVERAGE", perpValue(p.leverage, "", "x"), XP_TEXT}, {"LIQUIDATION", perpValue(p.liq, "$"), XP_TEXT},
-  };
-  int y = factGrid(76, cells, 4) + 8;
-  label(S, &xp_inter_12, XP_MUTED, "Liq distance", M, y);
-  xp_text_right(S, &xp_inter_12, std::isfinite(p.distancePct) && p.distancePct <= 10 ? XP_DOWN : XP_TEXT, perpValue(p.distancePct, "", "%").c_str(), M, y);
-  xp_meter(S, M, y + 18, W - 2 * M, 5, std::isfinite(p.distancePct) ? std::min(100., p.distancePct) / 100 : 0,
-           std::isfinite(p.distancePct) && p.distancePct <= 10 ? XP_DOWN : XP_UP);
-  label(S, &xp_inter_12, XP_MUTED, std::isfinite(p.nextFunding) ? "Next funding UTC epoch " + perpValue(p.nextFunding) : String("Next funding unavailable"), M, y + 30);
-  hint("Venue values \xC2\xB7 unavailable stays unknown");
+static void drawPerp(const PadState &pad, const xorr::PerpPosition &p) {
+  header(pad);
+  xp_mono(S, p.market.c_str(), XP_ACCENT, M, BAR + 8, 28);
+  const String t = fold(p.market) + " " + lowerWord(fold(p.side));
+  label(S, &xp_inter_20, XP_TEXT, fit(t, &xp_inter_20, 170), M + 36, BAR + 9);
+  xp_badge_right(S, num(p.leverage, "", "x").c_str(), 0, W - M, BAR + 13);
+  xp_money(S, grouped(num(p.mark, "$")).c_str(), M - 2, BAR + 40, XP_TEXT);
+  label(S, &xp_inter_12, XP_DIM, "mark", W - M - 30, BAR + 72);
+  const bool near = std::isfinite(p.distancePct) && p.distancePct <= 10;
+  rows(BAR + 104, {{"Entry", num(p.entry, "$"), XP_TEXT}, {"Liquidation", num(p.liq, "$"), XP_TEXT},
+                    {"Distance", num(p.distancePct, "", "%"), uint32_t(near ? XP_DOWN : XP_TEXT)}});
 }
-static void drawLiqGuard(const xorr::LiqGuard &g) {
-  xp_hero_red(S, 6, 6, W - 12, 92);
-  label(S, &xp_inter_28, XP_DOWN, "Liq guard", M + 6, 12);
-  xp_image(S, &xp_ghost_cooldown, W - 88, 22);
-  loopRow(S, &xp_inter_16, XP_TEXT, fold(g.market + " / " + g.venue), M + 6, 50, W - 120, millis());
-  xp_badge_at(S, "RISK \xC2\xB7 REDUCE ONLY", 2, M + 6, 74);
-  const Cell cells[] = {{"MARK", perpValue(g.mark, "$"), XP_TEXT}, {"LIQUIDATION", perpValue(g.liq, "$"), XP_TEXT}};
-  int y = factGrid(104, cells, 2) + 6;
-  label(S, &xp_inter_12, XP_MUTED, "Distance", M, y);
-  xp_text_right(S, &xp_inter_12, XP_DOWN, perpValue(g.distancePct, "", "%").c_str(), M, y);
-  xp_meter(S, M, y + 16, W - 2 * M, 6, std::min(100., g.distancePct) / 100, XP_DOWN);
-  label(S, &xp_inter_16, XP_TEXT, "Reduce 50%?", M, y + 30);
-  xp_keycap(S, "YES", 120, y + 32); xp_keycap(S, "NO", 160, y + 32);
-  hint("YES proposes \xC2\xB7 review before signing \xC2\xB7 existing permissions apply");
+static void drawLiqGuard(const PadState &pad, const xorr::LiqGuard &g) {
+  header(pad);
+  label(S, &xp_inter_20, XP_DOWN, fit("Liq guard \xC2\xB7 " + fold(g.market), &xp_inter_20, W - 2 * M), M, BAR + 6);
+  xp_text_at(S, &xp_inter_44, XP_DOWN, num(g.distancePct, "", "%").c_str(), M - 2, BAR + 32);
+  label(S, &xp_inter_12, XP_DIM, "to liquidation", M, BAR + 86);
+  rows(BAR + 106, {{"Mark", num(g.mark, "$"), XP_TEXT}, {"Liquidation", num(g.liq, "$"), XP_TEXT}});
+  pills("No", "Yes: reduce 50%");
 }
 
 static void drawPositions(const PadState &pad, uint32_t now) {
-  const size_t spotPages = std::max(size_t(1), (size_t(pad.positionN) + 3) / 4);
+  const size_t spotPages = std::max(size_t(1), (size_t(pad.positionN) + 2) / 3);
   const bool fresh = uint32_t(now - pad.perps.at) < 30000;
   const size_t perpN = fresh ? pad.perps.positions.size() : 0;
   const size_t pages = spotPages + perpN;
   const size_t page = pad.positionsVisible && perpN ? spotPages : (now / 12000) % pages;
-  if (page >= spotPages) { drawPerp(pad.perps.positions[page - spotPages]); return; }
-  statusBar(pad);
-  label(S, &xp_inter_20, XP_TEXT, "Positions", M, 28);
-  char line[64];
-  if (pad.hasPnl) { snprintf(line, sizeof line, "Book PnL %s$%.2f", pad.unrealised >= 0 ? "+" : "-", fabsf(pad.unrealised)); xp_badge_right(S, line, pad.unrealised >= 0 ? 1 : 2, W - M, 32); }
-  else { xp_badge_right(S, "Book PnL --", 3, W - M, 32); }
-  if (!pad.hasPnl) label(S, &xp_inter_12, XP_DIM, "price or basis missing", M, 52);
-  int emptyEnd = 0;
-  if (!pad.positionCount) emptyEnd = xp_empty_state(S, 64, &xp_ghost_empty, "No open positions", "");
-  else if (!pad.positionN) emptyEnd = xp_empty_state(S, 64, &xp_ghost_empty, "Position details unavailable", "");
-  if (!perpN && !pad.perps.message.empty() && pad.positionN) loopRow(S, &xp_inter_12, XP_MUTED, fold(pad.perps.message), M, 208, W - 2 * M, now);
-  for (size_t i = page * 4; i < pad.positionN && i < (page + 1) * 4; ++i) {
+  if (page >= spotPages) { drawPerp(pad, pad.perps.positions[page - spotPages]); return; }
+  header(pad);
+  const String chip = String(xorr::setupChip(pad.perps.message).c_str());
+  if (!pad.positionCount || !pad.positionN) {
+    ghostHero(&xp_ghost_empty, pad.positionCount ? "Positions unavailable" : "No positions", XP_TEXT, BAR + 24);
+    if (chip.length()) chipAt(chip, H - 26);
+    return;
+  }
+  label(S, &xp_inter_12, XP_DIM, "Book P&L", M, BAR + 6);
+  if (pad.hasPnl) xp_money(S, money(pad.unrealised).c_str(), M - 2, BAR + 20, pad.unrealised >= 0 ? XP_UP : XP_DOWN);
+  else xp_money(S, "$--", M - 2, BAR + 20, XP_DIM);
+  char line[48];
+  snprintf(line, sizeof line, "%d open", pad.positionCount);
+  xp_badge_right(S, line, 3, W - M, BAR + 6);
+  const int y = BAR + 84;
+  for (size_t i = page * 3; i < pad.positionN && i < (page + 1) * 3; ++i) {
     const auto &p = pad.positions[i];
-    const int y = 70 + int(i % 4) * 34;
-    lv_obj_t *r = xp_row(S, M, y, W - 2 * M, 30, false);
+    lv_obj_t *r = xp_row(S, M, y + int(i % 3) * 34, W - 2 * M, 30, false);
     xp_mono(r, p.market.c_str(), XP_ACCENT, 6, 4, 22);
-    label(r, &xp_inter_16, XP_TEXT, fold(p.market), 36, 6);
-    snprintf(line, sizeof line, "Qty %.6g", p.qty);
-    label(r, &xp_inter_12, XP_MUTED, line, 36 + xp_text_width(&xp_inter_16, fold(p.market).c_str(), 0) + 8, 9);
-    if (p.hasPnl) snprintf(line, sizeof line, "%s$%.2f", p.pnl >= 0 ? "+" : "-", fabsf(p.pnl)); else snprintf(line, sizeof line, "PnL --");
-    lv_obj_t *v = xp_text(r, &xp_inter_16, p.hasPnl ? (p.pnl >= 0 ? XP_UP : XP_DOWN) : XP_DIM, line);
-    lv_obj_align(v, LV_ALIGN_TOP_RIGHT, -10, 6);
+    label(r, &xp_inter_14, XP_TEXT, fit(fold(p.market), &xp_inter_14, 80), 36, 6);
+    snprintf(line, sizeof line, "%.4g", p.qty);
+    label(r, &xp_inter_14, XP_MUTED, line, 124, 6);
+    if (p.hasPnl) xp_badge_right(r, money(p.pnl).c_str(), p.pnl >= 0 ? 1 : 2, W - 2 * M - 8, 6);
+    else xp_badge_right(r, "P&L --", 3, W - 2 * M - 8, 6);
   }
-  if (!perpN && !pad.perps.message.empty() && !pad.positionN) {
-    // the perp venues' own answer, in full: paged when it runs past the room above the hint
-    const int y = (emptyEnd ? emptyEnd : 150) + 4;
-    const int pages = pagedPara(S, &xp_inter_12, XP_MUTED, fold(pad.perps.message), M, y, W - 2 * M - 34, H - 24 - y, int(now / 5000), true);
-    pageBadge(pages, int(now / 5000), y);
-  }
-  snprintf(line, sizeof line, "%d open \xC2\xB7 %u shown \xC2\xB7 page %u/%u", pad.positionCount, unsigned(pad.positionN), unsigned(page + 1), unsigned(pages));
-  hint(line);
+  if (chip.length()) chipAt(chip, H - 26);
 }
 
 static void drawPredict(const PadState &pad) {
   const auto &p = pad.predict;
-  label(S, &xp_inter_20, XP_TEXT, "Predict", M, 6);
-  int r = xp_badge_right(S, "devnet", 0, W - M, 10) - 4;
-  xp_badge_right(S, "pm-AMM", 3, r, 10);
+  header(pad, "devnet");
   if (!p.fresh(millis())) {
-    xp_empty_state(S, 34, &xp_ghost_think, "Setup required",
-                   fold(p.message.empty() ? std::string("Refresh open, funded devnet markets in XOR Desktop") : p.message).c_str());
-    hint("No live quote \xC2\xB7 connect the desk \xC2\xB7 nothing will trade");
+    ghostHero(&xp_ghost_think, "No live quote", XP_TEXT, BAR + 22);
+    caption("Refresh markets in XOR Desktop", 186);
     return;
   }
   const auto &m = p.markets[p.selected];
-  lv_obj_t *q = para(S, &xp_inter_16, XP_TEXT, fold(m.question), M, 36, W - 2 * M);
-  const int y = 36 + std::min(60, xp_height(q)) + 8;
-  if (xp_height(q) > 60) { lv_obj_delete(q); pagedPara(S, &xp_inter_16, XP_TEXT, fold(m.question), M, 36, W - 2 * M, 60, int(millis() / 5000)); }
-  // the quoted YES probability as a ring
-  xp_ring(S, 64, y + 52, 92, 8, float(m.probability), XP_UP);
+  lv_obj_t *q = xp_wrap(xp_text_at(S, &xp_inter_16, XP_TEXT, fold(m.question).c_str(), M, BAR + 6), W - 2 * M);
+  lv_label_set_long_mode(q, LV_LABEL_LONG_DOT); lv_obj_set_height(q, 2 * lv_font_get_line_height(&xp_inter_16));
+  const int y = BAR + 52;
+  xp_ring(S, 58, y + 46, 84, 7, float(m.probability), XP_UP);
   char b[64]; snprintf(b, sizeof b, "%.0f%%", m.probability * 100);
-  lv_obj_t *pc = xp_text(S, &xp_inter_28, XP_TEXT, b); lv_obj_align(pc, LV_ALIGN_TOP_LEFT, 64 - xp_text_width(&xp_inter_28, b, 0) / 2, y + 30);
-  label(S, &xp_inter_12, XP_UP, "YES", 54, y + 64);
-  const int x = 128;
-  if (m.hasChange) { snprintf(b, sizeof b, "24h %+.2f pp", m.change24h); label(S, &xp_inter_14, m.change24h >= 0 ? XP_UP : XP_DOWN, b, x, y + 8); }
-  else label(S, &xp_inter_14, XP_MUTED, "24h unavailable", x, y + 8);
+  lv_obj_t *pc = xp_text(S, &xp_inter_20, XP_TEXT, b); lv_obj_set_pos(pc, 58 - xp_text_width(&xp_inter_20, b, 0) / 2, y + 34);
   const uint32_t elapsed = uint32_t(millis() - p.receivedAt) / 1000, left = m.closesIn > elapsed ? m.closesIn - elapsed : 0;
-  if (left >= 86400) snprintf(b, sizeof b, "Closes in %ud %uh", unsigned(left / 86400), unsigned(left % 86400 / 3600));
-  else snprintf(b, sizeof b, "Closes in %uh %um", unsigned(left / 3600), unsigned(left % 3600 / 60));
-  label(S, &xp_inter_14, XP_TEXT, b, x, y + 28);
-  snprintf(b, sizeof b, "%u / %u \xC2\xB7 turn knob", unsigned(p.offset + p.selected + 1), unsigned(p.total ? p.total : p.markets.size()));
-  label(S, &xp_inter_12, XP_MUTED, b, x, y + 50);
-  label(S, &xp_inter_12, XP_ACCENT, "mUSDC \xC2\xB7 test tokens", x, y + 68);
-  snprintf(b, sizeof b, "YES / NO: propose \xC2\xB7 buy $%.2f \xC2\xB7 then YES accepts", p.sizeUsd);
-  hint(b);
+  char closes[32];
+  if (left >= 86400) snprintf(closes, sizeof closes, "%ud %uh", unsigned(left / 86400), unsigned(left % 86400 / 3600));
+  else snprintf(closes, sizeof closes, "%uh %um", unsigned(left / 3600), unsigned(left % 3600 / 60));
+  if (m.hasChange) snprintf(b, sizeof b, "%+.1f pp", m.change24h); else snprintf(b, sizeof b, "--");
+  lv_obj_t *card = xp_card(S, 112, y + 8, W - M - 112, 58);
+  label(card, &xp_inter_14, XP_MUTED, "24h", 12, 7); lv_obj_t *v1 = xp_text(card, &xp_inter_14, m.hasChange ? (m.change24h >= 0 ? XP_UP : XP_DOWN) : XP_DIM, b); lv_obj_align(v1, LV_ALIGN_TOP_RIGHT, -12, 7);
+  xp_box(card, 12, 29, W - M - 112 - 24, 1, XP_LINE, 0);
+  label(card, &xp_inter_14, XP_MUTED, "Closes in", 12, 34); lv_obj_t *v2 = xp_text(card, &xp_inter_14, XP_TEXT, closes); lv_obj_align(v2, LV_ALIGN_TOP_RIGHT, -12, 34);
+  snprintf(b, sizeof b, "Buy $%.2f", p.sizeUsd);
+  pills("No", b);
 }
-static void drawOutcomePositions(const xorr::Predict &p, uint32_t now) {
-  label(S, &xp_inter_20, XP_TEXT, "Outcome positions", M, 6);
-  xp_badge_right(S, "devnet", 0, W - M, 10);
-  if (!p.positionsMessage.empty()) xp_empty_state(S, 44, &xp_ghost_empty, fold(p.positionsMessage).c_str(), "");
-  else if (p.positions.empty()) xp_empty_state(S, 50, &xp_ghost_empty, "No outcome positions", "");
+static void drawOutcomePositions(const PadState &pad, const xorr::Predict &p, uint32_t now) {
+  header(pad, "devnet");
+  if (!p.positionsMessage.empty() || p.positions.empty()) {
+    ghostHero(&xp_ghost_empty, "No outcome positions", XP_TEXT, BAR + 24);
+    if (!p.positionsMessage.empty()) chipAt("Needs setup", H - 26);
+    return;
+  }
+  label(S, &xp_inter_20, XP_TEXT, "Outcomes", M, BAR + 6);
   const size_t page = (now / 12000) % std::max(size_t(1), (p.positions.size() + 2) / 3);
   for (size_t i = page * 3; i < p.positions.size() && i < (page + 1) * 3; ++i) {
-    const int y = 40 + int(i % 3) * 52;
-    lv_obj_t *r = xp_row(S, M, y, W - 2 * M, 48, false);
-    loopRow(r, &xp_inter_14, XP_TEXT, fold(p.positions[i].question), 10, 6, W - 2 * M - 20, now);
-    char b[64]; snprintf(b, sizeof b, "YES %.6g \xC2\xB7 NO %.6g shares", p.positions[i].yes, p.positions[i].no);
-    label(r, &xp_inter_12, XP_MUTED, b, 10, 27);
+    lv_obj_t *r = xp_row(S, M, BAR + 40 + int(i % 3) * 40, W - 2 * M, 36, false);
+    char b[48]; snprintf(b, sizeof b, "%.3g / %.3g", p.positions[i].yes, p.positions[i].no);
+    lv_obj_t *v = xp_text(r, &xp_inter_14, XP_UP, b); lv_obj_align(v, LV_ALIGN_RIGHT_MID, -10, 0);
+    lv_obj_t *q = xp_text(r, &xp_inter_14, XP_TEXT, fit(fold(p.positions[i].question), &xp_inter_14, W - 2 * M - 120).c_str()); lv_obj_align(q, LV_ALIGN_LEFT_MID, 10, 0);
   }
-  hint("pm-AMM \xC2\xB7 any key to close \xC2\xB7 hold for FUND");
+  caption("YES / NO shares", H - 20);
 }
 
-inline void drawJournal(const xorr::Journal &j) {
-  label(S, &xp_inter_20, XP_TEXT, "Pad journal", M, 6);
-  if (!j.healthy) { xp_error_card(S, M, 44, W - 2 * M, "Setup required", "journal storage"); return; }
+inline void drawJournal(const PadState &pad, const xorr::Journal &j) {
+  header(pad);
+  if (!j.healthy) { ghostHero(&xp_ghost_fixing, "Journal unavailable", XP_TEXT, BAR + 22); return; }
   auto r = j.current();
-  if (!r) { xp_empty_state(S, 40, &xp_ghost_idle, "No decisions yet", ""); hint("Press knob / key to close"); return; }
-  xp_badge_right(S, (String(unsigned(j.selected + 1)) + " / " + String(unsigned(j.entries.size()))).c_str(), 3, W - M, 10);
-  label(S, &xp_inter_12, XP_MUTED, "newest first \xC2\xB7 turn knob", M, 32);
-  label(S, &xp_inter_20, sideColour(String(r->action.c_str())), upper(fold(r->action)), M, 50);
-  label(S, &xp_inter_20, XP_TEXT, fold(r->market), M + 8 + xp_text_width(&xp_inter_20, upper(fold(r->action)).c_str(), 0), 50);
+  if (!r) { ghostHero(&xp_ghost_idle, "No decisions yet", XP_TEXT, BAR + 22); return; }
+  const String act = lowerWord(fold(r->action));
+  lv_obj_t *a = label(S, &xp_inter_20, sideColour(String(r->action.c_str())), act, M, BAR + 6);
+  label(S, &xp_inter_20, XP_TEXT, " " + fit(fold(r->market), &xp_inter_20, 140), M + (xp_height(a) ? lv_obj_get_width(a) : 0), BAR + 6);
+  xp_badge_right(S, (String(unsigned(j.selected + 1)) + " / " + String(unsigned(j.entries.size()))).c_str(), 3, W - M, BAR + 10);
+  const bool filled = r->result == "filled";
+  rows(BAR + 40, {{"Size", r->size.empty() ? String("--") : String("$") + r->size.c_str(), XP_TEXT},
+                  {"Venue", r->venue.empty() ? String("--") : fold(r->venue), XP_TEXT},
+                  {"Result", lowerWord(fold(r->result)), uint32_t(filled ? XP_UP : XP_DOWN)}});
   char when[48];
   if (r->time) { time_t stamp = r->time; struct tm t; gmtime_r(&stamp, &t); snprintf(when, sizeof when, "%04d-%02d-%02d %02d:%02d UTC", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min); }
-  else snprintf(when, sizeof when, "Time unavailable");
-  const Cell cells[] = {
-    {"SIZE", r->size.empty() ? String("unavailable") : String("$") + r->size.c_str(), XP_TEXT},
-    {"VENUE", r->venue.empty() ? String("unavailable") : fold(r->venue), XP_TEXT},
-  };
-  int y = factGrid(78, cells, 2) + 4;
-  label(S, &xp_inter_12, XP_MUTED, when, M, y);
-  const bool filled = r->result == "filled";
-  xp_badge_right(S, fold(r->result).c_str(), filled ? 1 : 2, W - M, y - 2);
-  pageBadge(pagedPara(S, &xp_inter_12, XP_TEXT, fold(filled ? r->signature : r->reason), M, y + 20, W - 2 * M - 34, 48, int(millis() / 5000)), int(millis() / 5000), y + 20);
-  hint("Read only \xC2\xB7 press knob or key to close");
+  else snprintf(when, sizeof when, "time unavailable");
+  caption(String(when) + " \xC2\xB7 turn knob", H - 20);
 }
-inline void drawAmbient(const xorr::Ambient &a) {
+inline void drawAmbient(const PadState &pad, const xorr::Ambient &a) {
+  (void)pad;
   const bool fresh = a.fresh(millis());
-  xp_eyebrow_c(S, "DESK CLOCK \xC2\xB7 UTC", M, 8, XP_MUTED);
+  lv_obj_t *g = xp_image(S, &xp_ghost_idle, 0, 14); lv_obj_align(g, LV_ALIGN_TOP_MID, 0, 14);
   const uint64_t now = a.epoch + uint32_t(millis() - a.receivedAt) / 1000;
   char clock[12]; snprintf(clock, sizeof clock, "%02u:%02u", unsigned(now / 3600 % 24), unsigned(now / 60 % 60));
-  xp_text_at(S, &xp_inter_44, fresh ? XP_TEXT : XP_DIM, fresh ? clock : "--:--", M - 2, 22);
-  xp_image(S, &xp_ghost_idle, W - M - 72, 8);
-  label(S, &xp_inter_16, XP_ACCENT, fresh && std::isfinite(a.price) ? String("SOL $") + String(float(a.price)) : String("SOL unavailable"), M, 78);
-  if (fresh && a.closes.size() > 1) xp_spark(S, M, 100, W - 2 * M, 34, a.closes.data(), int(a.closes.size()), a.closes.back() >= a.closes.front() ? XP_UP : XP_DOWN);
-  label(S, &xp_inter_14, XP_TEXT, fresh && std::isfinite(a.pnl) ? String("Book P/L $") + String(float(a.pnl)) : String("Book P/L: Setup required"), M, 142);
-  String funding = "Funding: unavailable";
-  if (fresh && std::isfinite(a.nextFunding) && a.nextFunding > double(now)) { uint32_t left = a.nextFunding - now; funding = String("Funding in ") + String(left / 60) + "m " + String(left % 60) + "s"; }
-  label(S, &xp_inter_12, XP_MUTED, funding, M, 162);
-  loopRow(S, &xp_inter_12, XP_MUTED, fresh ? fold(a.hours) : String("Setup required: refresh desk link"), M, 178, W - 2 * M, millis());
-  loopRow(S, &xp_inter_12, XP_MUTED, fresh ? fold(a.crew) : String("Crew: unavailable"), M, 194, W - 2 * M, millis());
-  hint("First key / turn wakes only");
+  lv_obj_t *c = xp_text(S, &xp_inter_44, fresh ? XP_TEXT : XP_DIM, fresh ? clock : "--:--"); lv_obj_align(c, LV_ALIGN_TOP_MID, 0, 96);
+  String line = fresh && std::isfinite(a.price) ? "SOL " + price(a.price) : String("SOL --");
+  if (fresh && std::isfinite(a.pnl)) line += " \xC2\xB7 P&L " + money(a.pnl);
+  caption(line + " \xC2\xB7 UTC", 156);
+  caption("Any key wakes", H - 22);
 }
-static void drawCooldown(const PadState &p) {
-  label(S, &xp_inter_20, XP_TEXT, "Cooldown", M, 6);
-  xp_badge_right(S, "NEW TRADES PAUSED", 2, W - M, 10);
-  para(S, &xp_inter_14, XP_MUTED, fold(p.tiltReason), M, 34, W - 2 * M);
+static void drawCooldown(const PadState &pad, const PadState &p) {
+  header(pad);
   const float fraction = p.tiltDuration ? std::min(1.f, float(p.tiltRemaining) / p.tiltDuration) : 1.f;
-  xp_image(S, &xp_ghost_cooldown, M + 10, 78);
-  xp_ring(S, 220, 124, 96, 8, fraction, XP_ACCENT);
+  xp_image(S, &xp_ghost_cooldown, M + 6, BAR + 30);
+  label(S, &xp_inter_20, XP_TEXT, "Cooldown", M, BAR + 6);
+  xp_ring(S, 222, BAR + 92, 112, 8, fraction, XP_ACCENT);
   const String remaining = p.tiltRemaining ? String(p.tiltRemaining / 60) + ":" + (p.tiltRemaining % 60 < 10 ? "0" : "") + String(p.tiltRemaining % 60) : String("--:--");
   lv_obj_t *t = xp_text(S, &xp_inter_28, XP_TEXT, remaining.c_str());
-  lv_obj_set_pos(t, 220 - xp_text_width(&xp_inter_28, remaining.c_str(), 0) / 2, 108);
-  label(S, &xp_inter_14, XP_TEXT, "Desk cannot clear early.", M, 184);
-  hint("KILL / NO / PORTFOLIO / reduce-only work");
+  lv_obj_set_pos(t, 222 - xp_text_width(&xp_inter_28, remaining.c_str(), 0) / 2, BAR + 76);
+  caption("New trades paused \xC2\xB7 knob: why", H - 22);
 }
 
-static void drawScan(const xorr::Scan &s) {
-  label(S, &xp_inter_20, XP_TEXT, "Scan", M, 6);
-  char b[64]; snprintf(b, sizeof b, "%u checked \xC2\xB7 %u unavailable", s.checkedCount, s.unavailableCount);
-  xp_badge_right(S, b, 3, W - M, 10);
-  xp_image(S, &xp_ghost_scan, W - M - 64, 34);
-  // the summary is the answer: wrapped in full, paged when it runs past its box
-  pageBadge(pagedPara(S, &xp_inter_14, XP_TEXT, fold(s.summary), M, 36, W - 2 * M - 70, 68, int(millis() / 4000)), int(millis() / 4000), 104);
-  String checked;
-  for (size_t i = 0; i < s.markets.size(); ++i) { if (i) checked += ", "; checked += s.markets[i].symbol.c_str(); if (!s.markets[i].error.empty()) checked += " (N/A)"; }
-  if (s.markets.empty()) checked = "Markets unavailable / Setup required";
-  if (s.checkedCount + s.unavailableCount > s.markets.size()) checked += String(" +") + String(unsigned(s.checkedCount + s.unavailableCount - s.markets.size())) + " more";
-  xp_eyebrow_c(S, "MARKETS", M, 110, XP_MUTED);
-  para(S, &xp_inter_12, XP_MUTED, fold(checked), M, 126, W - 2 * M);
-  lv_obj_t *c = xp_card(S, M, 166, W - 2 * M, 44);
-  xp_eyebrow(c, "TOP SETUP", 12, 6);
-  loopRow(c, &xp_inter_14, s.top.empty() ? XP_DIM : XP_TEXT, s.top.empty() ? String("none") : fold(s.top), 12, 22, W - 2 * M - 24, millis());
-  hint("Any key: dismiss \xC2\xB7 returns after 8 seconds");
+static void drawScan(const PadState &pad, const xorr::Scan &s) {
+  header(pad);
+  const int y = ghostHero(&xp_ghost_scan, s.top.empty() ? String("No setup found") : "Top: " + fit(fold(s.top), &xp_inter_20, 230), XP_TEXT, BAR + 4);
+  rows(y + 6, {{"Checked", String(s.checkedCount), XP_TEXT}, {"Unavailable", String(s.unavailableCount), uint32_t(s.unavailableCount ? XP_MUTED : XP_TEXT)}});
+  caption("Knob: full scan", H - 20);
 }
 
 static void drawKeymap(const PadState &pad) {
-  label(S, &xp_inter_20, XP_TEXT, "Programmed keys", M, 6);
-  xp_badge_right(S, "SAVED", 0, W - M, 10);
+  header(pad);
+  label(S, &xp_inter_20, XP_TEXT, "Programmed keys", M, BAR + 6);
   for (int i = 0; i < 14; i++) {
-    const int x = M + (i % 3) * 100, y = 36 + (i / 3) * 34;
+    const int x = M + (i % 3) * 100, y = BAR + 38 + (i / 3) * 34;
     lv_obj_t *k = xp_box(S, x, y, 94, 28, XP_SURF2, 9);
-    lv_obj_t *l = xp_text(k, &xp_inter_12, XP_TEXT, fold(pad.keyLabels[i]).c_str());
-    lv_obj_set_width(l, 86); lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP); lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_t *l = xp_text(k, &xp_inter_12, XP_TEXT, fit(fold(pad.keyLabels[i]), &xp_inter_12, 86).c_str());
     lv_obj_center(l);
   }
-  hint("Desk keymap stored in NVS");
 }
 
 static void drawKilled(const PadState &pad) {
+  header(pad);
   if (pad.flatten.visible() && !pad.rearmRequested) {
     const auto &f = pad.flatten;
-    xp_image(S, &xp_ghost_kill_s, W - M - 56, 4);
-    lv_obj_t *title = label(S, &xp_inter_28, XP_DOWN, "Flatten all", M, 4);
-    badgeRow(M + (xp_height(title) ? lv_obj_get_width(title) : 0) + 10, 15, {{"KILLED", 5}});
-    badgeRow(M, 40, {{"REDUCE ONLY", 2}, {"LATCH STAYS ON", 2}});
-    // What KILL did on the desk leads; venue setup notes follow, smaller and muted, never hidden.
-    int y = 64;
-    const uint32_t page = millis() / 5000;
-    if (!f.stopped.empty()) { pagedPara(S, &xp_inter_14, XP_TEXT, fold(f.stopped), M, y, W - 2 * M, 36, int(page)); y += 38; }
-    // the three counts as tiles
-    const unsigned counts[3] = {f.orders, f.perps, f.outcomes}; const char *names[3] = {"orders", "perps", "outcomes"};
-    const int tw = (W - 2 * M - 12) / 3;
-    for (int i = 0; i < 3; i++) {
-      lv_obj_t *t = xp_box(S, M + i * (tw + 6), y, tw, 26, XP_SURF, 9);
-      const String n(counts[i]);
-      label(t, &xp_inter_16, XP_TEXT, n, 10, 4);
-      label(t, &xp_inter_12, XP_MUTED, names[i], 16 + xp_text_width(&xp_inter_16, n.c_str(), 0), 6);
+    int y = ghostHero(&xp_ghost_kill, "Stopped", XP_DOWN, BAR + 4, &xp_inter_28);
+    const String row = String(xorr::stoppedRow(f.stopped).c_str());
+    if (row.length()) { centred(S, &xp_inter_14, XP_TEXT, row, y); y += 22; }
+    if (f.orders + f.perps + f.outcomes) {
+      char b[64]; snprintf(b, sizeof b, "Close %u orders \xC2\xB7 %u perps \xC2\xB7 %u outcomes", f.orders, f.perps, f.outcomes);
+      centred(S, &xp_inter_14, XP_MUTED, b, y); y += 20;
     }
-    y += 32;
-    const int bottom = H - 42, room = bottom - y - 2;
-    if (f.rows.empty()) {
-      pageBadge(pagedPara(S, &xp_inter_12, f.stopped.empty() ? XP_TEXT : XP_MUTED, fold(f.message), M, y, W - 2 * M - 34, room, int(page)), int(page), y);
-    } else {
-      const size_t per = size_t(std::max(1, (room - 16) / 16)), pages = (f.rows.size() + per - 1) / per, pg = f.page % pages;
-      for (size_t i = 0; i < per && pg * per + i < f.rows.size(); ++i) loopRow(S, &xp_inter_12, XP_TEXT, fold(f.rows[pg * per + i]), M, y + int(i) * 16, W - 2 * M, millis());
-      loopRow(S, &xp_inter_12, XP_MUTED, f.message.empty() ? String("Page ") + String(unsigned(pg + 1)) + "/" + String(unsigned(pages)) + " \xC2\xB7 turn knob" : fold(f.message), M, bottom - 16, W - 2 * M, millis());
-    }
-    if (f.live(millis())) {
-      xp_hold_button(S, M, H - 40, 196, 34, "HOLD YES: EXECUTE", pad.holdProgress, true);
-      xp_button(S, M + 202, H - 40, W - 2 * M - 202, 34, "NO: KEEP LATCH", false, true);
-    } else {
-      lv_obj_t *b = xp_box(S, M, H - 40, W - 2 * M, 34, XP_SURF2, 17);
-      lv_obj_t *l = xp_text(b, &xp_inter_14, XP_MUTED, (fold(f.state) + " \xC2\xB7 latch remains on").c_str()); lv_obj_center(l);
-    }
+    String chip = String(xorr::setupChip(f.message).c_str());
+    if (!chip.length() && f.message.find("Setup required") != std::string::npos) chip = "Needs setup";
+    if (chip.length()) chipAt(chip + " \xC2\xB7 knob", H - 64);
+    if (f.live(millis())) pills("No: keep", "Hold: flatten", true, pad.holdProgress, true);
+    else pills("Latch on", nullptr);
     return;
   }
-  xp_image(S, &xp_ghost_kill, W - M - 72, 18);
-  label(S, &xp_inter_28, XP_DOWN, "Killed", M, 22);
-  label(S, &xp_inter_16, XP_TEXT, "Trading is latched off", M, 62);
-  para(S, &xp_inter_14, XP_MUTED, pad.rearmRequested ? "Desk requested rearm. Hold YES for 800ms." : "Request rearm from the desk, then hold YES on this pad.", M, 104, W - 2 * M);
-  if (pad.rearmRequested) xp_hold_button(S, M, 150, 200, 36, "HOLD YES: REARM", pad.rearmProgress, false);
-  else xp_meter(S, M, 160, W - 2 * M, 6, pad.rearmProgress, XP_ACCENT);
-  if (pad.pairCode.length()) { xp_eyebrow_c(S, "PAIR CODE", M, 206, XP_MUTED); label(S, &xp_inter_16, XP_TEXT, pad.pairCode, M + 80, 202); }
+  const int y = ghostHero(&xp_ghost_kill, "Killed", XP_DOWN, BAR + 4, &xp_inter_28);
+  centred(S, &xp_inter_14, XP_MUTED, "Trading latched off", y);
+  if (pad.pairCode.length()) caption("Pair code " + pad.pairCode, y + 22);
+  if (pad.rearmRequested) pills(nullptr, "Hold: rearm", true, pad.rearmProgress);
+  else caption("Rearm from the desk", H - 28);
 }
 
 static void drawFactory(const PadState &pad) {
   label(S, &xp_inter_20, XP_TEXT, "Factory \xC2\xB7 self test", M, 6);
-  para(S, &xp_inter_14, XP_TEXT, fold(pad.factoryInstruction), M, 34, W - 2 * M);
+  xp_wrap(xp_text_at(S, &xp_inter_14, XP_TEXT, fold(pad.factoryInstruction).c_str(), M, 34), W - 2 * M);
   if (pad.factoryStage == 2) {
     label(S, &xp_inter_16, XP_TEXT, "Mic level", M, 92);
     xp_meter(S, M, 120, W - 2 * M, 20, pad.factoryMic / 100.0, XP_UP);
@@ -702,48 +627,60 @@ static void drawFactory(const PadState &pad) {
 }
 
 static void drawListening(const PadState &pad) {
-  xp_image(S, &xp_ghost_listen, M, 14);
-  xp_eyebrow(S, "MIC OPEN", 96, 26);
-  label(S, &xp_inter_28, XP_ACCENT, "Listening", 96, 42);
-  // the live level, 32 bars from the mic
-  for (int i = 0; i < 32; i++) {
-    const int h = std::min(40, std::max(1, pad.waveform[i]));
-    xp_box(S, 18 + i * 9, 140 - h, 5, 2 * h + 1, i >= 28 ? XP_ACCENT_HI : XP_ACCENT, 2);
-  }
-  hint("Release MIC or knob to send");
+  header(pad);
+  ghostHero(&xp_ghost_listen, "Listening\xE2\x80\xA6", XP_ACCENT, BAR + 22);
+  caption("Release to send", 190);
 }
 
+static String usdShort(float v) { char b[24]; if (fabsf(v - roundf(v)) < 0.005f) snprintf(b, sizeof b, "$%.0f", v); else snprintf(b, sizeof b, "$%.2f", v); return b; }
 static void drawReceipt(const PadState &pad) {
-  statusBar(pad);
-  lv_obj_t *hero = xp_hero(S, 6, 28, W - 12, 72);
-  xp_image(hero, &xp_ghost_success, W - 12 - 80, 0);
-  xp_eyebrow(hero, "RECEIPT", 12, 8);
-  label(hero, &xp_inter_28, XP_UP, "Confirmed", 12, 20);
+  header(pad);
+  String side = pad.receiptSide; side.toLowerCase();
+  const String t = side == "buy" ? "Bought " + usdShort(pad.receiptUsd) + " " + fold(pad.receiptSymbol)
+                 : side == "sell" ? "Sold " + usdShort(pad.receiptUsd) + " " + fold(pad.receiptSymbol) : String("Filled");
+  const int y = ghostHero(&xp_ghost_success, t, XP_TEXT, BAR + 14);
   const String sig = pad.receiptSignature;
-  xp_badge_at(hero, (sig.length() > 16 ? sig.substring(0, 8) + "\xE2\x80\xA6" + sig.substring(sig.length() - 8) : sig).c_str(), 1, 12, 50);
-  xp_eyebrow_c(S, "CONFIRMED SIGNATURE", M, 104, XP_MUTED);
-  lv_obj_t *s = para(S, &xp_inter_12, XP_TEXT, sig, M, 118, W - 2 * M);
-  const int y = 118 + xp_height(s) + 4;
-  xp_eyebrow_c(S, "EXPLORER", M, y, XP_MUTED);
-  pageBadge(pagedPara(S, &xp_inter_12, XP_MUTED, pad.receiptExplorer, M, y + 15, W - 2 * M, H - (y + 15) - 4, int(millis() / 5000)), int(millis() / 5000), y - 3);
+  chipAt(sig.length() > 12 ? sig.substring(0, 4) + "\xE2\x80\xA6" + sig.substring(sig.length() - 4) : sig, y + 6, 1);
+  const String where = pad.receiptCluster == "localfork" || pad.receiptExplorer.indexOf("cluster=custom") >= 0 ? "local fork"
+                     : pad.receiptCluster == "devnet" || pad.receiptExplorer.indexOf("cluster=devnet") >= 0 ? "devnet" : "mainnet";
+  caption("explorer \xC2\xB7 " + where, y + 36);
 }
 
 static void drawReply(const PadState &pad) {
-  xp_image(S, &xp_ghost_agent, W - M - 52, 2);
-  xp_eyebrow(S, "AGENT REPLY", M, 10);
-  const String body = fold(pad.reply);
-  const auto lines = xorr::replyLines(body.c_str());
-  const size_t page = xorr::replyPage(millis(), pad.replyAt, lines.size());
-  for (size_t i = page * 8; i < lines.size() && i < (page + 1) * 8; ++i)
-    label(S, &xp_inter_16, XP_TEXT, lines[i].c_str(), M, 32 + int(i % 8) * 21);
-  char counter[48]; snprintf(counter, sizeof counter, "%u/%u \xC2\xB7 scrolls every 6s", unsigned(page + 1), unsigned(xorr::replyPages(lines.size())));
-  hint(String(counter) + " \xC2\xB7 " + profileChip(pad));
+  header(pad);
+  const String h = pad.replyHeadline.length() ? fold(pad.replyHeadline) : fit(fold(pad.reply), &xp_inter_20, W - 2 * M);
+  const int y = ghostHero(&xp_ghost_agent, "", XP_TEXT, BAR + 10);
+  xp_eyebrow(S, "AGENT", W / 2 - 22, y - 24);
+  lv_obj_t *l = xp_wrap(xp_text(S, &xp_inter_20, XP_TEXT, h.c_str()), W - 4 * M);
+  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0); lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y - 2);
+  caption("Knob: full answer", H - 20);
 }
 
-// ── the key sheet: what the last key did, and its answer ──────────────────
-// One short animation per key class (logic/key-anim.h), drawn from the clock, over whatever screen the press landed
-// on; the desk's answer to it (pad.lastKeyLabel) sits in the same sheet and scrolls in place when it is longer than
-// the row. Green and red are only BUY / SELL, a confirm and a refuse or KILL. Nothing here is data the desk did not send.
+/** An agent key's answer: the ghost, the key's name, the desk's headline, and what the key does next. */
+static void drawAnswer(const PadState &pad, uint32_t now) {
+  using xorr::KeyAnim;
+  header(pad);
+  const auto &a = pad.keyAnim;
+  const bool anim = a.active(now), answered = (int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length() && int32_t(pad.labelAt - a.start) >= -200;
+  const lv_image_dsc_t *g = a.kind == KeyAnim::BotToggle ? (a.value < 0 ? &xp_ghost_think : a.value ? &xp_ghost_boton : &xp_ghost_paused)
+                          : anim || !answered ? &xp_ghost_think : &xp_ghost_agent;
+  const int gx = M + 4, gy = BAR + 24;
+  xp_image(S, g, gx, gy);
+  if (anim && a.kind == KeyAnim::Select) xp_ring(S, gx + 30, gy + 30, 74, 3, xorr::easeOut(a.progress(now)), XP_ACCENT);
+  String name = answerName(fold(pad.lastKeyLabel));
+  if (!answered || !name.length()) name = fold(pad.animLabel);
+  const int tx = 96, tw = W - M - tx;
+  xp_eyebrow(S, upper(name).c_str(), tx, BAR + 32);
+  // the headline on up to two lines (an older desk's long answer is cut there; its whole text is the detail page)
+  const String h = answered ? (pad.lastKeyHeadline.length() ? fold(pad.lastKeyHeadline) : answerHeadline(pad, 2 * tw - 40)) : String("Asking the desk\xE2\x80\xA6");
+  lv_obj_t *hl = xp_wrap(xp_text_at(S, &xp_inter_20, XP_TEXT, h.c_str(), tx, BAR + 50), tw);
+  lv_label_set_long_mode(hl, LV_LABEL_LONG_DOT); lv_obj_set_height(hl, 2 * lv_font_get_line_height(&xp_inter_20));
+  if (answered && fold(pad.lastKeyLabel) != fold(pad.lastKeyHeadline)) label(S, &xp_inter_12, XP_DIM, "Knob: full answer", tx, BAR + 106);
+  const bool on = a.kind == KeyAnim::BotToggle && a.value == 1;
+  pills("Ask again", on ? "Hold: bot off" : "Hold: bot on");
+}
+
+// ── the key sheet: a key's short animation and its answer, over the screen it landed on ─────────────────────
 /** A glyph that draws itself in: it rises into place and its opacity follows `t`. */
 static lv_obj_t *glyph(lv_obj_t *p, const char *g, int cx, int cy, float t, uint32_t col, int rise = 6) {
   lv_obj_t *l = xp_text(p, &xp_inter_28, col, g);
@@ -757,115 +694,69 @@ static String knobValue(const PadState &pad) {
   if (pad.knobMode == "size") snprintf(b, sizeof b, "$%.0f", pad.knobValue);
   else if (pad.knobMode == "leverage") snprintf(b, sizeof b, "%.0fx", pad.knobValue);
   else if (pad.knobMode == "slippage") snprintf(b, sizeof b, "%.0f bps", pad.knobValue);
-  else snprintf(b, sizeof b, "turn to scroll");
+  else return fold(pad.market);
   return b;
 }
-/** The answer row's width in the key sheet, and the font it is set in. */
-static constexpr int ANSWER_X = 82, ANSWER_W = W - 12 - ANSWER_X - 12;
-#define ANSWER_FONT xp_inter_20
-/** Does a key's answer scroll (the sketch redraws at the marquee's step while it does)? */
-inline bool answerScrolls(const String &label) { return xp_text_width(&ANSWER_FONT, fold(label).c_str(), 0) > ANSWER_W; }
-/** How long a key's answer stays up: at least `baseMs`, and long enough for its row to scroll to the end and hold. */
-inline uint32_t answerHoldMs(const String &label, uint32_t baseMs) {
-  return xorr::labelHoldPx(xp_text_width(&ANSWER_FONT, fold(label).c_str(), 0), ANSWER_W, baseMs);
+/** Whether the screen now is an agent key's answer (it takes the whole screen). */
+static bool agentAnswer(const PadState &pad, uint32_t now) {
+  using xorr::KeyAnim;
+  const auto k = pad.keyAnim.kind;
+  if (k != KeyAnim::Select && k != KeyAnim::BotToggle) return false;
+  return pad.keyAnim.active(now) || ((int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length());
 }
-/** The sheet. `answer`: the key's answer row is up (only on the screens that host it). */
+/** The answer's words: the headline (or the answer cut to fit). */
+inline uint32_t answerHoldMs(const PadState &pad, uint32_t baseMs) { (void)pad; return baseMs; }
+inline bool answerScrolls(const String &) { return false; }
 static void keySheet(const PadState &pad, uint32_t now, bool answer) {
   using xorr::KeyAnim;
   const auto &a = pad.keyAnim;
   const bool anim = a.active(now);
   const float p = anim ? a.progress(now) : 1.f, e = xorr::easeOut(p);
-  const KeyAnim kind = a.kind;
-  const bool agent = kind == KeyAnim::Select || kind == KeyAnim::BotToggle;
-  const String said = answer ? fold(pad.lastKeyLabel) : String();
-  const int top = 136, h = H - 6 - top;
-  xp_box(S, 0, top - 6, W, H - top + 6, XP_BG, 0);   // the screen under it stops here
-  lv_obj_t *c = xp_box(S, 6, top, W - 12, h, XP_SURF, 18);
-  lv_obj_t *sheen = xp_box(c, 18, 0, W - 48, 1, XP_ACCENT_HI, 0); lv_obj_set_style_bg_opa(sheen, LV_OPA_20, 0);
-  const int gx = 8, gs = 64, tx = ANSWER_X, tw = ANSWER_W;
-  const int icx = gx + gs / 2, icy = h / 2;
-  // An agent's answer reads "MOMENTUM · SOL +0.98% …": its name heads the sheet and the rest is the answer.
-  String eyebrow = fold(pad.animLabel), body = said;
-  const int dot = said.indexOf(" \xC2\xB7 ");
-  if (agent && dot > 0) { eyebrow = said.substring(0, dot); body = said.substring(dot + 4); }
-  uint32_t eyebrowCol = XP_ACCENT;
-  switch (kind) {
-    case KeyAnim::Select: case KeyAnim::BotToggle: {
-      // thinking while the key's animation runs, then the ghost speaks the answer; a held key shows the bot's state
-      const lv_image_dsc_t *g = kind == KeyAnim::BotToggle ? (a.value < 0 ? &xp_ghost_think : a.value ? &xp_ghost_boton : &xp_ghost_paused)
-                              : anim || !said.length() ? &xp_ghost_think : &xp_ghost_agent;
-      xp_image(c, g, gx + 2, h - 62);
-      if (anim && kind == KeyAnim::Select) xp_ring(c, icx, icy, 70, 3, e, XP_ACCENT);
-      if (kind == KeyAnim::BotToggle && a.value >= 0 && dot < 0) eyebrow = a.value ? "BOT ON" : "BOT OFF";
-      if (!body.length()) body = "asking the desk\xE2\x80\xA6";
-      break;
-    }
+  const int top = H - 76, h = 70;
+  lv_obj_t *c = xp_box(S, 6, top, W - 12, h, XP_SURF2, 18);
+  const int icx = 36, icy = h / 2, tx = 70, tw = W - 12 - tx - 12;
+  uint32_t col = XP_ACCENT;
+  switch (a.kind) {
     case KeyAnim::Buy: case KeyAnim::Sell: {
-      const bool up = kind == KeyAnim::Buy;
-      xp_box(c, icx - 26, icy - 26, 52, 52, up ? XP_UP_BG : XP_DOWN_BG, 26);
-      glyph(c, up ? "\xE2\x86\x91" : "\xE2\x86\x93", icx, icy, p, up ? XP_UP : XP_DOWN, up ? 10 : -10);
-      eyebrowCol = up ? XP_UP : XP_DOWN;
-      break;
+      const bool up = a.kind == KeyAnim::Buy; col = up ? XP_UP : XP_DOWN;
+      xp_box(c, icx - 22, icy - 22, 44, 44, up ? XP_UP_BG : XP_DOWN_BG, 22);
+      glyph(c, up ? "\xE2\x86\x91" : "\xE2\x86\x93", icx, icy, p, col, up ? 10 : -10); break;
     }
-    case KeyAnim::Confirm: {
-      xp_box(c, icx - 26, icy - 26, 52, 52, XP_ACCENT_BG, 26);
-      xp_ring(c, icx, icy, 52, 3, e, XP_ACCENT);
-      glyph(c, "\xE2\x9C\x93", icx, icy, p, XP_ACCENT);
-      break;
-    }
-    case KeyAnim::Refuse: {
-      xp_box(c, icx - 26, icy - 26, 52, 52, XP_DOWN_BG, 26);
-      glyph(c, "\xE2\x9C\x97", icx, icy, p, XP_DOWN);
-      eyebrowCol = XP_DOWN;
-      break;
-    }
-    case KeyAnim::Scan: {
-      xp_image(c, &xp_ghost_scan, gx + 2, h - 64);
-      if (anim) xp_ring(c, icx, icy, 70, 3, e, XP_ACCENT);
-      break;
-    }
-    case KeyAnim::Portfolio: {
-      // a ledger: three rows rule themselves in
+    case KeyAnim::Confirm: xp_box(c, icx - 22, icy - 22, 44, 44, XP_ACCENT_BG, 22); xp_ring(c, icx, icy, 44, 3, e, XP_ACCENT); glyph(c, "\xE2\x9C\x93", icx, icy, p, XP_ACCENT); break;
+    case KeyAnim::Refuse: col = XP_DOWN; xp_box(c, icx - 22, icy - 22, 44, 44, XP_DOWN_BG, 22); glyph(c, "\xE2\x9C\x97", icx, icy, p, XP_DOWN); break;
+    case KeyAnim::Scan: xp_ring(c, icx, icy, 44, 3, e, XP_ACCENT); glyph(c, "\xE2\x86\x92", icx, icy, 1, XP_ACCENT, 0); break;
+    case KeyAnim::Portfolio:
       for (int i = 0; i < 3; i++) {
         const float t = std::clamp(p * 1.8f - i * 0.3f, 0.f, 1.f);
-        const int y = icy - 16 + i * 16;
-        xp_box(c, icx - 22, y - 2, 4, 4, t > 0 ? XP_TEXT : XP_SURF3, 2);
-        xp_box(c, icx - 14, y - 2, std::max(1, int(36 * xorr::easeOut(t))), 4, i == 0 ? XP_TEXT : XP_MUTED, 2);
+        xp_box(c, icx - 16, icy - 12 + i * 11, std::max(1, int(32 * xorr::easeOut(t))), 4, i == 0 ? XP_TEXT : XP_MUTED, 2);
       }
       break;
-    }
-    case KeyAnim::MicOpen: case KeyAnim::MicClose: {
-      xp_image(c, &xp_ghost_listen, gx, h - 66);
-      if (anim) { const float t = kind == KeyAnim::MicOpen ? e : 1 - e; xp_ring(c, icx, icy, 40 + int(30 * t), 2, 1, XP_ACCENT); }
-      break;
-    }
+    case KeyAnim::MicOpen: case KeyAnim::MicClose: { const float t = a.kind == KeyAnim::MicOpen ? e : 1 - e; xp_ring(c, icx, icy, 24 + int(20 * t), 2, 1, XP_ACCENT); xp_box(c, icx - 4, icy - 9, 8, 14, XP_ACCENT, 4); break; }
     case KeyAnim::Knob: {
-      // the knob's four settings as chips, the live one lavender, its value big, the desk's answer under it
+      // the knob's four settings as chips, the live one lavender, its value big
       static const char *const modes[] = {"Size", "Market", "Leverage", "Slippage"};
       const int active = pad.knobMode == "size" ? 0 : pad.knobMode == "market" ? 1 : pad.knobMode == "leverage" ? 2 : 3;
+      lv_obj_set_y(c, H - 96); lv_obj_set_height(c, 90);
       xp_chips(c, 10, 10, W - 32, 24, modes, 4, active);
-      label(c, &xp_inter_28, XP_TEXT, knobValue(pad), 12, 40);
-      if (said.length()) row(c, &xp_inter_14, XP_MUTED, said, 12, h - 22, W - 36, now - pad.labelAt);
-      if (anim) { const int dir = a.value > 0 ? 1 : a.value < 0 ? -1 : 0; if (dir) xp_badge_right(c, dir > 0 ? "next \xE2\x86\x92" : "previous", 0, W - 24, 46); }
+      label(c, &xp_inter_28, XP_TEXT, fit(knobValue(pad), &xp_inter_28, W - 140), 12, 44);
+      if (anim) { const int dir = a.value > 0 ? 1 : a.value < 0 ? -1 : 0; if (dir) xp_badge_right(c, dir > 0 ? "next \xE2\x86\x92" : "previous", 0, W - 24, 52); }
       return;
     }
     default:
-      if (!said.length()) { lv_obj_delete(c); return; }
-      xp_image(c, &xp_ghost_think, gx + 2, h - 62);
+      if (!answer) { lv_obj_delete(c); return; }
+      xp_box(c, icx - 4, icy - 4, 8, 8, XP_ACCENT, 4);
       break;
   }
-  xp_eyebrow_c(c, upper(eyebrow).c_str(), tx, 14, eyebrowCol);
-  if (body.length()) row(c, &ANSWER_FONT, XP_TEXT, body, tx, 32, tw, now - pad.labelAt);
-  label(c, &xp_inter_12, XP_DIM, kind == KeyAnim::Select ? String("tap: ask \xC2\xB7 hold: start / stop the bot") : fold(profileChip(pad)), tx, h - 22);
+  xp_eyebrow_c(c, upper(fold(pad.animLabel)).c_str(), tx, 12, col);
+  if (answer) label(c, &xp_inter_20, XP_TEXT, answerHeadline(pad, tw), tx, 30);
 }
-/** Over a decision the sheet would cover the facts, so a key's animation there is a small chip at the top. */
+/** Over a decision the sheet would cover the facts, so a key's animation there is a small chip under the title. */
 static void keyChip(const PadState &pad, uint32_t now) {
   using xorr::KeyAnim;
   const auto &a = pad.keyAnim;
   if (!a.active(now)) return;
-  const uint32_t col = a.kind == KeyAnim::Refuse ? XP_DOWN : a.kind == KeyAnim::Buy ? XP_UP : a.kind == KeyAnim::Sell ? XP_DOWN : XP_ACCENT;
-  // beside the side and market, where the decision has room
-  xp_badge_right(S, fold(pad.animLabel).c_str(), col == XP_ACCENT ? 4 : col == XP_UP ? 1 : 5, W - M, 26);
+  const int kind = a.kind == KeyAnim::Refuse ? 5 : a.kind == KeyAnim::Buy ? 1 : a.kind == KeyAnim::Sell ? 2 : 4;
+  xp_badge_right(S, fold(pad.animLabel).c_str(), kind, W - M, 5);
 }
 inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
   using xorr::KeyAnim;
@@ -883,26 +774,26 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
   }
   if (pad.agentHold > 0) {
     // An agent key on its way to a hold: the ring fills toward start / stop.
-    lv_obj_t *c = xp_box(S, 6, 138, W - 12, H - 144, XP_SURF, 18);
-    xp_image(c, &xp_ghost_think, 10, H - 144 - 62);
-    xp_ring(c, 42, (H - 144) / 2, 74, 4, pad.agentHold, XP_ACCENT);
+    lv_obj_t *c = xp_box(S, 6, H - 82, W - 12, 76, XP_SURF2, 18);
+    xp_image(c, &xp_ghost_think, 8, 76 - 62);
+    xp_ring(c, 40, 38, 70, 4, pad.agentHold, XP_ACCENT);
     xp_eyebrow(c, upper(fold(pad.animLabel)).c_str(), 82, 14);
-    label(c, &xp_inter_20, XP_TEXT, "Hold to start / stop", 82, 32);
-    label(c, &xp_inter_12, XP_DIM, "release now to just ask", 82, H - 144 - 22);
+    label(c, &xp_inter_20, XP_TEXT, "Hold for the bot", 82, 32);
     return;
   }
   if (a.kind == KeyAnim::KillDone && a.active(now)) {
-    // Latched: red rings leave the centre and the edge burns in.
     const float p = a.progress(now);
     xp_burst(S, W / 2, H / 2, p, XP_DOWN);
-    const int edge = int(8 * (1 - p)) + 2;
     lv_obj_t *f = xp_box(S, 0, 0, W, H, XP_NONE, 0);
-    lv_obj_set_style_border_color(f, lv_color_hex(XP_DOWN), 0); lv_obj_set_style_border_width(f, edge, 0);
+    lv_obj_set_style_border_color(f, lv_color_hex(XP_DOWN), 0); lv_obj_set_style_border_width(f, int(8 * (1 - p)) + 2, 0);
     return;
   }
   if (a.kind == KeyAnim::Confirm && a.active(now)) xp_burst(S, W / 2, H / 2, a.progress(now), XP_ACCENT);
   if (pad.pending) { keyChip(pad, now); return; }
-  const bool answer = sheetHost && (int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length();
+  if (a.kind == KeyAnim::Select || a.kind == KeyAnim::BotToggle) return;   // drawn as the answer screen
+  // the answer belongs to this key only when it came after the key's press (an older one is not shown under it)
+  const bool answer = sheetHost && (int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length() &&
+                      (a.kind == KeyAnim::None || int32_t(pad.labelAt - a.start) >= -250);
   if (a.active(now) || answer) keySheet(pad, now, answer);
 }
 
@@ -915,74 +806,75 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
   highContrastTheme = pad.highContrast;
   const uint32_t now = millis();
   if (pad.factory) { drawFactory(pad); return false; }
+  if (pad.detailVisible && pad.detailText.length() && !(pad.pending && pad.ok)) { drawDetail(pad); return false; }
   if (pad.killed) {
     if (pad.clearSigning && pad.flatten.review(std::string(pad.signalId.c_str())) && !pad.rearmRequested) { drawConfirm(pad, ch); return false; }
     drawKilled(pad); return false;
   }
   if (pad.updating) {
-    label(S, &xp_inter_20, XP_TEXT, "Updating", M, 6);
-    xp_text_at(S, &xp_inter_44, XP_TEXT, (String(pad.otaProgress) + "%").c_str(), M - 2, 70);
-    xp_meter(S, M, 140, W - 2 * M, 8, pad.otaProgress / 100.0, XP_ACCENT);
-    label(S, &xp_inter_14, XP_MUTED, "Keep USB power connected", M, 160);
+    header(pad);
+    label(S, &xp_inter_20, XP_TEXT, "Updating", M, BAR + 6);
+    xp_text_at(S, &xp_inter_44, XP_TEXT, (String(pad.otaProgress) + "%").c_str(), M - 2, BAR + 44);
+    xp_meter(S, M, BAR + 112, W - 2 * M, 6, pad.otaProgress / 100.0, XP_ACCENT);
+    caption("Keep USB power on", H - 22);
     return false;
   }
   if (pad.errorCode.length()) {
-    xp_image(S, &xp_ghost_fixing, W - M - 72, 6);
-    label(S, &xp_inter_20, XP_TEXT, "Action needed", M, 14);
-    xp_error_card(S, M, 84, W - 2 * M, fold(pad.errorCode).c_str(), fold(pad.errorFix).c_str());
-    hint("Key: dismiss \xC2\xB7 retry the action");
+    header(pad);
+    const int y = ghostHero(&xp_ghost_fixing, "Action needed", XP_TEXT, BAR + 4);
+    chipAt(fit(fold(pad.errorCode), &xp_inter_12, W - 4 * M), y + 4, 2);
+    centred(S, &xp_inter_14, XP_MUTED, fit(fold(pad.errorFix), &xp_inter_14, W - 2 * M), y + 32);
+    caption("Key: dismiss \xC2\xB7 knob: details", H - 20);
     return false;
   }
   if (pad.alertsOnly) {
-    xp_image(S, &xp_ghost_alerts, W - M - 72, 6);
-    label(S, &xp_inter_20, XP_TEXT, "Desk offline", M, 14);
-    xp_badge_at(S, "ALERTS ONLY", 0, M, 44);
-    para(S, &xp_inter_14, XP_MUTED, "Desk offline \xC2\xB7 alerts only \xC2\xB7 nothing will trade", M, 70, W - 2 * M - 80);
-    if (pad.alertNotice.length()) { lv_obj_t *c = xp_card(S, M, 120, W - 2 * M, 10); lv_obj_t *t = para(c, &xp_inter_16, XP_TEXT, fold(pad.alertNotice), 12, 10, W - 2 * M - 24); lv_obj_set_height(c, xp_height(t) + 20); }
+    header(pad);
+    const int y = ghostHero(&xp_ghost_alerts, "Alerts only", XP_TEXT, BAR + 4);
+    if (pad.alertNotice.length()) centred(S, &xp_inter_16, XP_TEXT, fit(fold(pad.alertNotice), &xp_inter_16, W - 2 * M), y + 6);
+    caption("Desk offline \xC2\xB7 no trades", H - 20);
     return false;
   }
   if (pad.pairCode.length()) {
-    drawQr(S, pad.pairQr, 140, 32, 170);
-    label(S, &xp_inter_20, XP_TEXT, "Pair", M, 6);
-    xp_image(S, &xp_mark_16, W - M - 16, 9);
-    xp_eyebrow_c(S, "ENTER CODE", M, 40, XP_MUTED);
-    label(S, &xp_inter_28, XP_ACCENT, pad.pairCode, M, 56);
-    label(S, &xp_inter_14, XP_TEXT, "BLE passkey", M, 100);
-    label(S, &xp_inter_14, XP_TEXT, "is the same", M, 118);
-    xp_image(S, &xp_ghost_pair, M, 140);
-    if (!pad.ok) xp_badge_at(S, "offline: nothing will execute", 2, 140, 210);
-    else label(S, &xp_inter_12, XP_MUTED, "Scan with XOR app / desk", 140, 214);
+    header(pad);
+    label(S, &xp_inter_20, XP_TEXT, "Pair", M, BAR + 8);
+    xp_text_at(S, &xp_inter_28, XP_ACCENT, pad.pairCode.c_str(), M, BAR + 44);
+    label(S, &xp_inter_14, XP_MUTED, "Same as the", M, BAR + 86);
+    label(S, &xp_inter_14, XP_MUTED, "BLE passkey", M, BAR + 104);
+    if (!pad.ok) xp_badge_at(S, "Offline", 2, M, BAR + 132);
+    drawQr(S, pad.pairQr, W - M - 168, BAR + 6, 168);
+    caption("Scan with the XOR app", H - 20);
     return false;
   }
   if (pad.abilityReview) {
-    label(S, &xp_inter_20, XP_TEXT, "Trust developer?", M, 6);
-    label(S, &xp_inter_14, XP_MUTED, "Compare this full key with your developer:", M, 34);
-    lv_obj_t *c = xp_card(S, M, 56, W - 2 * M, 92);
+    // The key being trusted, in full: the other exception to the budget.
+    header(pad);
+    label(S, &xp_inter_20, XP_TEXT, "Trust developer?", M, BAR + 6);
+    lv_obj_t *c = xp_card(S, M, BAR + 38, W - 2 * M, 92);
     for (int i = 0; i < 4; ++i) label(c, &xp_inter_16, XP_TEXT, pad.abilityDeveloper.substring(i * 16, (i + 1) * 16), 12, 6 + i * 21);
-    label(S, &xp_inter_12, XP_MUTED, "This replaces your trusted developer and abilities.", M, 154);
-    xp_hold_button(S, M, H - 46, 190, 36, "HOLD YES 800ms", pad.holdProgress, false);
-    xp_button(S, 210, H - 46, W - M - 210, 36, "NO: CANCEL", false, true);
+    pills("No", "Hold to trust", true, pad.holdProgress);
     return false;
   }
-  if (pad.tiltBlocked && !(pad.pending && pad.tiltAllowed) && !pad.fund.visible && !pad.portfolio.visible && !pad.predict.positionsVisible && !(pad.liqGuard.fresh(now) && !pad.pending)) { drawCooldown(pad); return false; }
-  if (padScanVisible(pad, now)) { drawScan(pad.scan); return false; }
+  if (pad.tiltBlocked && !(pad.pending && pad.tiltAllowed) && !pad.fund.visible && !pad.portfolio.visible && !pad.predict.positionsVisible && !(pad.liqGuard.fresh(now) && !pad.pending)) { drawCooldown(pad, pad); return false; }
+  if (padScanVisible(pad, now)) { drawScan(pad, pad.scan); return false; }
   if (pad.pending && pad.ok) { drawConfirm(pad, ch); return false; }
-  if (pad.ok && !pad.listening && pad.liqGuard.fresh(now)) { drawLiqGuard(pad.liqGuard); return false; }
+  if (pad.ok && !pad.listening && pad.liqGuard.fresh(now)) { drawLiqGuard(pad, pad.liqGuard); return false; }
   if (pad.listening) { drawListening(pad); return false; }
   if (!pad.ok) { drawOffline(pad); return true; }
-  if (pad.receiptSignature.length() && (int32_t)(pad.receiptUntil - now) > 0) { drawReceipt(pad); return true; }
-  if (pad.fund.visible) { drawFund(pad.fund); return false; }
-  if (pad.portfolio.visible) { drawPortfolio(pad.portfolio); return false; }
-  if (pad.predict.positionsVisible) { drawOutcomePositions(pad.predict, now); return false; }
+  if (pad.receiptSignature.length() && (int32_t)(pad.receiptUntil - now) > 0) { drawReceipt(pad); return false; }
+  if (pad.fund.visible) { drawFund(pad, pad.fund); return false; }
+  if (pad.portfolio.visible) { drawPortfolio(pad, pad.portfolio); return false; }
+  if (pad.predict.positionsVisible) { drawOutcomePositions(pad, pad.predict, now); return false; }
   if (pad.abilityWidget.length() && !pad.reply.length()) {
-    statusBar(pad);
-    xp_eyebrow(S, (String("ABILITY \xC2\xB7 ") + upper(fold(pad.abilityName))).c_str(), M, 32);
-    para(S, &xp_inter_20, XP_TEXT, fold(pad.abilityWidget), M, 52, W - 2 * M);
+    header(pad);
+    xp_eyebrow(S, upper(fit(fold(pad.abilityName), &xp_inter_12, W - 2 * M)).c_str(), M, BAR + 8);
+    lv_obj_t *w = xp_wrap(xp_text_at(S, &xp_inter_20, XP_TEXT, fold(pad.abilityWidget).c_str(), M, BAR + 28), W - 2 * M);
+    lv_label_set_long_mode(w, LV_LABEL_LONG_DOT); lv_obj_set_height(w, 3 * lv_font_get_line_height(&xp_inter_20));
     return true;
   }
   if (pad.reply.length()) { drawReply(pad); return false; }
-  if (pad.journal.visible) { drawJournal(pad.journal); return false; }
-  if (pad.ambient.visible) { drawAmbient(pad.ambient); return false; }
+  if (agentAnswer(pad, now)) { drawAnswer(pad, now); return false; }
+  if (pad.journal.visible) { drawJournal(pad, pad.journal); return false; }
+  if (pad.ambient.visible) { drawAmbient(pad, pad.ambient); return false; }
   if (pad.predict.enabled && (int32_t)(pad.keymapUntil - now) <= 0) { drawPredict(pad); return false; }
   if (pad.positionsVisible || (pad.positionCount >= 0 && (now / 6000) % 2 == 1)) { drawPositions(pad, now); return true; }
   if (pad.pending) { drawConfirm(pad, ch); return false; }
@@ -995,7 +887,7 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
 static void drawFrame(const PadState &pad, const ChartState &ch) {
   beginFrame();
   const bool host = drawScreen(pad, ch);
-  if (!pad.factory) drawKeyAnim(pad, millis(), host);
+  if (!pad.factory && !(pad.detailVisible && pad.detailText.length())) drawKeyAnim(pad, millis(), host);
   if (pad.highContrast) whiten(S);
 }
 

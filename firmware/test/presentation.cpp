@@ -269,6 +269,17 @@ TEST_CASE("the LVGL answer row scrolls by pixels and stays up until its end has 
   }
 }
 
+TEST_CASE("venue setup notes become one count; KILL's summary becomes one short row") {
+  const std::string note="Phoenix: Setup required: PHOENIX_AUTHORITY (registered, funded Phoenix trader public key); Jupiter Perps: Setup required: JUPPERPS_AUTHORITY (funded wallet public key); pm-AMM: Setup required: SOLANA_ADDRESS";
+  auto v=xorr::setupVenues(note);REQUIRE(v.size()==3);CHECK(v[0]=="Phoenix");CHECK(v[1]=="Jupiter Perps");CHECK(v[2]=="pm-AMM");
+  CHECK(xorr::setupChip(note)=="3 venues need setup");
+  CHECK(xorr::setupChip("phoenix: Setup required: position feed unavailable")=="1 venue needs setup");
+  CHECK(xorr::setupChip("Nothing to flatten").empty());CHECK(xorr::setupChip("").empty());
+  CHECK(xorr::stoppedRow("STOPPED: SCHEDULER, AUTOPILOT, 1 BOT, 1 RULE, 0 HIRES")=="1 bot \xC2\xB7 1 rule \xC2\xB7 0 hires");
+  CHECK(xorr::stoppedRow("STOPPED: SCHEDULER, AUTOPILOT, 12 BOTS, 3 RULES, 1 HIRE")=="12 bots \xC2\xB7 3 rules \xC2\xB7 1 hire");
+  CHECK(xorr::stoppedRow("something else").empty());CHECK(xorr::stoppedRow("").empty());
+}
+
 TEST_CASE("desk text keeps every glyph the pad's fonts have and folds the rest") {
   CHECK(xorr::glyphFold("MOMENTUM \xC2\xB7 SOL +0.98% inside the \xC2\xB1""2% trigger")=="MOMENTUM \xC2\xB7 SOL +0.98% inside the \xC2\xB1""2% trigger");
   CHECK(xorr::glyphFold("press \xE2\x9C\x93 or \xE2\x9C\x97 \xE2\x80\x94 \xE2\x80\xA6")=="press \xE2\x9C\x93 or \xE2\x9C\x97 \xE2\x80\x94 \xE2\x80\xA6");

@@ -282,10 +282,10 @@ void onPadMessage(JsonVariantConst d) {
     audio.chime(xorr::Chime::Fill);
     pad.pending=false;pad.receiptSignature=d["signature"].as<String>();pad.receiptExplorer=d["explorer"].as<String>();pad.receiptUntil=millis()+15000;
   } else if(type=="result" && d["ok"]==true && d["summary"].is<const char*>()) {
-    pad.lastKeyLabel=d["summary"].as<String>();pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,3500);
+    pad.lastKeyLabel=d["summary"].as<String>();pad.lastKeyHeadline=d["headline"] | "";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad,3500);
     if(d["bot"].is<bool>())keyFx(xorr::KeyAnim::BotToggle,keyTintNow,d["bot"].as<bool>()?"BOT ON":"BOT OFF",d["bot"].as<bool>()?1:0);
   } else if(type=="result" && d["ok"]==false) {
-    pad.lastKeyLabel=d["error"].as<String>();pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,5000);
+    pad.lastKeyLabel=d["error"].as<String>();pad.lastKeyHeadline=d["headline"] | "";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad,5000);
     if(pad.predict.enabled) {pad.errorCode="PREDICT_REQUEST";pad.errorFix=pad.lastKeyLabel;}
   } else if (type == "tts") {
     if (!d["stream"].is<const char*>() || !d["seq"].is<uint32_t>() ||
@@ -347,7 +347,7 @@ void startRecording(uint32_t autoStopMs = 0) {
   recTransport = padlink.active();
   recStreaming = padlink.ready();
   if (!padlink.newVoice()) {
-    pad.lastKeyLabel="Voice codec unavailable";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);
+    pad.lastKeyLabel="Voice codec unavailable";pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);
     audio.chime(xorr::Chime::Error);return;
   }
   voiceGate.reset();
@@ -374,7 +374,7 @@ void stopAndSend() {
   float secs = (float)recLen / AUDIO_SAMPLE_RATE;
   if (recStreaming) {
     if (padlink.active()==recTransport && !padlink.voice(nullptr,0,true)) {
-      pad.lastKeyLabel="Voice congested: retry";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);
+      pad.lastKeyLabel="Voice congested: retry";pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);
       audio.chime(xorr::Chime::Error);
     }
     nextPoll = 0;
@@ -410,13 +410,13 @@ void sendKey(const KeyBind &kb, const char *action = nullptr) {
   const xorr::KeyClass cls = xorr::keyClass(kb.id);
   if(kb.role==ROLE_CONFIRM && !tiltGuard.allows(pad) && !presentationLiqVisible(pad)){audio.chime(xorr::Chime::Refuse);keyFx(xorr::KeyAnim::Refuse,0,"TILT GUARD");return;}
   keyR = kb.r; keyG = kb.g; keyB = kb.b; keyTintNow = xorr::agentTint(kb.id);
-  pad.lastKeyLabel=action?String(kb.label)+" HOLD":String(kb.label);pad.labelAt=millis();pad.labelUntil=millis()+1800;screenDirty=true;
+  pad.lastKeyHeadline="";pad.lastKeyLabel=action?String(kb.label)+" HOLD":String(kb.label);pad.labelAt=millis();pad.labelUntil=millis()+1800;screenDirty=true;
   // ✓ animates and chimes where the trusted confirmation is actually emitted (loop()).
   if(cls!=xorr::KeyClass::Confirm)keyFx(action?xorr::KeyAnim::BotToggle:xorr::keyAnimFor(cls),keyTintNow,action?String(kb.label)+" BOT":String(kb.label),-1);
   if(sendLinkedKey(id)){if(kb.role!=ROLE_CONFIRM)audio.chime(xorr::keyChime(cls));return;}
-  if(!padlink.legacy){pad.lastKeyLabel="offline: nothing will execute";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);return;}
+  if(!padlink.legacy){pad.lastKeyLabel="offline: nothing will execute";pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);return;}
   if((kb.role==ROLE_CONFIRM || kb.role==ROLE_REFUSE) && pad.signalId.length()){
-    pad.lastKeyLabel="Signal link offline";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);return;
+    pad.lastKeyLabel="Signal link offline";pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);return;
   }
   if(kb.role==ROLE_CONFIRM && !tiltGuard.accept(std::string(padlink.eventId().c_str())))return;
   String err;
@@ -437,7 +437,7 @@ void walletKeyAction(xorr::PortfolioKey::Action action) {
   if(action==xorr::PortfolioKey::None)return;
   audio.chime(xorr::Chime::Ledger);keyFx(xorr::KeyAnim::Portfolio,0,action==xorr::PortfolioKey::Fund?"FUND":"PORTFOLIO");
   if(!sendLinkedKey(action==xorr::PortfolioKey::Fund?"fund":"portfolio")) {
-    pad.lastKeyLabel="Connect XOR Desktop to view your wallet";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);
+    pad.lastKeyLabel="Connect XOR Desktop to view your wallet";pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);
   }
   screenDirty=true;
 }
@@ -453,6 +453,7 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   if(!pressed && (dismissedKeys&bit)){dismissedKeys&=~bit;return;}
   if(pressed && padScanVisible(pad,millis()) && pad.scan.dismiss(millis())){if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && pad.journal.visible){pad.journal.visible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
+  if(pressed && pad.detailVisible){pad.detailVisible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && kb.role==ROLE_CONFIRM && pad.pending && !tiltGuard.allows(pad))tradeJournal.result(pad,"blocked",pad.tiltReason.c_str());
   bool walletVisible=presentationWalletVisible(pad);
   bool portfolio=kb.id && String(kb.id)=="portfolio";
@@ -806,9 +807,6 @@ void loop() {
   }
   {float h=agentGesture.progress(millis());pad.agentHold=h>0.25f?(h-0.25f)/0.75f:0;}
   if(pad.keyAnim.active(millis()) || pad.killHold>0 || pad.agentHold>0)screenDirty=true;
-  // A key answer wider than its row scrolls in place (ui.h answer row): redraw it at the marquee's step.
-  static uint32_t marqueeTick=0;
-  if((int32_t)(pad.labelUntil-millis())>0 && ui::answerScrolls(pad.lastKeyLabel) && millis()-marqueeTick>=xorr::marqueeStepMs){marqueeTick=millis();screenDirty=true;}
   if(killSwitch.tick(millis(),padlink.secureReady() && !padlink.blePairing && rearmTransport==padlink.active())) {
     JsonDocument d; d["type"]="rearm_confirm"; d["heldMs"]=800; padlink.send(d);
   }
@@ -840,6 +838,15 @@ void loop() {
     pad.flatten.page=(pad.flatten.page+pages+knob.delta%int(pages))%pages;event=Knob::None;
     flattenConfirm.offer(padlink.connectionEpoch());
   }
+  // The detail page: a knob click opens the full text behind the main screen (ui::detailText) and closes it again;
+  // it also closes by itself after 30 s. A decision on the table always outranks it.
+  if(pad.detailVisible && (event==Knob::Click || (int32_t)(millis()-pad.detailAt)>30000 || pad.pending)){
+    if(event==Knob::Click)event=Knob::None;
+    pad.detailVisible=false;screenDirty=true;
+  } else if(event==Knob::Click && !pad.pending && !clearSigning.active && !pad.journal.visible) {
+    String detail=ui::detailText(pad,millis());
+    if(detail.length()){pad.detailText=detail;pad.detailVisible=true;pad.detailAt=millis();event=Knob::None;screenDirty=true;}
+  }
   if(pad.journal.visible && event!=Knob::None){
     if(event==Knob::Turn)pad.journal.scroll(knob.delta);
     else if(event==Knob::Click)pad.journal.visible=false;
@@ -851,11 +858,11 @@ void loop() {
   else if(event==Knob::TalkEnd)stopAndSend();
   else if(event==Knob::Click) {
     knobControl.cycle();
-    pad.lastKeyLabel=knobControl.mode==xorr::KnobControl::Market?String("market: turn to scroll"):String(knobControl.name())+" "+String(knobControl.values[knobControl.mode],0);pad.labelAt=millis();pad.labelUntil=millis()+1800;
+    pad.lastKeyHeadline="";pad.lastKeyLabel=knobControl.mode==xorr::KnobControl::Market?String("market: turn to scroll"):String(knobControl.name())+" "+String(knobControl.values[knobControl.mode],0);pad.labelAt=millis();pad.labelUntil=millis()+1800;
     String mode=knobControl.name();mode.toUpperCase();keyFx(xorr::KeyAnim::Knob,0,mode,0);
   }
   else if(event==Knob::Turn) {
-    if(profiles.voice){audio.volume=xorr::voiceVolume(audio.volume,knob.delta);audio.sounds.volume=audio.volume;pad.lastKeyLabel="Volume "+String(audio.volume)+"%";pad.labelAt=millis();pad.labelUntil=millis()+1800;}
+    if(profiles.voice){audio.volume=xorr::voiceVolume(audio.volume,knob.delta);audio.sounds.volume=audio.volume;pad.lastKeyHeadline="";pad.lastKeyLabel="Volume "+String(audio.volume)+"%";pad.labelAt=millis();pad.labelUntil=millis()+1800;}
     else if(presentationPredictVisible(pad)) {
       pad.predict.scroll(knob.delta);pad.labelUntil=0;
       JsonDocument d;d["type"]="knob";d["id"]=padlink.eventId();d["mode"]="predict";d["delta"]=knob.delta;padlink.send(d);
@@ -863,7 +870,7 @@ void loop() {
     else if(!killSwitch.killed && padlink.ready() && !pad.pending && !recording) {
       double value=knobControl.turn(knob.delta,millis());
       const bool market=knobControl.mode==xorr::KnobControl::Market;
-      pad.lastKeyLabel=market?String(knob.delta>0?"market: next":"market: previous"):String(knobControl.name())+" "+String(value,0);pad.labelAt=millis();pad.labelUntil=millis()+1800;
+      pad.lastKeyHeadline="";pad.lastKeyLabel=market?String(knob.delta>0?"market: next":"market: previous"):String(knobControl.name())+" "+String(value,0);pad.labelAt=millis();pad.labelUntil=millis()+1800;
       String mode=knobControl.name();mode.toUpperCase();
       keyFx(xorr::KeyAnim::Knob,0,market?mode:mode+" "+String(value,0),knob.delta);
       JsonDocument d;d["type"]="knob";d["id"]=padlink.eventId();
@@ -875,8 +882,7 @@ void loop() {
   pad.pairQr = padlink.identity.qr();
   if(!XORR_RELEASE && WiFi.isConnected() && !telnetStarted){telnet.begin(TELNET_PORT);telnet.onCommand(onTelnetCommand);telnetStarted=true;}
   static uint32_t tickScreen=0;
-  // A decision's reason scrolls round in its row, so a decision redraws at the marquee's step.
-  if(millis()-tickScreen>=(pad.pending?xorr::marqueeStepMs:250)){tickScreen=millis();screenDirty=true;}
+  if(millis()-tickScreen>=250){tickScreen=millis();screenDirty=true;}
   if(pad.pending && pad.signalId.length() && (int32_t)(pad.signalDeadline-millis())<=0){pad.pending=false;pad.signalState="expired";tradeJournal.result(pad,"expired","Decision deadline elapsed");}
   if(!padlink.ready() && !padlink.legacy)pad.ok=false;
   {JsonDocument result;
@@ -966,15 +972,15 @@ void loop() {
     int16_t block[256];
     size_t n = audio.readMic(block, 256);
     if(recStreaming && (!padlink.ready() || padlink.active()!=recTransport || padlink.connectionEpoch()!=recEpoch)) {
-      recording=pad.listening=false;pad.lastKeyLabel="Voice link lost";
-      pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);screenDirty=true;playback.reset();return;
+      recording=pad.listening=false;pad.lastKeyHeadline="";pad.lastKeyLabel="Voice link lost";
+      pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);screenDirty=true;playback.reset();return;
     }
     int level=voiceGate.process(block,n);
     for(int i=0;i<31;++i) pad.waveform[i]=pad.waveform[i+1];
     pad.waveform[31]=level;
     if(recStreaming && n && !padlink.voice(block,n,false)) {
-      recording=pad.listening=false;pad.lastKeyLabel="Voice congested: retry";
-      pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad.lastKeyLabel,4000);screenDirty=true;audio.chime(xorr::Chime::Error);return;
+      recording=pad.listening=false;pad.lastKeyHeadline="";pad.lastKeyLabel="Voice congested: retry";
+      pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);screenDirty=true;audio.chime(xorr::Chime::Error);return;
     }
     for (size_t i = 0; i < n && recLen < REC_CAP; i++) recBuf[recLen++] = block[i];
     if (recLen >= REC_CAP) { telnet.logf("  (max length)\n"); stopAndSend(); }

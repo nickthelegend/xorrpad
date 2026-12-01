@@ -65,6 +65,12 @@ struct PadState {
   bool signalReduceOnly=false;
   bool autoAccept = false;
   String link, signalId, signalState, receiptSignature, receiptExplorer, lastKeyLabel;
+  // The main screen's six words for a key's answer and an agent's reply (the desk's `headline`); the full text is
+  // the detail page the knob opens (detailText, captured when it opens).
+  String lastKeyHeadline, replyHeadline, detailText;
+  bool detailVisible = false; uint32_t detailAt = 0;
+  // What the receipt filled: the decision's side and market, the USD size and the cluster, as the desk sent them.
+  String receiptSide, receiptSymbol, receiptCluster; float receiptUsd = 0;
   uint32_t signalDeadline=0, receiptUntil=0, labelUntil=0, labelAt=0;
   bool   ok        = false;   // did the poll succeed at all
   bool   armed     = false;

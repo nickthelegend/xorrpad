@@ -17,6 +17,7 @@
 //   {"cmd":"listening","on":true}             MIC held (the firmware's pad.listening)
 //   {"cmd":"latch"} / {"cmd":"dismiss"}       latchKill() / a key dismissing the wallet card
 //   {"cmd":"wake"}                            a key press that only clears ACTION NEEDED
+//   {"cmd":"detail"} / {"cmd":"detail_close"} a knob click opening / closing the detail page
 //   {"cmd":"render","out":"f.png","scale":2}  -> {"ok":true,"view":"home","hash":N}
 #define SCREEN_CLOCK
 #define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
@@ -55,10 +56,10 @@ static void sketchMessage(JsonVariantConst d) {
   } else if (type == "receipt") {
     pad.pending = false; pad.receiptSignature = d["signature"].as<String>(); pad.receiptExplorer = d["explorer"].as<String>(); pad.receiptUntil = millis() + 15000;
   } else if (type == "result" && d["ok"] == true && d["summary"].is<const char *>()) {
-    pad.lastKeyLabel = d["summary"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + ui::answerHoldMs(pad.lastKeyLabel, 3500);
+    pad.lastKeyLabel = d["summary"].as<String>(); pad.lastKeyHeadline = d["headline"] | ""; pad.labelAt = millis(); pad.labelUntil = millis() + ui::answerHoldMs(pad, 3500);
     if (d["bot"].is<bool>()) { bool on = d["bot"]; pad.keyAnim.begin(xorr::KeyAnim::BotToggle, millis(), pad.keyAnim.tint, on ? 1 : 0); pad.animLabel = on ? "BOT ON" : "BOT OFF"; }
   } else if (type == "result" && d["ok"] == false) {
-    pad.lastKeyLabel = d["error"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + ui::answerHoldMs(pad.lastKeyLabel, 5000);
+    pad.lastKeyLabel = d["error"].as<String>(); pad.lastKeyHeadline = d["headline"] | ""; pad.labelAt = millis(); pad.labelUntil = millis() + ui::answerHoldMs(pad, 5000);
   } else if (type == "kill_sync") {
     pad.killed = true; pad.pending = false; pad.armed = false; pad.signalId = "";
   } else if (type == "rearm_complete") {
@@ -99,11 +100,15 @@ int main() {
     // accessibility.h keyEvent(): a press while ACTION NEEDED (or a reply) is up only clears it.
     else if (cmd == "wake") { pad.errorCode = ""; pad.reply = ""; }
     else if (cmd == "chain") pad.chain = d["chain"] | "";
+    // A knob click that opens (or closes) the detail page, as the sketch's loop() does.
+    else if (cmd == "detail") { pad.detailText = ui::detailText(pad, millis()); pad.detailVisible = pad.detailText.length() > 0; pad.detailAt = millis(); out["opened"] = pad.detailVisible; }
+    else if (cmd == "detail_close") pad.detailVisible = false;
     else if (cmd == "render") {
       ui::drawFrame(pad, chart);
       const uint16_t *px = lvhost::render(); uint32_t h = 2166136261u;
       for (int i = 0; i < ui::W * ui::H; ++i) { h ^= px[i]; h *= 16777619u; }
       out["view"] = padMirrorView(pad, millis()); out["hash"] = h;
+      out["price"] = pad.price; out["chart"] = chart.n;
       if (pad.errorCode.length()) out["error"] = pad.errorCode.c_str();
       out["anim"] = xorr::keyAnimName(pad.keyAnim.active(millis()) ? pad.keyAnim.kind : xorr::KeyAnim::None);
       const char *file = d["out"] | "";

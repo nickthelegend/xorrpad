@@ -81,23 +81,14 @@ int xp_height(lv_obj_t *o) {
 
 /* ------------------------------------------------------------------ chrome */
 void xp_status_bar(const char *chip, const char *right, uint32_t right_color) {
-  /* the wordmark: the X mark, then ORR in Baloo, then the one mint dot */
-  const int top = 4, mark = xp_mark_16.header.h;
-  xp_image(XP_ROOT, &xp_mark_16, XP_M, top);
-  /* ORR's capitals stand on the mark's baseline (xorr-v2 XorrWordmark) */
-  const int base = top + mark - (xp_baloo_20.line_height - xp_baloo_20.base_line);
-  lv_obj_t *orr = xp_text_at(XP_ROOT, &xp_baloo_20, XP_TEXT, "ORR", XP_M + mark + 1, base);
-  lv_obj_set_style_text_letter_space(orr, 0, 0);
-  lv_obj_update_layout(orr);
-  int x = XP_M + mark + 1 + lv_obj_get_width(orr) + 2;
-  xp_box(XP_ROOT, x, top + mark - 4, 4, 4, XP_MINT, 2);
-  x += 12;
+  /* one thin bar: the X mark, a chip, and one short thing on the right */
+  xp_image(XP_ROOT, &xp_mark_16, XP_M, 4);
   if (chip && chip[0]) {
-    lv_obj_t *c = xp_box(XP_ROOT, x, 4, LV_SIZE_CONTENT, 16, XP_SURF2, 8);
+    lv_obj_t *c = xp_box(XP_ROOT, XP_M + 24, 3, LV_SIZE_CONTENT, 18, XP_SURF2, 9);
     lv_obj_set_style_pad_left(c, 14, 0);
     lv_obj_set_style_pad_right(c, 8, 0);
-    xp_box(c, -8, 6, 4, 4, XP_ACCENT, 2);
-    lv_obj_t *cl = xp_text(c, &xp_inter_12, XP_TEXT, chip);
+    xp_box(c, -8, 7, 4, 4, XP_ACCENT, 2);
+    lv_obj_t *cl = xp_text(c, &xp_inter_12, XP_MUTED, chip);
     lv_obj_align(cl, LV_ALIGN_LEFT_MID, 0, 0);
   }
   if (right && right[0]) xp_text_right(XP_ROOT, &xp_inter_12, right_color, right, XP_M, 5);

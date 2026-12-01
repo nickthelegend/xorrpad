@@ -81,11 +81,14 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.fund.visible=false;
     pad.portfolio.visible=false;
     pad.reply = d["text"].as<String>().substring(0, 2000);
+    pad.replyHeadline = d["headline"] | "";
     pad.replyAt = millis();
   } else if (type == "receipt") {
     pad.fund.visible=false;
     pad.portfolio.visible=false;
     pad.reply = ""; pad.errorCode = "";
+    pad.receiptSide = d["side"] | ""; pad.receiptSymbol = d["symbol"] | "";
+    pad.receiptCluster = d["cluster"] | ""; pad.receiptUsd = d["usd"].is<float>() ? d["usd"].as<float>() : 0;
   } else if (type == "signal") {
     pad.fund.visible=false;
     pad.portfolio.visible=false;

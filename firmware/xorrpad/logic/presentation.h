@@ -100,6 +100,40 @@ inline const char *asciiFor(long cp) {
     default: return nullptr;
   }
 }
+/** The venues a desk note says need setup ("Phoenix: Setup required: …; Jupiter Perps: Setup required: …"): the
+ * pad's main screens say only how many, and the note itself is the detail page. */
+inline std::vector<std::string> setupVenues(const std::string &note) {
+  std::vector<std::string> out;
+  size_t start = 0;
+  while (start < note.size()) {
+    size_t end = note.find("; ", start);
+    if (end == std::string::npos) end = note.size();
+    const std::string part = note.substr(start, end - start);
+    const size_t colon = part.find(": Setup required");
+    if (colon != std::string::npos && colon > 0) out.push_back(part.substr(0, colon));
+    start = end + 2;
+  }
+  return out;
+}
+inline std::string setupChip(const std::string &note) {
+  const size_t n = setupVenues(note).size();
+  return n ? std::to_string(n) + (n == 1 ? " venue needs setup" : " venues need setup") : std::string();
+}
+/** KILL's desk summary "STOPPED: SCHEDULER, AUTOPILOT, 1 BOT, 1 RULE, 0 HIRES" as one short row "1 bot · 1 rule · 0
+ * hires"; empty when the desk sent something else. */
+inline std::string stoppedRow(const std::string &stopped) {
+  auto count = [&](const char *word, long &n) {
+    const size_t at = stopped.find(word);
+    if (at == std::string::npos || at < 1 || stopped[at - 1] < '0' || stopped[at - 1] > '9') return false;
+    size_t b = at - 1; while (b > 0 && stopped[b - 1] >= '0' && stopped[b - 1] <= '9') b--;
+    n = std::strtol(stopped.c_str() + b, nullptr, 10);
+    return true;
+  };
+  long bots = 0, rules = 0, hires = 0;
+  if (stopped.rfind("STOPPED:", 0) != 0 || !count(" BOT", bots) || !count(" RULE", rules) || !count(" HIRE", hires)) return {};
+  auto n = [](long k, const char *w) { return std::to_string(k) + " " + w + (k == 1 ? "" : "s"); };
+  return n(bots, "bot") + " \xC2\xB7 " + n(rules, "rule") + " \xC2\xB7 " + n(hires, "hire");
+}
 /** The punctuation the pad's own fonts (src/fonts, Inter) carry beyond ASCII: the desk's middots, dashes, ellipsis,
  * arrows, ± and ✓ / ✗ are drawn as themselves. */
 inline bool padGlyph(long cp) {

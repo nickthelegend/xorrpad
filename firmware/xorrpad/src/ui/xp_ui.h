@@ -74,7 +74,7 @@ int xp_text_width(const lv_font_t *f, const char *s, int letter_space);
 int xp_height(lv_obj_t *o); /* after a layout pass */
 
 /* ------------------------------------------------------------------ chrome */
-/* the top 24 px: the XORR mark and ORR with its mint dot, a chip (`chip`, may be NULL), and `right` on the right */
+/* the top 24 px: the XORR mark, a chip (`chip`, may be NULL), and `right` on the right; nothing else */
 void xp_status_bar(const char *chip, const char *right, uint32_t right_color);
 /* a small caps heading in lavender with letter spacing */
 lv_obj_t *xp_eyebrow(lv_obj_t *p, const char *s, int x, int y);
