@@ -1,7 +1,7 @@
 /** Native firmware frames and shipped WASM agree for explicit portfolio layout cases. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,copyFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {tmpdir,homedir} from 'node:os';
 import path from 'node:path';
@@ -17,8 +17,8 @@ test('Predict, outcomes, funding and Portfolio frames match native firmware byte
  let server,browser;
  try {
   const binary=path.join(dir,'screen');
-  const compile=spawnSync('c++',['-std=c++17','-include','cmath','-O1','-w','-DARDUINO=10819','-DSCREEN_NATIVE_TEST',
-   '-I'+path.join(repo,'tools/uipreview/shim'),'-I'+gfx,path.join(repo,'tools/uipreview/firmware-screen.cpp'),path.join(gfx,'Adafruit_GFX.cpp'),'-o',binary],{encoding:'utf8'});
+  // The native build of the same ui.h + LVGL the WASM ships (tools/uipreview Makefile).
+ const compile=spawnSync('make',['-C',path.join(repo,'tools/uipreview'),'screen-native'],{encoding:'utf8'});if(compile.status===0)await copyFile(path.join(repo,'tools/uipreview/screen-native'),binary);
   assert.equal(compile.status,0,compile.stderr);
   server=http.createServer(async(req,res)=>{
    const name=req.url.slice(1);

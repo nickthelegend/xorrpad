@@ -1,10 +1,9 @@
-// Browser binding of the EXACT firmware ui.h + Adafruit_GFX. No replica drawing code.
+// Browser binding of the EXACT firmware ui.h + LVGL 9.2 (the pad's kit, fonts and art). No replica drawing code.
 #define SCREEN_CLOCK
 #include "shim/Arduino.h"
-#include <Adafruit_GFX.h>
 #include "../../firmware/xorrpad/ui.h"
+#include "lvhost.h"
 static PadState pad; static ChartState chart;
-static GFXcanvas16 canvas(ui::W,ui::H);
 extern "C" {
 void screen_reset(){pad=PadState();chart=ChartState();screenMillis=0;}
 void screen_set(const char *k,const char *v){
@@ -128,7 +127,7 @@ void screen_set(const char *k,const char *v){
 }
 void screen_close(float value){if(chart.n<169)chart.closes[chart.n++]=value;}
 void screen_chart(const char *symbol,float price,float change,int hasChange){chart.symbol=String(symbol);chart.price=price;chart.change24h=change;chart.hasChange=hasChange;chart.ok=chart.n>0;chart.hi=-1e30f;chart.lo=1e30f;for(int i=0;i<chart.n;i++){chart.hi=std::max(chart.hi,chart.closes[i]);chart.lo=std::min(chart.lo,chart.closes[i]);}}
-uint16_t *screen_render(){ui::drawFrame(canvas,pad,chart);return canvas.getBuffer();}
+uint16_t *screen_render(){static bool up=false;if(!up){lvhost::begin();up=true;}ui::drawFrame(pad,chart);return const_cast<uint16_t*>(lvhost::render());}
 }
 #ifdef SCREEN_NATIVE_TEST
 int main(int argc,char **argv){screen_reset();if(argc>1 && !strcmp(argv[1],"--state")) {

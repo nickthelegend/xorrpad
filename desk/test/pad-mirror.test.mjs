@@ -2,7 +2,7 @@
 // Local protocol/layout vectors only; no external API or financial response is substituted.
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,mkdir,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,mkdir,writeFile,copyFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {tmpdir,homedir} from 'node:os';
 import path from 'node:path';
@@ -20,7 +20,8 @@ let dir,binary,server,browser,page;
 before(async()=>{
  dir=await mkdtemp(path.join(tmpdir(),'xorr-f9-'));binary=path.join(dir,'screen');
  const gfx=process.env.GFX || path.join(homedir(),'Documents/Arduino/libraries/Adafruit_GFX_Library');
- const compile=spawnSync('c++',['-std=c++17','-include','cmath','-O1','-w','-DARDUINO=10819','-DSCREEN_NATIVE_TEST','-I'+path.join(repo,'tools/uipreview/shim'),'-I'+gfx,path.join(repo,'tools/uipreview/firmware-screen.cpp'),path.join(gfx,'Adafruit_GFX.cpp'),'-o',binary],{encoding:'utf8'});
+ // The native build of the same ui.h + LVGL the WASM ships (tools/uipreview Makefile).
+ const compile=spawnSync('make',['-C',path.join(repo,'tools/uipreview'),'screen-native'],{encoding:'utf8'});if(compile.status===0)await copyFile(path.join(repo,'tools/uipreview/screen-native'),binary);
  assert.equal(compile.status,0,compile.stderr);
  server=http.createServer(async(req,res)=>{
   const p=new URL(req.url,'http://local').pathname;
