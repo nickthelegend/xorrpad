@@ -158,7 +158,10 @@ connected, check the port is the pad's before uploading.
 **Libraries** (Library Manager):
 
 - **WiFiManager** by *tzapu* — the captive portal.
-- **Adafruit ILI9341** (pulls in Adafruit GFX) — the display pod.
+- **Adafruit ILI9341** (pulls in Adafruit GFX) — the display pod's SPI driver.
+- **lvgl** 9.2.2 — the screens (`ui.h`, kit in `xorrpad/src/ui`). LVGL reads
+  `<Arduino libraries>/lv_conf.h`; `firmware/install-lv-conf.sh` installs
+  `firmware/lv_conf.h` there (or confirms the copy already there matches).
 - `ESP_I2S`, `WiFi`, `HTTPClient`, `Preferences` ship with the **arduino-esp32
   core 3.x** — nothing to install, but you do need core 3.x (Boards Manager →
   "esp32" by Espressif, ≥ 3.0).

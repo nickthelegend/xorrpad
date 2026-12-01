@@ -2824,3 +2824,28 @@ passing run. Historical v3/v4 PNGs rewritten by tests are restored with
 `git checkout -- docs/screens/v3 docs/screens/v4`. The new, visually inspected
 F10 captures are `docs/screens/v4/f10-tilt-{1440,375}.png`. No desktop restyling,
 firmware signing, flashing or push is performed.
+
+## Firmware v5 — the pad's screens on LVGL (2026-12-01)
+
+The pad's screens moved from Adafruit GFX text to LVGL 9.2.2 on the same ILI9341
+(`ui.h` with the kit in `firmware/xorrpad/src/ui`, fonts in `src/fonts`, art in
+`src/art`, `firmware/lv_conf.h`). `display.h` keeps the SPI driver and hands LVGL two
+whole-frame draw buffers in PSRAM. What the decision screen shows and compares is
+unchanged: the desk's trusted side, size, price through `xorr::displayPrice`, fee,
+venue and compare code.
+
+| Check | Command | Result |
+|---|---|---|
+| Native firmware tests | `sh firmware/test/run.sh` | **326 cases / 6,533 assertions / 0 failures**, 22 mirror-view checks (2 new cases: the pixel marquee and its hold time, glyph folding) |
+| Pad link (desk) | `node --test desk/test/padlink*.test.mjs` | **11 tests: 10 pass, 1 skip** (needs a funded devnet wallet), 0 fail |
+| Native/WASM parity | `node --test desk/test/portfolio-screen.test.mjs desk/test/pad-mirror.test.mjs desk/test/model3d.test.mjs` | **1 + 16 + 6 pass**: the shipped `firmware-screen.wasm` matches `make -C tools/uipreview screen-native` byte for byte; the Fund QR decodes |
+| ESP32-S3 Pro (release) | `arduino-cli compile` with `build-unsigned.sh`'s FQBN and flags | **2,497,546 / 3,145,728 bytes (79%)**, globals 67,724 bytes |
+| ESP32-S3 Core (release, `XORR_CORE=1`) | same | **2,266,675 bytes (72%)**, globals 67,516 bytes |
+| Key screens | `node tools/padsim/keys-capture.mjs --one-x --receipt-replay docs/proof/localfork-trades.json` | 26 key steps against a live desk with no wallet, `docs/screens/keys/` and `keys-tour.mp4` |
+| Hero screens | `python3 tools/uipreview/v5-heroes.py` | `docs/screens/v5/` (six screens, 320x240 and @2x, `manifest.json`) |
+
+The receipt hero replays a recorded localfork fill (`docs/proof/localfork-trades.json`);
+it is not a new trade. Nothing was flashed or signed: the frame time on the panel, the
+PSRAM render speed and the encoder on real detents are untested on hardware. Logs:
+`firmware/build/v5-{native,padlink,pad-mirror,portfolio-screen,model3d,pro,core,wasm,keys-capture}.log`.
+The v4 mirror PNGs the parity tests rewrite are restored to their release versions.
