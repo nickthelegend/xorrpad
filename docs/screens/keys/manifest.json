@@ -1,400 +1,430 @@
 {
   "renderer": "firmware/xorrpad/ui.h (LVGL 9.2) + presentation.h via tools/uipreview/keyframes, 2x RGB565; 1x/ at 320x240",
-  "desk": "desk/main/server.mjs createServer on loopback, isolated memory, limits seeded with /memory/seed, no wallet",
-  "pad": "tools/padsim/v2.mjs PadSimulatorV2 over the encrypted serial link",
-  "provenance": "Every answer is the live desk's; quotes, history and scans come from live providers at capture time. No fill was executed: no wallet is configured, and the executor says so.",
-  "capturedAt": "2026-12-01T10:26:19.279Z",
-  "fps": 30,
-  "frames": 1025,
+  "desk": "tools/film/rig.mjs: the real desk on loopback against tools/localfork/start.sh (chain lock v2), owner and desk wallet funded on the fork only, session-mode fills",
+  "pad": "the rig's SessionPadSimulator over the encrypted serial link",
+  "provenance": "Every answer, quote, fee, fill, position and KILL summary is the live desk's on the local fork at capture time (mainnet reads only). Fills are fork transactions, not mainnet trades.",
+  "capturedAt": "2026-12-01T12:23:58.987Z",
+  "rule": {
+    "id": "r2",
+    "mode": "dip",
+    "market": "GWkLDYNZ5MKd2vVyRSn89Bo8ZFFzWjrW9xAuTvMKGQYS",
+    "pct": 50
+  },
   "video": "keys-tour.mp4",
-  "earcons": [
+  "parts": [
     {
-      "frame": 34,
-      "kind": "tick",
-      "seconds": 1.13
+      "part": "fork-keys",
+      "frames": 1418
     },
     {
-      "frame": 64,
-      "kind": "tick",
-      "seconds": 2.13
+      "part": "mic",
+      "frames": 2870
     },
     {
-      "frame": 124,
-      "kind": "tick",
-      "seconds": 4.13
-    },
-    {
-      "frame": 154,
-      "kind": "select",
-      "seconds": 5.13
-    },
-    {
-      "frame": 194,
-      "kind": "refuse",
-      "seconds": 6.47
-    },
-    {
-      "frame": 224,
-      "kind": "select",
-      "seconds": 7.47
-    },
-    {
-      "frame": 264,
-      "kind": "select",
-      "seconds": 8.8
-    },
-    {
-      "frame": 304,
-      "kind": "refuse",
-      "seconds": 10.13
-    },
-    {
-      "frame": 334,
-      "kind": "select",
-      "seconds": 11.13
-    },
-    {
-      "frame": 374,
-      "kind": "select",
-      "seconds": 12.47
-    },
-    {
-      "frame": 414,
-      "kind": "select",
-      "seconds": 13.8
-    },
-    {
-      "frame": 470,
-      "kind": "select",
-      "seconds": 15.67
-    },
-    {
-      "frame": 506,
-      "kind": "refuse",
-      "seconds": 16.87
-    },
-    {
-      "frame": 552,
-      "kind": "select",
-      "seconds": 18.4
-    },
-    {
-      "frame": 588,
-      "kind": "buy",
-      "seconds": 19.6
-    },
-    {
-      "frame": 628,
-      "kind": "refuse",
-      "seconds": 20.93
-    },
-    {
-      "frame": 658,
-      "kind": "sell",
-      "seconds": 21.93
-    },
-    {
-      "frame": 698,
-      "kind": "scan",
-      "seconds": 23.27
-    },
-    {
-      "frame": 758,
-      "kind": "ledger",
-      "seconds": 25.27
-    },
-    {
-      "frame": 824,
-      "kind": "mic_open",
-      "seconds": 27.47
-    },
-    {
-      "frame": 854,
-      "kind": "mic_close",
-      "seconds": 28.47
-    },
-    {
-      "frame": 894,
-      "kind": "kill_hold",
-      "seconds": 29.8
-    },
-    {
-      "frame": 955,
-      "kind": "kill",
-      "seconds": 31.83
+      "part": "kill",
+      "frames": 396
     }
   ],
   "steps": [
     {
       "n": 1,
-      "key": "knob-click-market",
-      "anim": "knob",
-      "earcon": null,
-      "still": "01-knob-click-market.png",
-      "view": "home"
+      "key": null,
+      "resting": "market-pulse",
+      "frame": 17,
+      "still": "01-market-pulse.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 2,
-      "key": "knob-market-next",
+      "key": "knob-click-market",
       "anim": "knob",
-      "earcon": "tick",
-      "ok": true,
-      "answer": "MARKET SPYx",
-      "still": "02-knob-market-next.png",
-      "view": "home"
+      "earcon": null,
+      "frame": 17,
+      "at": "2026-12-01T12:17:57.537Z",
+      "still": "02-knob-click-market.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 3,
-      "key": "knob-market-previous",
+      "key": "knob-market-next",
       "anim": "knob",
       "earcon": "tick",
+      "frame": 29,
+      "at": "2026-12-01T12:17:57.787Z",
       "ok": true,
-      "answer": "MARKET SOL",
-      "still": "03-knob-market-previous.png",
-      "view": "home"
+      "answer": "MARKET SPYx",
+      "still": "03-knob-market-next.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 4,
-      "key": "knob-click-leverage",
+      "key": "knob-market-previous",
       "anim": "knob",
-      "earcon": null,
-      "still": "04-knob-click-leverage.png",
-      "view": "home"
+      "earcon": "tick",
+      "frame": 51,
+      "at": "2026-12-01T12:17:59.331Z",
+      "ok": true,
+      "answer": "MARKET SOL",
+      "still": "04-knob-market-previous.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 5,
-      "key": "knob-click-slippage",
+      "key": "knob-click-leverage",
       "anim": "knob",
       "earcon": null,
-      "still": "05-knob-click-slippage.png",
-      "view": "home"
+      "frame": 73,
+      "at": "2026-12-01T12:18:01.352Z",
+      "still": "05-knob-click-leverage.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 6,
-      "key": "knob-click-size",
+      "key": "knob-click-slippage",
       "anim": "knob",
       "earcon": null,
-      "still": "06-knob-click-size.png",
-      "view": "home"
+      "frame": 81,
+      "at": "2026-12-01T12:18:01.556Z",
+      "still": "06-knob-click-slippage.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 7,
-      "key": "knob-size",
+      "key": "knob-click-size",
       "anim": "knob",
-      "earcon": "tick",
-      "ok": true,
-      "answer": "ok",
-      "still": "07-knob-size.png",
-      "view": "home"
+      "earcon": null,
+      "frame": 89,
+      "at": "2026-12-01T12:18:01.700Z",
+      "still": "07-knob-click-size.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 8,
-      "key": "momentum",
-      "anim": "select",
-      "earcon": "select",
+      "key": "knob-size",
+      "anim": "knob",
+      "earcon": "tick",
+      "frame": 97,
+      "at": "2026-12-01T12:18:01.925Z",
       "ok": true,
-      "answer": "MOMENTUM · BUY SOL $6 EXECUTE · press ✓",
-      "still": "08-momentum.png",
-      "view": "decision"
+      "answer": "ok",
+      "still": "08-knob-size.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 9,
-      "key": "momentum-refuse",
-      "anim": "refuse",
-      "earcon": "refuse",
-      "ok": true,
-      "answer": "ok",
-      "still": "09-momentum-refuse.png",
-      "view": "positions"
-    },
-    {
-      "n": 10,
-      "key": "grid",
-      "anim": "select",
-      "earcon": "select",
-      "ok": true,
-      "answer": "GRID · no remembered entry for SOL: grid needs one to ladder from",
-      "still": "10-grid.png",
-      "view": "positions"
-    },
-    {
-      "n": 11,
-      "key": "dca",
-      "anim": "select",
-      "earcon": "select",
-      "ok": true,
-      "answer": "DCA · BUY SOL $6 EXECUTE · press ✓",
-      "still": "11-dca.png",
-      "view": "decision"
-    },
-    {
-      "n": 12,
-      "key": "dca-refuse",
-      "anim": "refuse",
-      "earcon": "refuse",
-      "ok": true,
-      "answer": "ok",
-      "still": "12-dca-refuse.png",
-      "view": "positions"
-    },
-    {
-      "n": 13,
-      "key": "risk",
-      "anim": "select",
-      "earcon": "select",
-      "ok": true,
-      "answer": "RISK · no remembered position is past its 8% stop",
-      "still": "13-risk.png",
-      "view": "home"
-    },
-    {
-      "n": 14,
-      "key": "yield",
-      "anim": "select",
-      "earcon": "select",
-      "ok": true,
-      "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
-      "still": "14-yield.png",
-      "view": "home"
-    },
-    {
-      "n": 15,
-      "key": "rebalance",
-      "anim": "select",
-      "earcon": "select",
-      "ok": true,
-      "answer": "REBALANCE · no remembered positions to rebalance",
-      "still": "15-rebalance.png",
-      "view": "home"
-    },
-    {
-      "n": 16,
-      "key": "momentum-hold-on",
-      "anim": "bot_toggle",
-      "earcon": "select",
-      "ok": true,
-      "answer": "MOMENTUM BOT ON · +3.1% over 24h",
-      "bot": true,
-      "still": "16-momentum-hold-on.png",
-      "view": "decision"
-    },
-    {
-      "n": 17,
-      "key": "momentum-bot-refuse",
-      "anim": "refuse",
-      "earcon": "refuse",
-      "ok": true,
-      "answer": "ok",
-      "still": "17-momentum-bot-refuse.png",
-      "view": "home"
-    },
-    {
-      "n": 18,
-      "key": "momentum-hold-off",
-      "anim": "bot_toggle",
-      "earcon": "select",
-      "ok": true,
-      "answer": "MOMENTUM BOT OFF",
-      "bot": false,
-      "still": "18-momentum-hold-off.png",
-      "view": "positions"
-    },
-    {
-      "n": 19,
       "key": "buy",
       "anim": "buy",
       "earcon": "buy",
+      "frame": 119,
+      "at": "2026-12-01T12:18:02.669Z",
       "ok": true,
-      "answer": "BUY SOL $6 EXECUTE · press ✓",
-      "still": "19-buy.png",
-      "view": "decision"
+      "answer": "BUY SOL $5 EXECUTE · press ✓",
+      "still": "09-buy.png",
+      "view": "decision",
+      "part": "fork-keys"
     },
     {
-      "n": 20,
-      "key": "no",
-      "anim": "refuse",
-      "earcon": "refuse",
+      "n": 10,
+      "key": "yes",
+      "anim": "confirm",
+      "earcon": "accept",
+      "frame": 179,
+      "at": "2026-12-01T12:18:04.243Z",
       "ok": true,
       "answer": "ok",
-      "still": "20-no.png",
-      "view": "positions"
+      "still": "10-yes.png",
+      "view": "positions",
+      "part": "fork-keys"
     },
     {
-      "n": 21,
-      "key": "sell",
-      "anim": "sell",
-      "earcon": "sell",
-      "ok": true,
-      "answer": "SELL SOL $0 REJECT",
-      "still": "21-sell.png",
-      "view": "positions"
-    },
-    {
-      "n": 22,
-      "key": "scan",
-      "anim": "scan",
-      "earcon": "scan",
-      "ok": true,
-      "answer": "SCAN · no setup on 3 of 18 markets — BTC $61,098 is below its 200-day mean $71,561 — dip buying is switched off",
-      "still": "22-scan.png",
-      "view": "scan"
-    },
-    {
-      "n": 23,
+      "n": 11,
       "key": "portfolio",
       "anim": "portfolio",
       "earcon": "ledger",
+      "frame": 249,
+      "at": "2026-12-01T12:18:14.943Z",
       "ok": true,
-      "answer": "PORTFOLIO · Create your agent wallet in XOR Desktop",
-      "still": "23-portfolio.png",
-      "view": "portfolio"
+      "answer": "PORTFOLIO · value: fork, no USD feed",
+      "still": "11-portfolio.png",
+      "view": "positions",
+      "part": "fork-keys"
+    },
+    {
+      "n": 12,
+      "key": null,
+      "resting": "positions",
+      "frame": 518,
+      "still": "12-positions.png",
+      "view": "positions",
+      "part": "fork-keys"
+    },
+    {
+      "n": 13,
+      "key": "momentum",
+      "anim": "select",
+      "earcon": "select",
+      "frame": 518,
+      "at": "2026-12-01T12:18:47.335Z",
+      "ok": true,
+      "answer": "MOMENTUM · BUY SOL $5 EXECUTE · press ✓",
+      "still": "13-momentum.png",
+      "view": "decision",
+      "part": "fork-keys"
+    },
+    {
+      "n": 14,
+      "key": "momentum-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "frame": 616,
+      "at": "2026-12-01T12:18:49.349Z",
+      "ok": true,
+      "answer": "ok",
+      "still": "14-momentum-refuse.png",
+      "view": "positions",
+      "part": "fork-keys"
+    },
+    {
+      "n": 15,
+      "key": "grid",
+      "anim": "select",
+      "earcon": "select",
+      "frame": 640,
+      "at": "2026-12-01T12:18:50.011Z",
+      "ok": true,
+      "answer": "GRID · SELL SOL $5 EXECUTE · press ✓",
+      "still": "15-grid.png",
+      "view": "decision",
+      "part": "fork-keys"
+    },
+    {
+      "n": 16,
+      "key": "grid-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "frame": 728,
+      "at": "2026-12-01T12:18:52.536Z",
+      "ok": true,
+      "answer": "ok",
+      "still": "16-grid-refuse.png",
+      "view": "home",
+      "part": "fork-keys"
+    },
+    {
+      "n": 17,
+      "key": "dca",
+      "anim": "select",
+      "earcon": "select",
+      "frame": 752,
+      "at": "2026-12-01T12:18:54.376Z",
+      "ok": true,
+      "answer": "DCA · BUY SOL $5 EXECUTE · press ✓",
+      "still": "17-dca.png",
+      "view": "decision",
+      "part": "fork-keys"
+    },
+    {
+      "n": 18,
+      "key": "dca-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "frame": 833,
+      "at": "2026-12-01T12:18:56.697Z",
+      "ok": true,
+      "answer": "ok",
+      "still": "18-dca-refuse.png",
+      "view": "home",
+      "part": "fork-keys"
+    },
+    {
+      "n": 19,
+      "key": "risk",
+      "anim": "select",
+      "earcon": "select",
+      "frame": 857,
+      "at": "2026-12-01T12:18:57.492Z",
+      "ok": true,
+      "answer": "RISK · no remembered position is past its 8% stop",
+      "still": "19-risk.png",
+      "view": "positions",
+      "part": "fork-keys"
+    },
+    {
+      "n": 20,
+      "key": "knob",
+      "detail": "risk-detail",
+      "frame": 926,
+      "still": "20-risk-detail.png",
+      "view": "detail",
+      "part": "fork-keys"
+    },
+    {
+      "n": 21,
+      "key": "yield",
+      "anim": "select",
+      "earcon": "select",
+      "frame": 930,
+      "at": "2026-12-01T12:19:00.893Z",
+      "ok": true,
+      "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
+      "still": "21-yield.png",
+      "view": "positions",
+      "part": "fork-keys"
+    },
+    {
+      "n": 22,
+      "key": "rebalance",
+      "anim": "select",
+      "earcon": "select",
+      "frame": 1054,
+      "at": "2026-12-01T12:19:04.439Z",
+      "ok": true,
+      "answer": "REBALANCE · BUY SPYx $0 REJECT",
+      "still": "22-rebalance.png",
+      "view": "home",
+      "part": "fork-keys"
+    },
+    {
+      "n": 23,
+      "key": "momentum-hold-on",
+      "anim": "bot_toggle",
+      "earcon": "select",
+      "frame": 1138,
+      "at": "2026-12-01T12:19:07.718Z",
+      "ok": true,
+      "answer": "MOMENTUM BOT ON · +3.7% over 24h",
+      "still": "23-momentum-hold-on.png",
+      "view": "decision",
+      "part": "fork-keys"
     },
     {
       "n": 24,
-      "key": "mic-open",
-      "anim": "mic_open",
-      "earcon": "mic_open",
-      "still": "24-mic-open.png",
-      "view": "positions"
+      "key": "momentum-bot-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "frame": 1174,
+      "at": "2026-12-01T12:19:08.641Z",
+      "ok": true,
+      "answer": "ok",
+      "still": "24-momentum-bot-refuse.png",
+      "view": "home",
+      "part": "fork-keys"
     },
     {
       "n": 25,
-      "key": "mic-close",
-      "anim": "mic_close",
-      "earcon": "mic_close",
-      "ok": false,
-      "answer": "Setup required: CHATTERBOX_URL (Chatterbox at http://127.0.0.1:8004 did not answer)",
-      "still": "25-mic-close.png",
-      "view": "positions"
+      "key": "sell",
+      "anim": "sell",
+      "earcon": "sell",
+      "frame": 1198,
+      "at": "2026-12-01T12:19:09.140Z",
+      "ok": true,
+      "answer": "SELL SOL $5 EXECUTE · press ✓",
+      "still": "25-sell.png",
+      "view": "decision",
+      "part": "fork-keys"
     },
     {
       "n": 26,
+      "key": "sell-yes",
+      "anim": "confirm",
+      "earcon": "accept",
+      "frame": 1253,
+      "at": "2026-12-01T12:19:09.990Z",
+      "ok": true,
+      "answer": "ok",
+      "still": "26-sell-yes.png",
+      "view": "positions",
+      "part": "fork-keys"
+    },
+    {
+      "n": 27,
+      "key": "scan",
+      "anim": "scan",
+      "earcon": "scan",
+      "frame": 1323,
+      "at": "2026-12-01T12:19:13.872Z",
+      "ok": true,
+      "answer": "SCAN · no setup on 3 of 18 markets — BTC $61,264 is below its 200-day mean $71,561 — dip buying is switched off",
+      "still": "27-scan.png",
+      "view": "scan",
+      "part": "fork-keys"
+    },
+    {
+      "n": 28,
+      "key": "mic-open",
+      "anim": "mic_open",
+      "earcon": "mic_open",
+      "frame": 15,
+      "at": "2026-12-01T12:20:12.368Z",
+      "still": "28-mic-open.png",
+      "view": "home",
+      "part": "mic"
+    },
+    {
+      "n": 29,
+      "key": "mic-close",
+      "anim": "mic_close",
+      "earcon": "mic_close",
+      "frame": 72,
+      "at": "2026-12-01T12:20:13.700Z",
+      "ok": false,
+      "answer": "Setup required: CHATTERBOX_URL (Chatterbox at http://127.0.0.1:8004 did not answer)",
+      "still": "29-mic-close.png",
+      "view": "home",
+      "part": "mic"
+    },
+    {
+      "n": 30,
+      "key": "knob",
+      "detail": "mic-detail",
+      "frame": 126,
+      "still": "30-mic-detail.png",
+      "view": "detail",
+      "speechAtFrame": 2830,
+      "replyText": null,
+      "waitFrames": 2758,
+      "part": "mic"
+    },
+    {
+      "n": 31,
       "key": "kill",
       "anim": "kill_done",
       "earcon": "kill",
+      "frame": 76,
+      "at": "2026-12-01T12:23:47.780Z",
       "ok": true,
       "answer": "ok",
-      "still": "26-kill.png",
-      "view": "flatten"
+      "still": "31-kill.png",
+      "view": "flatten",
+      "flattenState": "setup",
+      "flattenAtFrame": 226,
+      "part": "kill"
+    },
+    {
+      "n": 32,
+      "key": null,
+      "resting": "kill-plan",
+      "frame": 348,
+      "still": "32-kill-plan.png",
+      "view": "flatten",
+      "part": "kill"
+    },
+    {
+      "n": 33,
+      "key": "knob",
+      "detail": "kill-detail",
+      "frame": 372,
+      "still": "33-kill-detail.png",
+      "view": "detail",
+      "part": "kill"
     }
-  ],
-  "resting": {
-    "still": "00-market-pulse.png",
-    "note": "the resting screen before the first key"
-  },
-  "receiptReplay": {
-    "still": "receipt-replay.png",
-    "view": "home",
-    "source": "docs/proof/localfork-trades.json",
-    "cluster": "localfork",
-    "at": "2026-11-28T11:03:04.448Z",
-    "step": "open (pad YES, $2)",
-    "signature": "3YTyZjbegauZ1WVxQBKKLv6RX8Azj6f9fy6Ev18JwdW2fJXPHhN7BaGevnKtEVH2Y68izgWcR1yxfu8cDhUkMxtA",
-    "note": "A recorded fill replayed as the desk's receipt record; not a new trade.",
-    "positions": {
-      "still": "positions-resting.png",
-      "view": "positions",
-      "note": "the positions page the home screen alternates with, no key held"
-    }
-  }
+  ]
 }

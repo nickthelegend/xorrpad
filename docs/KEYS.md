@@ -10,8 +10,13 @@ executor, while the desk is armed.
 
 - Pad: `firmware/xorrpad/agents.h` (matrix cells), `keymap.h` (desk remaps),
   `logic/keys.h` (class, earcon, agent tap/hold), `logic/key-anim.h` and
-  `ui.h` `drawKeyAnim()` / `keySheet()` (animations and the answer sheet, drawn with the
-  kit in `src/ui/xp_ui.h`), `xorrpad.ino` `onKey()` / `sendKey()` / `loop()`.
+  `ui.h` `drawAnswer()` (an agent key's answer screen), `drawKeyAnim()` / `keySheet()` (the other
+  keys' animations), `detailText()` (the knob's detail page), drawn with the kit in `src/ui/xp_ui.h`;
+  `xorrpad.ino` `onKey()` / `sendKey()` / `loop()`.
+- Main screen vs detail: every main screen shows the desk's six-word `headline` for an answer
+  (`desk/main/pad-keys.mjs` `keyHeadline()`, `desk/main/pad-headline.mjs`); a knob click opens the
+  full answer (or SCAN's summary, FLATTEN ALL's venue notes, the positions page's venue notes) on a
+  detail page, and a knob click or any key closes it.
 - Desk: every key goes pad → `padlink.mjs` → `POST /key` → `desk/main/pad-keys.mjs`.
   The on-screen keys post to the same route, so a dead switch never blocks a demo.
   The Device screen's **Every key** panel (`desk/app/src/components/PadKeys.jsx`)
@@ -19,8 +24,10 @@ executor, while the desk is armed.
 - Earcons: one table, `firmware/xorrpad/logic/earcons-table.h`, synthesized on the
   pad (`logic/earcons.h`), in the desk's mirror (`desk/renderer/ui/earcons.mjs`) and
   as WAVs by `node tools/earcons/generate.mjs` → `docs/audio/earcons/`.
-- Film frames: `node tools/padsim/keys-capture.mjs --one-x --receipt-replay docs/proof/localfork-trades.json`
-  → `docs/screens/keys/` (2x stills, `1x/` at the panel's 320x240, `keys-tour.mp4`).
+- Film frames: on a funded local fork, `node tools/padsim/keys-capture-fork.mjs` (with
+  `tools/localfork/start.sh` and `tools/film/rig.mjs` up) → `docs/screens/keys/` (2x stills, `1x/` at the
+  panel's 320x240, `keys-tour.mp4`). `tools/padsim/keys-capture.mjs` still captures against a desk with no
+  wallet.
 
 ## The keys
 
@@ -31,7 +38,7 @@ pad path in the same file.
 
 | Key | Cell | Id sent | Job | Pad screen | Earcon | Animation | Proof |
 |---|---|---|---|---|---|---|---|
-| MOMENTUM | (0,0) | `momentum` tap, `momentum:hold` hold | Tap: select the bot and run its evaluator on the market in hand (live quote + 24h change from hourly pool history); a signal becomes a decision that waits on ✓. Hold 0.7 s: start or stop the bot (re-evaluates every 60 s, every signal still waits on ✓). | The answer sheet: the agent's name over the desk's answer, e.g. `MOMENTUM` / `SOL +0.8% over 24h is inside the ±2% trigger`, scrolling in place when longer than the row; a decision opens the ✓/✗ screen | `select` | The ghost thinks inside a lavender ring, then speaks the answer; a held key fills the ring, then the ghost at work (BOT ON) or asleep (BOT OFF) | F: tap/hold gesture, dispatch; D: every agent, hold on/off; P: hold over the link |
+| MOMENTUM | (0,0) | `momentum` tap, `momentum:hold` hold | Tap: select the bot and run its evaluator on the market in hand (live quote + 24h change from hourly pool history); a signal becomes a decision that waits on ✓. Hold 0.7 s: start or stop the bot (re-evaluates every 60 s, every signal still waits on ✓). | The answer screen: the ghost, the agent's name and the desk's headline (`No position past its stop`), pills `Ask again` / `Hold: bot on`; the full line on the knob's detail page; a decision opens the ✓/✗ screen | `select` | The ghost thinks inside a lavender ring, then speaks the answer; a held key fills the ring, then the ghost at work (BOT ON) or asleep (BOT OFF) | F: tap/hold gesture, dispatch; D: every agent, hold on/off; P: hold over the link |
 | GRID | (0,1) | `grid`, `grid:hold` | Same, with the grid evaluator (ladder from the remembered entry). | as above | `select` | as above | F, D |
 | DCA | (0,2) | `dca`, `dca:hold` | Same, recurring-buy evaluator. | as above | `select` | as above | F, D, P |
 | RISK | (1,0) | `risk`, `risk:hold` | Same, stop-loss evaluator. | as above | `select` | as above | F, D |
@@ -41,12 +48,12 @@ pad path in the same file.
 | ✓ YES | (2,1) | `yes` (trusted tap, or 800 ms hold above the threshold) | Execute the pending decision through the executor. The only key that can cause a fill. | Decision screen (hold-to-sign ring when a hold is required) → `CONFIRMED`, then the receipt or the executor's refusal | `accept` (`fill` on the receipt) | A lavender ✓ draws in and rings open out | F; D: reaches the real executor (`Setup required: SOLANA_ADDRESS` with no wallet); `pad-v2.e2e` |
 | BUY | (2,2) | `buy` | Open a buy on the market in hand at the knob's size. | Decision screen | `buy` | A green ↑ rises | F; D |
 | SCAN | (2,3) | `base` | Run the strategy book across every market; the top setup becomes a decision. | SCAN card for 8 s (first key only dismisses it) | `scan` | The ghost with its magnifier inside a lavender ring | F; D; `pad-scan.test.mjs` |
-| KILL | (3,0) | `kill` (local latch first) | Hold 2 s: latch the pad, disarm the desk, cancel every decision, stop every pad bot and the Autopilot; the desk then offers a reduce-only FLATTEN ALL plan on the pad. | A red ring fills round the ghost over the hold, then KILLED / FLATTEN ALL | `kill_hold` on press, `kill` on latch | Hold ring, then red rings and a burning edge | F: ring progress, reset, `kill-switch.cpp`; D: stops bots, refuses trades after; `pad-flatten.test.mjs` |
-| MIC | (3,1) | voice stream (`/voice`); desk: `mic` + `{text}` | Hold to talk to the agent: an order goes through the gate and waits on ✓, anything else is answered by the agent's brain. | LISTENING with the listening ghost and the live waveform; the reply | `mic_open`, `mic_close` | A ring opens outward / folds in round the ghost | D: typed order, empty request refused; `voice.cpp`; capture shows the pad path |
+| KILL | (3,0) | `kill` (local latch first) | Hold 2 s: latch the pad, disarm the desk, cancel every decision, stop every pad bot and the Autopilot; the desk then offers a reduce-only FLATTEN ALL plan on the pad. | A red ring fills round the ghost over the hold, then `Stopped` with what KILL stopped (`1 bot · 1 rule · 0 hires`) and `Latch on` | `kill_hold` on press, `kill` on latch | Hold ring, then red rings and a burning edge | F: ring progress, reset, `kill-switch.cpp`; D: stops bots, refuses trades after; `pad-flatten.test.mjs` |
+| MIC | (3,1) | voice stream (`/voice`); desk: `mic` + `{text}` | Hold to talk to the agent: an order goes through the gate and waits on ✓, anything else is answered by the agent's brain. | `Listening…` with the ghost and `Release to send`; then the reply's headline, the full reply on the knob's detail page | `mic_open`, `mic_close` | A ring opens outward / folds in round the ghost | D: typed order, empty request refused; `voice.cpp`; capture shows the pad path |
 | SELL | (3,2) | `sell` | Open a sell at the knob's size, never more than the wallet holds on chain. | Decision screen | `sell` | A red ↓ falls | F; D |
 | PORTFOLIO | (3,3) | `portfolio` (hold 1 s: `fund`) | Positions and P&L of the signing wallet (hold: the funding QR). | Portfolio card | `ledger` | Ledger rows rule in | F; D; `pad-mirror.test.mjs` |
 | Knob click | encoder switch | — | Cycle size → market → leverage → slippage. Long press: push-to-talk (as MIC). | The knob sheet: Size / Market / Leverage / Slippage chips, the live one lavender, its value ($, ×, bps) | — | The chip moves | F: `keys.cpp`, `knob.cpp` |
-| Knob turn | encoder | `knob` with mode, value or delta, sizeUsd | Size: set the trade size (capped by the remembered per-trade limit). Market: scroll the market in hand through the pinned xStocks and SOL (`market` `{delta}`). Leverage / slippage: carried on the next BUY/SELL. | The knob sheet with the desk's answer (`MARKET SOL`, `size 6`) | `tick` (when enabled in Sounds) | `next →` / `previous` | F: market detents never change size; D: both directions, bad detent refused; P: over the link |
+| Knob turn | encoder | `knob` with mode, value or delta, sizeUsd | Size: set the trade size (capped by the remembered per-trade limit). Market: scroll the market in hand through the pinned xStocks and SOL (`market` `{delta}`). Leverage / slippage: carried on the next BUY/SELL. | The knob sheet: the live setting's value, or the market now in hand (`SPYx`) | `tick` (when enabled in Sounds) | `next →` / `previous` | F: market detents never change size; D: both directions, bad detent refused; P: over the link |
 
 Other keys a desk keymap can bind (`autopilot`, `ability:<id>`, a market
 symbol, `profile:next`, `layer:next`, `voice`) keep their existing jobs; they
@@ -76,48 +83,41 @@ before recording starts. Files: `docs/audio/earcons/*.wav`, `manifest.json`.
 
 ## Proof
 
-- `sh firmware/test/run.sh`: 326 cases / 6,533 assertions pass (two new: the pixel
-  marquee and its hold time, and glyph folding), plus 22 mirror-view checks.
-- `node --test desk/test/padlink*.test.mjs`: 10 pass, 1 skip that needs a funded devnet
-  wallet. `pad-mirror` (16), `portfolio-screen` (1) and `model3d` (6) pass: they hold the
-  shipped `firmware-screen.wasm` to tools/uipreview's native build of the same LVGL
-  `ui.h`, byte for byte, and decode the Fund QR.
-- Firmware compiles for the ESP32-S3 (arduino-cli, release build): 2,497,546 bytes
-  (79% of the 3 MB app partition), globals 67,724 bytes. Not flashed.
-- `docs/screens/keys/`: one still per key (2x, and `1x/` at 320x240), `keys-tour.mp4`
-  (with earcons) and `manifest.json` holding the desk's answer to each press, from
-  `node tools/padsim/keys-capture.mjs --one-x --receipt-replay docs/proof/localfork-trades.json`.
-  `00-market-pulse.png` is the resting screen before the first key. No key in the capture
-  fills a trade (there is no wallet), so `receipt-replay.png` is a recorded localfork fill
-  (`docs/proof/localfork-trades.json`, 2026-11-28) sent as the desk's receipt record, and
-  `positions-resting.png` is the positions page with no key held. `device-keys-1440.png` /
+- `sh firmware/test/run.sh`: native cases pass (see TESTING.md for the count), plus 22
+  mirror-view checks; new cases cover the pixel marquee, glyph folding, the venue-setup
+  count and KILL's one-row summary.
+- `node --test desk/test/pad-headline.test.mjs`: every headline is six words or fewer and
+  is built from the evaluation, not the sentence.
+- `node --test desk/test/padlink*.test.mjs`, `pad-mirror`, `portfolio-screen` and `model3d`
+  pass: the shipped `firmware-screen.wasm` matches tools/uipreview's native build of the same
+  LVGL `ui.h`, byte for byte, and the Fund QR decodes.
+- `docs/screens/keys/`: one still per step (2x, and `1x/` at 320x240), `keys-tour.mp4` (with
+  earcons) and `manifest.json` holding the desk's answer to each press. Captured on the local
+  fork (chain lock v2): the rig funds the owner and the desk wallet on the fork only, BUY and
+  SELL fill there through the desk wallet in session mode, and KILL stops the MOMENTUM bot left
+  running and one buy-the-dip rule added for the purpose (half the price, so it never fires).
+  Resting stills: `01-market-pulse.png`, `12-positions.png`, `32-kill-plan.png`. Detail pages:
+  `20-risk-detail.png`, `30-mic-detail.png`, `33-kill-detail.png`. `device-keys-1440.png` /
   `-375.png` show the Device screen panel.
 
 ## What the capture shows today
 
-These are the desk's real answers at capture time, not bugs in the keys:
+These are the desk's real answers on the fork at capture time, not bugs in the keys:
 
-- BUY and agent decisions reach the pad's ✓ screen (`19-buy.png`, `11-dca.png`, and
-  MOMENTUM's own in `08-momentum.png`): market,
-  venue, size, price, fingerprint and **FEE UNKNOWN**. Jupiter's quote no longer reports
-  a per-hop fee (`routePlan[].swapInfo.feeAmount`), so its route fees sit inside the
-  quoted price and cannot be shown separately; the pad says so rather than showing 0.
-  A Meteora DLMM route, or a Jupiter quote that states its fees, shows the fee in USD.
-  The capture refuses BUY with ✗. SELL is refused by the gate (`SELL SOL $0 REJECT`):
-  with no wallet there is nothing to sell, so no ✓ press is filmed.
-- MIC transcribes locally with whisper.cpp when no Deepgram key is set; it answers `Setup required` only when neither is available.
-  The capture sends silence (`heard nothing — no answer invented`); at capture time the
-  desk's spoken answer needed Chatterbox, which was not running, so `25-mic-close.png`
-  shows `Setup required: CHATTERBOX_URL`.
-- SCAN runs the strategy book on SOL and the pinned xStocks from their own Solana pool
-  candles (GeckoTerminal). GeckoTerminal paces public requests, so one SCAN reads the
-  markets in order within 40 s and names the rest; at capture time it read 3 of 18, and
-  with BTC below its 200-day mean the gated strategies were off (`no setup on 3 of 18
-  markets`). The next SCAN in the same hour continues from cache.
-- With no wallet, PORTFOLIO answers `Create your agent wallet in XOR Desktop`, and
-  KILL's FLATTEN ALL lists the venue setup each one needs.
-- GeckoTerminal rate-limits pool history. Past the 6 s budget, an agent answers
-  `pool history did not answer within 6s` instead of waiting.
+- BUY routes to Meteora with its fee (`09-buy.png`); YES fills it on the fork and the receipt
+  says `Bought $5 SOL` (`10-yes.png`); the positions page then holds that SOL with its P&L
+  (`12-positions.png`). SELL fills too (`26-sell-yes.png`). Fills are fork transactions.
+- MOMENTUM, GRID and DCA raise decisions on that position, which the capture refuses with ✗;
+  RISK, YIELD and REBALANCE answer with their headline.
+- MIC: the question is macOS `say` played into the mic stream and transcribed locally; the
+  desk's spoken answer needs Chatterbox, which was not running, so the pad says `Needs setup`
+  and the detail page shows `Setup required: CHATTERBOX_URL`.
+- SCAN read 3 of 18 markets in its 40 s budget (GeckoTerminal paces public requests) and
+  found no setup.
+- Phoenix needs a registered trader on the fork, so the positions page and FLATTEN ALL show
+  `1 venue needs setup`; the note itself is on the detail page.
+- The BONK pool the fork's snapshot holds was no longer in Meteora's live top five, so the
+  rule KILL stopped is on the rig's pm-AMM market.
 
 ## Not yet proven on hardware
 

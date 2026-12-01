@@ -24,7 +24,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
   const table = parseEarcons(await readFile(path.join(root, "firmware/xorrpad/logic/earcons-table.h"), "utf8"));
   const keyframesBin = path.join(root, "tools/uipreview/keyframes");
 
-  async function padTake({ part, out, speech }) {
+  async function padTake({ part, out, speech, oneX = false }) {
     await mkdir(out, { recursive: true });
     const kf = spawn(keyframesBin, [], { stdio: ["pipe", "pipe", "inherit"] }), answers = [];
     createInterface({ input: kf.stdout }).on("line", l => answers.shift()?.(JSON.parse(l)));
@@ -58,11 +58,37 @@ export async function padTaker({ pad, inbox, latest, root }) {
         errorShown = r.error ?? null;
         if (ffError) throw Error(`pad take encoder failed: ${ffError.message}`);
         await new Promise(res => ff.stdin.write(readFileSync(frameFile), () => res()));
-        if (still && i === still.at) { spawnSync("ffmpeg", ["-v", "error", "-y", "-i", frameFile, path.join(out, still.file)]); still.view = r.view; }
+        if (still && i === still.at) {
+          spawnSync("ffmpeg", ["-v", "error", "-y", "-i", frameFile, path.join(out, still.file)]); still.view = r.view;
+          // oneX: the same frame at the panel's own 320x240 as well (<out>/1x/)
+          if (oneX) { await mkdir(path.join(out, "1x"), { recursive: true }); await call({ cmd: "render", out: path.join(out, "1x", still.file), scale: 1 }); }
+        }
         frames++;
       }
     }
     const result = id => pad.waitFor(m => m.type === "result" && m.id === id, { timeout: 150000 });
+    /** A still of the screen with no key pressed (`name`), optionally waiting up to `ms` for a view. */
+    async function resting(name, { view = null, ms = 14000, priced = false } = {}) {
+      for (let i = 0; (view || priced) && i < ms / FRAME_MS; i++) {
+        const r = await call({ cmd: "render" });
+        if ((!view || r.view === view) && (!priced || (r.price > 0 && r.chart >= 2))) break;
+        await render(1);
+      }
+      const still = { at: 1, file: `${String(steps.length + 1).padStart(2, "0")}-${name}.png` };
+      await render(2, still);
+      steps.push({ n: steps.length + 1, key: null, resting: name, frame: frames, still: still.file, view: still.view });
+      console.log(`  pad ${still.file.padEnd(26)} (resting)`);
+    }
+    /** The knob click that opens the detail page behind the screen now, a still of it, and the click that closes it. */
+    async function detail(name) {
+      const o = await call({ cmd: "detail" });
+      if (!o.opened) { console.log(`  pad ${name}: no detail page here`); return; }
+      const still = { at: 4, file: `${String(steps.length + 1).padStart(2, "0")}-${name}.png` };
+      await render(24, still);
+      steps.push({ n: steps.length + 1, key: "knob", detail: name, frame: frames, still: still.file, view: "detail" });
+      console.log(`  pad ${still.file.padEnd(26)} (knob: detail)`);
+      await call({ cmd: "detail_close" }); await render(4);
+    }
     const earcon = kind => sounds.push({ frame: frames, kind });
     async function press(name, { anim, tint = 0, value = -1, label, earconKind, send, frames: count = 30, stillAt = 8, settle = 300 }) {
       let dismissed = null;
@@ -118,6 +144,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 70, stillAt: 30 });
         await call({ cmd: "dismiss" });
       } else if (part === "fork-keys") {
+        await resting("market-pulse", { view: "home", priced: true, ms: 30000 });
         // On a funded desk (tools/film/rig.mjs): the knob, BUY -> its decision and fee -> ✓ fills, PORTFOLIO shows the
         // position, the six agent keys evaluate it, MOMENTUM held on (left running for KILL), SELL -> ✓ fills, SCAN.
         await press("knob-click-market", { anim: "knob", value: 0, label: "MARKET", frames: 12, stillAt: 4 });
@@ -129,9 +156,13 @@ export async function padTaker({ pad, inbox, latest, root }) {
         if (awaiting()) await press("yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
         await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 75, stillAt: 40, settle: 1500 });
         await call({ cmd: "dismiss" });
+        await render(150);   // the answer sheet closes
+        await resting("positions", { view: "positions" });
         for (const agent of AGENT_KEYS) {
-          await press(agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), stillAt: 24,
-            frames: answer => Math.round(FPS * (0.9 + Math.max(0, answer.length - 24) * 0.11 + 0.7)) });
+          await press(agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), stillAt: 30,
+            // RISK's answer is opened on its detail page while it is still up
+            frames: agent === "risk" ? 45 : answer => Math.round(FPS * (0.9 + Math.max(0, answer.length - 24) * 0.11 + 0.7)) });
+          if (agent === "risk") await detail("risk-detail");
           if (awaiting()) await press(`${agent}-refuse`, { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
         }
         await call({ cmd: "anim", kind: "none", start: t, tint: rgb565(TINT.momentum) });
@@ -152,6 +183,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await call({ cmd: "listening", on: false });
         const t0 = frames;
         await press("mic-close", { anim: "mic_close", label: "SENT TO AGENT", earconKind: "mic_close", send: () => pad.talk(pcm), frames: 30, stillAt: 6 });
+        await detail("mic-detail");
         // Wait for the spoken answer in real time (one frame per ~33 ms), up to 90 s.
         for (let i = 0; i < 2700 && !speechChunks.some(c => c.end && c.stream === speechChunks[0].stream); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
         steps.at(-1).speechAtFrame = frames;
@@ -170,6 +202,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
         for (let i = 0; i < 900 && !(flattenState && flattenState !== "building"); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
         steps.at(-1).flattenState = flattenState; steps.at(-1).flattenAtFrame = frames;
         await render(120);
+        await resting("kill-plan");
+        await detail("kill-detail");
       }
       await render(20);
     } finally {
