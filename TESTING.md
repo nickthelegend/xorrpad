@@ -2849,3 +2849,25 @@ it is not a new trade. Nothing was flashed or signed: the frame time on the pane
 PSRAM render speed and the encoder on real detents are untested on hardware. Logs:
 `firmware/build/v5-{native,padlink,pad-mirror,portfolio-screen,model3d,pro,core,wasm,keys-capture}.log`.
 The v4 mirror PNGs the parity tests rewrite are restored to their release versions.
+
+## Firmware v5.1 — the screen budget and the funded-fork capture (2026-12-01)
+
+Every main screen keeps to one hero, three one-line rows or a chart, and one pill row; the full text a screen
+leaves out is on the detail page a knob click opens. The desk sends a six-word `headline` with every key answer,
+refusal and reply (`desk/main/pad-keys.mjs`, `desk/main/pad-headline.mjs`). The decision screen's fields and
+compare code are unchanged; the drawn fee is now rounded like the drawn price.
+
+| Check | Result |
+|---|---|
+| `sh firmware/test/run.sh` | **327 cases / 6,545 assertions / 0 failures**, 22 mirror-view checks |
+| `node --test desk/test/pad-headline.test.mjs` | **3 pass** |
+| `node --test desk/test/pad-keys.test.mjs` | **4 pass** |
+| `node --test desk/test/padlink.test.mjs desk/test/padlink-voice-deadline.test.mjs` | **9 + 1 pass, 1 skip** (needs a funded devnet wallet) |
+| `portfolio-screen`, `pad-mirror`, `model3d` | **1 + 16 + 6 pass** (native = WASM byte for byte; `firmware-screen.wasm` SHA-256 `53224ba3…6a6867`) |
+| ESP32-S3 Pro release | **2,490,766 / 3,145,728 bytes (79%)**, globals 67,828 |
+| ESP32-S3 Core release | **2,259,951 bytes (71%)**, globals 67,620 |
+| Key screens | `node tools/padsim/keys-capture-fork.mjs` on the funded fork (chain lock v2): 33 stills, `keys-tour.mp4` |
+| Heroes | `python3 tools/uipreview/v5-heroes.py`: `docs/screens/v5/` and `contact-sheet.png` |
+
+The capture's fills are local-fork transactions. MIC's spoken answer needed Chatterbox, which was not running
+(`Needs setup`). Nothing was flashed. Logs: `firmware/build/v5-*.log`.
