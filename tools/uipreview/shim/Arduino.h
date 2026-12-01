@@ -88,6 +88,7 @@ public:
   bool startsWith(const char *p) const {
     return p && _s.rfind(p, 0) == 0;
   }
+  String substring(int a) const { return substring(a, (int)_s.size()); }
   String substring(int a, int b) const {
     a = std::max(0, a); b = std::min((int)_s.size(), b);
     return b > a ? String(_s.substr((size_t)a, (size_t)(b - a))) : String();
@@ -98,6 +99,7 @@ public:
     _s = (a == std::string::npos) ? "" : _s.substr(a, b - a + 1);
   }
   void toUpperCase() { for (auto &ch : _s) ch = (char)toupper((unsigned char)ch); }
+  void toLowerCase() { for (auto &ch : _s) ch = (char)tolower((unsigned char)ch); }
 
 private:
   std::string _s;

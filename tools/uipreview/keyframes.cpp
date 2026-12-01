@@ -1,8 +1,9 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 // keyframes — render the pad's per-key animations as PNGs, from real desk records.
 //
-// Compiles the firmware's own ui.h (every pixel) and presentation.h (the wire-to-
-// screen adapter) against the shim, with a controllable clock. The handful of
+// Compiles the firmware's own ui.h (every pixel, LVGL through lvhost.h) and
+// presentation.h (the wire-to-screen adapter) against the shim, with a
+// controllable clock. The handful of
 // record types the sketch handles itself in onPadMessage() (status, signal,
 // signal_state, receipt, result, kill_sync) are mirrored below line for line,
 // with a pointer to the sketch. tools/padsim/keys-capture.mjs drives it.
@@ -21,14 +22,14 @@
 #define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
 #define ARDUINOJSON_ENABLE_ARDUINO_PRINT 0
 #include "shim/Arduino.h"
-#include <Adafruit_GFX.h>
 #include "../../firmware/xorrpad/ui.h"
+#include "lvhost.h"
 #include "../../firmware/xorrpad/presentation.h"
 #include "png.h"
 #include <iostream>
 #include <string>
 
-static PadState pad; static ChartState chart; static GFXcanvas16 canvas(ui::W, ui::H);
+static PadState pad; static ChartState chart;
 
 static xorr::KeyAnim animNamed(const char *n) {
   for (int i = 0; i <= 13; ++i) if (!strcmp(n, xorr::keyAnimName(xorr::KeyAnim(i)))) return xorr::KeyAnim(i);
@@ -54,10 +55,10 @@ static void sketchMessage(JsonVariantConst d) {
   } else if (type == "receipt") {
     pad.pending = false; pad.receiptSignature = d["signature"].as<String>(); pad.receiptExplorer = d["explorer"].as<String>(); pad.receiptUntil = millis() + 15000;
   } else if (type == "result" && d["ok"] == true && d["summary"].is<const char *>()) {
-    pad.lastKeyLabel = d["summary"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + xorr::labelHoldMs(pad.lastKeyLabel.length(), 3500);
+    pad.lastKeyLabel = d["summary"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + ui::answerHoldMs(pad.lastKeyLabel, 3500);
     if (d["bot"].is<bool>()) { bool on = d["bot"]; pad.keyAnim.begin(xorr::KeyAnim::BotToggle, millis(), pad.keyAnim.tint, on ? 1 : 0); pad.animLabel = on ? "BOT ON" : "BOT OFF"; }
   } else if (type == "result" && d["ok"] == false) {
-    pad.lastKeyLabel = d["error"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + xorr::labelHoldMs(pad.lastKeyLabel.length(), 5000);
+    pad.lastKeyLabel = d["error"].as<String>(); pad.labelAt = millis(); pad.labelUntil = millis() + ui::answerHoldMs(pad.lastKeyLabel, 5000);
   } else if (type == "kill_sync") {
     pad.killed = true; pad.pending = false; pad.armed = false; pad.signalId = "";
   } else if (type == "rearm_complete") {
@@ -67,6 +68,7 @@ static void sketchMessage(JsonVariantConst d) {
 
 int main() {
   initCrc();
+  lvhost::begin();
   std::string line;
   while (std::getline(std::cin, line)) {
     JsonDocument d, out;
@@ -98,8 +100,8 @@ int main() {
     else if (cmd == "wake") { pad.errorCode = ""; pad.reply = ""; }
     else if (cmd == "chain") pad.chain = d["chain"] | "";
     else if (cmd == "render") {
-      ui::drawFrame(canvas, pad, chart);
-      const uint16_t *px = canvas.getBuffer(); uint32_t h = 2166136261u;
+      ui::drawFrame(pad, chart);
+      const uint16_t *px = lvhost::render(); uint32_t h = 2166136261u;
       for (int i = 0; i < ui::W * ui::H; ++i) { h ^= px[i]; h *= 16777619u; }
       out["view"] = padMirrorView(pad, millis()); out["hash"] = h;
       if (pad.errorCode.length()) out["error"] = pad.errorCode.c_str();
