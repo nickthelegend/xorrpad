@@ -5,7 +5,8 @@
  * film what the pad's screen draws and what its speaker plays.
  *
  *   make -C tools/uipreview keyframes      (done for you if missing)
- *   node tools/padsim/keys-capture.mjs [--out docs/screens/keys] [--no-video]
+ *   node tools/padsim/keys-capture.mjs [--out docs/screens/keys] [--no-video] [--one-x]
+ *                                      [--receipt-replay docs/proof/localfork-trades.json]
  *
  * The desk is the real server (createServer) on loopback with an isolated memory
  * and no wallet; the pad is PadSimulatorV2 on the encrypted link, so every key
@@ -15,8 +16,14 @@
  * clock. Earcons come from the firmware's table. Answers are whatever the desk
  * really said: a missing wallet or provider shows up as its Setup required line.
  *
- * Writes <out>/NN-<key>.png (one still per key, mid-animation), keys-tour.mp4
- * (640x480 frames shown at 960x720 with the earcons) and manifest.json.
+ * Writes <out>/NN-<key>.png (one still per key, mid-animation, 2x), keys-tour.mp4
+ * (640x480 frames shown at 960x720 with the earcons) and manifest.json; with
+ * --one-x, each still also at the panel's own 320x240 in <out>/1x/. No key here
+ * fills a trade (there is no wallet), so --receipt-replay shows the receipt
+ * screen from a recorded fill instead: the first signature in that proof file,
+ * sent as the receipt record the desk sends (explorer URL from the desk's own
+ * explorerTx), saved as receipt-replay.png and named so in the manifest; the
+ * resting positions page follows as positions-resting.png.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -34,7 +41,9 @@ import { PadSimulatorV2, AGENT_KEYS } from "./v2.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const args = process.argv.slice(2);
 const outDir = path.resolve(args.includes("--out") ? args[args.indexOf("--out") + 1] : path.join(root, "docs/screens/keys"));
-const video = !args.includes("--no-video");
+const video = !args.includes("--no-video"), oneX = args.includes("--one-x");
+const receiptReplay = args.includes("--receipt-replay") ? path.resolve(args[args.indexOf("--receipt-replay") + 1]) : null;
+let replayed = null;
 const FPS = 30, FRAME_MS = Math.round(1000 / FPS);
 const haveFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 
@@ -84,6 +93,11 @@ async function render(n, still) {
       const target = path.join(outDir, still.file);
       if (haveFfmpeg) { const c = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", file, target]); if (c.status !== 0) throw Error("ffmpeg still failed"); }
       else await writeFile(target, await readFile(file));
+      if (oneX) {
+        await mkdir(path.join(outDir, "1x"), { recursive: true });
+        const one = await call({ cmd: "render", out: path.join(outDir, "1x", still.file), scale: 1 });
+        if (!one.ok) throw Error("keyframes: " + one.error);
+      }
       still.view = r.view; still.anim = r.anim;
     }
     frames++;
@@ -137,7 +151,8 @@ try {
       "-vf", "scale=960:720:flags=neighbor", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", path.join(work, "silent.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
   }
   console.log("keys-capture: pressing every key against a live desk");
-  await render(20);   // the resting screen
+  const resting = { at: 19, file: "00-market-pulse.png" };
+  await render(20, resting);   // the resting screen: market pulse, before any key
   let n = 1;
 
   // The knob: click into market mode, turn to the market in hand, back to size, one detent.
@@ -149,7 +164,7 @@ try {
 
   // Agent keys: select and evaluate; a decision they raise is refused with ✗ so the next starts clean.
   for (const agent of AGENT_KEYS) {
-    await press(n++, agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), frames: 40, stillAt: 9 });
+    await press(n++, agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), frames: 40, stillAt: 24 });
     if (pad.signal?.state === "awaiting" && Date.now() < pad.signal.expiresAt)
       await press(n++, `${agent}-refuse`, { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no") });
   }
@@ -174,6 +189,26 @@ try {
   // PORTFOLIO: positions and P&L for the signing wallet.
   await press(n++, "portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 50, stillAt: 10 });
   await call({ cmd: "dismiss" });
+  if (receiptReplay) {
+    const proof = JSON.parse(await readFile(receiptReplay, "utf8"));
+    const trade = proof.trades?.find((x) => x.signature);
+    if (!trade) throw Error("receipt-replay: no signature in " + receiptReplay);
+    const { explorerTx } = await import("../../desk/main/localfork.mjs");
+    const record = { type: "receipt", signalId: "replayed", signature: trade.signature, explorer: explorerTx(trade.signature, proof.cluster, proof.rpc) };
+    await call({ cmd: "record", record });
+    const still = { at: 9, file: "receipt-replay.png" };
+    await render(10, still);
+    replayed = { still: still.file, view: still.view, source: path.relative(root, receiptReplay), cluster: proof.cluster, at: proof.at, step: trade.step, signature: trade.signature,
+      note: "A recorded fill replayed as the desk's receipt record; not a new trade." };
+    console.log(`  ${still.file.padEnd(28)} replayed ${proof.cluster} fill ${trade.signature.slice(0, 8)}...`);
+    t += 15100;   // the receipt card holds 15 s; let it close before the next key
+    await render(1);
+    // and the resting positions page, which the home screen alternates with every 6 s
+    if (Math.floor(t / 6000) % 2 === 0) t += 6000 - (t % 6000);
+    const positions = { at: 4, file: "positions-resting.png" };
+    await render(5, positions);
+    replayed.positions = { still: positions.file, view: positions.view, note: "the positions page the home screen alternates with, no key held" };
+  }
   // MIC: hold, speak, release. The recording is real silence: nothing is invented, and the desk answers it.
   await call({ cmd: "listening", on: true });
   await press(n++, "mic-open", { anim: "mic_open", label: "MIC OPEN", earconKind: "mic_open", frames: 30, stillAt: 6 });
@@ -183,7 +218,7 @@ try {
   earcon("kill_hold");
   await hold("kill", 2000, (p) => p);
   await call({ cmd: "latch" });
-  await press(n++, "kill", { anim: "kill_done", label: "KILLED", earconKind: "kill", send: () => { const before = pad.history.length; pad.kill(2000); return pad.history[before]?.id ?? `${pad.device}:${pad.seq}`; }, frames: 50, stillAt: 6 });
+  await press(n++, "kill", { anim: "kill_done", label: "KILLED", earconKind: "kill", send: () => { const before = pad.history.length; pad.kill(2000); return pad.history[before]?.id ?? `${pad.device}:${pad.seq}`; }, frames: 50, stillAt: 34 });
   await render(20);
 } finally {
   stopPadBots();
@@ -205,12 +240,14 @@ if (ffmpeg) {
   if (mux.status !== 0) throw Error("ffmpeg mux failed: " + mux.stderr);
 }
 await writeFile(path.join(outDir, "manifest.json"), JSON.stringify({
-  renderer: "firmware/xorrpad/ui.h + presentation.h via tools/uipreview/keyframes, 2x RGB565",
+  renderer: "firmware/xorrpad/ui.h (LVGL 9.2) + presentation.h via tools/uipreview/keyframes, 2x RGB565" + (oneX ? "; 1x/ at 320x240" : ""),
   desk: "desk/main/server.mjs createServer on loopback, isolated memory, limits seeded with /memory/seed, no wallet",
   pad: "tools/padsim/v2.mjs PadSimulatorV2 over the encrypted serial link",
   provenance: "Every answer is the live desk's; quotes, history and scans come from live providers at capture time. No fill was executed: no wallet is configured, and the executor says so.",
   capturedAt: new Date().toISOString(), fps: FPS, frames, video: ffmpeg ? "keys-tour.mp4" : null,
   earcons: sounds.map((s) => ({ ...s, seconds: +(s.frame / FPS).toFixed(2) })), steps,
+  resting: { still: "00-market-pulse.png", note: "the resting screen before the first key" },
+  ...(replayed ? { receiptReplay: replayed } : {}),
 }, null, 2) + "\n");
 console.log(`keys-capture: ${steps.length} key steps, ${frames} frames -> ${outDir}`);
 await rm(work, { recursive: true, force: true });

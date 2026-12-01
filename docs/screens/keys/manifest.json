@@ -1,0 +1,400 @@
+{
+  "renderer": "firmware/xorrpad/ui.h (LVGL 9.2) + presentation.h via tools/uipreview/keyframes, 2x RGB565; 1x/ at 320x240",
+  "desk": "desk/main/server.mjs createServer on loopback, isolated memory, limits seeded with /memory/seed, no wallet",
+  "pad": "tools/padsim/v2.mjs PadSimulatorV2 over the encrypted serial link",
+  "provenance": "Every answer is the live desk's; quotes, history and scans come from live providers at capture time. No fill was executed: no wallet is configured, and the executor says so.",
+  "capturedAt": "2026-12-01T10:26:19.279Z",
+  "fps": 30,
+  "frames": 1025,
+  "video": "keys-tour.mp4",
+  "earcons": [
+    {
+      "frame": 34,
+      "kind": "tick",
+      "seconds": 1.13
+    },
+    {
+      "frame": 64,
+      "kind": "tick",
+      "seconds": 2.13
+    },
+    {
+      "frame": 124,
+      "kind": "tick",
+      "seconds": 4.13
+    },
+    {
+      "frame": 154,
+      "kind": "select",
+      "seconds": 5.13
+    },
+    {
+      "frame": 194,
+      "kind": "refuse",
+      "seconds": 6.47
+    },
+    {
+      "frame": 224,
+      "kind": "select",
+      "seconds": 7.47
+    },
+    {
+      "frame": 264,
+      "kind": "select",
+      "seconds": 8.8
+    },
+    {
+      "frame": 304,
+      "kind": "refuse",
+      "seconds": 10.13
+    },
+    {
+      "frame": 334,
+      "kind": "select",
+      "seconds": 11.13
+    },
+    {
+      "frame": 374,
+      "kind": "select",
+      "seconds": 12.47
+    },
+    {
+      "frame": 414,
+      "kind": "select",
+      "seconds": 13.8
+    },
+    {
+      "frame": 470,
+      "kind": "select",
+      "seconds": 15.67
+    },
+    {
+      "frame": 506,
+      "kind": "refuse",
+      "seconds": 16.87
+    },
+    {
+      "frame": 552,
+      "kind": "select",
+      "seconds": 18.4
+    },
+    {
+      "frame": 588,
+      "kind": "buy",
+      "seconds": 19.6
+    },
+    {
+      "frame": 628,
+      "kind": "refuse",
+      "seconds": 20.93
+    },
+    {
+      "frame": 658,
+      "kind": "sell",
+      "seconds": 21.93
+    },
+    {
+      "frame": 698,
+      "kind": "scan",
+      "seconds": 23.27
+    },
+    {
+      "frame": 758,
+      "kind": "ledger",
+      "seconds": 25.27
+    },
+    {
+      "frame": 824,
+      "kind": "mic_open",
+      "seconds": 27.47
+    },
+    {
+      "frame": 854,
+      "kind": "mic_close",
+      "seconds": 28.47
+    },
+    {
+      "frame": 894,
+      "kind": "kill_hold",
+      "seconds": 29.8
+    },
+    {
+      "frame": 955,
+      "kind": "kill",
+      "seconds": 31.83
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "key": "knob-click-market",
+      "anim": "knob",
+      "earcon": null,
+      "still": "01-knob-click-market.png",
+      "view": "home"
+    },
+    {
+      "n": 2,
+      "key": "knob-market-next",
+      "anim": "knob",
+      "earcon": "tick",
+      "ok": true,
+      "answer": "MARKET SPYx",
+      "still": "02-knob-market-next.png",
+      "view": "home"
+    },
+    {
+      "n": 3,
+      "key": "knob-market-previous",
+      "anim": "knob",
+      "earcon": "tick",
+      "ok": true,
+      "answer": "MARKET SOL",
+      "still": "03-knob-market-previous.png",
+      "view": "home"
+    },
+    {
+      "n": 4,
+      "key": "knob-click-leverage",
+      "anim": "knob",
+      "earcon": null,
+      "still": "04-knob-click-leverage.png",
+      "view": "home"
+    },
+    {
+      "n": 5,
+      "key": "knob-click-slippage",
+      "anim": "knob",
+      "earcon": null,
+      "still": "05-knob-click-slippage.png",
+      "view": "home"
+    },
+    {
+      "n": 6,
+      "key": "knob-click-size",
+      "anim": "knob",
+      "earcon": null,
+      "still": "06-knob-click-size.png",
+      "view": "home"
+    },
+    {
+      "n": 7,
+      "key": "knob-size",
+      "anim": "knob",
+      "earcon": "tick",
+      "ok": true,
+      "answer": "ok",
+      "still": "07-knob-size.png",
+      "view": "home"
+    },
+    {
+      "n": 8,
+      "key": "momentum",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "MOMENTUM · BUY SOL $6 EXECUTE · press ✓",
+      "still": "08-momentum.png",
+      "view": "decision"
+    },
+    {
+      "n": 9,
+      "key": "momentum-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "ok": true,
+      "answer": "ok",
+      "still": "09-momentum-refuse.png",
+      "view": "positions"
+    },
+    {
+      "n": 10,
+      "key": "grid",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "GRID · no remembered entry for SOL: grid needs one to ladder from",
+      "still": "10-grid.png",
+      "view": "positions"
+    },
+    {
+      "n": 11,
+      "key": "dca",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "DCA · BUY SOL $6 EXECUTE · press ✓",
+      "still": "11-dca.png",
+      "view": "decision"
+    },
+    {
+      "n": 12,
+      "key": "dca-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "ok": true,
+      "answer": "ok",
+      "still": "12-dca-refuse.png",
+      "view": "positions"
+    },
+    {
+      "n": 13,
+      "key": "risk",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "RISK · no remembered position is past its 8% stop",
+      "still": "13-risk.png",
+      "view": "home"
+    },
+    {
+      "n": 14,
+      "key": "yield",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
+      "still": "14-yield.png",
+      "view": "home"
+    },
+    {
+      "n": 15,
+      "key": "rebalance",
+      "anim": "select",
+      "earcon": "select",
+      "ok": true,
+      "answer": "REBALANCE · no remembered positions to rebalance",
+      "still": "15-rebalance.png",
+      "view": "home"
+    },
+    {
+      "n": 16,
+      "key": "momentum-hold-on",
+      "anim": "bot_toggle",
+      "earcon": "select",
+      "ok": true,
+      "answer": "MOMENTUM BOT ON · +3.1% over 24h",
+      "bot": true,
+      "still": "16-momentum-hold-on.png",
+      "view": "decision"
+    },
+    {
+      "n": 17,
+      "key": "momentum-bot-refuse",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "ok": true,
+      "answer": "ok",
+      "still": "17-momentum-bot-refuse.png",
+      "view": "home"
+    },
+    {
+      "n": 18,
+      "key": "momentum-hold-off",
+      "anim": "bot_toggle",
+      "earcon": "select",
+      "ok": true,
+      "answer": "MOMENTUM BOT OFF",
+      "bot": false,
+      "still": "18-momentum-hold-off.png",
+      "view": "positions"
+    },
+    {
+      "n": 19,
+      "key": "buy",
+      "anim": "buy",
+      "earcon": "buy",
+      "ok": true,
+      "answer": "BUY SOL $6 EXECUTE · press ✓",
+      "still": "19-buy.png",
+      "view": "decision"
+    },
+    {
+      "n": 20,
+      "key": "no",
+      "anim": "refuse",
+      "earcon": "refuse",
+      "ok": true,
+      "answer": "ok",
+      "still": "20-no.png",
+      "view": "positions"
+    },
+    {
+      "n": 21,
+      "key": "sell",
+      "anim": "sell",
+      "earcon": "sell",
+      "ok": true,
+      "answer": "SELL SOL $0 REJECT",
+      "still": "21-sell.png",
+      "view": "positions"
+    },
+    {
+      "n": 22,
+      "key": "scan",
+      "anim": "scan",
+      "earcon": "scan",
+      "ok": true,
+      "answer": "SCAN · no setup on 3 of 18 markets — BTC $61,098 is below its 200-day mean $71,561 — dip buying is switched off",
+      "still": "22-scan.png",
+      "view": "scan"
+    },
+    {
+      "n": 23,
+      "key": "portfolio",
+      "anim": "portfolio",
+      "earcon": "ledger",
+      "ok": true,
+      "answer": "PORTFOLIO · Create your agent wallet in XOR Desktop",
+      "still": "23-portfolio.png",
+      "view": "portfolio"
+    },
+    {
+      "n": 24,
+      "key": "mic-open",
+      "anim": "mic_open",
+      "earcon": "mic_open",
+      "still": "24-mic-open.png",
+      "view": "positions"
+    },
+    {
+      "n": 25,
+      "key": "mic-close",
+      "anim": "mic_close",
+      "earcon": "mic_close",
+      "ok": false,
+      "answer": "Setup required: CHATTERBOX_URL (Chatterbox at http://127.0.0.1:8004 did not answer)",
+      "still": "25-mic-close.png",
+      "view": "positions"
+    },
+    {
+      "n": 26,
+      "key": "kill",
+      "anim": "kill_done",
+      "earcon": "kill",
+      "ok": true,
+      "answer": "ok",
+      "still": "26-kill.png",
+      "view": "flatten"
+    }
+  ],
+  "resting": {
+    "still": "00-market-pulse.png",
+    "note": "the resting screen before the first key"
+  },
+  "receiptReplay": {
+    "still": "receipt-replay.png",
+    "view": "home",
+    "source": "docs/proof/localfork-trades.json",
+    "cluster": "localfork",
+    "at": "2026-11-28T11:03:04.448Z",
+    "step": "open (pad YES, $2)",
+    "signature": "3YTyZjbegauZ1WVxQBKKLv6RX8Azj6f9fy6Ev18JwdW2fJXPHhN7BaGevnKtEVH2Y68izgWcR1yxfu8cDhUkMxtA",
+    "note": "A recorded fill replayed as the desk's receipt record; not a new trade.",
+    "positions": {
+      "still": "positions-resting.png",
+      "view": "positions",
+      "note": "the positions page the home screen alternates with, no key held"
+    }
+  }
+}
