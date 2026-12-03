@@ -6,6 +6,32 @@ All notable changes to xorrpad are documented here. This file follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04: xorrpad v1, open source
+
+321 commits since v1.0.1. The README now opens with what is in the repo, the venues with how far each is
+proven, the hand-wired parts list, flashing steps and an honest manufacturing status.
+
+### Summary
+- **Pad UI on LVGL v9** (`firmware/xorrpad/ui.h`, `src/ui/`): the XORR look, with one hero, three rows
+  and one pill row per screen, and full text behind the knob. 170 screens were captured from the real
+  firmware renderer on a funded local fork and judged in four rounds ([docs/screens/before-after](docs/screens/before-after)).
+- **Perps and prediction on the pad**: Phoenix order-book perps (fork transactions), Jupiter Perps
+  (mainnet simulation), XORR Markets pm-AMM (fork fills) and Jupiter Prediction rounds (mainnet
+  simulation), each clear-signed on the pad.
+- **Hardware desk**: the agent grant signed on the pad, price alerts, Autopilot, limits and revoke.
+- **Agent**: Claude Haiku (`claude-haiku-5-5`) for desk chat, pad questions and Autopilot. Gated
+  spoken agent calls ("Take this trade… Hold YES on the pad"). Plain-word speech for every desk
+  notification. Strategies by voice and chat ("what strategies are there", "hire Momo").
+- **Voice**: Deepgram Nova-3 / Aura by default, with Chatterbox and whisper.cpp as local fallbacks.
+  Text answers still show when speech is down.
+- **Venues**: a venue router across Phoenix, Jupiter Perps, Jupiter spot, Pacifica and Jupiter
+  Prediction, with Flight builder orders on Phoenix.
+- **Release hygiene**: `tools/secret-scan.mjs` covers the full history
+  ([docs/SECURITY-SCAN-v1.1.0.md](docs/SECURITY-SCAN-v1.1.0.md)). `tools/wiring/diagram.py` draws the
+  wiring from `config.h` ([docs/images/circuit.png](docs/images/circuit.png)).
+
+The detailed entries below were recorded during the cycle.
+
 ### Added: Autopilot and the on-chain agent grant (2026-11-28)
 
 - `programs/xorr-grant` (Anchor 0.32.1): the owner opens one grant (agent key, up to 8 markets,

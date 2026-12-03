@@ -1,4 +1,4 @@
-# xorrpad · v1.0.0
+# xorrpad · v1.1.0
 
 **Every market. One desk. Fourteen keys. An agent that trades by itself, inside limits the chain enforces.**
 
@@ -15,6 +15,70 @@ bulk manufacturing. v1 uses your own local model or provider account and keys;
 a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
+
+## xorrpad v1 is open source (MIT)
+
+We didn't make it to Breakpoint 26, so we built something that sits on your desk, shouts at you and helps you trade.
+
+Everything needed to build, flash and run a pad is in this repository, under the MIT license:
+
+| Part | Where | What it is |
+|---|---|---|
+| Firmware | [`firmware/`](firmware) | ESP32-S3 (N16R8) Arduino firmware with an LVGL v9 UI (`firmware/xorrpad/ui.h`, `src/ui/`) and clear signing on the pad's own screen. Includes the 14-key matrix, knob, I2S mic and speaker, Wi-Fi/BLE link and the hold-to-sign session key |
+| Desk | [`desk/`](desk) | The Electron + Node desk: venue router, acceptance gate, agent (Claude Haiku by default), voice, strategy market, local-fork rig |
+| Grant program | [`programs/xorr-grant`](programs/xorr-grant) | The on-chain agent grant: per-trade and total caps, market allow-list, expiry, owner-only revoke |
+| Pad simulator | [`tools/padsim`](tools/padsim), [`tools/uipreview`](tools/uipreview) | A paired pad in software, rendering the real firmware UI. Every screen in [`docs/screens/keys`](docs/screens/keys) came from it |
+| CAD | [`cad/`](cad), [`exports/`](exports) | Parametric tray, plate, display pod, caps and knob, with STL/3MF print files |
+| Hardware drafts | [`hardware/`](hardware) | KiCad PCB drafts (Core and Pro), routing, fab exports and a costed BOM. **Engineering drafts**, see below |
+
+**Venues it trades.** Each row says exactly how far it is proven today. "Fork" means real transactions on a
+local fork of Solana mainnet. "Simulation" means pad-reviewed `simulateTransaction` against live mainnet.
+
+| Venue | What the pad and desk do | Proven |
+|---|---|---|
+| Meteora DLMM | Spot buys and sells inside the agent grant | Fork fills ([grant](docs/proof/grant-fork.json), [Autopilot](docs/proof/autopilot-fork.json)) |
+| XORR Markets (pm-AMM) | Buy YES/NO, track shares and PnL, LP | Fork fills ([pad](docs/proof/pad-predict.json)). Resolve/claim **BLOCKED** on `PYTH_API_KEY` |
+| Phoenix (order-book perps) | Open, collateral, close half/all, short; Flight builder | Fork transactions ([pad](docs/proof/pad-perps.json), [Phoenix fork](docs/proof/phoenix-fork.json)) |
+| Jupiter Perps | Long/short, collateral, TP/SL, partial and full close | Mainnet simulation ([pad](docs/proof/pad-perps.json)). Live fill needs a funded owner |
+| Jupiter Prediction | BTC/ETH Up/Down rounds | Mainnet simulation ([pad](docs/proof/pad-predict.json)). Purchase needs a funded owner in an eligible region |
+| Jupiter spot | Mint-pinned spot and xStocks swaps | Mainnet simulation ([venue checks](docs/VENUES.md)). Real swaps need a funded owner |
+| Pacifica perps | Gold/silver and shorts Phoenix can't take | Live book quotes; signature accepted on Pacifica testnet ([venue checks](docs/VENUES.md)). Orders need a Pacifica account |
+
+### Build one (hand-wired v1)
+
+The pad in the photos is hand-wired. Parts:
+
+- ESP32-S3-DevKitC-1 with a **WROOM-1 N16R8** (16 MB flash, 8 MB PSRAM: the voice buffer needs PSRAM)
+- 14 MX-style switches and keycaps, wired as a 4×4 row/column matrix (the hand-wired v1 scans one key at a time without diodes; the PCB draft adds a 1N4148W per key)
+- ILI9341 2.8" 320×240 SPI TFT (LCDwiki MSP2807 or equivalent)
+- INMP441 I2S microphone
+- MAX98357A I2S amplifier and a small 4–8 Ω speaker
+- EC11 rotary encoder for the knob (optional: firmware pins are reserved, but the pictured prototype has none yet)
+- 3D-printed tray, plate, display pod and knob from [`exports/`](exports) (sources in [`cad/`](cad)), plus dupont leads and USB-C power
+
+Wiring, generated from the firmware's own `config.h` (`python3 tools/wiring/diagram.py`):
+
+![Hand-wired v1 wiring](docs/images/circuit.png)
+
+Pin tables and troubleshooting: [`firmware/README.md`](firmware/README.md). To flash:
+
+```bash
+arduino-cli core install esp32:esp32
+arduino-cli lib install WiFiManager "Adafruit ILI9341" "ArduinoJson@7.4.3" "NimBLE-Arduino@2.5.0"
+arduino-cli compile --fqbn esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,CDCOnBoot=cdc firmware/xorrpad
+arduino-cli upload  --fqbn esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,CDCOnBoot=cdc --port <the pad's port> firmware/xorrpad
+```
+
+On first boot, join the `xorr-pad-setup` Wi-Fi, give it the desk URL and pad token, then pair it from the desk
+([Setup](#setup)). `firmware/build-unsigned.sh` builds the Pro and Core release images. Production OTA images need signing.
+
+**Manufacturing status.** The PCB in `hardware/` is an engineering draft. It isn't fabricated or tested, and its BOM
+still has open procurement gates. Assembled units depend on waitlist demand. Today a pad is the hand-wired build above.
+
+**Screens.** The pad's real screens, rendered by the firmware's own UI code: [`docs/screens/keys`](docs/screens/keys)
+and [`docs/screens/v5`](docs/screens/v5).
+
+**Solana badge build: coming soon.**
 
 ## Perps and Prediction on the pad
 
