@@ -349,3 +349,15 @@ TEST_CASE("agent detail uses its name once and preserves the full answer") {
   CHECK(xorr::agentDetailText("GRID · SOL · price inside grid") == "GRID\nSOL · price inside grid");
   CHECK(xorr::agentDetailText("Unprefixed desk answer") == "ANSWER\nUnprefixed desk answer");
 }
+
+TEST_CASE("positions use neutral ink at the precision of the displayed P&L") {
+  for (double flat : {0., -0., 0.0049, -0.0049}) {
+    CHECK(xorr::displayPnl(flat).amount == "$0.00");
+    CHECK(xorr::displayPnl(flat).direction == 0);
+  }
+  CHECK(xorr::displayPnl(-0.006).amount == "-$0.01");
+  CHECK(xorr::displayPnl(-0.006).direction == -1);
+  CHECK(xorr::displayPnl(0.006).amount == "+$0.01");
+  CHECK(xorr::displayPnl(0.006).direction == 1);
+  CHECK(xorr::displayPnl(NAN).amount == "$--");
+}

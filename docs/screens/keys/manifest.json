@@ -333,19 +333,25 @@
       "still": "12-positions.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:20 NY",
         "Book P&L",
-        "+$0",
+        "$0",
         ".00",
         "1 open",
         "SOL",
-        "0.07745",
-        "+$0.00",
+        "0.07866",
+        "$0.00",
         "1 venue needs setup"
       ],
       "view": "positions",
-      "marketPrice": 64.52203,
-      "part": "fork-keys"
+      "marketPrice": 63.53048,
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T12:20:11.878Z",
+      "fork": {
+        "genesis": "Aq7hVdq9bJMzoXkUhgPpN76NuX2kcfsXw1iCXeQT4hZz",
+        "snapshotSlot": 476968477,
+        "snapshotAt": "2026-12-03T12:19:45.860Z"
+      }
     },
     {
       "n": 13,

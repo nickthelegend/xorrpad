@@ -494,7 +494,10 @@ static void drawPositions(const PadState &pad, uint32_t now) {
     return;
   }
   label(S, &xp_inter_12, XP_DIM, "Book P&L", M, BAR + 6);
-  if (pad.hasPnl) xp_money(S, money(pad.unrealised).c_str(), M - 2, BAR + 20, pad.unrealised >= 0 ? XP_UP : XP_DOWN);
+  if (pad.hasPnl) {
+    const auto pnl = xorr::displayPnl(pad.unrealised);
+    xp_money(S, pnl.amount.c_str(), M - 2, BAR + 20, pnl.direction < 0 ? XP_DOWN : pnl.direction > 0 ? XP_UP : XP_TEXT);
+  }
   else xp_money(S, "$--", M - 2, BAR + 20, XP_DIM);
   char line[48];
   snprintf(line, sizeof line, "%d open", pad.positionCount);
@@ -507,7 +510,10 @@ static void drawPositions(const PadState &pad, uint32_t now) {
     label(r, &xp_inter_14, XP_TEXT, fit(fold(p.market), &xp_inter_14, 80), 36, 6);
     snprintf(line, sizeof line, "%.4g", p.qty);
     label(r, &xp_inter_14, XP_MUTED, line, 124, 6);
-    if (p.hasPnl) xp_badge_right(r, money(p.pnl).c_str(), p.pnl >= 0 ? 1 : 2, W - 2 * M - 8, 6);
+    if (p.hasPnl) {
+      const auto pnl = xorr::displayPnl(p.pnl);
+      xp_badge_right(r, pnl.amount.c_str(), pnl.direction < 0 ? 2 : pnl.direction > 0 ? 1 : 3, W - 2 * M - 8, 6);
+    }
     else xp_badge_right(r, "P&L --", 3, W - 2 * M - 8, 6);
   }
   if (chip.length()) {

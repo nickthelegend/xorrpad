@@ -97,6 +97,14 @@ inline std::string budgetAmount(double usd) {
   return amount;
 }
 
+struct DisplayPnl { int direction; std::string amount; };
+inline DisplayPnl displayPnl(double value) {
+  if (!std::isfinite(value)) return {0, "$--"};
+  char cents[64];
+  std::snprintf(cents, sizeof cents, "%.2f", std::fabs(value));
+  if (std::string(cents) == "0.00") return {0, "$0.00"};
+  return {value < 0 ? -1 : 1, std::string(value < 0 ? "-$" : "+$") + cents};
+}
 /** A price as the pad shows it: two decimals from $1 up, four significant figures below. The desk sends the
  * feed's own decimal string (70.1535792335079) inside the trusted fields the fingerprint covers; only the
  * drawn copy is rounded, and anything that is not a positive finite number is shown as sent. */
