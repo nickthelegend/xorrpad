@@ -82,10 +82,12 @@ async function positions(peer,link,grants,venue,previous){
   if(!owner)throw Error("Connect a pad venue owner");
   const rows=venue===JUP?await jup.predictionPositions(owner):await keeperPositions(owner,await keeper(grants));
   const index=rows.length?(previous==null?0:(previous+1)%rows.length):0,p=rows[index];
-  const actions=[["Markets","back"],["Next","nextPosition"],["Detail","detail"]];
+  const actions=[["Markets","back"]];
+  if(rows.length>1)actions.push(["Next","nextPosition"]);
+  actions.push(["Detail","detail"]);
   if(p?.claimable)actions.unshift(["Claim","claim"]);
   return marketMenu(peer,{venue,network:network(venue),headline:p?(p.side.toUpperCase()+" · "+Number(p.shares.toFixed(4))+" shares"):"No positions",
-    rows:p?[["Average",dollars(p.avg)],["Mark",dollars(p.mark)],["PnL",dollars(p.pnl)]]:[],actions,
+    rows:p?[["Average",dollars(p.avg)],["Mark",dollars(p.mark)],["PnL",Number.isFinite(p.pnl) && Number(p.pnl.toFixed(4))<0 ? "-"+dollars(-p.pnl) : dollars(p.pnl)]]:[],actions,
     detail:p?safeTitle(p.name)+" · "+p.market+" · "+(p.resolved?"Resolved":"Open"):(venue===JUP && !live() && process.env.PREDICT_TEST_OWNER?"Simulation owner ":"Pad venue owner ")+owner},
     {kind:"predict",venue,index,position:p,owner});
 }

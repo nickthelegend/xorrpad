@@ -58,6 +58,7 @@ test("both outcome pills propose the keeper market and YES confirms the fork fil
   const browse=await request("desk:browse",{ticket:first.id});
   const empty=await request("desk:ticket_action",{ticket:browse.id,command:"positions"});
   assert.equal(empty.headline,"No positions");assert.equal(empty.rows.length,0);
+  assert.ok(!empty.actions.some(([,command])=>command==="nextPosition"));
   capture(empty,"prediction_positions_empty");
   // The operator authorizes exactly these two outcome instruments in the fresh fork desk.
   const limits={allow:["yes","no"].map(side=>"pmamm:"+created.market+":"+side),max_trade_usd:5,max_day_usd:10};
@@ -104,7 +105,9 @@ test("both outcome pills propose the keeper market and YES confirms the fork fil
     assert.equal(row.rows[0][0],"Average");assert.notEqual(row.rows[0][1],"—");
     const shares=Number(BigInt(steps[i].afterRaw)-BigInt(steps[i].beforeRaw))/1e6;
     assert.ok(Math.abs(Number(row.rows[0][1].slice(1))-5/shares)<0.000051);
-    assert.ok(Math.abs(Number(row.rows[2][1].slice(1))-(Number(row.rows[1][1].slice(1))*shares-5))<0.002);
+    assert.match(row.rows[2][1],/^-?\$\d/);
+    assert.ok(row.actions.some(([,command])=>command==="nextPosition"));
+    assert.ok(Math.abs(Number(row.rows[2][1].replace("$",""))-(Number(row.rows[1][1].slice(1))*shares-5))<0.002);
   }
   let resolution={status:"BLOCKED",need:"PYTH_API_KEY"},claim={...resolution};
   if(created.oracle){
