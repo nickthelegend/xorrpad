@@ -162,12 +162,19 @@ The registered Phoenix rehearsal trader signs the approved transaction.
 A funded Jupiter venue owner uses the pad's separate attended key and a
 3.8-second hold. The desk passes the owner-signed bytes to Jupiter's relay.
 
-Hold the knob and tap SELL to open XORR Markets. The cents pill follows the
-selected outcome. Click YES or NO to propose a $5 outcome purchase, then
-compare the decision code and authorize with the physical YES key. Detail
-shows the full market question. A standalone SELL press keeps its usual job.
-Knob + SCAN also opens the prediction ticket on boards with the documented
-SELL switch fault. A standalone SCAN still runs the scanner.
+Hold the knob and tap SELL for Prediction. The shared fork opens XORR Markets.
+Outside the fork the pad opens Jupiter Prediction. Turn to YES or NO to see
+its cents price. Browse opens the round's close time, Previous, Next, Positions,
+venue selection and Detail. On Jupiter a Down order buys the Down outcome's
+YES contract. Each outcome uses its own venue price.
+
+For XORR Markets, click the $5 outcome, compare the code and press YES. Read
+the decoded transaction and hold YES for 3.8 seconds. The pad’s venue owner
+signs. Positions shows shares, average paid, mark and PnL. Claim appears
+on a winning, resolved position. Click it, review the payout and hold YES.
+A missing basis appears as a dash. For Jupiter simulation, read every row
+and hold YES for 800 ms. Knob + SCAN also opens the prediction ticket on
+boards with the documented SELL switch fault.
 
 Authorize each market side in the desk risk limits before buying. The outcome
 identifiers are `pmamm:<market>:yes` and `pmamm:<market>:no`.

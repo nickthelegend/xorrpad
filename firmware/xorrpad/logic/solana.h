@@ -204,6 +204,28 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     d.name="pm-AMM swap";d.side=sides[direction];d.inputMint=a(from[direction]);d.outputMint=a(to[direction]);
     d.market=a(1);d.amount=r.le(8);d.output=r.le(8);d.decimals=6;d.source=a(0);return finish();
   }
+  if(program=="GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y" && discriminator(ix.data,"global:claim_winnings")){
+    if(ix.accounts.size()!=10 || !signer(0) || a(2)!="3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ" || a(9)!="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")return d;
+    r.at=8;d.amount=r.le(8);d.source=a(0);d.market=a(1);d.destination=a(8);d.name="pm-AMM claim";
+    d.details={"Burn all outcome shares","Redeem winners at 1 mUSDC"};return finish();
+  }
+  if(program=="3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp"){
+    if(discriminator(ix.data,"global:claim_payout") || discriminator(ix.data,"global:claim_payout2")){
+      if(ix.accounts.size()!=7 || !signer(0))return d;
+      r.at=8;d.name="Jupiter Prediction claim";d.source=a(0);d.market=a(2);d.destination=a(4);return finish();
+    }
+    if(!discriminator(ix.data,"global:create_order2") || ix.accounts.size()!=13 || !signer(1))return d;
+    r.at=8;
+    auto identifier=[&](){auto len=r.le(4);std::string s;if(len==0 || len>64){r.ok=false;return s;}
+      for(size_t i=0;i<len;i++){char c=char(r.le(1));if(!((c>='0' && c<='9') || (c>='a' && c<='f'))){r.ok=false;return s;}s+=c;}return s;};
+    auto order=identifier(),market=identifier();
+    auto yes=r.le(1),buy=r.le(1);if(yes>1 || buy>1 || !r.ok)return d;
+    d.name="Jupiter Prediction order";d.source=a(1);d.market=market;d.destination=a(4);d.side=std::string(buy?"Buy ":"Sell ")+(yes?"YES":"NO");
+    auto contracts=r.le(8),price=r.le(8);d.amount=r.le(8);d.inputMint=a(8);d.decimals=6;
+    d.details={"Order "+order,"Contracts (micro) "+std::to_string(contracts),"Limit "+usd6(price),"Deposit "+usd6(d.amount)};
+    if(r.le(1)!=0 || r.le(1)!=0 || r.le(1)!=0)return d; // Market, no integrator.
+    return finish();
+  }
   // XORR agent grant (programs/xorr-grant): the owner's one signature for an autonomous agent.
   if(program==grantProgram) {
     if(discriminator(ix.data,"global:open_grant")) {
@@ -247,6 +269,22 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     return d;
   }
   if(program=="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4") {
+    if(discriminator(ix.data,"global:route_v2")){
+      if(ix.accounts.size()<10 || !signer(0))return d;
+      r.at=8;d.amount=r.le(8);auto quoted=r.le(8),slip=r.le(2),fee=r.le(2),positive=r.le(2),steps=r.le(4);
+      if(slip>10000 || fee>10000 || positive>10000 || !steps || steps>32)return d;
+      for(size_t i=0;i<steps;i++){
+        auto variant=r.le(1);if(variant>=sizeof(jupiterLayouts)/sizeof(jupiterLayouts[0]))return d;
+        const auto &layout=jupiterLayouts[variant];if(layout.size<0)return d;
+        for(int j=0;j<layout.size;j++){auto b=r.le(1);if((layout.boolMask&(uint64_t(1)<<j)) && b>1)return d;}
+        auto bps=r.le(2),from=r.le(1),to=r.le(1);if(!bps || bps>10000)return d;
+        d.details.push_back("Route "+std::to_string(variant)+" "+std::to_string(bps)+" bps "+std::to_string(from)+" -> "+std::to_string(to));
+      }
+      d.name="Jupiter collateral route";d.source=a(1);d.destination=a(2);d.inputMint=a(3);d.outputMint=a(4);
+      d.output=(quoted/10000)*(10000-slip)+(quoted%10000)*(10000-slip)/10000;
+      d.details.push_back("Slip "+std::to_string(slip)+" fee "+std::to_string(fee)+" positive "+std::to_string(positive)+" bps");
+      return finish();
+    }
     bool shared=discriminator(ix.data,"global:shared_accounts_route");
     if(!shared && !discriminator(ix.data,"global:route"))return d;
     if(ix.accounts.size()<(shared?11u:7u) || !signer(shared?2:1))return d;
@@ -319,15 +357,22 @@ inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableDa
   v.rows={std::string(v.message.v0?"Solana v0":"Solana legacy"),"payer "+address(v.message.keys[0]),
     "signatures "+std::to_string(v.message.required),"blockhash "+address(v.message.blockhash)};
   for(const auto &l:v.message.lookups)v.rows.push_back("lookup table: "+std::to_string(l.writable.size()+l.readonly.size())+" accounts "+address(l.table));
-  // Solana lookup addresses are append-only. Pin the 95-entry Jupiter prefix observed
-  // on mainnet, and require every referenced index to lie in that authenticated prefix.
-  bool pinned=!tables.empty();
-  for(const auto &t:tables){
-    if(address(t.table)!="9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt" || t.data.size()<56+95*32 ||
-       hex(sha(t.data.data()+56,95*32).data(),32)!="d72f1875823e266635252e473bb888b8057b76469834f9e34322e10ba48aa150")pinned=false;
+  // Mainnet address tables are append-only. Accept only the observed prefix,
+  // including its table identity and the upper bound on every referenced index.
+  struct Prefix {const char *table;size_t count;const char *hash;};
+  static const Prefix trusted[]={
+    {"9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",95,"d72f1875823e266635252e473bb888b8057b76469834f9e34322e10ba48aa150"},
+    {"5zhR4AWyy4pj9G11kaMr2zkCQv2wkujQPonpvEWdH6Sb",196,"d2bd233bbd9981555580ba43ea3030d79790ffdb33720a0a6ba5d0fa7786fe25"},
+    {"6awx2Pq4uxeHsBcmutEqErz79C4TUg4EQEiBX5T5BVfX",6,"fce62a3b3a4b9a8869c109eccbe3be87aca741c3f5984be188d73d37b039beb8"}};
+  bool pinned=true;
+  for(const auto &l:v.message.lookups){
+    auto t=std::find_if(tables.begin(),tables.end(),[&](const auto &t){return t.table==l.table;});
+    auto prefix=std::find_if(std::begin(trusted),std::end(trusted),[&](const auto &p){return p.table==address(l.table);});
+    if(prefix==std::end(trusted) || t==tables.end() || t->data.size()<56+32*prefix->count ||
+       hex(sha(t->data.data()+56,32*prefix->count).data(),32)!=prefix->hash){pinned=false;break;}
+    for(const auto *indexes:{&l.writable,&l.readonly})
+      if(std::any_of(indexes->begin(),indexes->end(),[&](uint8_t i){return i>=prefix->count;}))pinned=false;
   }
-  for(const auto &l:v.message.lookups)for(const auto *indexes:{&l.writable,&l.readonly})
-    if(std::any_of(indexes->begin(),indexes->end(),[](uint8_t i){return i>=95;}))pinned=false;
   if(!v.message.lookups.empty() && !pinned){
     v.blind=true;v.rows.push_back("lookup data checked; chain authenticity unproven");
   }

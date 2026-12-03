@@ -16,9 +16,10 @@ a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 
-## Perps on the pad
+## Perps and Prediction on the pad
 
-Hold the knob and tap BUY for perps.
+Hold the knob and tap BUY for perps or SELL for prediction markets. On pads
+with the documented SELL switch fault, knob + SCAN also opens prediction.
 Perps lets you size a long or short, review a venue quote, and manage
 collateral, exits and triggers from the position screen. The screen shows
 the instrument, entry, mark, liquidation price and PnL.
@@ -27,6 +28,8 @@ the instrument, entry, mark, liquidation price and PnL.
 |---|---|---|
 | Phoenix SOL | Six confirmed local-fork transactions. Open long, deposit, withdraw, close half, close all, open short. The pad approved each message hash and the registered fork trader signed the transaction. | [Fork transactions and position](docs/proof/pad-perps.json) |
 | Jupiter Perps | Nine pad-reviewed mainnet simulations covered SOL long and short, BTC collateral changes, TP/SL, half and full closes, and replacement of an existing SOL take-profit. Live fill **BLOCKED** pending SOL and USDC at the pad venue owner. | [RPC slots, quotes and decoded reviews](docs/proof/pad-perps.json) |
+| Jupiter Prediction | Browse live BTC and ETH Up/Down rounds, choose a side for $5, and review the provider transaction. Live purchase **BLOCKED** pending SOL for fees and at least 5 USDC at the paired venue owner. | [Pad-reviewed mainnet simulation](docs/proof/pad-predict.json) |
+| XORR Markets | Two $5 fork purchases landed. The pad showed 9.510058 YES and 10.088368 NO shares, average cost, mark and PnL. Resolve and claim need the keeper's signed oracle observation. **BLOCKED** on `PYTH_API_KEY`. | [Fork evidence](docs/proof/pad-predict.json) |
 
 See the [pad controls](docs/KEYS.md), [firmware captures](docs/screens/v5/manifest.json)
 and [submission deadline](docs/HACKATHON.md).

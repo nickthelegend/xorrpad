@@ -26,12 +26,12 @@ inline bool order(const solana::Review &v){
     }
     if(d.name=="Jupiter increase position" || d.name=="Jupiter decrease position" ||
        d.name=="Jupiter create TP/SL" || d.name=="Jupiter update TP/SL" || d.name=="pm-AMM claim" ||
-       d.name=="pm-AMM swap"){
+       d.name=="pm-AMM swap" || d.name=="Jupiter Prediction claim" || d.name=="Jupiter Prediction order"){
       if(d.source!=solana::address(v.message.keys[0]))return false;
       if(replacement && (d.name!="Jupiter create TP/SL" || d.market!=replacement->market || d.destination!=replacement->destination))return false;
       ++trades;
     }else if(d.name!="ComputeBudget" && d.name!="Create token account" && d.name!="Close token account" &&
-             d.name!="Jupiter collateral swap" && d.name!="Jupiter token ledger" && d.name!="Verify oracle signature" &&
+             d.name!="Jupiter collateral route" && d.name!="Jupiter collateral swap" && d.name!="Jupiter token ledger" && d.name!="Verify oracle signature" &&
              d.name!="Doves Pyth price update" && d.name!="Doves aggregate price")return false;
   }
   return trades==1;

@@ -2,6 +2,7 @@
 #include "../xorrpad/logic/session-sign.h"
 #include "../xorrpad/logic/venue-owner.h"
 #include <fstream>
+#include <random>
 using namespace xorr::session;
 static xorr::solana::Request captured(const char *name){
   std::ifstream f(std::string("firmware/test/fixtures/")+name+".json");REQUIRE(f.good());
@@ -120,6 +121,30 @@ TEST_CASE("daily cap comes from the signed grant bytes and requires full review"
  CHECK(std::find(r.value.rows.begin(),r.value.rows.end(),"per UTC day $5.00")!=r.value.rows.end());
  xorr::solana::Approval approval;approval.configure(false,1);REQUIRE(approval.offer(r.value,1));
  CHECK_FALSE(authorizeGrant(approval,owner,3800,1).ok);
+}
+
+TEST_CASE("attended venue owner signs only the fully reviewed message with a fresh long hold"){
+ auto fixture=captured("pmamm-yes");
+ std::random_device entropy;uint8_t root[32],seed[32],pub[32];
+ for(auto &byte:root)byte=uint8_t(entropy());
+ xorr::venue::ownerSeed(root,seed);Ed25519::derivePublicKey(pub,seed);
+ auto bytes=fixture.bytes;
+ // The captured legacy message begins with its header and compact account count.
+ REQUIRE(bytes[0]==1);REQUIRE(bytes[3]==fixture.value.message.keys.size());
+ std::copy(pub,pub+32,bytes.begin()+4);
+ auto v=xorr::solana::review(bytes);
+ REQUIRE(xorr::venue::order(v));JsonDocument out;xorr::solana::Approval a;
+ a.configure(false,7);REQUIRE(a.offer(v,7));
+ CHECK_FALSE(xorr::venue::sign(root,a,bytes,3800,7,out));
+ for(size_t i=0;i<v.rows.size();++i)a.visit(i);
+ CHECK_FALSE(xorr::venue::sign(root,a,bytes,3799,7,out));
+ CHECK_FALSE(xorr::venue::sign(root,a,bytes,3800,8,out));
+ CHECK_FALSE(xorr::venue::sign(root,a,fixture.bytes,3800,7,out));
+ uint8_t another[32];std::copy(root,root+32,another);another[0]^=1;CHECK_FALSE(xorr::venue::sign(another,a,bytes,3800,7,out));
+ REQUIRE(xorr::venue::sign(root,a,bytes,3800,7,out));
+ uint8_t signature[64];REQUIRE(xorr::unhex(out["signature"].as<std::string>(),signature,64));
+ CHECK(Ed25519::verify(signature,pub,bytes.data(),bytes.size()));
+ v.blind=true;CHECK_FALSE(xorr::venue::order(v));
 }
 
 TEST_CASE("Jupiter replaces the selected trigger on the same owner and position"){

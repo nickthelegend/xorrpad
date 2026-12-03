@@ -563,7 +563,8 @@ export function createServer(mem) {
           owner:process.env.SOLANA_ADDRESS && executor.mode() === "phone" ? process.env.SOLANA_ADDRESS : (await executor.agentWalletIdentity()).address,
           sizeUsd:Number(body.size) || 1,leverage:1,reason:body.reason || "close outcome position"} : {agent:"agent",kind,side:kind==="predict"?"BUY":side,
           symbol:kind==="predict"?`pmamm:${body.market}:${side.toLowerCase()}`:body.market,
-          market:body.market,manualConfirmation:["pad-predict","pad-liq-guard"].includes(body.source) || body.reduceOnly===true,
+          market:body.market,manualConfirmation:["pad-predict","pad-market-ticket","pad-liq-guard"].includes(body.source) || body.reduceOnly===true,
+          ...(body.source==="pad-market-ticket" && kind==="predict"?{source:body.source,device:body.device}:{}),
           ...(body.reduceOnly===true?{reduceOnly:true,reducePct:body.reducePct,positionId:body.positionId,venue:body.venue}:{}),outcomeSide:kind==="predict"?side.toLowerCase():undefined,
           sizeUsd:Number(body.size),leverage:Number(body.leverage ?? 1),reason:body.reason || "agent propose tool"};
         const proposal = await propose(sig,await mem.recallBrief());
@@ -1193,8 +1194,9 @@ export function createServer(mem) {
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
   agentDesk.padlink=srv.padlink;
   srv.padlink.hardwareAction = async (m, peer) => {
-    if (m.action==="desk:prediction" || m.action==="desk:outcome") {
-      const {predictionTicket,proposePrediction}=await import("./pad-prediction-ticket.mjs");
+    if (["desk:prediction","desk:outcome","desk:browse"].includes(m.action)) {
+      const {predictionTicket,proposePrediction,predictionBrowse}=await import("./pad-prediction-ticket.mjs");
+      if(m.action==="desk:browse")return predictionBrowse(peer,m);
       return m.action==="desk:prediction"?predictionTicket(peer,grants()):proposePrediction(peer,m,srv.padlink,grants());
     }
     if (["desk:perp","desk:perp_sign","desk:perp_tools","desk:ticket_action"].includes(m.action)) {
@@ -1204,7 +1206,12 @@ export function createServer(mem) {
       if(m.action==="desk:perp_tools")return perpTools(peer,m);
       if(m.action==="desk:ticket_action"){
         const {takeCommand}=await import("./pad-market-menu.mjs");
-        return perpCommand(peer,takeCommand(peer,m),m.command,srv.padlink);
+        const context=takeCommand(peer,m);
+        if(context.kind==="predict"){
+          const {predictionCommand}=await import("./pad-prediction-ticket.mjs");
+          return predictionCommand(peer,context,m.command,srv.padlink,grants(),()=>state.armed && !srv.padlink.killed.has(peer.device));
+        }
+        return perpCommand(peer,context,m.command,srv.padlink);
       }
       return reviewPerp(peer,m,srv.padlink,()=>state.armed && !srv.padlink.killed.has(peer.device) &&
         !signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now()));

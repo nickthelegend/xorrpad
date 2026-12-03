@@ -13,6 +13,16 @@ Scorecard: [JUDGE.md](JUDGE.md).
   `PHOENIX_AUTHORITY`. The Phoenix pad ticket uses the local fork.
 - **Physical knob demo — BLOCKED.** The prototype described in the README has
   no wired encoder. Use a compatible encoder-equipped pad for the physical demo.
+- **XORR resolve and claim — BLOCKED on `PYTH_API_KEY`.** Supply it to the
+  keeper environment for a new round. The trade-only market has no signed
+  strike. A later key cannot supply that missing strike retroactively.
+- **Jupiter Prediction live purchase — BLOCKED.** The pad venue owner needs
+  SOL for fees and at least 5 USDC per order. A manual claim also needs an
+  eligible winning position. Devnet XORR discovery needs the keeper creator’s
+  public address in `XORR_KEEPER_PUBLIC_KEY` or `KEEPER_PUBLIC_KEY`.
+- **Optional devnet receipt regression — BLOCKED.** Its test wallet
+  `DbHsbDBtPHKGzEd4iC9QPPrKYhH68zchpznThZFbjxtD` needs 0.01 devnet SOL
+  and 1 mUSDC. The fork buys used a separate, locally funded owner.
 - The [current deadline](HACKATHON.md) is December 8 at 21:00 UTC.
 
 ## Event facts (read from the event page's own data, 2026-11-29)

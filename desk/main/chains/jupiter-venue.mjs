@@ -144,7 +144,7 @@ export async function predictionOrder({ owner, marketId, depositUsd }) {
   const o = r.order ?? {}, n = v => (v == null ? null : Number(v) / 1e6);
   return { tx, unsignedTx: r.transaction, order: o, execution: r.execution ?? null, requiredSigners: r.requiredSigners ?? null,
     contracts: o.contractsDecimal != null ? Number(o.contractsDecimal) : null, orderCostUsd: n(o.orderCostUsd), payoutUsd: n(o.payoutUsd),
-    maxPriceUsd: n(o.maxBuyPriceUsd), feeUsd: n(o.estimatedProtocolFeeUsd), positionPubkey: o.positionPubkey ?? null };
+    maxPriceUsd: n(o.maxBuyPriceUsd), feeUsd: n(o.estimatedTotalFeeUsd), positionPubkey: o.positionPubkey ?? null };
 }
 
 /** Forward an owner-signed prediction order to Jupiter's execute relay (Jupiter places it on the venue). */
@@ -156,5 +156,24 @@ export async function predictionExecute(signedTxBase64, context) {
 export async function predictionClaim(owner, positionPubkey) {
   const r = await jup(`/prediction/v1/positions/${new PublicKey(positionPubkey).toBase58()}/claim`, { method: "POST",
     body: JSON.stringify({ ownerPubkey: new PublicKey(owner).toBase58() }) });
-  return { tx: VersionedTransaction.deserialize(Buffer.from(r.transaction, "base64")), unsignedTx: r.transaction };
+  return { tx: VersionedTransaction.deserialize(Buffer.from(r.transaction, "base64")), unsignedTx: r.transaction, execution:r.execution };
+}
+
+export async function predictionPositions(owner){
+  owner=new PublicKey(owner).toBase58();
+  const result=[];
+  for(let start=0;;start+=100){
+    const r=await jup("/prediction/v1/positions?"+new URLSearchParams({ownerPubkey:owner,start,end:start+100}));
+    if(!Array.isArray(r.data))throw Error("Prediction positions unavailable");
+    for(const p of r.data){
+      if(p.ownerPubkey!==owner || !/^\d+$/.test(p.contractsMicro))throw Error("Prediction position changed");
+      const shares=Number(p.contractsMicro)/1e6;
+      if(!shares || p.claimed)continue;
+      const usd=v=>v!=null && Number.isFinite(Number(v))?Number(v)/1e6:null;
+      result.push({position:p.pubkey,market:p.marketId,name:[p.eventMetadata?.title,p.marketMetadata?.title].filter(Boolean).join(" / ") || p.marketId,side:p.isYes?"yes":"no",shares,
+        avg:usd(p.avgPriceUsd),mark:usd(p.markPriceUsd),pnl:usd(p.pnlUsd),resolved:p.claimable===true || ["resolved","closed"].includes(p.marketMetadata?.status),claimable:p.claimable===true});
+    }
+    if(!r.pagination?.hasNext)return result;
+    if(r.data.length!==100)throw Error("Incomplete prediction position page");
+  }
 }

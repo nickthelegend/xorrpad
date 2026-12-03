@@ -10,6 +10,7 @@ import { SessionWallet, authorizeSigning, assertSigningCluster } from './session
 import { decide } from './decide.mjs';
 import { propose, buildRouted } from './propose.mjs';
 import { walletHandoff } from './wallet-requests.mjs';
+import {signVenueOrder} from './pad-venue-owner.mjs';
 import { PadSigner } from './pad-signer.mjs';
 import { withTradeLock } from './lock.mjs';
 import { applyFill } from './trader.mjs';
@@ -112,11 +113,14 @@ export class Executor {
     if (this.#pending.has(id)) return this.#pending.get(id).public;
     try {
       await this.#gate(id,entry.proposal);
-      const mode = this.mode(), cluster = entry.proposal.routing?.best?.network;
+      const ticket=entry.proposal.signal.source==="pad-market-ticket" && entry.proposal.signal.venue==="pmamm";
+      const mode = ticket?"venue-owner":this.mode(), cluster = entry.proposal.routing?.best?.network;
       if (mode === 'session' || mode === 'pad') assertSigningCluster(cluster,{endpoint:mode==='session'?this.#connection(cluster,entry.proposal.signal.venue).rpcEndpoint:undefined});
       if(mode==='pad' && !this.padSigner)throw Error('Setup required: paired pad signer');
       const padInfo=mode==='pad'?await this.padSigner.info(readJson(this.#settings,{}).device,id):null;
-      const owner = padInfo?.publicKey || (mode === 'session' ? (await this.wallet.info()).publicKey
+      const peer=ticket?this.padSigner.link.sessionPeer(entry.proposal.signal.device):null;
+      if(ticket && !peer)throw Error("Reconnect the paired venue owner");
+      const owner = peer?(await this.padSigner.link.sessionStatus(peer.device)).venuePublicKey:padInfo?.publicKey || (mode === 'session' ? (await this.wallet.info()).publicKey
         : entry.proposal.signal.owner || (entry.proposal.signal.kind === 'perp' ? (entry.proposal.signal.venue === 'phoenix' ? process.env.PHOENIX_AUTHORITY : process.env.JUPPERPS_AUTHORITY) || process.env.SOLANA_ADDRESS : process.env.SOLANA_ADDRESS));
       if (!owner) throw new Error('Setup required: SOLANA_ADDRESS (phone wallet public key)');
       const fresh = await propose({...entry.proposal.signal,sizeUsd:entry.proposal.verdict.sizeUsd},await this.mem.recallBrief());
@@ -134,6 +138,12 @@ export class Executor {
       const record = {proposal:fresh,built,tx,connection,cluster,owner,mode,label:clusterLabel(cluster,connection.rpcEndpoint,genesisHash)}; this.#pending.set(id,record);
       if(this.crew)record.crew=await this.crew.collect(tx,{usd:fresh.verdict.sizeUsd,signalId:id,expiresAt:gated.entry.expiresAt,cluster,
         inputMint:fresh.routing?.best?.quote?.inputMint,recheck:()=>this.#gate(id,fresh)});
+      if(ticket){
+        const summary=["XORR Markets",fresh.signal.outcomeSide.toUpperCase(),"Buy "+fresh.verdict.sizeUsd+" mUSDC",
+          "Minimum "+(built.minOutputRaw/1e6)+" shares","Fee "+built.quote.fee+" mUSDC"];
+        await signVenueOrder(peer,this.padSigner.link,{id,tx,owner,cluster,expires:gated.entry.expiresAt,summary},connection,()=>this.isArmed(id,fresh));
+        return await this.#submit(id,record,tx);
+      }
       if(mode==='pad') {
         const signed=await this.padSigner.sign(tx,{device:padInfo.device,owner,signalId:id,expiresAt:gated.entry.expiresAt,cluster,
           inputMint:fresh.routing?.best?.quote?.inputMint,recheck:async()=>{await this.#gate(id,fresh);this.crew.assert(tx,fresh.verdict.sizeUsd,record.crew);}});

@@ -830,16 +830,16 @@ static void drawHardware(const PadState &p) {
     return;
   }
   if(p.deskPage=="prediction"){
-    xp_status_bar("XORR Markets","Local fork",XP_MUTED);
+    xp_status_bar(p.deskVenue.length()?p.deskVenue.c_str():"XORR Markets",p.deskNetwork.c_str(),XP_MUTED);
     lv_obj_t *hero=xp_hero(S,M,38,W-2*M,122);
     xp_eyebrow(hero,"PREDICTION",12,14);
     label(hero,&xp_inter_20,XP_TEXT,fit(p.deskHeadline,&xp_inter_20,270),12,44);
     String cents=String(p.deskChoice==1?p.deskNoCents:p.deskYesCents)+" cents";
     xp_badge_at(hero,cents.c_str(),0,12,78);
-    label(S,&xp_inter_14,XP_MUTED,"Order size  $5",M,171);
-    xp_button(S,M,198,92,36,"YES",p.deskChoice==0,true);
-    xp_button(S,M+102,198,92,36,"NO",p.deskChoice==1,true);
-    xp_button(S,M+204,198,92,36,"Detail",p.deskChoice==2,true);
+    label(S,&xp_inter_14,XP_MUTED,p.deskWindow.length()?p.deskWindow+"   $5":String("Order size  $5"),M,171);
+    xp_button(S,M,198,92,36,p.deskVenue=="Jupiter Prediction"?"YES / Up":"YES",p.deskChoice==0,true);
+    xp_button(S,M+102,198,92,36,p.deskVenue=="Jupiter Prediction"?"NO / Down":"NO",p.deskChoice==1,true);
+    xp_button(S,M+204,198,92,36,"Browse",p.deskChoice==2,true);
     return;
   }
   if(p.deskPage=="perp" || p.deskPage=="perp_fill"){

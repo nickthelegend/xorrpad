@@ -2,7 +2,10 @@
 
 The December 3 integrated firmware passed 332 native tests (6,624 assertions)
 and 33 native mirror checks. The ESP32-S3 release builds used 2,523,702
-bytes (80%) for Pro and 2,293,131 bytes (72%) for Core.
+bytes (80%) for Pro and 2,293,131 bytes (72%) for Core. The desk passed
+all 32 focused venue, signing and executor tests and all 23 browser mirror
+and perps regression tests. The v5 manifest records both resolutions of each
+of the 59 pad frames from the market rehearsals.
 
 All sends in these rehearsals target loopback validators with a checked genesis.
 Phoenix uses the frozen SOL orderbook, Rise margin math and its registered fork
@@ -19,6 +22,26 @@ requires a separate relay submission and keeper execution.
 | `XORR_PAD_JUPITER_SIM=1 node --test desk/test/pad-jupiter-sim.test.mjs` | The paired pad decodes and reviews each owner-specific request before simulation. The proof records the mainnet slot, compute units and message hash for each case. A BTC long supplies the collateral and exit cases. The pad also selected and replaced an open SOL short take-profit at mainnet simulation slot 476879361. |
 | Jupiter live order | **BLOCKED** for a live fill. Needs SOL and USDC at the paired pad's venue owner for collateral. The owner signs and Jupiter supplies the remaining relay authorization. Mainnet was simulation only. |
 | Physical knob rehearsal | **BLOCKED** on the documented prototype. Needs a wired encoder or a compatible encoder-equipped board. Captures use the paired native firmware driver and LVGL renderer. |
+
+On the shared fork, two $5 purchases put 9.510058 YES and 10.088368 NO
+shares in the pad venue owner’s accounts at slots 33 and 34. The test
+verified each confirmed message hash and checked the displayed average cost
+and PnL. The separate xorr-v2 keeper cycle recorded ten steps on the same genesis.
+
+Prediction buys require the fork keeper market, funded fork SOL and mUSDC at
+the paired venue owner, and the selected outcomes in the desk risk allowlist.
+Run `bash tools/padsim/hardware-fork-check.sh prediction` for pad buys and
+the xorr-v2 keeper cycle. Run
+`XORR_PAD_PREDICT_SIM=1 node --test desk/test/pad-jupiter-sim.test.mjs` for
+Jupiter’s live list, owner-specific order and mainnet RPC simulation. [Prediction proof](docs/proof/pad-predict.json)
+
+- **XORR resolution and claim — BLOCKED on `PYTH_API_KEY`.** The keeper needs signed strike and settlement observations. The trade-only fork market stays unresolved.
+- **Jupiter live purchase — BLOCKED.** Needs SOL for fees and at least 5 USDC at the paired pad’s venue owner. Claiming requires a resolved winning balance.
+- **XORR devnet browsing outside the fork — BLOCKED on `XORR_KEEPER_PUBLIC_KEY` or `KEEPER_PUBLIC_KEY`** for the creator whose real markets the desk should list.
+
+The encrypted pad-control regression suite passed 16 tests and skipped the live
+devnet receipt. That receipt is **BLOCKED** on 0.01 devnet SOL and 1 mUSDC at
+`DbHsbDBtPHKGzEd4iC9QPPrKYhH68zchpznThZFbjxtD`.
 
 # Round 4 · mainnet-ready + Phoenix trading (2026-11-29)
 

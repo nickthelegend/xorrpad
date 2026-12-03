@@ -74,5 +74,17 @@ if [[ "$feature" == grant ]];then suite=hardware;fi
 node --test "desk/test/pad-$suite-fork.test.mjs"
 proof="docs/proof/pad-$feature-fork.json"
 if [[ "$feature" == perp ]];then proof=docs/proof/pad-perps.json;fi
+if [[ "$feature" == prediction ]];then
+  proof=docs/proof/pad-predict.json
+  server="${XORR_V2_SERVER:-$root/../xorr-v2/server}"
+  (cd "$server" && ./node_modules/.bin/tsx keeper/fork-cycle.mjs --out "$work/xorr-v2-cycle.json")
+  node --input-type=module - "$proof" "$work/xorr-v2-cycle.json" <<'JS'
+import fs from "node:fs";
+const [proof,cycle]=process.argv.slice(2),p=JSON.parse(fs.readFileSync(proof)),v=JSON.parse(fs.readFileSync(cycle));
+if(v.network.genesis!==p.genesis || !v.steps.some(s=>s.step==="trade-yes") || !v.steps.some(s=>s.step==="trade-no"))throw Error("Incomplete xorr-v2 cycle");
+p.xorrV2Cycle=v;
+fs.writeFileSync(proof,JSON.stringify(p,null,2)+"\n");
+JS
+fi
 node tools/padsim/keys-capture-fork.mjs --hardware "$proof"
 python3 tools/uipreview/v5-heroes.py

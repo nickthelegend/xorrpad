@@ -91,3 +91,35 @@ test("paired pad reviews Jupiter perps before mainnet simulation",{skip:process.
       scope:"Mainnet simulateTransaction, sigVerify false and replaceRecentBlockhash true. No owner signature or send.",
       execution:"The local validator has no Jupiter execute relay or mainnet keeper co-signer.",steps,status:pad.history.find(m=>m.type==="status"),records,frames,reviews});
 }));
+
+test("paired pad browses active Jupiter rounds and simulates the selected outcome",{skip:process.env.XORR_PAD_PREDICT_SIM!=="1",timeout:240000},()=>paired(async({pad,until,press})=>{
+  process.env.PREDICT_TEST_OWNER=process.env.JUPPERPS_AUTHORITY;
+  const records=[],frames=[],reviews=[],steps=[];
+  const request=async(action,fields)=>{
+    const start=pad.history.length;press(action,fields);
+    const ack=await until(()=>pad.history.slice(start).find(m=>m.type==="hardware"));
+    assert.notEqual(ack.page,"error",ack.detail);return ack;
+  };
+  const capture=(name,record,choice=0)=>{records.push(record);frames.push({name,choice});};
+  let market=await request("desk:prediction",{});assert.equal(market.page,"prediction",market.detail);
+  capture("jupiter_prediction",market);
+  const browse=await request("desk:browse",{ticket:market.id});capture("jupiter_prediction_browse",browse);
+  market=await request("desk:ticket_action",{ticket:browse.id,command:"next"});
+  assert.equal(market.page,"prediction",market.detail);capture("jupiter_prediction_next",market);
+  const side=market.yesCents<=market.noCents?"yes":"no";
+  const confirm=await request("desk:outcome",{ticket:market.id,side});
+  assert.equal(confirm.page,"market_tools",confirm.detail);
+  capture("jupiter_outcome_quote",confirm);
+  const start=pad.history.length;pad.review=null;press("desk:ticket_action",{ticket:confirm.id,command:"authorize"});
+  const r=await until(()=>pad.review || pad.history.slice(start).find(m=>m.page==="error"));
+  assert.ok(r.ok,r.detail);assert.ok(r.venueEligible);assert.ok(r.reviewRows.includes("Jupiter Prediction order"),JSON.stringify(r.reviewRows));
+  assert.ok(!r.reviewRows.some(row=>row.startsWith("UNKNOWN")),JSON.stringify(r.reviewRows));
+  const hash=createHash("sha256").update(Buffer.from(pad.request.message,"hex")).digest();
+  await pad.approveReview();reviews.push({name:"jupiter_prediction_review",rows:r.reviewRows,selected:2,remainingMs:pad.request.remainingMs,fingerprint:base58(hash).slice(0,6)});
+  const result=await until(()=>pad.history.slice(start).find(m=>m.page==="market_tools" || m.page==="error"));
+  assert.equal(result.headline,"Request simulated",result.detail);capture("jupiter_prediction_sim",result);
+  steps.push({at:new Date().toISOString(),method:"simulateTransaction",sigVerify:false,owner:process.env.PREDICT_TEST_OWNER,round:market.market,side,quote:confirm.detail,
+    messageHash:hash.toString("hex"),slot:Number(result.rows[0][1]),unitsConsumed:Number(result.rows[1][1]),signed:false,sent:false});
+  const out=new URL("../../docs/proof/pad-predict.json",import.meta.url);
+  await savePadProof(out,"mainnet",{genesis:await (await mainnetConnection()).getGenesisHash(),steps,status:pad.history.find(m=>m.type==="status"),records,frames,reviews});
+}));

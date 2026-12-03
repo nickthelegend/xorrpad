@@ -11,7 +11,7 @@ single key press keeps its usual action. KILL remains available during review.
 | Alert hit | Hear the alert, read its actual threshold and propose a $5 BUY. Compare the code and press YES to place it. | [Threshold, compare code and fill](proof/pad-alert-fork.json) | [Alert through confirmation](../desk/test/pad-alert-fork.test.mjs) |
 | Phoenix SOL | Open long or short, change collateral, close half or all. The position screen reads the registered trader. | [Six fills and decoded reviews](proof/pad-perps.json) | [Phoenix fork](../desk/test/pad-perp-fork.test.mjs) |
 | Jupiter Perps | Select SOL, BTC or ETH. Manage margin, close size and TP/SL from the position. The pad distinguishes simulation from owner signing. | [Mainnet RPC simulations](proof/pad-perps.json) | [Paired rehearsal](../desk/test/pad-jupiter-sim.test.mjs) |
-| XORR Markets | See the keeper market and each outcome's cents price. Choose YES or NO and confirm the purchase. | [Outcome fills](proof/pad-prediction-fork.json) | [Prediction ticket](../desk/test/pad-prediction-fork.test.mjs) |
+| Prediction | Browse Jupiter Up/Down or the XORR keeper’s funded markets. Review YES/NO purchases, positions and eligible claims on the pad. | [Outcome buys and oracle status](proof/pad-predict.json) | [Prediction ticket](../desk/test/pad-prediction-fork.test.mjs) |
 
 The funded grant begins with one pm-AMM market. Its initial deposit and
 lifetime ceiling equal the proposed daily limit. Updates retain that lifetime

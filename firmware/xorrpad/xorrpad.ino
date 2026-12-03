@@ -900,7 +900,7 @@ void loop() {
         else deskRequest("desk:ticket_action");
       }
       else if(pad.deskPage=="prediction"){
-        if(pad.deskChoice==2){pad.detailText="Market\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        if(pad.deskChoice==2)deskRequest("desk:browse");
         else deskRequest("desk:outcome");
       }
       else if(managing){
