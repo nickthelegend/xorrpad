@@ -803,7 +803,21 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
 static void drawHardware(const PadState &p) {
-  xp_status_bar("Autopilot", "", XP_MUTED);
+  if(p.deskPage=="limits"){
+    xp_status_bar("Limits","Local fork",XP_MUTED);
+    label(S,&xp_inter_20,XP_TEXT,p.deskOpen?"Grant limits":"Proposed limits",M,32);
+    const char *names[]={"Per trade","Per day","Expires"};
+    String values[]={"$"+String(p.deskPer),"$"+String(p.deskDay),p.deskExpiry.length()?p.deskExpiry:String(p.deskMinutes)+" min"};
+    for(int i=0;i<3;i++){
+      lv_obj_t *row=xp_row(S,M,63+i*40,W-2*M,37,p.deskChoice==i);
+      label(row,&xp_inter_14,XP_MUTED,names[i],10,9);
+      xp_text_right(row,&xp_inter_16,p.deskChoice==i?XP_ACCENT:XP_TEXT,values[i].c_str(),10,8);
+    }
+    xp_button(S,M,198,144,36,p.deskOpen?"Update":"Set limits",p.deskChoice==3,true);
+    xp_button(S,M+152,198,144,36,"Revoke",p.deskChoice==4,p.deskOpen);
+    return;
+  }
+  xp_status_bar(p.deskPage=="autopilot"?"Autopilot":"Hardware desk", "", XP_MUTED);
   lv_obj_t *hero=xp_hero(S,M,30,W-2*M,80);
   xp_image(hero,p.deskOpen ? &xp_ghost_agent : &xp_ghost_paused,8,10);
   label(hero,&xp_inter_14,XP_ACCENT,p.deskState,78,12);

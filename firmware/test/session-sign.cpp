@@ -109,3 +109,12 @@ TEST_CASE("agent grant revoke: decoded, owner only, never auto"){
  auto e=grantExposure(r.value,owner);REQUIRE(e.ok);CHECK(e.amount==0);CHECK_FALSE(e.automatic);
  auto other=owner;other[1]^=1;CHECK_FALSE(grantExposure(r.value,other).ok);
 }
+
+TEST_CASE("daily cap comes from the signed grant bytes and requires full review"){
+ auto r=captured("grant-limits"); auto owner=r.value.message.keys[0];
+ REQUIRE(r.value.grant); REQUIRE_FALSE(r.value.blind);
+ REQUIRE(grantExposure(r.value,owner).ok);
+ CHECK(std::find(r.value.rows.begin(),r.value.rows.end(),"per UTC day $5.00")!=r.value.rows.end());
+ xorr::solana::Approval approval;approval.configure(false,1);REQUIRE(approval.offer(r.value,1));
+ CHECK_FALSE(authorizeGrant(approval,owner,3800,1).ok);
+}

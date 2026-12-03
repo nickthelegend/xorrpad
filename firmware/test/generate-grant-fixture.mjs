@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 const require=createRequire(new URL('../../desk/package.json',import.meta.url));
 const {PublicKey,Transaction,VersionedTransaction,SystemProgram}=require('@solana/web3.js');
 const {createTransferCheckedInstruction,getAssociatedTokenAddressSync}=require('@solana/spl-token');
-const {buildOpenGrant,buildRevoke,grantAddress}=await import('../../desk/main/grant.mjs');
+const {buildOpenGrant,buildRevoke,limitInstruction,grantAddress}=await import('../../desk/main/grant.mjs');
 const owner=new PublicKey('5ZWj7a1f8tWkjBESHKgrLmXshuXxqeY9SYcfbshpAqPG');
 const agent=new PublicKey('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM');
 const USDC='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',MUSDC='3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ';
@@ -21,6 +21,8 @@ function fixture(name,provenance,extra=[],opts={}){
   unsignedTx,message:bytes.toString('hex'),sha256:createHash('sha256').update(bytes).digest('hex'),tables:[]},null,2)+'\n');
 }
 await fixture('grant-open','desk/main/grant.mjs buildOpenGrant: 2 markets, USDC + mUSDC budgets $3/$8, 10 each funded, 0.05 SOL agent float');
+await fixture('grant-limits','Unsigned grant with owner-signed UTC daily cap',
+ [limitInstruction(owner,grantAddress(owner,agent),2000000,5000000,base.expiresAt)],{budgets:[base.budgets[0]]});
 await fixture('grant-open-drain','grant plus a hidden USDC transfer to a third party: must be refused',
  [createTransferCheckedInstruction(getAssociatedTokenAddressSync(new PublicKey(USDC),owner),new PublicKey(USDC),getAssociatedTokenAddressSync(new PublicKey(USDC),SystemProgram.programId,true),owner,5000000n,6)]);
 await fixture('grant-open-float','grant whose agent fee float is 1 SOL: must be refused',[],{agentLamports:1000000000});

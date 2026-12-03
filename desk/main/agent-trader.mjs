@@ -78,7 +78,7 @@ export class AgentTrader {
     return {
       open: true, grant: this.grant.toBase58(), vault: this.vault.toBase58(), owner: g.owner.toBase58(), agent: g.agent.toBase58(),
       expiresAt: g.expiresAt, expired: now >= g.expiresAt, secondsLeft: Math.max(0, g.expiresAt - now), trades: g.trades,
-      markets: g.markets.map(m => m.toBase58()),
+      daily: g.daily, markets: g.markets.map(m => m.toBase58()),
       budgets: g.budgets.map(b => ({ mint: b.mint.toBase58(), vault: b.vault.toBase58(), perTradeUsd: usd(b.perTrade), totalUsd: usd(b.total),
         spentUsd: usd(b.spent), leftUsd: usd(b.total - b.spent), held: usd(holdings.find(h => h.account === b.vault.toBase58())?.raw ?? 0) })),
       holdings,

@@ -443,8 +443,11 @@ void walletKeyAction(xorr::PortfolioKey::Action action) {
   screenDirty=true;
 }
 bool deskChord=false;
+uint32_t deskRefreshAt=0;
 void deskRequest(const char *action) {
   JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
+  if(!strcmp(action,"desk:autopilot")){d["refresh"]=pad.deskPage=="autopilot";deskRefreshAt=millis();}
+  if(!strcmp(action,"desk:set")){d["per"]=pad.deskPer;d["day"]=pad.deskDay;d["minutes"]=pad.deskMinutes;d["keepExpiry"]=pad.deskExpiry.length()>0;}
   padlink.send(d);
 }
 void onKey(uint8_t r, uint8_t c, bool pressed) {
@@ -858,10 +861,22 @@ void loop() {
   }
   if(pad.deskPage.length() && padDeskAvailable(pad,millis())){
     const bool home=pad.deskPage=="autopilot";
-    const int count=home?3:2;
+    const bool limits=pad.deskPage=="limits";
+    const int count=limits?5:home?3:2;
+    if(limits && pad.deskEditing && event==Knob::Turn){
+      int &value=pad.deskChoice==0?pad.deskPer:pad.deskChoice==1?pad.deskDay:pad.deskMinutes;
+      value=std::max(1,std::min(pad.deskChoice==2?43200:1000,value+knob.delta*(pad.deskChoice==2?5:1)));
+      if(pad.deskChoice==2)pad.deskExpiry="";
+      event=Knob::None;
+    }
+    if(home && uint32_t(millis()-deskRefreshAt)>=15000)deskRequest("desk:autopilot");
     if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta+count)%count;event=Knob::None;}
     if(event==Knob::Click){
-      if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+      if(limits){
+        if(pad.deskChoice<3)pad.deskEditing=!pad.deskEditing;
+        else if(pad.deskChoice==3 || pad.deskOpen)deskRequest(pad.deskChoice==3?"desk:set":"desk:revoke");
+      }
+      else if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
       else if(!home)deskRequest("desk:autopilot");
       else if(pad.deskChoice==2)deskRequest("desk:limits");
       else if(pad.deskOpen || (pad.deskRunning && pad.deskChoice==0))

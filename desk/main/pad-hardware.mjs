@@ -7,16 +7,30 @@ export async function autopilotRecord(agentDesk, grants) {
   const receipts = grants.receipts.filter(r => meta && r.grant === meta.grant);
   const describe = r => !r.ok ? "Trade refused" : r.label.split(/\s+/).slice(0, 3)
     .map(word => word.length > 15 ? "market" : word).join(" ");
+  const running=desk.scheduler.running || grants.autopilot.state().running;
   const latest = receipts[0];
   const headline = latest && (!desk.scheduler.lastPass || Date.parse(latest.at) >= Date.parse(desk.scheduler.lastPass))
     ? describe(latest) : desk.scheduler.lastPass ? "Checked desk rules" : "No recent action";
-  return { type: "hardware", page: "autopilot", state: !open ? "Asleep: no grant" : desk.scheduler.running ? "On duty" : "Paused",
-    open, running: desk.scheduler.running, headline, spent: desk.spentTodayUsd, cap: desk.dailyMaxUsd,
+  return { type: "hardware", page: "autopilot", state: !open ? "Asleep: no grant" : running ? "On duty" : "Paused",
+    open, running, headline, spent: chain?.daily ? (chain.daily.day===Math.floor(Date.now()/86400000)?chain.daily.spent:0) : desk.spentTodayUsd, cap: chain?.daily?.cap ?? desk.dailyMaxUsd,
     trades: receipts.filter(r => r.ok && r.signature).slice(0, 2).map(r => describe(r) + (r.usd ? ' $' + r.usd : '')) };
 }
 
-export async function hardwareAction(action, agentDesk, grants) {
-  if (action === "desk:pause") agentDesk.stop();
+export async function hardwareAction(action, agentDesk, grants, peer, m={}) {
+  if (["desk:limits","desk:set","desk:revoke"].includes(action)) {
+    await grants.forkEndpoint();
+    if (action==="desk:set") await grants.setPadLimits({device:peer.device,perTradeUsd:m.per,dailyUsd:m.day,minutes:m.minutes,keepExpiry:m.keepExpiry});
+    if (action==="desk:revoke") {
+      const meta=grants.meta();
+      if (!meta || meta.cluster!=="devnet" || meta.device!==peer.device) throw Error("Select grant owner pad");
+      await grants.revoke({device:peer.device});
+    }
+    const meta=grants.meta(), chain=meta && !meta.revokedAt ? await (await grants.trader()).status() : null;
+    return {type:"hardware",page:"limits",open:!!chain?.open,per:chain?.budgets[0]?.perTradeUsd ?? 1,
+      day:chain?.daily?.cap ?? 5,minutes:chain?.open?Math.max(1,Math.ceil(chain.secondsLeft/60)):60,
+      expiry:chain?.expiresAt?new Date(chain.expiresAt*1000).toISOString().slice(0,16).replace("T"," ")+"Z":null};
+  }
+  if (action === "desk:pause") { agentDesk.stop(); grants.autopilot.stop(); }
   else if (action !== "desk:autopilot") {
     const record = await autopilotRecord(agentDesk, grants);
     if (!record.open || !agentDesk.isArmed()) throw Error("Arm desk and sign grant");

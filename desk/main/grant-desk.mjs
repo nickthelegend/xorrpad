@@ -9,8 +9,8 @@ import { Connection, PublicKey, Transaction, VersionedTransaction } from "@solan
 import { appDataDir } from "./permissions.mjs";
 import { SessionWallet, assertSigningCluster } from "./session-wallet.mjs";
 import { attachPadSignature } from "./pad-signer.mjs";
-import { localForkActive, genesisOk } from "./localfork.mjs";
-import { buildOpenGrant, buildRevoke, grantAddress, readGrant } from "./grant.mjs";
+import { localForkActive, genesisOk, isLocalForkGenesis } from "./localfork.mjs";
+import { buildOpenGrant, buildRevoke, grantAddress, readGrant, limitInstruction } from "./grant.mjs";
 import { AgentTrader } from "./agent-trader.mjs";
 import { GrantAgent } from "./grant-agent.mjs";
 import { LLM } from "./llm.mjs";
@@ -128,6 +128,44 @@ export class GrantDesk {
     const r = await c.confirmTransaction({ signature, ...latest }, "confirmed");
     if (r.value.err) throw new Error(`${what} failed on chain: ${JSON.stringify(r.value.err)}`);
     return { owner: owner.toBase58(), signature, cluster };
+  }
+
+  async forkEndpoint() {
+    const rpc=rpcOf("devnet");
+    if (!sharedFork() || !isLocalForkGenesis(await conn("devnet").getGenesisHash(),rpc))
+      throw Error("Connect the local mainnet fork");
+    return rpc;
+  }
+
+  // A hardware grant starts with one pm-AMM market. Its full address, funding,
+  // lifetime cap and expiry appear in the transaction review before it can sign.
+  async setPadLimits({device, perTradeUsd, dailyUsd, minutes, keepExpiry}) {
+    await this.forkEndpoint();
+    if (![perTradeUsd,dailyUsd,minutes].every(Number.isSafeInteger) || minutes<1 || minutes>43200 ||
+        perTradeUsd<1 || dailyUsd<perTradeUsd || dailyUsd>1000) throw Error("Invalid grant limits");
+    const meta=this.meta(), open=meta && !meta.revokedAt;
+    const expiresAt=open && keepExpiry===true ? meta.expiresAt : Math.floor(Date.now()/1000)+minutes*60;
+    if (open && meta.cluster!=="devnet") throw Error("Grant belongs to another network");
+    const agent=await this.agentKey();
+    let next=meta, market=null;
+    if (!open) {
+      [market]=(await pmamm.markets()).filter(m=>m.liquidity>0).sort((a,b)=>a.endTs-b.endTs || a.market.localeCompare(b.market));
+      if (!market) throw Error("Fund a pm-AMM fork market");
+    } else if (meta.device!==device || meta.agent!==agent) throw Error("Select the grant owner pad");
+    const per=toRaw(perTradeUsd),daily=toRaw(dailyUsd);
+    const signed=await this.#padSign(device,"devnet",owner=>{
+      const grant=grantAddress(owner,agent);
+      if (open && (grant.toBase58()!==meta.grant || meta.owner!==owner.toBase58())) throw Error("Grant owner mismatch");
+      const ixs=open?[]:buildOpenGrant({owner,agent,expiresAt,markets:[market.market],
+        budgets:[{mint:pmamm.COLLATERAL,perTrade:per,total:daily,deposit:daily}],agentLamports:30000000}).instructions;
+      return [...ixs,limitInstruction(owner,grant,per,daily,expiresAt)];
+    },open?"update limits":"set limits");
+    if (!open) next={grant:grantAddress(signed.owner,agent).toBase58(),owner:signed.owner,agent,cluster:"devnet",device,
+      markets:[{venue:"pmamm",address:market.market,name:market.name}],openedAt:new Date().toISOString(),signature:signed.signature,totalUsd:dailyUsd};
+    next={...next,perTradeUsd,dailyUsd,expiresAt,limitsSignature:signed.signature};
+    await this.#save(next);
+    this.publish({type:"grant_state",state:open?"updated":"open",grant:next});
+    return next;
   }
 
   /** The owner's one grant, signed on the pad. `markets` are addresses from the catalog. */

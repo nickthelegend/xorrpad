@@ -253,6 +253,54 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "set_limits",
+      "docs": [
+        "Change a single stable budget without resetting its lifetime or UTC-day usage."
+      ],
+      "discriminator": [
+        207,
+        50,
+        250,
+        67,
+        211,
+        33,
+        70,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "grant",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "per_trade",
+          "type": "u64"
+        },
+        {
+          "name": "daily",
+          "type": "u64"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
     }
   ],
   "accounts": [
@@ -381,6 +429,11 @@
       "code": 6013,
       "name": "TotalCapExceeded",
       "msg": "total cap exceeded"
+    },
+    {
+      "code": 6014,
+      "name": "DailyCapExceeded",
+      "msg": "daily cap exceeded"
     }
   ],
   "types": [

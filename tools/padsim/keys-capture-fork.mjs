@@ -21,6 +21,11 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const args = process.argv.slice(2);
+if (args[0]==="--hardware") {
+  if (args.length<2) throw Error("Pass a hardware fork proof file");
+  const {captureHardware}=await import("./hardware-capture.mjs");
+  captureHardware(args.slice(1));process.exit(0);
+}
 const outDir = path.resolve(args.includes("--out") ? args[args.indexOf("--out") + 1] : path.join(root, "docs/screens/keys"));
 const CTL = "http://127.0.0.1:8797", DESK = "http://127.0.0.1:8710";
 const H = { authorization: `Bearer ${process.env.PAD_TOKEN || "xorr-film"}`, "content-type": "application/json" };

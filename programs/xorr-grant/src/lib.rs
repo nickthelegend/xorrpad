@@ -249,6 +249,15 @@ pub mod xorr_grant {
             b.spent = spent;
             outflows[i] = out;
         }
+        let info = g.to_account_info();
+        if info.data_len() == DAILY_SPACE {
+            let mut data = info.try_borrow_mut_data()?;
+            let mut policy = Daily::read(&data)?;
+            if policy.day != now / 86400 { policy.day = now / 86400; policy.spent = 0; }
+            policy.spent = policy.spent.checked_add(outflows[0]).ok_or(GrantError::DailyCapExceeded)?;
+            require!(policy.spent <= policy.cap, GrantError::DailyCapExceeded);
+            policy.write(&mut data)?;
+        }
         g.trades = g.trades.saturating_add(1);
         emit!(GrantTrade {
             grant: grant_key,
@@ -258,6 +267,27 @@ pub mod xorr_grant {
             trades: g.trades,
         });
         Ok(())
+    }
+
+    /// Change a single stable budget without resetting its lifetime or UTC-day usage.
+    pub fn set_limits(ctx: Context<SetLimits>, per_trade: u64, daily: u64, expires_at: i64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        require!(expires_at > now, GrantError::ExpiryInPast);
+        let grant = &mut ctx.accounts.grant;
+        require!(grant.budgets.len() == 1, GrantError::BadBudgets);
+        let budget = &mut grant.budgets[0];
+        require!(per_trade > 0 && daily >= per_trade && per_trade <= budget.total, GrantError::BadBudgets);
+        require!(budget.mint == pubkey!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v") ||
+                 budget.mint == pubkey!("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"), GrantError::BadBudgets);
+        budget.per_trade = per_trade;
+        let prior = budget.spent;
+        grant.expires_at = expires_at;
+        let info = grant.to_account_info();
+        let mut data = info.try_borrow_mut_data()?;
+        let mut policy = Daily::read(&data)?;
+        if policy.cap == 0 { policy.spent = prior; policy.day = now / 86400; }
+        policy.cap = daily;
+        policy.write(&mut data)
     }
 
     /// The owner ends the grant: every vault token account passed (vault, owner destination pairs)
@@ -374,6 +404,26 @@ pub struct OpenGrant<'info> {
     pub system_program: Program<'info, System>,
 }
 
+// Leave the legacy Anchor account layout intact. The owner opts into the fixed trailer
+// by signing set_limits, which allocates it after the maximum legacy account size.
+const DAILY_OFFSET: usize = 8 + Grant::INIT_SPACE;
+const DAILY_SPACE: usize = DAILY_OFFSET + 24;
+#[derive(AnchorSerialize, AnchorDeserialize)]
+struct Daily { cap: u64, spent: u64, day: i64 }
+impl Daily {
+    fn read(data: &[u8]) -> Result<Self> { Ok(Self::try_from_slice(&data[DAILY_OFFSET..])?) }
+    fn write(&self, data: &mut [u8]) -> Result<()> { Ok(self.serialize(&mut &mut data[DAILY_OFFSET..])?) }
+}
+
+#[derive(Accounts)]
+pub struct SetLimits<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(mut, has_one = owner, realloc = DAILY_SPACE, realloc::payer = owner, realloc::zero = true)]
+    pub grant: Account<'info, Grant>,
+    pub system_program: Program<'info, System>,
+}
+
 #[derive(Accounts)]
 pub struct Fund<'info> {
     pub owner: Signer<'info>,
@@ -462,4 +512,6 @@ pub enum GrantError {
     PerTradeCapExceeded,
     #[msg("total cap exceeded")]
     TotalCapExceeded,
+    #[msg("daily cap exceeded")]
+    DailyCapExceeded,
 }

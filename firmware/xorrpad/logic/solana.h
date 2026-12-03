@@ -213,6 +213,14 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
       }
       d.decimals=6;d.details.push_back("caps enforced on chain; revoke any time");return finish();
     }
+    if(discriminator(ix.data,"global:set_limits")) {
+      if(ix.accounts.size()!=3 || !signer(0) || !writable(0) || !writable(1) || a(2)!="11111111111111111111111111111111")return d;
+      r.at=8;auto per=r.le(8),day=r.le(8);auto expiry=int64_t(r.le(8));
+      if(!per || day<per || expiry<=0)return d;
+      d.name="XORR daily limits";d.source=a(0);d.destination=a(1);
+      d.details={"per trade "+usd6(per),"per UTC day "+usd6(day),"expires "+utc(expiry)};
+      return finish();
+    }
     if(discriminator(ix.data,"global:fund")) {
       if(ix.accounts.size()!=5 || !signer(0) || !writable(2) || !writable(3) || a(4)!="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")return d;
       r.at=8;d.amount=r.le(8);if(!d.amount)return d;
@@ -221,6 +229,7 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     if(discriminator(ix.data,"global:revoke")) {
       if(ix.accounts.size()<4 || ix.accounts.size()%2 || !signer(0) || !writable(0) || !writable(1) || !writable(2) || a(3)!="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")return d;
       r.at=8;d.name="XORR grant revoke";d.source=a(1);d.destination=a(0);
+      for(size_t i=4;i<ix.accounts.size();i+=2){d.details.push_back("sweep "+a(i));d.details.push_back("return to "+a(i+1));}
       d.details.push_back("ends the agent's grant; the vault returns to you");
       d.details.push_back("token accounts swept "+std::to_string((ix.accounts.size()-4)/2));return finish();
     }
@@ -290,7 +299,7 @@ inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableDa
     v.blind=true;v.rows.push_back("lookup data checked; chain authenticity unproven");
   }
   for(const auto &ix:v.message.instructions) {
-    auto d=decode(v.message,ix,proofs);v.blind|=!d.known;v.grant|=d.known && (d.name=="XORR agent grant" || d.name=="XORR grant revoke");
+    auto d=decode(v.message,ix,proofs);v.blind|=!d.known;v.grant|=d.known && (d.name=="XORR agent grant" || d.name=="XORR grant revoke" || d.name=="XORR daily limits");
     v.rows.push_back(d.known?d.name:"UNKNOWN / "+(d.name.empty()?std::string("instruction"):d.name));
     v.rows.push_back("program "+address(v.message.keys[ix.program]));
     if(!d.known){
@@ -303,7 +312,7 @@ inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableDa
     if(!d.market.empty())v.rows.push_back("market "+d.market);
     if(!d.inputMint.empty())v.rows.push_back("input mint "+d.inputMint);
     if(!d.outputMint.empty())v.rows.push_back("output mint "+d.outputMint);
-    if(d.name!="ComputeBudget" && d.name!="Create token account" && d.name!="XORR agent grant" && d.name!="XORR grant revoke") {
+    if(d.name!="ComputeBudget" && d.name!="Create token account" && d.name!="XORR agent grant" && d.name!="XORR grant revoke" && d.name!="XORR daily limits") {
       v.rows.push_back("amount raw "+std::to_string(d.amount));
       if(d.decimals>=0)v.rows.push_back("decimals "+std::to_string(d.decimals));
       if(d.name.find("swap")!=std::string::npos || d.name.find("route")!=std::string::npos)v.rows.push_back("minimum out raw "+std::to_string(d.output));

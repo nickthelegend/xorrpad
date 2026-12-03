@@ -134,3 +134,9 @@ Hold the knob and tap PORTFOLIO before push-to-talk starts to open Autopilot.
 Release the knob, turn to select a pill and click to use it. A matrix key closes
 the page. KILL retains its latch. Trade now runs one scheduler pass against
 the current alerts, rules and bots. Pause stops the scheduler.
+
+In Limits, turn to a row, click to edit, turn to change it and click to finish.
+Set limits or Update opens the actual transaction. Turn through every decoded
+row and hold YES for 3.8 seconds. Revoke uses the same review. The initial
+deposit and lifetime cap equal the proposed daily cap. An update preserves
+the lifetime cap and prior spending. The daily counter resets at midnight UTC.

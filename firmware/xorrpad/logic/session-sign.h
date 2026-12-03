@@ -71,19 +71,20 @@ inline Exposure grantExposure(const solana::Review &v,const solana::Key &owner){
   Exposure e;auto fail=[&](const char *s){e.error=s;return e;};
   if(!v.valid() || !v.grant || v.message.required!=1 || v.message.keys[0]!=owner)return fail("grant signer");
   if(v.blind || v.decoded.size()!=v.message.instructions.size())return fail("unmeasurable grant");
-  const auto me=solana::address(owner);std::string agent;int opens=0,revokes=0;
+  const auto me=solana::address(owner);std::string agent;int opens=0,revokes=0,limits=0;
   for(const auto &d:v.decoded){
     if(d.name=="XORR agent grant"){opens++;agent=d.destination;if(d.source!=me)return fail("grant owner");}
+    if(d.name=="XORR daily limits"){limits++;if(d.source!=me)return fail("grant owner");}
     if(d.name=="XORR grant revoke"){revokes++;if(d.destination!=me)return fail("grant owner");}
   }
-  if(opens+revokes!=1)return fail("exactly one grant");
+  if(opens>1 || limits>1 || revokes>1 || (revokes && (opens || limits)) || opens+revokes+limits==0)return fail("exactly one grant");
   for(size_t i=0;i<v.decoded.size();i++){
     const auto &d=v.decoded[i];const auto &ix=v.message.instructions[i];
     if(!d.known)return fail("unknown instruction");
-    if(d.name=="XORR agent grant" || d.name=="XORR grant revoke")continue;
+    if(d.name=="XORR agent grant" || d.name=="XORR grant revoke" || d.name=="XORR daily limits")continue;
     if(d.name=="ComputeBudget"){solana::Reader r{ix.data.data(),ix.data.size()};if(r.le(1)==3 && r.le(8)!=0)return fail("unpriced priority fee");continue;}
     if(d.name=="Create token account"){if(d.source!=me)return fail("grant setup payer");continue;}
-    if(d.name=="XORR grant fund"){if(revokes)return fail("instruction not part of a grant");if(d.amount>UINT64_MAX-e.amount)return fail("amount overflow");e.amount+=d.amount;continue;}
+    if(d.name=="XORR grant fund"){if(!opens)return fail("instruction not part of a grant");if(d.amount>UINT64_MAX-e.amount)return fail("amount overflow");e.amount+=d.amount;continue;}
     if(d.name=="System transfer"){if(d.source!=me || d.destination!=agent || d.amount>grantFeeFloat)return fail("agent fee float");continue;}
     return fail("instruction not part of a grant");
   }

@@ -42,8 +42,20 @@ for name, still, what in HEROES:
     screens.append({'screen': name, 'from': 'docs/screens/keys/' + still, 'desk_answer': steps[still].get('answer'), 'what': what,
                     'sha256': {f: sha(os.path.join(OUT, f)) for f in (name + '.png', name + '@2x.png')}})
 
+hardware = {}
+for proof in sorted(__import__('glob').glob(os.path.join(ROOT, 'docs/proof/pad-*-fork.json'))):
+    record = json.load(open(proof))
+    for frame in record.get('records', []) + [{'page': r['name'], 'row': r['rows'][r['selected']]} for r in record.get('reviews', [])]:
+        name = frame['page']
+        if os.path.exists(os.path.join(OUT, name + '@2x.png')):
+            hardware[name] = {'screen': name, 'from': os.path.relpath(proof, ROOT),
+                              'what': 'Encrypted local fork pad record', 'desk_answer': frame,
+                              'sha256': {f: sha(os.path.join(OUT, f)) for f in (name+'.png', name+'@2x.png')}}
+screens.extend(hardware.values())
+
 # the contact sheet: every 2x still, four across, captioned
 tiles = [(s, os.path.join(KEYS, s)) for s in stills] + [(os.path.basename(p), p) for p in sys.argv[1:]]
+tiles += [(name+'.png', os.path.join(OUT, name+'@2x.png')) for name in hardware]
 cols, tw, th, pad, cap = 4, 640, 480, 12, 28
 rows = (len(tiles) + cols - 1) // cols
 sheet = Image.new('RGB', (cols * (tw + pad) + pad, rows * (th + cap + pad) + pad), (24, 24, 28))

@@ -2878,3 +2878,11 @@ Autopilot passed `node --test desk/test/pad-hardware.test.mjs` and the existing
 padlink suite (one unfunded devnet skip). Native firmware passed 327 cases,
 6,545 assertions and 25 view checks. Unsigned ESP32-S3 Pro used 2,494,302
 bytes (79%) and Core used 2,263,455 bytes (71%).
+
+Grant set, update and revoke passed on the local fork through the encrypted
+pad and native Ed25519 signer. The test read back both caps and expiry, then
+verified account closure. Slots 18, 19 and 20 and the signed review rows are
+in `docs/proof/pad-grant-fork.json`. Run `bash tools/padsim/hardware-fork-check.sh grant`
+after building xorr-grant and the native drivers. Native firmware passed 328
+cases, 6,554 assertions and 25 view checks. Pro used 2,496,786 bytes (79%)
+and Core used 2,265,967 bytes (72%).

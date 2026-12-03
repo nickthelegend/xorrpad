@@ -65,6 +65,85 @@
         "kill.png": "faee4b753d244d83db6a593468e007a1aabdd7c27c17ec82179e4f3587021bf8",
         "kill@2x.png": "885e15e35769f981d857d0beb5857d62b5b8d0b0de6cd0acdcc60f594eeedc34"
       }
+    },
+    {
+      "screen": "autopilot",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "autopilot",
+        "state": "Asleep: no grant",
+        "open": false,
+        "running": false,
+        "headline": "No recent action",
+        "spent": 0,
+        "cap": 5,
+        "trades": [],
+        "refresh": false
+      },
+      "sha256": {
+        "autopilot.png": "d39c76064b752c37f15b89df5f4f93b7f67f00a2aa31dea3fed7d6b50eaa0372",
+        "autopilot@2x.png": "46cba32863204099e0e04affdf033154fbabf7106b8f014442294aeb44367bdb"
+      }
+    },
+    {
+      "screen": "limits",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "limits",
+        "open": true,
+        "per": 2,
+        "day": 4,
+        "minutes": 45,
+        "expiry": "2026-12-03 05:30Z",
+        "refresh": false
+      },
+      "sha256": {
+        "limits.png": "c55780f072cf860912de333153fd619ea0f0d11da9e5d0c0775e3bc20969f091",
+        "limits@2x.png": "b5cb24b09eeb6ed722b1b7e7c14a117fca3410de1e80bb0fb7b9ab03302da2da"
+      }
+    },
+    {
+      "screen": "grant_set",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "page": "grant_set",
+        "row": "per UTC day $5.00"
+      },
+      "sha256": {
+        "grant_set.png": "4b87d3377aa1ba5314f42b67986fc6b510223bc89dc5be8cf97a432bf2784519",
+        "grant_set@2x.png": "c35428081abe0e22d53c42b9003ff765ad0de378a9e2ebd0605d68acd904f15e"
+      }
+    },
+    {
+      "screen": "grant_update",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "page": "grant_update",
+        "row": "per UTC day $4.00"
+      },
+      "sha256": {
+        "grant_update.png": "a2c64dd448a27630705a9b35edf230e4258b7a99ce1f195fe7d78c6c0f3df5c2",
+        "grant_update@2x.png": "21cf62cc77845937ce42ebce2e538d134e9ca16e97609f9e28fee9ad285596be"
+      }
+    },
+    {
+      "screen": "grant_revoke",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "page": "grant_revoke",
+        "row": "sweep HSSEUuswbi9mZkfDdAFGLVUdVrEWErWmhX1ULM1HS4SP"
+      },
+      "sha256": {
+        "grant_revoke.png": "43a52604a7a7bd4c1059c249953336961f7373b8999e3df290d81a10dcff75dc",
+        "grant_revoke@2x.png": "193d45bb69c6333033ad4978ca28fb597a578e61703f28554b34bbcd7efcfb22"
+      }
     }
   ]
 }

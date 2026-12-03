@@ -83,6 +83,14 @@ export function buildOpenGrant({ owner, agent, expiresAt, markets, budgets, agen
   return { grant, vault, instructions: ixs };
 }
 
+export function limitInstruction(owner, grant, perTrade, daily, expiresAt) {
+  return new TransactionInstruction({ programId: PROGRAM_ID,
+    keys: [{pubkey:new PublicKey(owner),isSigner:true,isWritable:true},
+      {pubkey:new PublicKey(grant),isSigner:false,isWritable:true},
+      {pubkey:SystemProgram.programId,isSigner:false,isWritable:false}],
+    data:Buffer.concat([disc("set_limits"),u64(raw(perTrade,"per trade")),u64(raw(daily,"per day")),i64(expiresAt)]) });
+}
+
 export function decodeGrant(data) {
   const b = Buffer.from(data);
   if (!b.subarray(0, 8).equals(GRANT_DISC)) throw new Error("not a grant account");
@@ -98,7 +106,11 @@ export function decodeGrant(data) {
     const perTrade = b.readBigUInt64LE(o), total = b.readBigUInt64LE(o + 8), spent = b.readBigUInt64LE(o + 16); o += 24;
     return { mint, vault, perTrade, total, spent };
   });
-  return { owner, agent, bump, vaultBump, createdAt, expiresAt, trades, markets, budgets };
+  // Discriminator, fixed fields, both vector lengths, eight markets and two budgets.
+  const legacySize = 8 + 64 + 2 + 16 + 4 + 4 + 8*32 + 4 + 2*88;
+  const daily = b.length === legacySize+24 ? {cap:Number(b.readBigUInt64LE(legacySize))/1e6,
+    spent:Number(b.readBigUInt64LE(legacySize+8))/1e6, day:Number(b.readBigInt64LE(legacySize+16))} : null;
+  return { owner, agent, bump, vaultBump, createdAt, expiresAt, trades, markets, budgets, daily };
 }
 export async function readGrant(connection, grant) {
   const info = await connection.getAccountInfo(new PublicKey(grant), "confirmed");
