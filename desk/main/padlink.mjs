@@ -1062,7 +1062,7 @@ export class PadLink extends EventEmitter {
     for (const p of this.peers)
       if (p.device && (!p.secure || p.verified)) {
         if (e.type === "scan") {
-          p.scan={...scanRecord({summary:e.summary,markets:e.markets,signals:e.top?[e.top]:[]}),checkedCount:e.checkedCount,unavailableCount:e.unavailableCount,at:e.at};p.scanAt=Date.now();
+          p.scan={...scanRecord({summary:e.summary,markets:e.markets,signals:e.top?[e.top]:[]}),setupCount:e.setupCount,checkedCount:e.checkedCount,unavailableCount:e.unavailableCount,at:e.at};p.scanAt=Date.now();
           this.send(p,p.scan);
         }
         if (e.type === "signal") this.signal(p, e.signal);

@@ -597,9 +597,10 @@ static void drawCooldown(const PadState &pad, const PadState &p) {
 
 static void drawScan(const PadState &pad, const xorr::Scan &s) {
   header(pad);
-  const int y = ghostHero(&xp_ghost_scan, s.top.empty() ? String("No setup found") : "Top: " + fit(fold(s.top), &xp_inter_20, 230), XP_TEXT, BAR + 4);
-  rows(y + 6, {{"Checked", String(s.checkedCount), XP_TEXT}, {"Unavailable", String(s.unavailableCount), uint32_t(s.unavailableCount ? XP_MUTED : XP_TEXT)}});
-  caption("Knob: full scan", H - 20);
+  const int y = ghostHero(&xp_ghost_scan, s.top.empty() ? String(s.checkedCount ? "No setup found" : "Markets unavailable") : "Top: " + fit(fold(s.top), &xp_inter_20, 230), XP_TEXT, BAR + 4);
+  rows(y + 6, {{"Checked", String(s.checkedCount), XP_TEXT}, {"Setups", s.setupCount >= 0 ? String(s.setupCount) : s.top.empty() ? String("0") : String("1+"), XP_TEXT}});
+  if (s.unavailableCount) chipAt(String(s.unavailableCount) + " unavailable", H - 38);
+  else caption("Knob: full scan", H - 20);
 }
 
 static void drawKeymap(const PadState &pad) {

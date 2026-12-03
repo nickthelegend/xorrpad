@@ -14,6 +14,7 @@
  * its FLATTEN ALL plan and detail page. Writes <out>/NN-*.png (2x), <out>/1x/, keys-tour.mp4 and manifest.json.
  */
 import path from "node:path";
+import { request } from "node:http";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, mkdir, readdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -35,8 +36,19 @@ const desk = async (p, body) => {
 };
 const take = async (part, out, extra = {}) => {
   console.log(`keys-capture-fork: ${part}`);
-  const r = await fetch(CTL + "/pad", { method: "POST", body: JSON.stringify({ part, out, oneX: true, ...extra }) });
-  const j = await r.json(); if (!r.ok) throw Error(`${part}: ${j.error}`); return j;
+  // A cold public candle read can take several minutes. Wait for the private
+  // rig to finish filming and propagate either its error or a closed connection.
+  const response = await new Promise((resolve, reject) => {
+    const req = request(CTL + "/pad", { method: "POST", headers: { "content-type": "application/json" } }, resolve);
+    req.setTimeout(0);
+    req.on("error", reject);
+    req.end(JSON.stringify({ part, out, oneX: true, ...extra }));
+  });
+  const chunks = [];
+  for await (const chunk of response) chunks.push(chunk);
+  const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  if (response.statusCode !== 200) throw Error(`${part}: ${result.error}`);
+  return result;
 };
 
 const info = await fetch(CTL + "/info").then(r => r.json()).catch(() => null);

@@ -54,7 +54,7 @@ import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { stt, tts, padSpeech, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
 import { DeepgramVoice } from "./voice-deepgram.mjs";
-import { scan } from "./scan.mjs";
+import { scan, stopScanWarmup } from "./scan.mjs";
 import { marketCandles, regimeOf } from "./candles.mjs";
 import { MARKETS, SYMBOLS, DELISTED, delistReason, VERIFIED_MARKETS } from "./markets.mjs";
 import { active as activeChain, survey as surveyChains, assertNeverSigns } from "./chains/index.mjs";
@@ -1165,6 +1165,7 @@ export function createServer(mem) {
   srv.agentWallet = agentWallet;
   srv.agentDesk = agentDesk;
   srv.once('close',() => agentDesk.stop());
+  srv.once('close',stopScanWarmup);
   attachEvents(srv,signals,TOKEN);
   let padBrief=null;
   const refreshPadBrief=() => mem.recallBrief().then(b => {padBrief=b;}).catch(() => {padBrief=null;});

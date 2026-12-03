@@ -181,6 +181,10 @@ export async function padTaker({ pad, inbox, latest, root }) {
         if (awaiting()) await press("momentum-bot-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
         await press("sell", { anim: "sell", label: "SELL", earconKind: "sell", send: () => pad.key("sell"), frames: 55, stillAt: 35 });
         if (awaiting()) await press("sell-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
+        // A new rehearsal desk has an empty history cache. Load actual completed candles at the
+        // provider's normal pace before starting the same 40-second scan the hardware requests.
+        const {warmScanHistory} = await import("../../desk/main/scan.mjs");
+        await warmScanHistory();
         await press("scan", { anim: "scan", label: "SCAN", earconKind: "scan", send: () => pad.key("base"), frames: 75, stillAt: 30 });
         t += 8200;
         if (awaiting()) await press("scan-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });

@@ -12,9 +12,10 @@ inline bool parseScan(JsonVariantConst d,Scan &out,uint32_t now) {
   if(std::string(row["error"].as<const char*>()).empty())++next.checkedCount;else ++next.unavailableCount;
   next.markets.push_back({row["symbol"].as<const char*>(),row["error"].as<const char*>()});
  }
- for(auto key:{"checkedCount","unavailableCount"})if(!d[key].isNull() && (!d[key].is<unsigned>() || d[key].as<unsigned>()>10000))return false;
+ for(auto key:{"checkedCount","unavailableCount","setupCount"})if(!d[key].isNull() && (!d[key].is<unsigned>() || d[key].as<unsigned>()>10000))return false;
  if(!d["checkedCount"].isNull())next.checkedCount=d["checkedCount"];
  if(!d["unavailableCount"].isNull())next.unavailableCount=d["unavailableCount"];
+ if(!d["setupCount"].isNull())next.setupCount=d["setupCount"];
  auto top=d["top"];
  if(!top.isNull()){
   if(!bounded(top["symbol"],24) || !bounded(top["side"],16) || !bounded(top["strategy"],64) || !bounded(top["rationale"],256))return false;

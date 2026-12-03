@@ -19,3 +19,9 @@ TEST_CASE("F8 scan parser bounds payloads and leaves the previous answer intact 
  d["summary"]="local";m["error"]=nullptr;CHECK_FALSE(xorr::parseScan(d,s,12));
  m["error"]="";for(int i=0;i<16;i++)markets.add<JsonObject>();CHECK_FALSE(xorr::parseScan(d,s,12));
 }
+
+TEST_CASE("scan counts all setups even when only the top signal fits on the wire") {
+ JsonDocument d;d["summary"]="Three setups";d["markets"].to<JsonArray>();d["setupCount"]=3;
+ xorr::Scan scan;REQUIRE(xorr::parseScan(d,scan,1));CHECK(scan.setupCount==3);
+ d["setupCount"]=-1;CHECK_FALSE(xorr::parseScan(d,scan,2));CHECK(scan.setupCount==3);
+}

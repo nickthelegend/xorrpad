@@ -19,6 +19,29 @@ import { runBook, ema, rsi, atrPct, relativeVolume, PROVENANCE } from "./strateg
 
 export const SCAN_BUDGET_MS = 40000;
 
+// Complete cold reads in the background after the interactive budget expires. The
+// history provider paces HTTP reads. Later SCAN presses reuse its completed bars.
+const pendingHistory = new Map();
+let historyTail = Promise.resolve();
+export function warmScanHistory(symbols = VERIFIED_MARKETS, read = marketCandles) {
+  for (const symbol of symbols) {
+    if (pendingHistory.has(symbol)) continue;
+    const job = historyTail.then(async () => {
+      if (pendingHistory.get(symbol) !== job) return;
+      try { await read(symbol); }
+      catch { /* The next scan reports this market's own provider error. */ }
+      finally { if (pendingHistory.get(symbol) === job) pendingHistory.delete(symbol); }
+    });
+    pendingHistory.set(symbol, job);
+    historyTail = job;
+  }
+  return historyTail;
+}
+export function stopScanWarmup() {
+  pendingHistory.clear();
+  return historyTail;
+}
+
 /** Everything the book saw, per market — so a "nothing fired" is explainable. */
 export async function scan({ symbols = VERIFIED_MARKETS, budgetMs = SCAN_BUDGET_MS } = {}) {
   // Without the BTC series the gate cannot say "uptrend", so the gated strategies stay off and the
@@ -58,6 +81,10 @@ export async function scan({ symbols = VERIFIED_MARKETS, budgetMs = SCAN_BUDGET_
     }
   }
 
+  if (Date.now() >= deadline) {
+    const unread = markets.filter(m => m.error).map(m => m.symbol);
+    if (unread.length) void warmScanHistory(unread);
+  }
   signals.sort((a, b) => b.confidence - a.confidence);
   const read = markets.filter((m) => !m.error).length, of = `${read} of ${markets.length} markets`;
   return {

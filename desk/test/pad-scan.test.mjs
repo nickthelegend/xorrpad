@@ -12,9 +12,29 @@ import {chromium} from 'playwright';
 import {scanRecord} from '../main/pad-scan.mjs';
 import {AmbientDriver} from '../../tools/padsim/ambient.mjs';
 import {ScanPadSimulator} from '../../tools/padsim/scan.mjs';
+import {warmScanHistory,stopScanWarmup} from '../main/scan.mjs';
+test('concurrent cold scans share reads and closing stops queued work', async () => {
+ const seen=[];
+ let release;
+ const read=async symbol=>{
+  seen.push(symbol);
+  if(symbol==='SOL') await new Promise(resolve=>{release=resolve;});
+ };
+ const first=warmScanHistory(['SOL','SPYx'],read);
+ const both=warmScanHistory(['SPYx','QQQx'],read);
+ await Promise.resolve();
+ assert.deepEqual(seen,['SOL']);
+ release();await Promise.all([first,both]);
+ assert.deepEqual(seen,['SOL','SPYx','QQQx']);
+ const starting=warmScanHistory(['SOL','QQQx'],read);
+ await Promise.resolve();const closing=stopScanWarmup();
+ release();await Promise.all([starting,closing]);
+ assert.deepEqual(seen,['SOL','SPYx','QQQx','SOL']);
+});
 test('F8 bounded public SCAN record preserves verdict, unavailable markets and top setup without acceptance fields',()=>{
  const r=scanRecord({summary:'Local record boundary vector',markets:[{symbol:'LOCAL',error:'Setup required: local vector',secret:'discard'}],signals:[{symbol:'LOCAL',side:'BUY',strategy:'local',rationale:'Local parser vector',secret:'discard'}],secret:'discard'});
- assert.deepEqual(r,{type:'scan',summary:'Local record boundary vector',checkedCount:0,unavailableCount:1,markets:[{symbol:'LOCAL',error:'Setup required: local vector'}],top:{symbol:'LOCAL',side:'BUY',strategy:'local',rationale:'Local parser vector'}});
+ assert.deepEqual(r,{type:'scan',summary:'Local record boundary vector',setupCount:1,checkedCount:0,unavailableCount:1,markets:[{symbol:'LOCAL',error:'Setup required: local vector'}],top:{symbol:'LOCAL',side:'BUY',strategy:'local',rationale:'Local parser vector'}});
+ assert.equal(scanRecord({signals:[{symbol:"A"},{symbol:"B"}]}).setupCount,2);
  assert.equal(scanRecord({}).top,null);assert.match(scanRecord({}).summary,/Setup required/);
  assert.ok(Buffer.byteLength(JSON.stringify(scanRecord({summary:'x'.repeat(800),markets:Array(20).fill({symbol:'LOCAL',error:'x'.repeat(200)}),signals:[]})))<3000);
 });
@@ -56,5 +76,5 @@ test('F8 both live SCAN entry points reach encrypted pad, Markets and one Activi
   for(const width of [1440,375]){await page.setViewportSize({width,height:960});await delay(300);assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1 && e.getBoundingClientRect().width>0).slice(0,8).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))),[]);await page.screenshot({path:fileURLToPath(new URL(`scan-activity-${width}.png`,out)),animations:'disabled'});}
   await writeFile(new URL('scan-record.json',out),JSON.stringify({provenance:'Actual live /scan result or provider Setup required from the isolated F8 suite; no financial fixtures.',record:scanRecord(last)},null,2)+'\n');
   await pad.scanTick((Date.now()+8001)>>>0);assert.equal(pad.scanVisible,false);await until(()=>peer.view.screen==='home');
- }finally{await browser?.close();server.padlink.close();await pad.close();await new Promise(r=>server.close(r));mem.stop();delete process.env.XORR_USER_DATA;await rm(dir,{recursive:true,force:true});}
+ }finally{await browser?.close();server.padlink.close();await pad.close();await new Promise(r=>server.close(r));await stopScanWarmup();mem.stop();delete process.env.XORR_USER_DATA;await rm(dir,{recursive:true,force:true});}
 });

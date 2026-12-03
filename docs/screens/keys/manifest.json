@@ -362,13 +362,14 @@
       "key": "scan",
       "anim": "scan",
       "earcon": "scan",
-      "frame": 1323,
-      "at": "2026-12-01T12:19:13.872Z",
+      "frame": 1685,
+      "at": "2026-12-03T10:08:47.575Z",
       "ok": true,
-      "answer": "SCAN · no setup on 3 of 18 markets — BTC $61,264 is below its 200-day mean $71,561 — dip buying is switched off",
+      "answer": "BUY AAPLx $0 REJECT",
       "still": "27-scan.png",
       "view": "scan",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:08:49.633Z"
     },
     {
       "n": 28,
