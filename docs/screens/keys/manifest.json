@@ -697,16 +697,22 @@
       "anim": "mic_open",
       "earcon": "mic_open",
       "frame": 15,
-      "at": "2026-12-03T11:02:41.903Z",
+      "at": "2026-12-03T11:38:30.511Z",
       "still": "27-mic-open.png",
       "labels": [
         "Scalper · Spot",
-        "06:02 NY",
+        "06:38 NY",
         "Listening…",
         "Release to send"
       ],
       "view": "home",
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T11:39:58.601Z",
+      "fork": {
+        "genesis": "4KQduPQW7tYkWoewuXx4fZyiSM1MJpnhu4eESHT3fowy",
+        "snapshotSlot": 476956884,
+        "snapshotAt": "2026-12-03T11:38:15.847Z"
+      }
     },
     {
       "n": 28,
@@ -714,19 +720,25 @@
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-03T11:02:42.299Z",
+      "at": "2026-12-03T11:38:30.990Z",
       "ok": true,
       "answer": "ok",
       "still": "28-mic-close.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
+        "06:39 NY",
         "AGENT",
-        "Ser",
+        "you've got no open SOL position",
         "Knob: full answer"
       ],
       "view": "home",
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T11:39:58.601Z",
+      "fork": {
+        "genesis": "4KQduPQW7tYkWoewuXx4fZyiSM1MJpnhu4eESHT3fowy",
+        "snapshotSlot": 476956884,
+        "snapshotAt": "2026-12-03T11:38:15.847Z"
+      }
     },
     {
       "n": 29,
@@ -736,39 +748,29 @@
       "still": "29-mic-detail.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
+        "06:39 NY",
         "AGENT REPLY",
-        "Ser, you got no open SOL position.",
-        "Memory says \"Open positions:",
-        "none,\" and the last SOL move was a",
-        "closed one, not a live hold. Closed at",
-        "$64.5022 on 0.0775 SOL, entered at",
-        "$64.5552, per the archive at 10:58.",
+        "Ser, you've got no open SOL",
+        "position. Open positions: none. SOL",
+        "is sitting at $64.07 on Jupiter, and",
+        "the baton shows a momentum agent",
+        "at $5 size, but nothing's on the",
+        "books, so nothing's live.",
         "Knob or any key closes"
       ],
       "view": "detail",
-      "speechAtFrame": 131,
-      "replyText": "Ser, you got no open SOL position. Memory says \"Open positions: none,\" and the last SOL move was a closed one, not a live hold. Closed at $64.5022 on 0.0775 SOL, entered at $64.5552, per the archive at 10:58. That's a closed trade, so no live P&L.",
+      "speechAtFrame": 130,
+      "replyText": "Ser, you've got no open SOL position. Open positions: none. SOL is sitting at $64.07 on Jupiter, and the baton shows a momentum agent at $5 size, but nothing's on the books, so nothing's live.",
       "brain": "haiku",
       "voiceOff": "",
-      "waitFrames": 59,
-      "part": "mic"
-    },
-    {
-      "n": 30,
-      "key": null,
-      "resting": "mic-detail-page-2",
-      "frame": 127,
-      "still": "30-mic-detail-page-2.png",
-      "labels": [
-        "Scalper · Spot",
-        "06:04 NY",
-        "AGENT REPLY",
-        "That's a closed trade, so no live P&L.",
-        "Knob or any key closes"
-      ],
-      "view": "detail",
-      "part": "mic"
+      "waitFrames": 58,
+      "part": "mic",
+      "capturedAt": "2026-12-03T11:39:58.601Z",
+      "fork": {
+        "genesis": "4KQduPQW7tYkWoewuXx4fZyiSM1MJpnhu4eESHT3fowy",
+        "snapshotSlot": 476956884,
+        "snapshotAt": "2026-12-03T11:38:15.847Z"
+      }
     },
     {
       "n": 31,
@@ -2357,25 +2359,25 @@
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-03T11:06:56.852Z",
+      "at": "2026-12-03T11:40:24.452Z",
       "ok": true,
       "answer": "ok",
       "still": "87-mic-close-voice-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:06 NY",
+        "06:40 NY",
         "AGENT",
-        "Ser",
+        "No open SOL position",
         "Voice off",
         "Knob: full answer"
       ],
       "view": "home",
       "part": "mic",
-      "capturedAt": "2026-12-03T11:07:00.646Z",
+      "capturedAt": "2026-12-03T11:40:29.190Z",
       "fork": {
-        "genesis": "48ToVPgnHr748KN3cEymFMAwa8hrXrPwHMemEXr4XJqp",
-        "snapshotSlot": 476948124,
-        "snapshotAt": "2026-12-03T11:06:43.454Z"
+        "genesis": "4NoB8mJRmKPH4wzjBr6JzusEMtceMu4nCLSdoMcYk7TG",
+        "snapshotSlot": 476957410,
+        "snapshotAt": "2026-12-03T11:40:11.013Z"
       }
     },
     {
@@ -2386,27 +2388,27 @@
       "still": "88-mic-detail-voice-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:06 NY",
+        "06:40 NY",
         "AGENT REPLY",
-        "Ser, you've got no open SOL",
-        "position. Positions are empty, so",
-        "there's nothing to report on P&L. SOL",
-        "is quoting at $64.34 on Jupiter.",
+        "No open SOL position on record, so",
+        "there's no P&L to report. SOL quotes",
+        "at $64.20 on Jupiter, but that's a",
+        "quote, not a fill.",
         "Voice off: Chatterbox not running",
         "Knob or any key closes"
       ],
       "view": "detail",
       "speechAtFrame": 130,
-      "replyText": "Ser, you've got no open SOL position. Positions are empty, so there's nothing to report on P&L. SOL is quoting at $64.34 on Jupiter.",
+      "replyText": "No open SOL position on record, so there's no P&L to report. SOL quotes at $64.20 on Jupiter, but that's a quote, not a fill.",
       "brain": "haiku",
       "voiceOff": "Chatterbox not running",
       "waitFrames": 58,
       "part": "mic",
-      "capturedAt": "2026-12-03T11:07:00.646Z",
+      "capturedAt": "2026-12-03T11:40:29.190Z",
       "fork": {
-        "genesis": "48ToVPgnHr748KN3cEymFMAwa8hrXrPwHMemEXr4XJqp",
-        "snapshotSlot": 476948124,
-        "snapshotAt": "2026-12-03T11:06:43.454Z"
+        "genesis": "4NoB8mJRmKPH4wzjBr6JzusEMtceMu4nCLSdoMcYk7TG",
+        "snapshotSlot": 476957410,
+        "snapshotAt": "2026-12-03T11:40:11.013Z"
       }
     }
   ]

@@ -63,3 +63,11 @@ test("refusals and spoken answers become six words or fewer", () => {
   for (const t of ["", "Hi.", "A very long answer with many words and no punctuation whatsoever in it at all"])
     assert.ok(words(replyHeadline(t)) <= 6);
 });
+
+test("MIC headlines start with the spoken answer after a greeting", () => {
+  assert.equal(replyHeadline("Ser, no open positions on the desk right now."), "No open positions");
+  assert.equal(replyHeadline("Sure. SOL is down today."), "SOL is down today");
+  assert.equal(replyHeadline("Short answer: you don't have an open SOL position. Memory shows a fill."), "No open SOL position");
+  assert.equal(replyHeadline("There are no open positions in SOL right now."), "No open SOL position");
+  assert.equal(replyHeadline("SOL is up."), "SOL is up");
+});

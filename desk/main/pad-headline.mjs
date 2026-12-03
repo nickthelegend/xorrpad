@@ -23,11 +23,21 @@ export function declinedHeadline(answer) {
 }
 /** An agent's spoken answer in six words: its first sentence when that is short, else its first clause. */
 export function replyHeadline(text) {
-  const t = String(text || "").replace(/\s+/g, " ").trim();
+  // A spoken greeting can be its own clause. Use the answer that follows it.
+  const t = String(text || "").replace(/\s+/g, " ").trim()
+    .replace(/^(?:ser|sir|hey(?: ser)?|hello|sure|okay|ok)[,!:.—–]\s+(?=\S)/i, "")
+    .replace(/^(?:short answer|quick answer|quick take):\s+(?=\S)/i, "");
   if (!t) return "";
   const sentence = t.split(/(?<=[.!?])\s/)[0].replace(/[.!?]+$/, "");
+  const flat = sentence.match(/^(?:you (?:don't|don’t|do not) have (?:an?|any)|there (?:is|are) no|you got no|no) open(?: ([a-z0-9]+))? positions?(?: (?:in|on) ([a-z0-9]+))?(.*)$/i);
+  if (flat) {
+    const market = [flat[1], flat[2]].find(word => word && /^[A-Z][A-Z0-9]{1,10}$/.test(word));
+    if (market) return `No open ${market} position`;
+    if (/(?:positions?)(?: on the desk)?(?: right now)?$/i.test(sentence)) return "No open positions";
+  }
   const words = sentence.split(" ");
   if (words.length <= 6) return sentence;
   const clause = sentence.split(/[,;:—–]\s|\s-\s/)[0].split(" ");
-  return clause.length <= 6 ? clause.join(" ") : `${words.slice(0, 5).join(" ")}…`;
+  if (clause.length <= 6) return clause.join(" ");
+  return `${words.slice(0, 5).join(" ")}…`;
 }
