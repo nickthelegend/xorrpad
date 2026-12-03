@@ -1,0 +1,129 @@
+{
+  "network": "local fork",
+  "genesis": "nj627hXR4XffSd5nBYHuDQuzug8nYs53ZRbyzuL7rie",
+  "at": "2026-12-03T05:29:57.904Z",
+  "status": {
+    "type": "status",
+    "armed": true,
+    "market": "SOL",
+    "sizeUsd": 50,
+    "remembers": false,
+    "agent": "momentum",
+    "venue": "",
+    "autoAccept": false,
+    "legacyV1": false,
+    "allowBlindSigning": false,
+    "holdThreshold": 100,
+    "liqGuardPct": 10,
+    "tiltGuard": {
+      "dailyLossUsd": 0,
+      "maxTradesHour": 0,
+      "losingCloses": 0,
+      "cooldownMinutes": 15
+    },
+    "sounds": {
+      "volume": 80,
+      "mute": false,
+      "knobTick": false,
+      "quietHours": null
+    },
+    "ambient": true,
+    "brightness": 220,
+    "night": false,
+    "highContrast": false,
+    "speakAmounts": false,
+    "leftHanded": false,
+    "usbDebug": false,
+    "killed": false,
+    "rearmRequested": false,
+    "link": "usb"
+  },
+  "created": {
+    "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+    "signature": "3Jkwm6zrZEWsEkfbFGVyzCKGyLQbUyLBtZyvHkNXd41VM1rQVujQVPqG72KSUToUR36CAUyPNCuXmvocpe3oLStP",
+    "oracle": false
+  },
+  "limits": {
+    "allow": [
+      "pmamm:AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN:yes",
+      "pmamm:AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN:no"
+    ],
+    "max_trade_usd": 5,
+    "max_day_usd": 10
+  },
+  "records": [
+    {
+      "type": "hardware",
+      "page": "prediction",
+      "network": "local fork",
+      "id": "000e0281-ae25-4e89-9a44-0be5d92a25a7",
+      "creator": "FzJv983EioeWTEZia7DtDyjkQZFKozwW1UN4iZ5pgMnZ",
+      "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+      "headline": "Fork market, no oracle",
+      "detail": "XORR fork trade-path test, no oracle",
+      "expires": "2026-12-03T05:44:51.000Z",
+      "yesCents": 50,
+      "noCents": 50,
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "prediction",
+      "network": "local fork",
+      "id": "507354e7-106a-464a-8642-77153f84c54a",
+      "creator": "FzJv983EioeWTEZia7DtDyjkQZFKozwW1UN4iZ5pgMnZ",
+      "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+      "headline": "Fork market, no oracle",
+      "detail": "XORR fork trade-path test, no oracle",
+      "expires": "2026-12-03T05:44:51.000Z",
+      "yesCents": 53,
+      "noCents": 47,
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "error",
+      "headline": "Action unavailable",
+      "detail": "Refresh prediction ticket"
+    }
+  ],
+  "frames": [
+    {
+      "name": "prediction",
+      "choice": 0
+    },
+    {
+      "name": "prediction_no",
+      "choice": 1
+    },
+    {
+      "name": "desk_error"
+    }
+  ],
+  "steps": [
+    {
+      "side": "yes",
+      "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+      "yesPrice": 0.5000000010000096,
+      "mint": "FMf15QgJymPE6983ZDd8k7He3ZNm1a1wHkhJAoN9Jrgq",
+      "owner": "FrDs6kr7z7QF7gPA7G7wvFHgdmFVLZhx6qbtgEfsBETf",
+      "beforeRaw": "0",
+      "afterRaw": "9511373",
+      "signature": "2SH9eEGDmS5nMNySuob6BuBwgzYsDxEumVB5iPM4S5yZgZcqDLGD3RzGYGWH5jvYYJDccTpV5t6aXHtx5NhXrdFB",
+      "slot": 29,
+      "sizeUsd": 5
+    },
+    {
+      "side": "no",
+      "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+      "yesPrice": 0.5303308812394258,
+      "mint": "Fsb1t9G6JTzTtpe5G9WV9DAJGyfo2JQ1gGnUjXfW1P31",
+      "owner": "FrDs6kr7z7QF7gPA7G7wvFHgdmFVLZhx6qbtgEfsBETf",
+      "beforeRaw": "0",
+      "afterRaw": "10087567",
+      "signature": "2xTyXrPA8rTDN48httdtyDNt6Y4pbpoXFZehUun8NpwcsT67d7KDEMj7vVwabfUqNYTeWwVg21DRMZxED1TvWGHn",
+      "slot": 30,
+      "sizeUsd": 5
+    }
+  ]
+}

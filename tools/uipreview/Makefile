@@ -46,7 +46,7 @@ keyframes: keyframes.cpp $(UI_DEPS) $(PAD_OBJ) $(B)/liblvgl.a ../../firmware/xor
 	$(CXX) $(CXXFLAGS) -o $@ keyframes.cpp $(PAD_OBJ) $(B)/liblvgl.a
 
 # The desk's 3D pad and mirror tests compare this native build of firmware-screen.cpp with the shipped WASM.
-screen-native: firmware-screen.cpp $(UI_DEPS) $(PAD_OBJ) $(B)/liblvgl.a
+screen-native: firmware-screen.cpp $(FW)/presentation.h $(UI_DEPS) $(PAD_OBJ) $(B)/liblvgl.a
 	$(CXX) $(CXXFLAGS) -DSCREEN_NATIVE_TEST -o $@ firmware-screen.cpp $(PAD_OBJ) $(B)/liblvgl.a
 
 shots: preview

@@ -33,6 +33,7 @@ struct PadState {
   double deskSpent=0, deskCap=0;
   int deskChoice=0,deskPer=1,deskDay=5,deskMinutes=60;
   String deskExpiry,deskAlertId,deskTicketId,deskSide;
+  int deskYesCents=0,deskNoCents=0;
   int deskSize=50,deskLeverage=2;
   double deskLiquidation=0;
   bool deskQuoted=false;
@@ -52,7 +53,7 @@ struct PadState {
   bool abilityReview=false;
   String abilityDeveloper,abilityWidget,abilityName;
   bool sessionPolicy=false;
-  bool clearSigning=false,blindSigning=false,blindAllowed=false,clearReviewed=false;
+  bool clearSigning=false,clearLocalFork=false,blindSigning=false,blindAllowed=false,clearReviewed=false;
   size_t clearPage=0;uint32_t confirmDuration=800;
   std::vector<std::string> clearRows;
   bool positionsVisible=false;

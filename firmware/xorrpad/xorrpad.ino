@@ -450,6 +450,7 @@ uint32_t deskRefreshAt=0;
 void deskRequest(const char *action) {
   JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
   if(!strcmp(action,"desk:autopilot")){d["refresh"]=pad.deskPage=="autopilot";deskRefreshAt=millis();}
+  if(!strcmp(action,"desk:outcome")){d["ticket"]=pad.deskTicketId;d["side"]=pad.deskChoice==0?"yes":"no";}
   if(!strcmp(action,"desk:perp_sign"))d["ticket"]=pad.deskTicketId;
   if(!strcmp(action,"desk:perp")){d["size"]=pad.deskSize;d["leverage"]=pad.deskLeverage;d["side"]=pad.deskSide=="short"?"short":"long";}
   if(pad.deskPage=="alert")d["alert"]=pad.deskAlertId;
@@ -467,8 +468,8 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   const uint16_t bit=uint16_t(1)<<(r*4+c);
   if(!pressed && (dismissedKeys&bit)){dismissedKeys&=~bit;return;}
   if(pressed && kb.role!=ROLE_KILL && padDeskAvailable(pad,millis()) && padlink.secureReady()) {
-    if(knob.down() && !recording && kb.id && (String(kb.id)=="portfolio" || String(kb.id)=="buy")) {
-      deskChord=true;dismissedKeys|=bit;deskRequest(String(kb.id)=="buy"?"desk:perp":"desk:autopilot");return;
+    if(const char *action=xorr::deskShortcut(kb.id,knob.down(),recording)) {
+      deskChord=true;dismissedKeys|=bit;deskRequest(action);return;
     }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
   }
@@ -869,7 +870,7 @@ void loop() {
     const bool home=pad.deskPage=="autopilot";
     const bool limits=pad.deskPage=="limits";
     const bool perp=pad.deskPage=="perp";
-    const int count=perp?6:limits?5:home?3:2;
+    const int count=perp?6:limits?5:home || pad.deskPage=="prediction"?3:2;
     if(perp && pad.deskEditing && event==Knob::Turn){
       int &v=pad.deskChoice==0?pad.deskSize:pad.deskLeverage;
       v=std::max(1,std::min(pad.deskChoice==0?1000:100,v+knob.delta));
@@ -884,7 +885,11 @@ void loop() {
     if(home && uint32_t(millis()-deskRefreshAt)>=15000)deskRequest("desk:autopilot");
     if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta+count)%count;event=Knob::None;}
     if(event==Knob::Click){
-      if(perp){
+      if(pad.deskPage=="prediction"){
+        if(pad.deskChoice==2){pad.detailText="Market\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        else deskRequest("desk:outcome");
+      }
+      else if(perp){
         if(pad.deskChoice<2)pad.deskEditing=!pad.deskEditing;
         else if(pad.deskChoice<4){pad.deskSide=pad.deskChoice==2?"long":"short";deskRequest("desk:perp");}
         else if(pad.deskChoice==5){pad.detailText="Phoenix\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
@@ -1019,7 +1024,7 @@ void loop() {
   screen.brightness(ambient?std::min(40,accessibility.brightness(accessibility.idle.last)):accessibility.brightness(millis()));
   static String lastView;static int lastSelected=-1;static uint32_t viewEpoch=0,lastViewAt=0;
   String mirrorView=padMirrorView(pad,millis());
-  int mirrorSelected=mirrorView=="journal"?pad.journal.selected:mirrorView=="predict"?pad.predict.selected:mirrorView=="flatten"?pad.flatten.page:0;
+  int mirrorSelected=pad.deskPage.length() && mirrorView==pad.deskPage?pad.deskChoice:mirrorView=="journal"?pad.journal.selected:mirrorView=="predict"?pad.predict.selected:mirrorView=="flatten"?pad.flatten.page:0;
   if(padlink.secureReady() && (lastView!=mirrorView || lastSelected!=mirrorSelected || viewEpoch!=padlink.connectionEpoch() || uint32_t(millis()-lastViewAt)>=1000)){
     JsonDocument view;view["type"]="pad_view";view["screen"]=mirrorView;view["selected"]=mirrorSelected;view["millis"]=millis();padlink.send(view);
     lastView=mirrorView;lastSelected=mirrorSelected;lastViewAt=millis();viewEpoch=padlink.connectionEpoch();

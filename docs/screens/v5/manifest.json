@@ -4,7 +4,7 @@
   "provenance": "Every answer, quote, fee, fill, position and KILL summary is the live desk's on the local fork at capture time (mainnet reads only). Fills are fork transactions, not mainnet trades.",
   "capturedAt": "2026-12-01T12:23:58.987Z",
   "size": "320x240 (the panel) and @2x (nearest-neighbour)",
-  "contactSheet": "contact-sheet.png (every 2x still of docs/screens/keys)",
+  "contactSheet": "contact-sheet.png (key tour and hardware desk fork captures)",
   "screens": [
     {
       "screen": "market",
@@ -70,23 +70,25 @@
       "screen": "alert",
       "from": "docs/proof/pad-alert-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:51.528Z",
       "desk_answer": {
         "type": "hardware",
         "page": "alert",
         "id": "n2",
-        "headline": "SOL above $69",
-        "detail": "SOL rose above $69.000: now $70.633.",
+        "headline": "SOL above $68",
+        "detail": "SOL rose above $68.000: now $68.844.",
         "canBuy": true
       },
       "sha256": {
-        "alert.png": "0ee359aea593ebf05019477a3e3aeba4befaaaff8dfd4ba36918e870426ddaca",
-        "alert@2x.png": "5b30883a28e284e6c32b286688456edebe7086acf12c0634ce9f8c3872894380"
+        "alert.png": "0210be69eba47704967a32d95cd404419913708d3fb4b0c23259e069b19a3f55",
+        "alert@2x.png": "cc325411d44c7f708eb8fcbf0891d3fc8dc876f5d16b8feaff87a4d02253cbfc"
       }
     },
     {
-      "screen": "autopilot",
+      "screen": "autopilot_asleep",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
       "desk_answer": {
         "type": "hardware",
         "page": "autopilot",
@@ -100,77 +102,171 @@
         "refresh": false
       },
       "sha256": {
-        "autopilot.png": "d39c76064b752c37f15b89df5f4f93b7f67f00a2aa31dea3fed7d6b50eaa0372",
-        "autopilot@2x.png": "46cba32863204099e0e04affdf033154fbabf7106b8f014442294aeb44367bdb"
+        "autopilot_asleep.png": "d39c76064b752c37f15b89df5f4f93b7f67f00a2aa31dea3fed7d6b50eaa0372",
+        "autopilot_asleep@2x.png": "46cba32863204099e0e04affdf033154fbabf7106b8f014442294aeb44367bdb"
+      }
+    },
+    {
+      "screen": "limits_new",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "limits",
+        "open": false,
+        "per": 1,
+        "day": 5,
+        "minutes": 60,
+        "expiry": null,
+        "refresh": false
+      },
+      "sha256": {
+        "limits_new.png": "1cf4e03b76353194e0cdaf6081ff4bac71dcea6f9570f35640a85fe5fb4e4394",
+        "limits_new@2x.png": "5aca366097e5c171410a09aec0907ba45164c9fdc7d1538fa2ad6db6a9c52056"
+      }
+    },
+    {
+      "screen": "autopilot_paused",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "autopilot",
+        "state": "Paused",
+        "open": true,
+        "running": false,
+        "headline": "No recent action",
+        "spent": 0,
+        "cap": 5,
+        "trades": [],
+        "refresh": false
+      },
+      "sha256": {
+        "autopilot_paused.png": "0d7afd44ae4182cb8d32329ec4dc78cd0a0cc3e7a09e4ede54b9c5b4e4433144",
+        "autopilot_paused@2x.png": "6ff9467cabab51b2d29aa067061b8b5689684fda1d01936b3b57c20d70c2a00a"
+      }
+    },
+    {
+      "screen": "autopilot",
+      "from": "docs/proof/pad-grant-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "autopilot",
+        "state": "On duty",
+        "open": true,
+        "running": true,
+        "headline": "buy NO",
+        "spent": 2,
+        "cap": 5,
+        "trades": [
+          "buy NO $1",
+          "buy YES $1"
+        ],
+        "refresh": false
+      },
+      "sha256": {
+        "autopilot.png": "dce67804a88392460dfcd37499d78f56a04caaeef89c7f9aa94e09912e87eaf7",
+        "autopilot@2x.png": "a0205603471c2c0151892d052e10f2d53c07142db72cac8236765844dc7a2462"
       }
     },
     {
       "screen": "limits",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
       "desk_answer": {
         "type": "hardware",
         "page": "limits",
         "open": true,
         "per": 2,
-        "day": 4,
+        "day": 2,
         "minutes": 45,
-        "expiry": "2026-12-03 05:30Z",
+        "expiry": "2026-12-03 06:15Z",
         "refresh": false
       },
       "sha256": {
-        "limits.png": "c55780f072cf860912de333153fd619ea0f0d11da9e5d0c0775e3bc20969f091",
-        "limits@2x.png": "b5cb24b09eeb6ed722b1b7e7c14a117fca3410de1e80bb0fb7b9ab03302da2da"
+        "limits.png": "f7062cb003de1b29565accb8dab68bb393b11923e02d7010e1b61f97ecd6d60e",
+        "limits@2x.png": "523ac30f990fc794da5875ca6cad85de5015a6791c5f6cdc0c731790d9e89509"
       }
     },
     {
       "screen": "grant_set",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
       "desk_answer": {
         "page": "grant_set",
         "row": "per UTC day $5.00"
       },
       "sha256": {
-        "grant_set.png": "4b87d3377aa1ba5314f42b67986fc6b510223bc89dc5be8cf97a432bf2784519",
-        "grant_set@2x.png": "c35428081abe0e22d53c42b9003ff765ad0de378a9e2ebd0605d68acd904f15e"
+        "grant_set.png": "11d83f10f16e94dba9a20e409dd70f0c33721fd5f866396451225881a55cf882",
+        "grant_set@2x.png": "74ae2accc6605c129afb44ebfb176e85cd71427020333d0dc518151c1b19e399"
       }
     },
     {
       "screen": "grant_update",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
       "desk_answer": {
         "page": "grant_update",
-        "row": "per UTC day $4.00"
+        "row": "per UTC day $2.00"
       },
       "sha256": {
-        "grant_update.png": "a2c64dd448a27630705a9b35edf230e4258b7a99ce1f195fe7d78c6c0f3df5c2",
-        "grant_update@2x.png": "21cf62cc77845937ce42ebce2e538d134e9ca16e97609f9e28fee9ad285596be"
+        "grant_update.png": "53cfa7720139fc1f6cac1a5208f8095cb7b64fd25c7c9e7aeb5c47bee18a7f45",
+        "grant_update@2x.png": "6acdb8fc6d9362040e7236e8d93f20fec0e6a450721e886fa4b94ee486ee046b"
       }
     },
     {
       "screen": "grant_revoke",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:30:20.081Z",
       "desk_answer": {
         "page": "grant_revoke",
-        "row": "sweep HSSEUuswbi9mZkfDdAFGLVUdVrEWErWmhX1ULM1HS4SP"
+        "row": "sweep 1oXM6EbNDB6NSD497NfbSWmfrSRgqyQy6AGKf1gbVPe"
       },
       "sha256": {
-        "grant_revoke.png": "43a52604a7a7bd4c1059c249953336961f7373b8999e3df290d81a10dcff75dc",
-        "grant_revoke@2x.png": "193d45bb69c6333033ad4978ca28fb597a578e61703f28554b34bbcd7efcfb22"
+        "grant_revoke.png": "78efc9d9c7b6c47dc557d38fbae8d5c1061fba5d04533c983c0e1e9439c06839",
+        "grant_revoke@2x.png": "1d4309e1da9bbc9157a8383e60f06bd2ed4ec91f16c6b31bc0acb4c458650d47"
+      }
+    },
+    {
+      "screen": "perp_short",
+      "from": "docs/proof/pad-perp-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:27:29.138Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "perp",
+        "network": "local fork",
+        "id": "5050fcf6-c25b-4cfd-af88-1f7610812860",
+        "side": "short",
+        "size": 40,
+        "leverage": 3,
+        "liquidation": 99.51476752377597,
+        "detail": "Phoenix SDK liquidation after simulated fill. Cross-margin collateral $49.958155",
+        "refresh": false
+      },
+      "sha256": {
+        "perp_short.png": "ddebf931bae01d68bc418b8d00e87f6d6fb3fc49c82327c8a334c7a868f42335",
+        "perp_short@2x.png": "dda6f67821cabd4e0196d6d54f1651ac6ee4a88eb0ebfc37db9db3c11b8823c6"
       }
     },
     {
       "screen": "perp",
       "from": "docs/proof/pad-perp-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:27:29.138Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "local fork",
-        "id": "46920a20-8855-4a87-a293-d4ebc318d7f9",
+        "id": "775c8e24-5462-43c5-94d8-fa73c5375124",
         "side": "long",
         "size": 50,
         "leverage": 2,
@@ -187,14 +283,15 @@
       "screen": "perp_fill",
       "from": "docs/proof/pad-perp-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:27:29.138Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp_fill",
         "headline": "Order filled",
         "state": "Local fork",
-        "detail": "Phoenix g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
-        "signature": "g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
-        "slot": 20,
+        "detail": "Phoenix slot 18 \u00b7 3dKYzW\u2026TRKe",
+        "signature": "3dKYzWgHXCcsXf4b2on8v2fdhouHmQXyzmoFUZGXoEu1MLvS1rRRPw3m2ermm3GKLbSLU13otSSh2TerG8LMTRKe",
+        "slot": 18,
         "liquidation": 36.38146674497137,
         "inputs": {
           "positionSize": 1.39,
@@ -204,7 +301,7 @@
           "upnlRiskFactorBps": 10000,
           "collateralUsd": 49.965166
         },
-        "messageHash": "22678491e19a204d5e08adb449cbf853a93ff473114ec95428c3a02273101680",
+        "messageHash": "7aacdccbf25003c4fce2f4f363a2ba02696e9606ead9d557bb440274db10590f",
         "refresh": false
       },
       "sha256": {
@@ -216,13 +313,78 @@
       "screen": "perp_review",
       "from": "docs/proof/pad-perp-fork.json",
       "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:27:29.138Z",
       "desk_answer": {
         "page": "perp_review",
         "row": "Phoenix place order"
       },
       "sha256": {
-        "perp_review.png": "df13ed4e311d71ec66961276ef644d4a64ed6f57d4de59ec63dcad862621793f",
-        "perp_review@2x.png": "564e9a5d859ff258e970c917f5c44ad09c26825cab424001a7812ca51ec926ab"
+        "perp_review.png": "f4438ae3dcf7ad9bd9ac56e078f06ea1caeae9ac1ec85cae25a59f5ef7be204a",
+        "perp_review@2x.png": "e94af9bf0e44a9901cf5a6a7845cf2af4536eed461253b135a983dd7fa6003e4"
+      }
+    },
+    {
+      "screen": "prediction",
+      "from": "docs/proof/pad-prediction-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:29:57.904Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "prediction",
+        "network": "local fork",
+        "id": "000e0281-ae25-4e89-9a44-0be5d92a25a7",
+        "creator": "FzJv983EioeWTEZia7DtDyjkQZFKozwW1UN4iZ5pgMnZ",
+        "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+        "headline": "Fork market, no oracle",
+        "detail": "XORR fork trade-path test, no oracle",
+        "expires": "2026-12-03T05:44:51.000Z",
+        "yesCents": 50,
+        "noCents": 50,
+        "refresh": false
+      },
+      "sha256": {
+        "prediction.png": "89e55f20c7e0ced884d5cc6cb781e47c501d0191edf6c4c1ef9876cf3a741b54",
+        "prediction@2x.png": "c3b09e567aad0c8daf91326c809f8f0a42693d128f860381701759f2c9b29cc3"
+      }
+    },
+    {
+      "screen": "prediction_no",
+      "from": "docs/proof/pad-prediction-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:29:57.904Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "prediction",
+        "network": "local fork",
+        "id": "507354e7-106a-464a-8642-77153f84c54a",
+        "creator": "FzJv983EioeWTEZia7DtDyjkQZFKozwW1UN4iZ5pgMnZ",
+        "market": "AyrtnGAALPmKCRLKgdhUn9zaS59VcrqhrVEc7trTjgVN",
+        "headline": "Fork market, no oracle",
+        "detail": "XORR fork trade-path test, no oracle",
+        "expires": "2026-12-03T05:44:51.000Z",
+        "yesCents": 53,
+        "noCents": 47,
+        "refresh": false
+      },
+      "sha256": {
+        "prediction_no.png": "8de87e155d30a94d19b2f7f6a4d7aa2836741e3e937579c9e876a65013e7deea",
+        "prediction_no@2x.png": "5825fe9c21d5b2d2b39b6c6eece3b16c952a70c8886c13f94467d27dbc9a232a"
+      }
+    },
+    {
+      "screen": "desk_error",
+      "from": "docs/proof/pad-prediction-fork.json",
+      "what": "Encrypted local fork pad record",
+      "capturedAt": "2026-12-03T05:29:57.904Z",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "error",
+        "headline": "Action unavailable",
+        "detail": "Refresh prediction ticket"
+      },
+      "sha256": {
+        "desk_error.png": "184751f3bf22f1362c63f2b5cf02e144500866edfacb972a4808b80b4896ab3c",
+        "desk_error@2x.png": "3b874f574c003359d02d46d19c57692154f47e5521b9b64eeba6d88a0bf79500"
       }
     }
   ]

@@ -522,4 +522,11 @@ was copied in a separate local `xorrpad-teaser` commit; nothing was pushed.
 
 Hold the knob and tap PORTFOLIO to see Autopilot on the pad. Turn and click to
 pause the scheduler or run its rules now. The paired desk supplies its state
-and confirmed trade history. See [the key guide](docs/KEYS.md#hardware-desk).
+and confirmed trade history. Limits lets the pad set, update or revoke its
+on-chain grant. An alert can open a $5 BUY decision. Knob + BUY opens a Phoenix
+perp ticket with the venue’s liquidation price. Knob + SELL or SCAN opens the
+keeper’s YES/NO market. [Screens, fork receipts and tests](docs/HARDWARE-DESK.md).
+
+BLOCKED on the prototype: live key, TFT and speaker verification needs a
+connected pad and the SELL switch needs repair. Oracle-backed prediction
+settlement needs the keeper’s `PYTH_API_KEY` and signed expiry observation.

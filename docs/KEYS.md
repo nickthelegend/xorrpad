@@ -151,3 +151,13 @@ Leverage, click, then turn to edit and click to finish. Long or Short requests
 a quote. Review opens the exact transaction. Read each row and hold YES for
 800 ms. The pad signs the message hash and the registered fork trader signs
 the same transaction. Detail shows the quote basis or the reason it failed.
+
+Hold the knob and tap SELL to open XORR Markets. The cents pill follows the
+selected outcome. Click YES or NO to propose a $5 outcome purchase, then
+compare the decision code and authorize with the physical YES key. Detail
+shows the full market question. A standalone SELL press keeps its usual job.
+Knob + SCAN also opens the prediction ticket on boards with the documented
+SELL switch fault. A standalone SCAN still runs the scanner.
+
+Authorize each market side in the desk risk limits before buying. The outcome
+identifiers are `pmamm:<market>:yes` and `pmamm:<market>:no`.

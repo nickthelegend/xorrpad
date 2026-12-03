@@ -304,7 +304,9 @@ void drawConfirm(const PadState &pad, const ChartState &ch) {
     // What is signed is reviewed here in full, one row a page: this screen is the exception to the budget.
     const uint32_t col = pad.blindSigning ? XP_DOWN : XP_ACCENT;
     if (pad.blindSigning) lv_obj_set_style_bg_color(S, lv_color_hex(0x300806), 0);
-    header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
+    if(pad.clearLocalFork && !pad.sessionPolicy && (pad.deskPage=="perp" || pad.deskPage=="limits"))
+      xp_status_bar("Local fork",secs,XP_MUTED);
+    else header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
     label(S, &xp_inter_20, col, pad.sessionPolicy ? "Signing policy" : pad.blindSigning ? "Blind sign" : "Clear signing", M, BAR + 6);
     if (!pad.sessionPolicy) { lv_obj_t *fp = xp_text(S, &xp_inter_28, col, pad.fingerprint.c_str()); lv_obj_align(fp, LV_ALIGN_TOP_RIGHT, -M, BAR + 2); }
     lv_obj_t *card = xp_card(S, M, BAR + 40, W - 2 * M, 104);
@@ -803,6 +805,19 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
 static void drawHardware(const PadState &p) {
+  if(p.deskPage=="prediction"){
+    xp_status_bar("XORR Markets","Local fork",XP_MUTED);
+    lv_obj_t *hero=xp_hero(S,M,38,W-2*M,122);
+    xp_eyebrow(hero,"PREDICTION",12,14);
+    label(hero,&xp_inter_20,XP_TEXT,fit(p.deskHeadline,&xp_inter_20,270),12,44);
+    String cents=String(p.deskChoice==1?p.deskNoCents:p.deskYesCents)+" cents";
+    xp_badge_at(hero,cents.c_str(),0,12,78);
+    label(S,&xp_inter_14,XP_MUTED,"Order size  $5",M,171);
+    xp_button(S,M,198,92,36,"YES",p.deskChoice==0,true);
+    xp_button(S,M+102,198,92,36,"NO",p.deskChoice==1,true);
+    xp_button(S,M+204,198,92,36,"Detail",p.deskChoice==2,true);
+    return;
+  }
   if(p.deskPage=="perp" || p.deskPage=="perp_fill"){
     xp_status_bar("Perps","Local fork",XP_MUTED);
     if(p.deskPage=="perp_fill"){

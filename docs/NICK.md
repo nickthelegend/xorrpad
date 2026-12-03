@@ -66,3 +66,12 @@ Scorecard: [JUDGE.md](JUDGE.md).
 | Jupiter Perps from a phone wallet | Jupiter now co-signs perps transactions and expects its execute relay; prove.mjs uses it, but a Solana Pay wallet request would broadcast without it. Use prove.mjs (or relay support in the wallet flow, not built) |
 
 Anthropic: Autopilot reads `ANTHROPIC_API_KEY` from `~/.config/grokbot/anthropic.env` by name only.
+
+
+## Hardware desk
+
+BLOCKED on physical verification until the ESP32-S3 is connected. Repair the
+documented SELL joint to verify that chord. Knob + SCAN also opens Markets.
+Oracle market creation, settlement and claim require the keeper’s
+`PYTH_API_KEY` and signed price evidence at expiry.
+[Hardware desk](HARDWARE-DESK.md).

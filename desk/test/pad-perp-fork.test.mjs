@@ -35,8 +35,8 @@ test("Phoenix ticket routes, simulates margin, obtains a device signature and fi
   const {Memory}=await import("../main/memory.mjs"),{createServer}=await import("../main/server.mjs");
   const mem=new Memory({db:path.join(dir,"memory.db")}),server=createServer(mem),pad=new CrewPadSimulator({device:"perp-pad",serial:true});
   try{
-    await new Promise(r=>server.listen(0,"127.0.0.1",r));await pad.listen(8714);
-    const peer=server.padlink.attach(net.createConnection(8714,"127.0.0.1"),"usb");
+    await new Promise(r=>server.listen(0,"127.0.0.1",r));const address=await pad.listen(8714);
+    const peer=server.padlink.attach(net.createConnection(address.port,"127.0.0.1"),"usb");
     await wait(()=>peer.candidate || server.padlink.pendingPairings.has(pad.device));server.padlink.pair(pad.pairing);
     await wait(()=>peer.verified && pad.verified);
     pad.send({type:"key",edge:"down",id:"short-preview",action:"desk:perp",side:"short",size:40,leverage:3});
@@ -57,8 +57,8 @@ test("Phoenix ticket routes, simulates margin, obtains a device signature and fi
     assert.equal(calculateLiquidationPriceUsd(result.inputs),ticket.liquidation);
     assert.ok(position.baseLotPosition>0n);assert.equal(approval.messageHash,result.messageHash);
     await writeFile(new URL("../../docs/proof/pad-perp-fork.json",import.meta.url),JSON.stringify({network:"local fork",genesis,
-      at:new Date().toISOString(),status:pad.history.find(m=>m.type==="status"),records:[ticket,result],
-      shortQuote:short,reviews:[{name:"perp_review",rows:review.reviewRows,selected:review.reviewRows.findIndex(r=>r.includes("Phoenix")),
+      at:new Date().toISOString(),status:pad.history.find(m=>m.type==="status"),records:[short,ticket,result],frames:[{name:"perp_short"},{name:"perp"},{name:"perp_fill"}],
+      reviews:[{name:"perp_review",rows:review.reviewRows,selected:review.reviewRows.findIndex(r=>r.includes("Phoenix")),
         remainingMs:review.remainingMs,fingerprint:review.fingerprint}],devicePublicKey:peer.candidate.pk,approval,signature:result.signature,slot:tx.slot,baseLotPosition:String(position.baseLotPosition),
       virtualQuoteLotPosition:String(position.virtualQuoteLotPosition),math:"Phoenix Rise calculateLiquidationPriceUsd on simulated post-fill account"},null,2)+"\n");
   }finally{

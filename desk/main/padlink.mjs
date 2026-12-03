@@ -411,7 +411,7 @@ export class PadLink extends EventEmitter {
   }
   // Only public display records, retained when written to the transport (not queued).
   screenSent(p, m) {
-    if (!['status','pulse','signal','signal_state','fund','portfolio','predict','outcome_positions','perps','liq_guard','flatten','ambient','scan'].includes(m.type)) return;
+    if (!['status','pulse','signal','signal_state','fund','portfolio','predict','outcome_positions','perps','liq_guard','flatten','ambient','scan','hardware'].includes(m.type)) return;
     p.screenRecords ||= {};
     p.screenRecords[m.type] = {...m, observedAt:new Date().toISOString(),sequence:(p.screenSequence=(p.screenSequence || 0)+1)};
     if(m.type==='signal_state' && m.signalId===p.screenRecords.signal?.signalId && m.state!=='awaiting')delete p.screenRecords.signal;
@@ -1380,7 +1380,7 @@ export class PadLink extends EventEmitter {
       const record=journalRecord(p,m);if(record){this.journals.set(p.device,record);this.signals?.publish({type:'pad_journal',device:p.device,revision:record.revision});}return;
     }
     if(m.type==="pad_view") {
-      if(!p.secure || !p.verified || this.preferred(p.device)!==p || !['home','ambient','journal','scan','fund','portfolio','outcomes','predict','positions','liq_guard','cooldown','flatten','decision','killed','error','autopilot','limits','alert','perp','perp_fill'].includes(m.screen) || !Number.isInteger(m.selected) || m.selected<0 || m.selected>31)throw Error('invalid pad view');
+      if(!p.secure || !p.verified || this.preferred(p.device)!==p || !['home','ambient','journal','scan','fund','portfolio','outcomes','predict','positions','liq_guard','cooldown','flatten','decision','killed','error','autopilot','limits','alert','perp','perp_fill','prediction'].includes(m.screen) || !Number.isInteger(m.selected) || m.selected<0 || m.selected>31)throw Error('invalid pad view');
       if(m.millis!=null && (!Number.isInteger(m.millis) || m.millis<0 || m.millis>0xffffffff))throw Error('invalid pad clock');
       p.view={screen:m.screen,selected:m.selected,millis:m.millis,observedAt:new Date().toISOString()};
       this.screenEvent(p);return;
@@ -1498,7 +1498,7 @@ export class PadLink extends EventEmitter {
           const record=await this.hardwareAction(m,p);
           this.send(p,{...record,refresh:m.refresh===true});
         }
-        catch (e) { this.send(p, {type:"hardware", page:"error", headline:"Desk action unavailable", detail:e.message}); }
+        catch (e) { this.send(p, {type:"hardware", page:"error", headline:"Action unavailable", detail:String(e.message).slice(0,360)}); }
         finally { p.hardwareBusy = false; }
         return;
       }

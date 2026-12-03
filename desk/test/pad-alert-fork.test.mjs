@@ -10,6 +10,7 @@ test("a real SOL price alert enters the five-dollar BUY check on the fork",{skip
   const setup=await call("/autopilot/tool",{name:"set_alert",arguments:{kind:"price",asset:"SOL",direction:"above",level}});
   assert.ok(setup.ok,setup.error);await call("/autopilot/pass",{});
   const hit=await next(start,m=>m.page==="alert");assert.equal(hit.headline,"SOL above $"+level);
+  const alarms=pad.earcons.filter(e=>e.kind==="alert");assert.equal(alarms.length,1);
   press("desk:alert_buy",{alert:hit.id});
   const signal=await next(start,m=>m.type==="signal");
   assert.equal(signal.market,"SOL");assert.equal(Number(signal.sizeUsd),5);assert.ok(signal.fingerprint);
@@ -19,5 +20,5 @@ test("a real SOL price alert enters the five-dollar BUY check on the fork",{skip
   const tx=await conn.getTransaction(receipt.signature,{maxSupportedTransactionVersion:0});assert.ok(tx);assert.equal(tx.meta.err,null);
   await writeFile(new URL("../../docs/proof/pad-alert-fork.json",import.meta.url),JSON.stringify({network:"local fork",genesis,
     at:new Date().toISOString(),observed,alert:setup.alert,records:[hit],status:pad.history.find(m=>m.type==="status"),
-    compareCode:signal.fingerprint,sizeUsd:signal.sizeUsd,signature:receipt.signature,slot:tx.slot},null,2)+"\n");
+    simulatorEarcon:alarms[0],compareCode:signal.fingerprint,sizeUsd:signal.sizeUsd,signature:receipt.signature,slot:tx.slot},null,2)+"\n");
 }));

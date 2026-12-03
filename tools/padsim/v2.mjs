@@ -219,6 +219,9 @@ export class PadSimulatorV2 extends PadSimulator {
     if(m.type==='receipt')this.chime('fill');
     if(m.type==='error')this.chime('alert');
     if(m.type==='kill_sync' && !this.killed)this.chime('kill');
+    if(m.type==='hardware' && m.page==='alert' && m.id && m.id!==this.lastDeskAlert){
+      this.lastDeskAlert=m.id;this.chime('alert');
+    }
     if(m.type==='liq_guard' && m.active && (!this.liqGuard?.active || this.liqGuard?.proposal?.positionId!==m.proposal?.positionId))this.chime('liq_alarm');
     this.emit("message", m);
     if (m.type === "ready") {

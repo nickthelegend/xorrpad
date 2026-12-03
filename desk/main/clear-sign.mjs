@@ -1,4 +1,4 @@
-import { genesisOk } from './localfork.mjs';
+import { genesisOk, isLocalForkGenesis } from './localfork.mjs';
 /** Message bytes and public lookup evidence only. No signing or submission. */
 import {createHash} from 'node:crypto';
 import {Connection,PublicKey,VersionedTransaction,AddressLookupTableAccount} from '@solana/web3.js';
@@ -47,6 +47,6 @@ export async function prepareClearSign({unsignedTx,cluster,signalId,remainingMs=
       mintProofs.push({account:account.toBase58(),owner:owner.toBase58(),mint:mint.toBase58(),program:program.toBase58(),bump});
     }
   }
-  const request={signalId,remainingMs,message:Buffer.from(tx.message.serialize()).toString('hex'),tables,mintProofs,...(sign?{sign:true}:{}),...(cosign?{cosign:true}:{})};
+  const request={signalId,remainingMs,message:Buffer.from(tx.message.serialize()).toString('hex'),tables,mintProofs,...(isLocalForkGenesis(genesis,rpc)?{localFork:true}:{}),...(sign?{sign:true}:{}),...(cosign?{cosign:true}:{})};
   return {request,...clearSignFrames(request)};
 }

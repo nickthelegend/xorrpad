@@ -25,7 +25,7 @@ public:
   xorr::solana::Upload upload;
   bool active=false;
   void reset(PadState &pad) {
-    approval.reset();upload.reset();hold.release();active=false;signing=cosigning=configuring=false;signingBytes.clear();policySeen.clear();pad.clearSigning=false;pad.sessionPolicy=false;pad.clearRows.clear();
+    approval.reset();upload.reset();hold.release();active=false;signing=cosigning=configuring=false;signingBytes.clear();policySeen.clear();pad.clearSigning=false;pad.clearLocalFork=false;pad.sessionPolicy=false;pad.clearRows.clear();
     pad.clearPage=0;pad.confirmDuration=800;
   }
   void sync(uint32_t epoch,bool secure,PadState &pad) {
@@ -81,7 +81,7 @@ public:
       }
       if(ok)ok=approval.offer(std::move(request.value),epoch);
       if(ok){
-        const auto &v=approval.get();signing=request.sign;cosigning=request.cosign;signingBytes=std::move(request.bytes);active=true;pad.clearSigning=true;pad.blindSigning=v.blind;
+        const auto &v=approval.get();signing=request.sign;cosigning=request.cosign;signingBytes=std::move(request.bytes);active=true;pad.clearSigning=true;pad.clearLocalFork=request.localFork;pad.blindSigning=v.blind;
         pad.clearRows=v.rows;pad.clearPage=0;pad.clearReviewed=false;
         pad.confirmDuration=approval.holdMs();pad.holdRequired=true;pad.holdProgress=0;
         pad.fingerprint=v.message.fingerprint.c_str();pad.signalId=request.id.c_str();pad.signalState="awaiting";

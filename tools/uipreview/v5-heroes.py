@@ -45,11 +45,12 @@ for name, still, what in HEROES:
 hardware = {}
 for proof in sorted(__import__('glob').glob(os.path.join(ROOT, 'docs/proof/pad-*-fork.json'))):
     record = json.load(open(proof))
-    for frame in record.get('records', []) + [{'page': r['name'], 'row': r['rows'][r['selected']]} for r in record.get('reviews', [])]:
-        name = frame['page']
+    frames = record.get('frames', [])
+    for i, frame in enumerate(record.get('records', []) + [{'page': r['name'], 'row': r['rows'][r['selected']]} for r in record.get('reviews', [])]):
+        name = frames[i]['name'] if i < len(frames) else frame['page']
         if os.path.exists(os.path.join(OUT, name + '@2x.png')):
             hardware[name] = {'screen': name, 'from': os.path.relpath(proof, ROOT),
-                              'what': 'Encrypted local fork pad record', 'desk_answer': frame,
+                              'what': 'Encrypted local fork pad record', 'capturedAt': record['at'], 'desk_answer': frame,
                               'sha256': {f: sha(os.path.join(OUT, f)) for f in (name+'.png', name+'@2x.png')}}
 screens.extend(hardware.values())
 
@@ -73,7 +74,7 @@ json.dump({'renderer': 'Compiled from the real firmware code: firmware/xorrpad/u
                        '(src/ui), fonts (src/fonts) and art (src/art), built for the host by tools/uipreview. The ESP32-S3 build '
                        'compiles the same files.',
            'capture': m['desk'], 'provenance': m['provenance'], 'capturedAt': m['capturedAt'],
-           'size': '320x240 (the panel) and @2x (nearest-neighbour)', 'contactSheet': 'contact-sheet.png (every 2x still of docs/screens/keys)',
+           'size': '320x240 (the panel) and @2x (nearest-neighbour)', 'contactSheet': 'contact-sheet.png (key tour and hardware desk fork captures)',
            'screens': screens}, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=2)
 print('\n'.join(f"{s['screen']:13} <- {s['from']}" for s in screens))
 print(f'contact sheet: {len(tiles)} screens')

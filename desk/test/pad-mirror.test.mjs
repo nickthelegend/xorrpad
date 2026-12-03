@@ -129,6 +129,16 @@ test('F9 outbound screen records are captured after actual writes, views validat
   assert.ok(events.some(e=>e.type==='pad_screen'));assert.ok(events.some(e=>e.type==='pad_link' && e.devices[0].killed===false));
  }finally{link.close();}
 });
+test('hardware pages replay confirmed fork records with the same firmware pixels',async()=>{
+ for(const feature of ['grant','alert','perp','prediction']){
+  const proof=JSON.parse(await readFile(path.join(repo,'docs/proof/pad-'+feature+'-fork.json')));
+  for(const hardware of proof.records){
+    const args=input(hardware.page,{hardware});
+    await parity(args,{hardwareRecord:JSON.stringify(hardware),hardwareChoice:0});
+  }
+ }
+});
+
 test('F9 every committed public v4 screen snapshot renders through the actual mirror',{timeout:90000},async()=>{
  const captures=[],out=path.join(repo,'docs/screens/v4');
  const sources=JSON.parse(await readFile(path.join(out,'release-pad-records.json'),'utf8'));

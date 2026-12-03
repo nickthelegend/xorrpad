@@ -97,3 +97,14 @@ TEST_CASE("keys: knob market mode sends one detent and never changes size") {
   CHECK(k.turn(3,30)==-1);CHECK(k.values[KnobControl::Size]==100);
   k.cycle();k.cycle();k.cycle();CHECK(k.mode==KnobControl::Size);CHECK(k.turn(1,5000)==101);
 }
+
+TEST_CASE("hardware desk chords leave plain keys and push-to-talk available"){
+  for(const auto *id:DEFAULT_IDS) {
+    CHECK(deskShortcut(id,false,false)==nullptr);
+    CHECK(deskShortcut(id,true,true)==nullptr);
+  }
+  CHECK(std::string(deskShortcut("portfolio",true,false))=="desk:autopilot");
+  CHECK(std::string(deskShortcut("buy",true,false))=="desk:perp");
+  for(const auto *id:{"sell","base","scan"})CHECK(std::string(deskShortcut(id,true,false))=="desk:prediction");
+  CHECK(deskShortcut("kill",true,false)==nullptr);
+}

@@ -78,8 +78,9 @@ int main() {
     out["ok"] = true;
     if (cmd == "clock") screenMillis = d["millis"] | 0u;
     else if (cmd == "record") { JsonVariantConst r = d["record"]; presentationMessage(r, pad, chart); sketchMessage(r); }
+    else if (cmd == "hardware_choice") pad.deskChoice=d["choice"] | 0;
     else if (cmd == "review") {
-      pad.ok=pad.pending=pad.clearSigning=pad.blindAllowed=true;pad.clearRows.clear();
+      pad.clearLocalFork=d["localFork"]==true;pad.ok=pad.pending=pad.clearSigning=pad.blindAllowed=true;pad.clearRows.clear();
       for(JsonVariantConst row:d["rows"].as<JsonArrayConst>())pad.clearRows.push_back(row.as<std::string>());
       pad.clearPage=d["selected"] | 0;pad.fingerprint=d["fingerprint"] | "";
       pad.signalDeadline=millis()+(d["remainingMs"] | 0u);

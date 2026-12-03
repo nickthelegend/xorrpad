@@ -127,7 +127,7 @@ export async function quote(input) {
   const { account } = await marketAccount(input.market);
   return quoted(account, input);
 }
-export async function price(market) { return marketState((await marketAccount(market)).account).price; }
+export async function price(market, options) { return marketState((await marketAccount(market, options)).account).price; }
 
 const ata = (mint, owner) => getAssociatedTokenAddressSync(mint, owner, true);
 const ataIx = (payer, mint, owner = payer) => createAssociatedTokenAccountIdempotentInstruction(payer, ata(mint, owner), owner, mint);

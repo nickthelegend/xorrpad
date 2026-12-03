@@ -35,6 +35,14 @@ inline KeyClass keyClass(const char *id) {
   if(!strcmp(id,"mic"))return KeyClass::Mic;
   return KeyClass::Other;
 }
+inline const char *deskShortcut(const char *id,bool knobDown,bool recording) {
+  if(!knobDown || recording || !id)return nullptr;
+  if(!strcmp(id,"portfolio"))return "desk:autopilot";
+  if(!strcmp(id,"buy"))return "desk:perp";
+  if(!strcmp(id,"sell") || !strcmp(id,"base") || !strcmp(id,"scan"))return "desk:prediction";
+  return nullptr;
+}
+
 // The earcon a key plays when its press is sent. KILL and MIC have two phases
 // each (hold/done, open/close) and choose them at the call site.
 inline Chime keyChime(KeyClass k) {

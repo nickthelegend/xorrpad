@@ -68,9 +68,7 @@ else
 fi
 export PMAMM_RPC="$SOLANA_RPC"
 XORR_LOCALFORK_GENESIS=$(solana genesis-hash --url "$SOLANA_RPC");export XORR_LOCALFORK_GENESIS
-if [[ "$feature" == prediction ]];then
-  (cd "${XORR_V2_SERVER:-$root/../xorr-v2/server}" && KEEPER_RPC="$SOLANA_RPC" ./node_modules/.bin/tsx keeper/fork-cycle.mjs --out "$work/keeper-cycle.json")
-fi
+export KEEPER_RPC="$SOLANA_RPC"
 suite=$feature
 if [[ "$feature" == grant ]];then suite=hardware;fi
 node --test "desk/test/pad-$suite-fork.test.mjs"

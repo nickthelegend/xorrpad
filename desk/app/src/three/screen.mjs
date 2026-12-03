@@ -25,6 +25,10 @@ export function firmwareFields({device, status = {}, now = Date.now()} = {}) {
       signalPrice:t.price || '',signalFee:t.fee || '',fingerprint:signal.fingerprint || '',
       signalReduceOnly:signal.reduceOnly===true,holdRequired:Number(t.size ?? signal.sizeUsd)>Number(signal.holdThreshold ?? 100)});
   }
+  if(records.hardware && view?.screen===records.hardware.page){
+    fields.hardwareRecord=JSON.stringify(records.hardware);
+    fields.hardwareChoice=view.selected || 0;
+  }
   const fund=records.fund, portfolio=records.portfolio;
   if(view?.screen==='fund' && fund)Object.assign(fields,{fundVisible:true,fundAddress:fund.address,fundUri:fund.uri,fundCluster:fund.cluster});
   if(view?.screen==='portfolio' && portfolio){

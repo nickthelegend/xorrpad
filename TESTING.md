@@ -2874,6 +2874,12 @@ The capture's fills are local-fork transactions. MIC's spoken answer needed Chat
 
 ## Hardware desk
 
+Use the lock rules for the native and ESP builds. The fork test runner takes
+both locks, starts its own ledger and stops its validator on exit. It expects
+the localfork accounts and funding keys, the built grant program, the prepared
+Phoenix snapshot and the adjacent xorr-v2 server with its keeper dependencies.
+`XORR_V2_SERVER` can point to another checkout of that server.
+
 Autopilot passed `node --test desk/test/pad-hardware.test.mjs` and the existing
 padlink suite (one unfunded devnet skip). Native firmware passed 327 cases,
 6,545 assertions and 25 view checks. Unsigned ESP32-S3 Pro used 2,494,302
@@ -2881,7 +2887,9 @@ bytes (79%) and Core used 2,263,455 bytes (71%).
 
 Grant set, update and revoke passed on the local fork through the encrypted
 pad and native Ed25519 signer. The test read back both caps and expiry, then
-verified account closure. Slots 18, 19 and 20 and the signed review rows are
+verified account closure. The final rerun set, updated and revoked in slots
+15, 18 and 20. It preserved two $1 fills across the update and the program
+rejected another BUY with DailyCapExceeded in slot 19. The signed review rows are
 in `docs/proof/pad-grant-fork.json`. Run `bash tools/padsim/hardware-fork-check.sh grant`
 after building xorr-grant and the native drivers. Native firmware passed 328
 cases, 6,554 assertions and 25 view checks. Pro used 2,496,786 bytes (79%)
@@ -2889,13 +2897,14 @@ and Core used 2,265,967 bytes (72%).
 
 The Alert hit test fired a real Pyth SOL threshold and checked that the pad
 received a $5 BUY decision and compare code before YES. The confirmed Meteora
-fill landed at slot 22 on the local fork. See `docs/proof/pad-alert-fork.json`
+fill landed at slot 18 on the final local fork. The captured threshold was
+$68 and the simulator registered one audible alert. See `docs/proof/pad-alert-fork.json`
 and run `bash tools/padsim/hardware-fork-check.sh alert`. Fourteen focused
 desk tests passed. Native firmware passed 328 cases, 6,554 assertions and 27
 view checks. Pro used 2,498,382 bytes (79%) and Core used 2,267,519 bytes (72%).
 
 The Phoenix fork quoted both sides and confirmed a 139-lot SOL long in slot
-20. After simulation the venue SDK returned $36.38146674497137 at $49.965166
+18. After simulation the venue SDK returned $36.38146674497137 at $49.965166
 collateral. The test decoded the confirmed account and checked the liquidation
 inputs and the device-approved hash against the landed transaction. The pad
 signs that hash after review. The registered fork trader supplies the Solana
@@ -2905,3 +2914,29 @@ signature. This ticket requires a flat USDC subaccount. See
 24 with one unfunded devnet skip. Native firmware passed 328 cases, 6,554
 assertions and 29 view checks. Pro used 2,501,050 bytes (79%) and Core used
 2,270,239 bytes (72%).
+
+The prediction ticket used xorr-v2's actual keeper to create and fund the
+market. The paired pad confirmed a $5 YES in slot 29 and a $5 NO in slot 30.
+The test compared each cents pill with a fresh pm-AMM price, checked both
+token balance increases and verified refusal of a replayed ticket. It ran
+with only these two outcomes on the test operator's allowlist. See
+`docs/proof/pad-prediction-fork.json` and run
+`bash tools/padsim/hardware-fork-check.sh prediction`.
+
+Final native firmware passed 329 cases, 6,590 assertions and 31 view checks.
+The unsigned ESP32-S3 images used 2,501,870 bytes (79%) for Pro and 2,270,963
+bytes (72%) for Core. The venue and hardware suites passed all 15 tests. The clear-sign suite
+passed all four and the pm-AMM suites passed all five. All 17 pad mirror
+tests passed. They compared the shipped WebAssembly renderer with native
+firmware pixels, including records from all four final fork proofs. The v5
+contact sheet contains 33 key-tour stills and 16 hardware desk views.
+
+**BLOCKED on physical validation.** Only Bluetooth and debug-console serial
+ports were present. TFT output, the speaker earcon and hold timing need a
+connected ESP32-S3 pad. Repair the prototype SELL joint to test that switch.
+Knob + SCAN is covered by the native keymap test.
+
+**BLOCKED on oracle settlement.** The keeper needs `PYTH_API_KEY` for a signed
+strike and an exact-time observation at expiry. The funded trade-path market
+displays “no oracle”. All hardware transaction tests use pinned loopback
+validators. No mainnet transaction was submitted.

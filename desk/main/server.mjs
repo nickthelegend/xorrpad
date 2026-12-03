@@ -1193,6 +1193,10 @@ export function createServer(mem) {
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
   agentDesk.padlink=srv.padlink;
   srv.padlink.hardwareAction = async (m, peer) => {
+    if (m.action==="desk:prediction" || m.action==="desk:outcome") {
+      const {predictionTicket,proposePrediction}=await import("./pad-prediction-ticket.mjs");
+      return m.action==="desk:prediction"?predictionTicket(peer,grants()):proposePrediction(peer,m,srv.padlink,grants());
+    }
     if (m.action==="desk:perp" || m.action==="desk:perp_sign") {
       const {perpTicket,signPerp}=await import("./pad-phoenix.mjs");
       if (m.action==="desk:perp") {

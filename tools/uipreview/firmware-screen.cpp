@@ -3,10 +3,19 @@
 #include "shim/Arduino.h"
 #include "../../firmware/xorrpad/ui.h"
 #include "lvhost.h"
+#define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
+#define ARDUINOJSON_ENABLE_ARDUINO_PRINT 0
+#include "../../firmware/xorrpad/presentation.h"
 static PadState pad; static ChartState chart;
 extern "C" {
 void screen_reset(){pad=PadState();chart=ChartState();screenMillis=0;}
 void screen_set(const char *k,const char *v){
+ if(!strcmp(k,"hardwareRecord")){
+   JsonDocument record;
+   if(!deserializeJson(record,v) && record["type"]=="hardware")presentationMessage(record.as<JsonVariantConst>(),pad,chart);
+   return;
+ }
+ if(!strcmp(k,"hardwareChoice")){pad.deskChoice=atoi(v);return;}
  if(!strcmp(k,"frameMillis")){screenMillis=strtoul(v,nullptr,10);return;}
  if(!strcmp(k,"scanAt")){pad.scan.receivedAt=strtoul(v,nullptr,10);return;}
  if(!strcmp(k,"ambientAt")){pad.ambient.receivedAt=strtoul(v,nullptr,10);return;}

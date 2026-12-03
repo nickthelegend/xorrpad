@@ -86,7 +86,7 @@ TEST_CASE("agent grant: clear rows, long hold, owner only, no hidden drain or bi
  REQUIRE(r.value.grant);CHECK_FALSE(r.value.blind);
  auto has=[&](const std::string &row){return std::find(r.value.rows.begin(),r.value.rows.end(),row)!=r.value.rows.end();};
  CHECK(has("XORR agent grant"));CHECK(has("agent 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"));
- CHECK(has("expires 2025-11-30 00:00 UTC"));CHECK(has("market 31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777"));
+ CHECK(has("expires 2025-11-30 00:00:00 UTC"));CHECK(has("market 31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777"));
  CHECK(has("per trade $3.00"));CHECK(has("total $8.00"));CHECK(has("caps enforced on chain; revoke any time"));
  CHECK(has("XORR grant fund"));
  auto e=grantExposure(r.value,owner);REQUIRE(e.ok);CHECK(e.amount==20000000);CHECK_FALSE(e.automatic);
@@ -111,6 +111,8 @@ TEST_CASE("agent grant revoke: decoded, owner only, never auto"){
 }
 
 TEST_CASE("daily cap comes from the signed grant bytes and requires full review"){
+ CHECK(xorr::solana::usd6(1000001)=="$1.000001");
+ CHECK(xorr::solana::utc(61)=="1970-01-01 00:01:01 UTC");
  auto r=captured("grant-limits"); auto owner=r.value.message.keys[0];
  REQUIRE(r.value.grant); REQUIRE_FALSE(r.value.blind);
  REQUIRE(grantExposure(r.value,owner).ok);

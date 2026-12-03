@@ -89,6 +89,6 @@ export async function signPerp(peer,id,link,armed){
   const signature=await c.sendRawTransaction(order.tx.serialize());
   const confirmed=await c.confirmTransaction({signature,...order.latest},"confirmed");
   if(confirmed.value.err)throw Error("Phoenix fill failed");
-  return {type:"hardware",page:"perp_fill",headline:"Order filled",state:"Local fork",detail:"Phoenix "+signature,
+  return {type:"hardware",page:"perp_fill",headline:"Order filled",state:"Local fork",detail:"Phoenix slot "+confirmed.context.slot+" · "+signature.slice(0,6)+"…"+signature.slice(-4),
     signature,slot:confirmed.context.slot,liquidation:order.liquidation,inputs:order.inputs,messageHash:prepared.messageHash};
 }

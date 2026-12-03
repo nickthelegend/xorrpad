@@ -140,9 +140,15 @@ inline std::string utc(int64_t t) {
   int64_t days=t/86400,rem=t%86400;days+=719468;int64_t era=days/146097;unsigned doe=unsigned(days-era*146097);
   unsigned yoe=(doe-doe/1460+doe/36524-doe/146096)/365;int64_t y=int64_t(yoe)+era*400;unsigned doy=doe-(365*yoe+yoe/4-yoe/100);
   unsigned mp=(5*doy+2)/153,dd=doy-(153*mp+2)/5+1,mm=mp<10?mp+3:mp-9;if(mm<=2)y++;
-  char b[40];std::snprintf(b,sizeof b,"%04lld-%02u-%02u %02lld:%02lld UTC",(long long)y,mm,dd,(long long)(rem/3600),(long long)(rem%3600/60));return b;
+  char b[48];std::snprintf(b,sizeof b,"%04lld-%02u-%02u %02lld:%02lld:%02lld UTC",
+    (long long)y,mm,dd,(long long)(rem/3600),(long long)(rem%3600/60),(long long)(rem%60));return b;
 }
-inline std::string usd6(uint64_t v){char b[32];std::snprintf(b,sizeof b,"$%llu.%02llu",(unsigned long long)(v/1000000),(unsigned long long)(v%1000000/10000));return b;}
+inline std::string usd6(uint64_t v){
+  char b[32];std::snprintf(b,sizeof b,"$%llu.%06llu",(unsigned long long)(v/1000000),(unsigned long long)(v%1000000));
+  std::string amount=b;
+  while(amount.size()-amount.find('.')>3 && amount.back()=='0')amount.pop_back();
+  return amount;
+}
 struct Decoded {
   bool known=false;
   std::string name,side,inputMint,outputMint,source,destination,market;

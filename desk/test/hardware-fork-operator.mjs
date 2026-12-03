@@ -18,8 +18,8 @@ export async function withForkDesk(run){
   const mem=new Memory({db:path.join(dir,"memory.db")}),server=createServer(mem);
   const pad=new SessionPadSimulator({device:"ticket-pad",serial:true,sessionStateFile:path.join(dir,"native-state")});
   try{
-    await new Promise(r=>server.listen(0,"127.0.0.1",r));await pad.listen(8714);
-    const peer=server.padlink.attach(net.createConnection(8714,"127.0.0.1"),"usb");
+    await new Promise(r=>server.listen(0,"127.0.0.1",r));const address=await pad.listen(8714);
+    const peer=server.padlink.attach(net.createConnection(address.port,"127.0.0.1"),"usb");
     await wait(()=>peer.candidate || server.padlink.pendingPairings.has(pad.device));server.padlink.pair(pad.pairing);
     await wait(()=>peer.verified && pad.verified);
     const call=async (path,body)=>{
@@ -32,18 +32,24 @@ export async function withForkDesk(run){
     await call("/wallet/mode",{mode:"session"});
     const authority=Keypair.fromSecretKey(Uint8Array.from(JSON.parse(await readFile(path.join(process.env.XORR_LOCALFORK_DIR,"keys/mint-authority.json"),"utf8"))));
     await conn.confirmTransaction(await conn.requestAirdrop(who,2e9),"confirmed");
+    const fundTokens=async(owner,address,raw)=>{
+      const mint=new PublicKey(address),ata=await getOrCreateAssociatedTokenAccount(conn,authority,mint,owner);
+      await mintTo(conn,authority,mint,ata.address,authority,raw);
+    };
     for(const address of ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"]){
-      const mint=new PublicKey(address),ata=await getOrCreateAssociatedTokenAccount(conn,authority,mint,who);
-      await mintTo(conn,authority,mint,ata.address,authority,25000000);
+      await fundTokens(who,address,25000000);
     }
     let seq=0;
     const press=(action,fields={})=>pad.send({type:"key",id:"ticket-"+ ++seq,action,edge:"down",...fields});
-    const next=(start,fn)=>wait(()=>{
-      const rows=pad.history.slice(start), error=rows.find(m=>m.page==="error" || m.type==="result" && m.ok===false);
-      if(error)throw Error(error.detail || error.error);
+    const next=async(start,fn)=>{try{return await wait(()=>{
+      const rows=pad.history.slice(start), error=rows.find(m=>m.page==="error" || m.type==="error" || m.type==="result" && m.ok===false || m.type==="signal_state" && ["failed","rejected","expired"].includes(m.state));
+      if(error)throw Error(error.detail || error.error || error.fix || error.state);
       return rows.find(fn);
-    });
-    await run({call,press,next,pad,conn,genesis,who});
+    });}catch(e){
+      const trail=pad.history.slice(start).filter(m=>m.type!=="status").slice(-10).map(m=>[m.type,m.page,m.state,m.code].filter(Boolean).join("/"));
+      throw Error(e.message+" (pad records: "+trail.join(", ")+")");
+    }};
+    await run({call,press,next,pad,conn,genesis,who,fundTokens});
   }finally{
     server.padlink.close();server.signals.close();await pad.close();server.closeAllConnections();
     await new Promise(r=>server.close(r));mem.stop();await rm(dir,{recursive:true,force:true});

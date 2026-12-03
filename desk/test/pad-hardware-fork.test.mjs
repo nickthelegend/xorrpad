@@ -46,8 +46,8 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
   };
   try{
     await new Promise(r=>server.listen(0,"127.0.0.1",r));
-    await pad.listen(8714);
-    const peer=server.padlink.attach(net.createConnection(8714,"127.0.0.1"),"usb");
+    const address=await pad.listen(8714);
+    const peer=server.padlink.attach(net.createConnection(address.port,"127.0.0.1"),"usb");
     await wait(()=>peer.candidate || server.padlink.pendingPairings.has(pad.device));
     server.padlink.pair(pad.pairing);await wait(()=>peer.verified && pad.verified);
     const owner=new PublicKey((await server.padlink.sessionStatus(pad.device)).publicKey);
@@ -60,7 +60,7 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
     await pm.send.createMarket({name:"Fork grant review",durationSecs:3600,initialPriceBps:5000,depositUsdc:30});
     proof.status=await wait(()=>pad.history.find(m=>m.type==="status"));
     proof.records.push(await record("desk:autopilot","autopilot"),await record("desk:limits","limits"));
-    for(const [action,per,day] of [["set",1,5],["update",2,4],["revoke",0,0]]){
+    for(const [action,per,day] of [["set",1,5],["update",2,2],["revoke",0,0]]){
       pad.review=null;
       const start=pad.history.length;
       press(action==="revoke"?"desk:revoke":"desk:set",{per,day,minutes:45});
@@ -79,7 +79,28 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
       if(action==="revoke")assert.equal(grant,null);
       else {assert.equal(grant.daily.cap,day);assert.equal(Number(grant.budgets[0].perTrade)/1e6,per);assert.equal(grant.expiresAt,meta.expiresAt);}
       proof.steps.push({action,signature,slot:tx.slot,owner:meta.owner,grant:meta.grant,per,day,expiresAt:grant?.expiresAt??null,rows:pad.review.reviewRows});
-      if(action==="update")proof.records.push(result);
+      if(action==="set"){
+        const paused=await record("desk:pause","autopilot");assert.equal(paused.state,"Paused");proof.records.push(paused);
+        assert.equal((await record("desk:resume","autopilot")).state,"On duty");
+        await record("desk:trade","autopilot");
+        const executor=await server.agentDesk.grants().trader();
+        proof.fills=[];
+        for(const side of ["yes","no"]){
+          const fill=await executor.buyOutcome({market:meta.markets[0].address,side,usd:1,reason:"Hardware grant daily cap validation"});
+          assert.ok(fill.ok,fill.error);proof.fills.push({side,signature:fill.signature,slot:fill.slot});
+        }
+        const duty=await record("desk:autopilot","autopilot");
+        assert.equal(duty.spent,2);assert.equal(duty.trades.length,2);proof.records.push(duty);
+        await record("desk:pause","autopilot");
+      }
+      if(action==="update"){
+        proof.records.push(result);assert.equal(grant.daily.spent,2);
+        const executor=await server.agentDesk.grants().trader();
+        const attempt=await executor.buyOutcome({market:meta.markets[0].address,side:"yes",usd:1,reason:"Verify the updated daily cap"});
+        assert.equal(attempt.ok,false);assert.match(attempt.refused || attempt.error || "",/daily/i);
+        proof.capRefusal={signature:attempt.signature,slot:attempt.slot,reason:attempt.refused || attempt.error};
+        assert.equal((await readGrant(conn,meta.grant)).daily.spent,2);
+      }
       const rows=pad.review.reviewRows;
       if(action!=="revoke")assert.ok(rows.includes("per UTC day $"+day.toFixed(2)));
       proof.reviews??=[];
@@ -88,6 +109,7 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
         remainingMs:pad.request.remainingMs,selected:Math.max(0,rows.findIndex(row=>action==="revoke"?row.startsWith("sweep "):row.startsWith("per UTC day ")))});
 
     }
+    proof.frames=["autopilot_asleep","limits_new","autopilot_paused","autopilot","limits"].map(name=>({name}));
     await writeFile(new URL("../../docs/proof/pad-grant-fork.json",import.meta.url),JSON.stringify(proof,null,2)+"\n");
   }finally{
     server.padlink.close();server.signals.close();await pad.close();server.closeAllConnections();await new Promise(r=>server.close(r));mem.stop();
