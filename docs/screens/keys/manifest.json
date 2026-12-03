@@ -171,10 +171,11 @@
       "n": 12,
       "key": null,
       "resting": "positions",
-      "frame": 518,
+      "frame": 881,
       "still": "12-positions.png",
       "view": "positions",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:19:46.427Z"
     },
     {
       "n": 13,

@@ -505,7 +505,11 @@ static void drawPositions(const PadState &pad, uint32_t now) {
     if (p.hasPnl) xp_badge_right(r, money(p.pnl).c_str(), p.pnl >= 0 ? 1 : 2, W - 2 * M - 8, 6);
     else xp_badge_right(r, "P&L --", 3, W - 2 * M - 8, 6);
   }
-  if (chip.length()) chipAt(chip, H - 26);
+  if (chip.length()) {
+    const size_t displayed = std::min(size_t(3), size_t(pad.positionN) - page * 3);
+    auto *note = xp_badge_at(S, chip.c_str(), 3, M, y + int(displayed) * 34 + 2);
+    lv_obj_set_width(note, W - 2 * M);
+  }
 }
 
 static void drawPredict(const PadState &pad) {
