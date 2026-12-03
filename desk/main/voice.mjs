@@ -99,6 +99,17 @@ export async function stt(wav) {
   return j.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || "";
 }
 
+/** Preserve a completed answer if local speech output is unavailable. */
+export async function padSpeech(reply) {
+  try {
+    return {pcm: await tts(reply), voiceOff: ""};
+  } catch (error) {
+    const voiceOff = /did not answer/.test(error.message) ? "Chatterbox not running"
+      : /Voice busy/.test(error.message) ? "Chatterbox busy" : "Speech unavailable";
+    return {pcm: Buffer.alloc(0), voiceOff};
+  }
+}
+
 export const CHATTERBOX_DEFAULT = "http://127.0.0.1:8004";
 export const chatterboxUrl = () => process.env.CHATTERBOX_URL || CHATTERBOX_DEFAULT;
 const chatterboxTimeoutMs = () => Number(process.env.CHATTERBOX_TIMEOUT_MS) || 120_000;

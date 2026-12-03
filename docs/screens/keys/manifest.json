@@ -374,10 +374,11 @@
       "anim": "mic_open",
       "earcon": "mic_open",
       "frame": 15,
-      "at": "2026-12-01T12:20:12.368Z",
+      "at": "2026-12-03T08:17:24.382Z",
       "still": "28-mic-open.png",
       "view": "home",
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T08:18:55.524Z"
     },
     {
       "n": 29,
@@ -385,12 +386,13 @@
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-01T12:20:13.700Z",
-      "ok": false,
-      "answer": "Setup required: CHATTERBOX_URL (Chatterbox at http://127.0.0.1:8004 did not answer)",
+      "at": "2026-12-03T08:17:24.774Z",
+      "ok": true,
+      "answer": "ok",
       "still": "29-mic-close.png",
       "view": "home",
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T08:18:55.524Z"
     },
     {
       "n": 30,
@@ -399,10 +401,13 @@
       "frame": 126,
       "still": "30-mic-detail.png",
       "view": "detail",
-      "speechAtFrame": 2830,
-      "replyText": null,
-      "waitFrames": 2758,
-      "part": "mic"
+      "speechAtFrame": 130,
+      "replyText": "Ser, no open positions on the desk right now. Nothing to mark for SOL. Quick data: SOL is $66.76 on Jupiter as of 2026-12-03 08:17:25.849Z. Venue is desk price feed, not a fill.",
+      "brain": "haiku",
+      "voiceOff": "",
+      "waitFrames": 58,
+      "part": "mic",
+      "capturedAt": "2026-12-03T08:18:55.524Z"
     },
     {
       "n": 31,

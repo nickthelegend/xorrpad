@@ -106,6 +106,7 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.portfolio.visible=false;
     pad.reply = d["text"].as<String>().substring(0, 2000);
     pad.replyHeadline = d["headline"] | "";
+    pad.voiceOff = d["voiceOff"] | "";
     pad.replyAt = millis();
   } else if (type == "receipt") {
     pad.fund.visible=false;

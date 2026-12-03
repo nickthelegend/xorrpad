@@ -31,13 +31,13 @@ export async function padTaker({ pad, inbox, latest, root }) {
     const call = cmd => new Promise(res => { answers.push(res); kf.stdin.write(JSON.stringify(cmd) + "\n"); });
     let t = 1000, frames = 0, errorShown = null, seen = 0;
     const steps = [], sounds = [], speechChunks = [];
-    let replyText = null;
+    let replyText = null, replyBrain = null, voiceOff = "";
     const takeComplete = Symbol("last requested still");
     // Prime the screen with the desk's latest status and pulse, then everything the desk sends from now on.
     inbox.length = 0;
     for (const m of latest.values()) if (m.type !== "session_state") await call({ cmd: "record", record: m });
     let flattenState = null;
-    const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") replyText = m.text; if (m.type === "flatten") flattenState = m.state; };
+    const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") { replyText = m.text; replyBrain = m.brain || null; voiceOff = m.voiceOff || ""; } if (m.type === "flatten") flattenState = m.state; };
     pad.on("message", onMsg);
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "14", path.join(out, "screen.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
     // A killed encoder (the memory watchdog stops ffmpeg under pressure) must fail this take, not the desk process.
@@ -187,9 +187,11 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("mic-close", { anim: "mic_close", label: "SENT TO AGENT", earconKind: "mic_close", send: () => pad.talk(pcm), frames: 30, stillAt: 6 });
         await detail("mic-detail");
         // Wait for the spoken answer in real time (one frame per ~33 ms), up to 90 s.
-        for (let i = 0; i < 2700 && !speechChunks.some(c => c.end && c.stream === speechChunks[0].stream); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
+        for (let i = 0; i < 2700 && !voiceOff && !speechChunks.some(c => c.end && c.stream === speechChunks[0].stream); i++) { const t1 = Date.now(); await render(1); await delay(Math.max(0, 33 - (Date.now() - t1))); }
         steps.at(-1).speechAtFrame = frames;
         steps.at(-1).replyText = replyText;
+        steps.at(-1).brain = replyBrain;
+        steps.at(-1).voiceOff = voiceOff;
         const answer = speechChunks.filter(c => c.stream === speechChunks[0]?.stream);
         speechChunks.splice(0, speechChunks.length, ...answer);
         const ms = speechChunks.reduce((n, c) => n + Buffer.from(c.pcm, "base64").length / 32, 0);

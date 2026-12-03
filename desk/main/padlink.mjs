@@ -1150,12 +1150,18 @@ export class PadLink extends EventEmitter {
       method: "POST",
       headers: {
         authorization: `Bearer ${this.token}`,
+        ...(raw ? {"x-pad-text-reply": "1"} : {}),
         "content-type": raw ? "application/octet-stream" : "application/json",
       },
       body: raw ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(raw && route === "/voice" ? voiceDeadlineMs() : 65000),
     });
-    if (raw && response.ok) return Buffer.from(await response.arrayBuffer());
+    if (raw && response.ok) return {
+      pcm: Buffer.from(await response.arrayBuffer()),
+      text: decodeURIComponent(response.headers.get("x-reply") || ""),
+      voiceOff: response.headers.get("x-voice-off") || "",
+      brain: response.headers.get("x-brain") || "",
+    };
     const result = await response.json();
     if (!response.ok || result.ok === false || result.execution?.ok === false)
       throw new Error(
@@ -1711,10 +1717,10 @@ export class PadLink extends EventEmitter {
         s.chunks.push(pcm);
         if (m.end) {
           p.streams.delete(m.stream);
-          this.audio(
-            p,
-            await this.request("/voice", Buffer.concat(s.chunks), true),
-          );
+          const answer = await this.request("/voice", Buffer.concat(s.chunks), true);
+          if (answer.text) this.send(p, {type: "reply", text: answer.text.slice(0, 2000),
+            headline: replyHeadline(answer.text).slice(0, 48), voiceOff: answer.voiceOff, brain: answer.brain});
+          if (answer.pcm.length) this.audio(p, answer.pcm);
         }
       }
     }

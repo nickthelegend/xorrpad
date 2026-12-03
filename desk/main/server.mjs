@@ -52,7 +52,7 @@ import { reflect, acceptRule, rejectRule, findContradictions, decayRules } from 
 import { prices as feedPrices } from "./scan.mjs";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
-import { stt, tts, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
+import { stt, tts, padSpeech, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
 import { DeepgramVoice } from "./voice-deepgram.mjs";
 import { scan } from "./scan.mjs";
 import { marketCandles, regimeOf } from "./candles.mjs";
@@ -339,14 +339,20 @@ export function createServer(mem) {
       const pcm = Buffer.concat(chunks);
       // A request with no audio in it is not a question.
       if (pcm.length === 0) return send(400, { error: "no audio in the request body" });
+      const respond = async (transcript, reply, action, brain) => {
+        const audio = req.headers["x-pad-text-reply"] === "1"
+          ? await padSpeech(reply) : {pcm: await tts(reply)};
+        res.writeHead(200, {"content-type": "application/octet-stream",
+          "x-transcript": encodeURIComponent(transcript), "x-reply": encodeURIComponent(reply),
+          "x-action": action, ...(brain ? {"x-brain": brain} : {}),
+          ...(audio.voiceOff ? {"x-voice-off": audio.voiceOff} : {})});
+        return res.end(audio.pcm);
+      };
       if (url.searchParams.get('fallback') !== 'legacy' && await credentials.get('deepgram')) {
         try {
           const transcript=await deepgram.transcribe(pcm,{onTranscript:t => signals.publish({type:'transcript',device:'desk',...t})});
           const reply=await voiceAnswer(transcript,'desk');
-          let speech;
-          try{speech=await tts(reply);}catch(e){return send(e.message.startsWith('Setup required:')?503:502,{error:e.message,transcript,reply});}
-          res.writeHead(200,{'content-type':'application/octet-stream','x-transcript':encodeURIComponent(transcript),'x-reply':encodeURIComponent(reply),'x-action':'ANSWER'});
-          return res.end(speech);
+          return await respond(transcript, reply, 'ANSWER');
         }catch(e){if(!res.headersSent)return send(e.message.startsWith('Setup required:')?503:502,{error:e.message});res.destroy();return;}
       }
       try {
@@ -360,10 +366,7 @@ export function createServer(mem) {
         if (!transcript.trim()) {
           const reply = "I didn't catch that. Say it again?";
           note("heard nothing — no answer invented");
-          const quiet = await tts(reply);
-          res.writeHead(200, { "content-type": "application/octet-stream",
-            "x-transcript": "", "x-reply": encodeURIComponent(reply), "x-action": "UNHEARD" });
-          return res.end(quiet);
+          return await respond(transcript, reply, 'UNHEARD');
         }
         const brief = await mem.recallBrief();
         const market = await getMarket([state.market]).catch(() => ({ prices: {} }));
@@ -382,11 +385,7 @@ export function createServer(mem) {
           const say = `I heard ${sig.side.toLowerCase()} ${sig.sizeUsd} dollars, but not which market — ` +
                       `"${sig.heard}" is not one I trade. Say it again.`;
           note(`heard "${transcript}" -> unresolved market "${sig.heard}"`);
-          const out2 = await tts(say);
-          res.writeHead(200, { "content-type": "application/octet-stream",
-            "x-transcript": encodeURIComponent(transcript), "x-reply": encodeURIComponent(say),
-            "x-action": "UNCLEAR" });
-          return res.end(out2);
+          return await respond(transcript, say, 'UNCLEAR');
         }
         if (sig) {
           const proposal = await propose(sig,brief,{price:market.prices[sig.symbol]});
@@ -404,15 +403,7 @@ export function createServer(mem) {
                             acted: { action: sig ? "PROPOSED" : "ANSWERED", executed: false },
                             forward: { reply } });
         note(`heard "${transcript}" -> ${reply.slice(0, 60)}`);
-        const out = await tts(reply);
-        res.writeHead(200, { "content-type": "application/octet-stream",
-          "x-transcript": encodeURIComponent(transcript), "x-reply": encodeURIComponent(reply),
-          "x-action": verdict ? verdict.action : "ANSWER",
-          // "memory" means both language models were unreachable and this came
-          // from the store alone. The pad and the desk say so rather than
-          // presenting a degraded answer as a normal one.
-          ...(brain ? { "x-brain": brain } : {}) });
-        return res.end(out);
+        return await respond(transcript, reply, verdict?.action || 'ANSWER', brain);
       } catch (e) {
         console.error("[voice]", e.message);
         if (!res.headersSent) { res.writeHead(String(e.message).startsWith("Setup required:") ? 503 : 500, { "content-type": "application/json" });
@@ -1187,7 +1178,7 @@ export function createServer(mem) {
       // With Chatterbox down the pad still shows the answer, and says why it is silent.
       try{await speakReply(reply);}catch(e){
         signals.publish({type:'speech_error',device,text:reply,error:e.message});
-        for(const p of srv.padlink.peers)if(p.device===device && (!p.secure || p.verified))srv.padlink.send(p,{type:'reply',text:`${reply}\n${e.message}`.slice(0,2000),headline:replyHeadline(reply).slice(0,48)});
+        for(const p of srv.padlink.peers)if(p.device===device && (!p.secure || p.verified))srv.padlink.send(p,{type:'reply',text:reply.slice(0,2000),headline:replyHeadline(reply).slice(0,48),voiceOff:/did not answer/.test(e.message)?'Chatterbox not running':'Speech unavailable'});
       }
     }};
   },status:() => ({...livePulse,armed:state.armed,market:state.market,sizeUsd:state.sizeUsd,remembers:!!padBrief?.limits,

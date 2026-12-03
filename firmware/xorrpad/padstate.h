@@ -80,7 +80,7 @@ struct PadState {
   String link, signalId, signalState, receiptSignature, receiptExplorer, lastKeyLabel;
   // The main screen's six words for a key's answer and an agent's reply (the desk's `headline`); the full text is
   // the detail page the knob opens (detailText, captured when it opens).
-  String lastKeyHeadline, replyHeadline, detailText;
+  String lastKeyHeadline, voiceOff, replyHeadline, detailText;
   bool detailVisible = false; uint32_t detailAt = 0;
   // What the receipt filled: the decision's side and market, the USD size and the cluster, as the desk sent them.
   String receiptSide, receiptSymbol, receiptCluster; float receiptUsd = 0;

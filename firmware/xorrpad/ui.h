@@ -207,7 +207,7 @@ inline String detailText(const PadState &pad, uint32_t now) {
     return body.length() ? "FLATTEN ALL\n" + fold(body) : String();
   }
   if (pad.errorCode.length()) return "ACTION NEEDED\n" + fold(pad.errorCode) + "\n" + fold(pad.errorFix);
-  if (pad.reply.length()) return "AGENT REPLY\n" + fold(pad.reply);
+  if (pad.reply.length()) return "AGENT REPLY\n" + fold(pad.reply) + (pad.voiceOff.length() ? "\nVoice off: " + fold(pad.voiceOff) : String());
   if (answer) { const String n = answerName(fold(pad.lastKeyLabel)); return (n.length() ? n : String("ANSWER")) + "\n" + fold(pad.lastKeyLabel); }
   if (padScanVisible(pad, now)) {
     String m;
@@ -668,6 +668,7 @@ static void drawReply(const PadState &pad) {
   xp_eyebrow(S, "AGENT", W / 2 - 22, y - 24);
   lv_obj_t *l = xp_wrap(xp_text(S, &xp_inter_20, XP_TEXT, h.c_str()), W - 4 * M);
   lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0); lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y - 2);
+  if (pad.voiceOff.length()) chipAt("Voice off", H - 46);
   caption("Knob: full answer", H - 20);
 }
 
@@ -804,6 +805,7 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
     return;
   }
   if (a.kind == KeyAnim::Confirm && a.active(now)) xp_burst(S, W / 2, H / 2, a.progress(now), XP_ACCENT);
+  if (pad.listening || pad.reply.length()) return;
   if (refusalVisible(pad, now)) return;
   if (pad.pending) { keyChip(pad, now); return; }
   if (a.kind == KeyAnim::Select || a.kind == KeyAnim::BotToggle) return;   // drawn as the answer screen

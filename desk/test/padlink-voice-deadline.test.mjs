@@ -16,3 +16,17 @@ test("the /voice deadline outlasts the Chatterbox deadline it waits on", () => {
     if (before === undefined) delete process.env.CHATTERBOX_TIMEOUT_MS; else process.env.CHATTERBOX_TIMEOUT_MS = before;
   }
 });
+
+test("a completed reply survives an unavailable speech service", async () => {
+  const {padSpeech} = await import("../main/voice.mjs");
+  const previous = process.env.CHATTERBOX_URL;
+  process.env.CHATTERBOX_URL = "http://127.0.0.1:1";
+  try {
+    const result = await padSpeech("No open position");
+    assert.equal(result.voiceOff, "Chatterbox not running");
+    assert.equal(result.pcm.length, 0);
+  } finally {
+    if (previous === undefined) delete process.env.CHATTERBOX_URL;
+    else process.env.CHATTERBOX_URL = previous;
+  }
+});
