@@ -901,7 +901,7 @@ void loop() {
     if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta%count+count)%count;event=Knob::None;}
     if(event==Knob::Click){
       if(pad.deskPage=="market_tools" && pad.deskActionCount){
-        if(pad.deskActions[pad.deskChoice]=="detail"){pad.detailText=pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        if(pad.deskActions[pad.deskChoice]=="detail"){pad.detailText=pad.deskDetail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();}
         else deskRequest("desk:ticket_action");
       }
       else if(pad.deskPage=="prediction"){
@@ -913,13 +913,13 @@ void loop() {
         if(choice==0)pad.deskEditing=!pad.deskEditing;
         else if(choice==1)deskRequest(pad.deskTicketId.length()?"desk:perp_sign":"desk:perp");
         else if(choice==2)deskRequest("desk:perp_tools");
-        else{pad.detailText=pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        else{pad.detailText=pad.deskDetail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();}
       }
       else if(perp){
         if(pad.deskChoice<2)pad.deskEditing=!pad.deskEditing;
         else if(pad.deskChoice<4){if(pad.deskOperation=="open")pad.deskSide=pad.deskChoice==2?"long":"short";deskRequest("desk:perp");}
         else if(pad.deskChoice==6)deskRequest("desk:perp_tools");
-        else if(pad.deskChoice==5){pad.detailText=pad.deskVenue+"\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        else if(pad.deskChoice==5){pad.detailText=pad.deskVenue+"\n"+pad.deskDetail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();}
         else deskRequest(pad.deskTicketId.length()?"desk:perp_sign":"desk:perp");
       }
       else if(pad.deskPage=="alert")deskRequest(pad.deskChoice==0?"desk:alert_buy":"desk:dismiss");
@@ -927,7 +927,7 @@ void loop() {
         if(pad.deskChoice<3)pad.deskEditing=!pad.deskEditing;
         else if(pad.deskChoice==3 || pad.deskOpen)deskRequest(pad.deskChoice==3?"desk:set":"desk:revoke");
       }
-      else if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+      else if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();}
       else if(!home)deskRequest(pad.deskPage=="perp_fill"?"desk:perp_tools":"desk:autopilot");
       else if(pad.deskChoice==2)deskRequest("desk:limits");
       else if(pad.deskOpen || (pad.deskRunning && pad.deskChoice==0))
@@ -937,12 +937,16 @@ void loop() {
   }
   // The detail page: a knob click opens the full text behind the main screen (ui::detailText) and closes it again;
   // it also closes by itself after 30 s. A decision on the table always outranks it.
+  if (pad.detailVisible && event == Knob::Turn) {
+    pad.detailPage += int((millis() - pad.detailAt) / 6000) + knob.delta;
+    pad.detailAt = millis(); event = Knob::None; screenDirty = true;
+  }
   if(pad.detailVisible && (event==Knob::Click || (int32_t)(millis()-pad.detailAt)>30000 || pad.pending)){
     if(event==Knob::Click)event=Knob::None;
     pad.detailVisible=false;screenDirty=true;
   } else if(event==Knob::Click && !pad.pending && !clearSigning.active && !pad.journal.visible && !knobSheetVisible(pad,millis())) {
     String detail=ui::detailText(pad,millis());
-    if(detail.length()){pad.detailText=detail;pad.detailVisible=true;pad.detailAt=millis();event=Knob::None;screenDirty=true;}
+    if(detail.length()){pad.detailText=detail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();event=Knob::None;screenDirty=true;}
   }
   if(pad.journal.visible && event!=Knob::None){
     if(event==Knob::Turn)pad.journal.scroll(knob.delta);

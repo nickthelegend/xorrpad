@@ -61,6 +61,15 @@ TEST_CASE("reply scrolling preserves the entire bounded reply, including long wo
   CHECK(xorr::replyPage(6000,0,lines.size())==1);
   CHECK(xorr::replyPage(66000,0,lines.size())==0);
 }
+TEST_CASE("detail lines wrap words and only split oversized identifiers at underscores") {
+  auto width = [](const std::string &s) { return int(s.size()); };
+  auto lines = xorr::detailLines("Set PHOENIX_AUTHORITY now", 17, width);
+  REQUIRE(lines.size()==3); CHECK(lines[1]=="PHOENIX_AUTHORITY");
+  lines=xorr::detailLines("A_B_CDE verylongword\nend",4,width);
+  REQUIRE(lines.size()==4);CHECK(lines[0]=="A_B_");CHECK(lines[1]=="CDE");
+  CHECK(lines[2]=="verylongword");CHECK(lines[3]=="end");
+}
+
 TEST_CASE("reply starts on its first page at arrival and survives the clock wrapping") {
   CHECK(xorr::replyPage(1000000,1000000,24)==0);
   CHECK(xorr::replyPage(3999,UINT32_MAX-2000,24)==1);

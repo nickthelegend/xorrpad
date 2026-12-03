@@ -89,16 +89,6 @@ static String fit(const String &s, const lv_font_t *f, int w) {
   }
   return out + "\xE2\x80\xA6";
 }
-/** A paragraph that may not fit in `maxH` shows page `page` of its lines (detail pages only). Returns the pages. */
-static int pagedPara(lv_obj_t *p, const lv_font_t *f, uint32_t col, const String &s, int x, int y, int w, int maxH, int page) {
-  lv_obj_t *box = xp_box(p, x, y, w, maxH, XP_NONE, 0);
-  lv_obj_t *l = xp_wrap(xp_text_at(box, f, col, s.c_str(), 0, 0), w);
-  const int lh = lv_font_get_line_height(f), per = std::max(1, maxH / lh), lines = std::max(1, xp_height(l) / lh);
-  const int pages = (lines + per - 1) / per;
-  lv_obj_set_y(l, -(page % pages) * per * lh);
-  lv_obj_set_height(box, per * lh);
-  return pages;
-}
 static int badgeRow(int x, int y, std::initializer_list<std::pair<const char *, int>> badges) {
   for (const auto &b : badges) { lv_obj_t *o = xp_badge_at(S, b.first, b.second, x, y); x += xp_height(o) ? lv_obj_get_width(o) + 4 : 0; }
   return x;
@@ -219,13 +209,27 @@ inline String detailText(const PadState &pad, uint32_t now) {
   return String();
 }
 static void drawDetail(const PadState &pad) {
-  header(pad, "knob: close");
+  header(pad);
+  constexpr int margin = 16, width = W - 2 * margin, perPage = 6;
   const int nl = pad.detailText.indexOf("\n");
-  const String t = nl > 0 ? pad.detailText.substring(0, nl) : String("DETAIL"), body = nl > 0 ? pad.detailText.substring(nl + 1) : pad.detailText;
-  xp_eyebrow(S, t.c_str(), M, BAR + 8);
-  const int page = int((millis() - pad.detailAt) / 6000);
-  const int pages = pagedPara(S, &xp_inter_14, XP_TEXT, body, M, BAR + 28, W - 2 * M, H - BAR - 28 - 28, page);
-  if (pages > 1) { char b[16]; snprintf(b, sizeof b, "%d/%d", page % pages + 1, pages); xp_badge_right(S, b, 3, W - M, BAR + 5); }
+  const String t = nl > 0 ? pad.detailText.substring(0, nl) : String("Detail");
+  const String body = nl > 0 ? pad.detailText.substring(nl + 1) : pad.detailText;
+  label(S, &xp_inter_14, XP_ACCENT, upper(t), margin, BAR + 10);
+  const auto lines = xorr::detailLines(body.c_str(), width, [](const std::string &line) {
+    return xp_text_width(&xp_inter_16, line.c_str(), 0);
+  });
+  const int pages = std::max(1, (int(lines.size()) + perPage - 1) / perPage);
+  const uint32_t elapsed = millis() - pad.detailAt;
+  const int page = ((pad.detailPage + int(elapsed / 6000)) % pages + pages) % pages;
+  for (int row = 0; row < perPage && page * perPage + row < int(lines.size()); ++row)
+    xp_marquee(S, &xp_inter_16, XP_TEXT, lines[page * perPage + row].c_str(),
+               margin, BAR + 40 + row * 21, width, elapsed % 6000);
+  if (pages > 1) {
+    const int visible = std::min(7, pages), first = std::clamp(page - 3, 0, pages - visible);
+    for (int i = 0; i < visible; ++i)
+      xp_box(S, (W - visible * 8) / 2 + i * 8, H - 39, 4, 4,
+             first + i == page ? XP_ACCENT : XP_DIM, 2);
+  }
   caption("Knob or any key closes", H - 20);
 }
 

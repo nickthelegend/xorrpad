@@ -48,6 +48,34 @@ inline size_t replyPages(size_t lines) { return std::max(size_t(1), (lines + 7) 
 inline size_t replyPage(uint32_t now, uint32_t started, size_t lines) {
   return (uint32_t(now - started) / 6000) % replyPages(lines);
 }
+/** Pack words into measured lines. Keep a long identifier whole unless an underscore offers a break. */
+template<class Measure>
+inline std::vector<std::string> detailLines(const std::string &body, int width, Measure measure) {
+  std::vector<std::string> lines;
+  std::string line;
+  size_t pos = 0;
+  while (pos < body.size()) {
+    if (body[pos] == '\n') { lines.push_back(line); line.clear(); ++pos; continue; }
+    if (body[pos] == ' ') { ++pos; continue; }
+    const size_t end = body.find_first_of(" \n", pos);
+    std::string word = body.substr(pos, end - pos);
+    pos = end == std::string::npos ? body.size() : end;
+    if (!line.empty() && measure(line + " " + word) > width) {
+      lines.push_back(line); line.clear();
+    }
+    while (measure(word) > width) {
+      size_t cut = word.rfind('_');
+      while (cut != std::string::npos && measure(word.substr(0,cut+1)) > width)
+        cut = cut ? word.rfind('_',cut-1) : std::string::npos;
+      if (cut == std::string::npos) break;
+      lines.push_back(word.substr(0,cut+1)); word.erase(0,cut+1);
+    }
+    if (!line.empty()) line += " ";
+    line += word;
+  }
+  if (!line.empty()) lines.push_back(line);
+  return lines;
+}
 /** A price as the pad shows it: two decimals from $1 up, four significant figures below. The desk sends the
  * feed's own decimal string (70.1535792335079) inside the trusted fields the fingerprint covers; only the
  * drawn copy is rounded, and anything that is not a positive finite number is shown as sent. */

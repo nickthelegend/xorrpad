@@ -272,10 +272,11 @@
       "n": 20,
       "key": "knob",
       "detail": "risk-detail",
-      "frame": 926,
+      "frame": 925,
       "still": "20-risk-detail.png",
       "view": "detail",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T09:39:33.860Z"
     },
     {
       "n": 21,
@@ -403,12 +404,12 @@
       "still": "30-mic-detail.png",
       "view": "detail",
       "speechAtFrame": 130,
-      "replyText": "Ser, no open positions on the desk right now. Nothing to mark for SOL. Quick data: SOL is $66.76 on Jupiter as of 2026-12-03 08:17:25.849Z. Venue is desk price feed, not a fill.",
+      "replyText": "Ser, you've got no open SOL position. Positions show none. SOL is at $64.87 on Jupiter, and the last baton was a momentum call at $5 sized, not a live trade.",
       "brain": "haiku",
       "voiceOff": "",
       "waitFrames": 58,
       "part": "mic",
-      "capturedAt": "2026-12-03T08:18:55.524Z"
+      "capturedAt": "2026-12-03T09:41:07.764Z"
     },
     {
       "n": 31,
@@ -441,7 +442,8 @@
       "frame": 372,
       "still": "33-kill-detail.png",
       "view": "detail",
-      "part": "kill"
+      "part": "kill",
+      "capturedAt": "2026-12-03T09:41:31.509Z"
     }
   ]
 }
