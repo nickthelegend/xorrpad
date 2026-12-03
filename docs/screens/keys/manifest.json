@@ -156,13 +156,14 @@
       "key": "portfolio",
       "anim": "portfolio",
       "earcon": "ledger",
-      "frame": 249,
-      "at": "2026-12-01T12:18:14.943Z",
+      "frame": 258,
+      "at": "2026-12-03T09:35:12.592Z",
       "ok": true,
       "answer": "PORTFOLIO · value: fork, no USD feed",
       "still": "11-portfolio.png",
-      "view": "positions",
-      "part": "fork-keys"
+      "view": "portfolio",
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T09:35:14.639Z"
     },
     {
       "n": 12,

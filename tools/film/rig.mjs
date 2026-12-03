@@ -96,7 +96,7 @@ for (const [name, bps] of [["SOL above 80 in 1h", 5600], ["BTC above 90k in 1h",
 await api("/memory/seed", {}); await api("/size", { usd: 5 });
 // The desk's agent wallet (pays hired strategies), created through the desk's own route.
 const agentWallet = (await api("/session-wallet", {})).publicKey || (await api("/session-wallet")).publicKey;
-await fund(new PublicKey(agentWallet), 2, 25);
+await fund(new PublicKey(agentWallet), 2, 25, [USDC, MUSDC]);
 // The pad's ✓ fills through this desk wallet (session mode, signed in the desk within the gate), and it is the
 // wallet PORTFOLIO and SELL read: no phone wallet is involved on the fork.
 await api("/wallet/mode", { mode: "session" });

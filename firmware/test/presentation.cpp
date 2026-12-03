@@ -37,6 +37,8 @@ TEST_CASE("portfolio preserves unknown USD and the honest no-wallet message") {
   auto row=d["rows"].to<JsonArray>().add<JsonObject>();row["symbol"]="SOL";row["amount"]=2.;row["usd"]=nullptr;
   xorr::Portfolio p;REQUIRE(xorr::parsePortfolio(d,p));CHECK(p.visible);CHECK_FALSE(p.hasTotal);
   REQUIRE(p.rows.size()==1);CHECK(p.rows[0].amount==2);CHECK_FALSE(p.rows[0].hasUsd);
+  d["cluster"]="localfork";REQUIRE(xorr::parsePortfolio(d,p));CHECK(p.cluster=="localfork");
+  CHECK_FALSE(p.hasTotal);d["cluster"]="unsupported";CHECK_FALSE(xorr::parsePortfolio(d,p));
   d.clear();d["message"]="Create your agent wallet in XOR Desktop";
   REQUIRE(xorr::parsePortfolio(d,p));CHECK(p.rows.empty());CHECK(p.message=="Create your agent wallet in XOR Desktop");
 }

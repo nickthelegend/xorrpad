@@ -43,6 +43,10 @@ export class AgentWallet {
       USDC:{mint:usdcMint,symbol:'USDC',amount:0,decimals:6},
     };
     const known = cluster !== 'devnet' ? Object.fromEntries(Object.entries(TOKENS).map(([s,t]) => [t.mint,s])) : {};
+    if (cluster === 'localfork') {
+      const {COLLATERAL} = await import('./chains/pmamm.mjs');
+      known[COLLATERAL.toBase58()] = 'mUSDC';
+    }
     for (const result of accounts) for (const account of result.value) {
       const info = account.account.data.parsed?.info, amount = info?.tokenAmount;
       if (!info || !amount || !/^\d+$/.test(amount.amount) || !Number.isInteger(amount.decimals) || amount.decimals < 0 || amount.decimals > 255)

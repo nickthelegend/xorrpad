@@ -418,17 +418,26 @@ static void drawPortfolio(const PadState &pad, const xorr::Portfolio &p) {
     caption("Create it in XOR Desktop", 196);
     return;
   }
-  label(S, &xp_inter_12, XP_DIM, "Portfolio", M, BAR + 6);
-  xp_badge_right(S, p.cluster.c_str(), p.cluster == "devnet" ? 0 : 3, W - M, BAR + 6);
-  if (p.hasTotal) xp_money(S, grouped(price(p.totalUsd)).c_str(), M - 2, BAR + 20, XP_TEXT);
-  else label(S, &xp_inter_20, XP_MUTED, "No USD feed", M, BAR + 30);
+  const auto stable = std::find_if(p.rows.begin(), p.rows.end(), [](const xorr::PortfolioRow &r) { return r.symbol == "USDC"; });
+  const bool units = !p.hasTotal && stable != p.rows.end();
+  label(S, &xp_inter_12, XP_MUTED, units ? "USDC balance" : "Portfolio", M, BAR + 6);
+  const String network = p.cluster == "localfork" ? String("fork") : String(p.cluster.c_str());
+  xp_badge_right(S, (network + (!p.hasTotal ? " · no USD feed" : "")).c_str(), 3, W - M, BAR + 6);
+  if (units) xp_money(S, grouped(String(stable->amount, 2)).c_str(), M - 2, BAR + 20, XP_TEXT);
+  else if (p.hasTotal) xp_money(S, p.totalUsd == 0 ? "$0.00" : grouped(price(p.totalUsd)).c_str(), M - 2, BAR + 20, XP_TEXT);
+  else label(S, &xp_inter_20, XP_TEXT, "Wallet balances", M, BAR + 30);
   const int y = BAR + 84;
   for (size_t i = 0; i < p.rows.size() && i < 3; ++i) {
     const auto &r = p.rows[i];
     lv_obj_t *rw = xp_row(S, M, y + int(i) * 34, W - 2 * M, 30, false);
     xp_mono(rw, r.symbol.c_str(), XP_ACCENT, 6, 4, 22);
     label(rw, &xp_inter_14, XP_TEXT, fold(r.symbol), 36, 6);
-    char line[48]; snprintf(line, sizeof line, "%.4g", r.amount);
+    char line[48]; snprintf(line, sizeof line, "%.6g", r.amount);
+    if (!p.hasTotal) {
+      lv_obj_t *a = xp_text(rw, &xp_inter_14, XP_TEXT, line);
+      lv_obj_align(a, LV_ALIGN_TOP_RIGHT, -10, 6);
+      continue;
+    }
     lv_obj_t *a = xp_text(rw, &xp_inter_14, XP_MUTED, line); lv_obj_align(a, LV_ALIGN_TOP_RIGHT, -96, 6);
     lv_obj_t *u = xp_text(rw, &xp_inter_14, r.hasUsd ? XP_TEXT : XP_DIM, r.hasUsd ? price(r.usd).c_str() : "--"); lv_obj_align(u, LV_ALIGN_TOP_RIGHT, -10, 6);
   }
@@ -805,7 +814,7 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
     return;
   }
   if (a.kind == KeyAnim::Confirm && a.active(now)) xp_burst(S, W / 2, H / 2, a.progress(now), XP_ACCENT);
-  if (pad.listening || pad.reply.length()) return;
+  if (pad.portfolio.visible || pad.listening || pad.reply.length()) return;
   if (refusalVisible(pad, now)) return;
   if (pad.pending) { keyChip(pad, now); return; }
   if (a.kind == KeyAnim::Select || a.kind == KeyAnim::BotToggle) return;   // drawn as the answer screen

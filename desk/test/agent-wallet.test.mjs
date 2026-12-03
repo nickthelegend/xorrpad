@@ -53,3 +53,19 @@ test('portfolio keeps SOL and USDC plus only the top three other holdings',async
   assert.equal(p.chain.chainId,501);assert.equal(p.chain.slot,1);
  } finally {if(saved!==undefined)process.env.SOLANA_ADDRESS=saved;}
 }));
+
+test('funded capture wallet distinguishes USDC and fork collateral', {
+  skip: !process.env.XORR_TEST_WALLET_ADDRESS || process.env.XORR_LOCALFORK !== '1',
+}, async () => {
+  const wallet = await new AgentWallet().read({address:process.env.XORR_TEST_WALLET_ADDRESS,source:'desk'});
+  assert.equal(wallet.cluster,'localfork');
+  const {USDC: stable, mUSDC: collateral} = wallet.balances;
+  assert.equal(stable.symbol,'USDC');
+  assert.equal(collateral.symbol,'mUSDC');
+  assert.notEqual(stable.mint,collateral.mint);
+  for (const row of [stable,collateral]) {
+    assert.ok(row.amount > 0);
+    assert.equal(row.usd,null);
+  }
+  assert.equal(wallet.totalUsd,null);
+});

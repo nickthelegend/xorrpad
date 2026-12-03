@@ -12,7 +12,7 @@ inline bool parsePortfolio(JsonVariantConst d, Portfolio &out) {
     out=next;return true;
   }
   next.cluster=d["cluster"] | std::string();
-  if(next.cluster!="devnet" && next.cluster!="mainnet-beta")return false;
+  if(next.cluster!="devnet" && next.cluster!="mainnet-beta" && next.cluster!="localfork")return false;
   if(!d["rows"].is<JsonArrayConst>() || d["rows"].size()>5)return false;
   if(!d["totalUsd"].isNull()) {
     if(!d["totalUsd"].is<double>())return false;
