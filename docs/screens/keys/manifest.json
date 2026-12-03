@@ -417,14 +417,15 @@
       "anim": "kill_done",
       "earcon": "kill",
       "frame": 76,
-      "at": "2026-12-01T12:23:47.780Z",
+      "at": "2026-12-03T09:44:20.897Z",
       "ok": true,
       "answer": "ok",
       "still": "31-kill.png",
       "view": "flatten",
       "flattenState": "setup",
       "flattenAtFrame": 226,
-      "part": "kill"
+      "part": "kill",
+      "capturedAt": "2026-12-03T09:44:25.458Z"
     },
     {
       "n": 32,
@@ -433,7 +434,8 @@
       "frame": 348,
       "still": "32-kill-plan.png",
       "view": "flatten",
-      "part": "kill"
+      "part": "kill",
+      "capturedAt": "2026-12-03T09:44:25.458Z"
     },
     {
       "n": 33,
@@ -444,6 +446,16 @@
       "view": "detail",
       "part": "kill",
       "capturedAt": "2026-12-03T09:41:31.509Z"
+    },
+    {
+      "n": 34,
+      "key": "kill-hold",
+      "progress": 0.7049180327868853,
+      "frame": 58,
+      "still": "34-kill-hold.png",
+      "view": "kill_hold",
+      "part": "kill",
+      "capturedAt": "2026-12-03T09:44:25.458Z"
     }
   ]
 }

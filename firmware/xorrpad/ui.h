@@ -791,14 +791,17 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
   using xorr::KeyAnim;
   const auto &a = pad.keyAnim;
   if (pad.killHold > 0 && !pad.killed) {
-    // KILL held: a red ring fills over the full two seconds; release cancels it.
-    lv_obj_t *veil = xp_box(S, 0, 0, W, H, XP_BG, 0); lv_obj_set_style_bg_opa(veil, LV_OPA_80, 0);
-    lv_obj_t *c = xp_hero_red(S, W / 2 - 86, 20, 172, 200);
-    xp_image(c, &xp_ghost_kill, 86 - 36, 20);
-    xp_ring(c, 86, 56, 110, 6, std::min(1.f, pad.killHold), XP_DOWN);
-    label(c, &xp_inter_28, XP_DOWN, "KILL", 86 - xp_text_width(&xp_inter_28, "KILL", 0) / 2, 120);
-    char b[24]; snprintf(b, sizeof b, "hold %.1fs", 2.f * (1.f - std::min(1.f, pad.killHold)));
-    label(c, &xp_inter_14, XP_TEXT, b, 86 - xp_text_width(&xp_inter_14, b, 0) / 2, 156);
+    beginFrame();
+    header(pad);
+    constexpr int ghostY = BAR + 14;
+    xp_image(S, &xp_ghost_kill, (W - 72) / 2, ghostY);
+    xp_ring(S, W / 2, ghostY + 36, 88, 4, pad.killHold, XP_DOWN);
+    centred(S, &xp_inter_28, XP_TEXT, "Hold to stop", ghostY + 88);
+    char b[24]; snprintf(b, sizeof b, "%.1f s remaining", 2.f * (1.f - std::min(1.f, pad.killHold)));
+    caption(b, ghostY + 128);
+    lv_obj_t *frame = xp_box(S, 0, 0, W, H, XP_NONE, 0);
+    lv_obj_set_style_border_color(frame, lv_color_hex(XP_DOWN), 0);
+    lv_obj_set_style_border_width(frame, 2, 0);
     return;
   }
   if (pad.agentHold > 0) {
@@ -812,7 +815,7 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
   }
   if (a.kind == KeyAnim::KillDone && a.active(now)) {
     const float p = a.progress(now);
-    xp_burst(S, W / 2, H / 2, p, XP_DOWN);
+    // The latch frame fades around the edge while the stopped summary is visible.
     lv_obj_t *f = xp_box(S, 0, 0, W, H, XP_NONE, 0);
     lv_obj_set_style_border_color(f, lv_color_hex(XP_DOWN), 0); lv_obj_set_style_border_width(f, int(8 * (1 - p)) + 2, 0);
     return;

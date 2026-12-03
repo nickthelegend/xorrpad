@@ -110,9 +110,17 @@ export async function padTaker({ pad, inbox, latest, root }) {
       console.log(`  pad ${still.file.padEnd(26)} ${step.ok === false ? "refused: " : ""}${step.answer ?? ""}`);
       if (name === through) throw takeComplete;
     }
-    async function hold(kind, ms, value) {
+    async function hold(kind, ms, value, name) {
       const n = Math.round(ms / FRAME_MS);
-      for (let i = 1; i <= n; i++) { await call({ cmd: "hold", [kind]: value(i / n) }); await render(1); }
+      for (let i = 1; i <= n; i++) {
+        const progress = value(i / n);
+        await call({ cmd: "hold", [kind]: progress });
+        if (name && i === Math.ceil(n * 0.7)) {
+          const still = {at: 0, file: `${String(steps.length + 1).padStart(2, "0")}-${name}.png`};
+          await render(1, still);
+          steps.push({n: steps.length + 1, key: name, progress, frame: frames, still: still.file, view: "kill_hold"});
+        } else await render(1);
+      }
       await call({ cmd: "hold", kill: 0, agent: 0 });
     }
     const awaiting = () => pad.signal?.state === "awaiting" && Date.now() < pad.signal.expiresAt;
@@ -199,7 +207,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         steps.at(-1).waitFrames = steps.at(-1).speechAtFrame - t0;
       } else if (part === "kill") {
         earcon("kill_hold");
-        await hold("kill", 2000, p => p);
+        await hold("kill", 2000, p => p, "kill-hold");
         await call({ cmd: "latch" });
         await press("kill", { anim: "kill_done", label: "KILLED", earconKind: "kill", send: () => { const before = pad.history.length; pad.kill(2000); return pad.history[before]?.id ?? `${pad.device}:${pad.seq}`; }, frames: 150, settle: 2500, stillAt: 6 });
         // The desk reads live inventory before it sends the FLATTEN ALL plan: film that wait in real time, then hold the plan.
