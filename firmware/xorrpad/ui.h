@@ -377,20 +377,20 @@ void drawConfirm(const PadState &pad, const ChartState &ch) {
  * The boot card. Checks the wiring and the way up before there is any data: six colour swatches, a frame on the
  * panel's very edge, and an arrow that must point up the slant. Wrong way round? `rot 3` (or `rot 1`) on telnet.
  */
-static void drawBoot(uint8_t rotation) {
+static void drawBoot(uint8_t rotation, bool testCard = false) {
   highContrastTheme = false;
   beginFrame();
-  const uint32_t bars[6] = {XP_UP, XP_DOWN, XP_ACCENT, XP_ACCENT_DEEP, XP_TEXT, XP_MUTED};
+  const int bars[6] = {testCard ? XP_UP : XP_SURF3, testCard ? XP_DOWN : XP_DIM, XP_ACCENT, XP_ACCENT_DEEP, XP_TEXT, XP_MUTED};
   for (int i = 0; i < 6; i++) xp_box(S, i * W / 6, 0, W / 6 + 1, 6, bars[i], 0);
   lv_obj_t *edge = xp_box(S, 0, 0, W, H, XP_NONE, 0);
   lv_obj_set_style_border_color(edge, lv_color_hex(XP_SURF3), 0); lv_obj_set_style_border_width(edge, 1, 0);
   xp_image(S, &xp_mark_28, M + 2, 34);
   lv_obj_t *orr = label(S, &xp_baloo_20, XP_TEXT, "ORR", M + 32, 34 + 28 - (xp_baloo_20.line_height - xp_baloo_20.base_line));
-  xp_box(S, M + 34 + (xp_height(orr) ? lv_obj_get_width(orr) : 0), 34 + 28 - 5, 5, 5, XP_MINT, 3);
+  xp_box(S, M + 34 + (xp_height(orr) ? lv_obj_get_width(orr) : 0), 34 + 28 - 5, 5, 5, testCard ? XP_MINT : XP_ACCENT, 3);
   label(S, &xp_inter_12, XP_DIM, "firmware " XORR_FW_VERSION, M + 2, 72);
   char b[48]; snprintf(b, sizeof b, "ILI9341 %dx%d \xC2\xB7 rot %u", W, H, rotation);
   label(S, &xp_inter_14, XP_TEXT, b, M + 2, 112);
-  label(S, &xp_inter_12, XP_DIM, "Arrow down? telnet: rot 1 or rot 3", M + 2, 134);
+  label(S, &xp_inter_12, XP_DIM, xorr::bootOrientationHint(rotation), M + 2, 134);
   xp_box(S, 262, 66, 18, 56, XP_ACCENT, 6);
   for (int i = 0; i < 18; i++) xp_box(S, 271 - i - 4, 44 + i, 2 * i + 8 + 1, 2, XP_ACCENT, 0);
   label(S, &xp_inter_20, XP_ACCENT, "UP", 258, 128);

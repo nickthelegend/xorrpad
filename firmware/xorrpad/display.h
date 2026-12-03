@@ -49,7 +49,7 @@ public:
       lv_display_set_flush_cb(_disp, flush);
       lv_display_set_buffers(_disp, _buf[0], _buf[1], bytes, LV_DISPLAY_RENDER_MODE_FULL);
       ui::begin();
-      testCard();
+      testCard(false);
     } else {
       heap_caps_free(_buf[0]); heap_caps_free(_buf[1]); _buf[0] = _buf[1] = nullptr;
       _tft->fillScreen(ILI9341_BLACK); _tft->setTextColor(ILI9341_WHITE);
@@ -62,9 +62,9 @@ public:
     return _ok;
   }
 
-  void testCard() {
+  void testCard(bool diagnostic = true) {
     if (!_ok) return;
-    ui::drawBoot(_rotation);
+    ui::drawBoot(_rotation, diagnostic);
     refresh();
   }
 

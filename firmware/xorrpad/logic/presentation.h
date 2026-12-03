@@ -8,6 +8,10 @@
 #include <cstdlib>
 
 namespace xorr {
+inline const char *bootOrientationHint(uint8_t rotation) {
+  return rotation == 3 ? "Arrow down? Try rot 1" : "Arrow down? Try rot 3";
+}
+
 struct Fund { bool visible=false; std::string address,uri,cluster; };
 struct PortfolioRow { std::string symbol; double amount=0,usd=0; bool hasUsd=false; };
 struct Portfolio {

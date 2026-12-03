@@ -868,17 +868,17 @@
         "ORR",
         "firmware 4.0.0",
         "ILI9341 320x240 · rot 1",
-        "Arrow down? telnet: rot 1 or rot 3",
+        "Arrow down? Try rot 3",
         "UP",
         "Connecting"
       ],
       "view": "boot",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:01:16.365Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "Guo1Xk6cQYdMqmEHe3Ezgn8hqfAo7kyGYU75Djhi5Ug7",
+        "snapshotSlot": 476963195,
+        "snapshotAt": "2026-12-03T12:00:54.448Z"
       }
     },
     {

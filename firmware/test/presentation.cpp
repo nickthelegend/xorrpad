@@ -338,3 +338,8 @@ TEST_CASE("the panel spells the desk's check, cross and plus-minus instead of dr
   CHECK(xorr::asciiFor(0x1F600)==nullptr);
   for(long cp:{0x00B7L,0x2014L,0x2026L,0x2192L,0x2713L,0x2717L,0x00B1L})CHECK(std::string(xorr::asciiFor(cp)).size()<=3);  // fits ascii()'s 3x buffer
 }
+
+TEST_CASE("boot shows the other supported landscape orientation") {
+  CHECK(std::string(xorr::bootOrientationHint(1)) == "Arrow down? Try rot 3");
+  CHECK(std::string(xorr::bootOrientationHint(3)) == "Arrow down? Try rot 1");
+}
