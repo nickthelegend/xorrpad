@@ -7,7 +7,7 @@ inline bool parseFund(JsonVariantConst d, Fund &out) {
   if(!d["address"].is<const char*>() || !d["uri"].is<const char*>() || !d["cluster"].is<const char*>())return false;
   Fund next;next.address=d["address"].as<std::string>();next.uri=d["uri"].as<std::string>();next.cluster=d["cluster"].as<std::string>();
   if(next.address.size()<32 || next.address.size()>44 || next.address.find_first_not_of("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz")!=std::string::npos)return false;
-  if(next.cluster!="devnet" && next.cluster!="mainnet-beta")return false;
+  if(next.cluster!="devnet" && next.cluster!="mainnet-beta" && next.cluster!="localfork")return false;
   if(next.uri!="solana:"+next.address+"?label=xorrpad%20agent")return false;
   next.visible=true;out=next;return true;
 }

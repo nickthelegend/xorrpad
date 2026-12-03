@@ -958,25 +958,27 @@
       "anim": "portfolio",
       "earcon": null,
       "frame": 154,
-      "at": "2026-12-03T10:57:22.028Z",
+      "at": "2026-12-03T11:35:25.470Z",
       "ok": true,
       "answer": "FUND · scan the QR",
       "still": "40-fund.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
-        "No positions",
-        "FUND",
-        "Scan to fund"
+        "06:35 NY",
+        "Fund",
+        "Local fork",
+        "SOL or USDC",
+        "6Nqp…mH8S",
+        "Any key closes"
       ],
-      "view": "positions",
-      "qrHash": "aab504e9f18ba3c1bb3d4ac8c97739977d5a4dce3f5481ece72f63cabc8428fc",
+      "view": "fund",
+      "qrHash": "6610c32d16f2e65228eef1a76a664e8f9ea801fcc403acc2fdaa1504f63038e0",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T11:35:32.604Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "D59poJimvUxunWNPtXwPNoRYRqhpt3wJzMbNQDC1G8YR",
+        "snapshotSlot": 476956028,
+        "snapshotAt": "2026-12-03T11:35:10.106Z"
       }
     },
     {

@@ -12,6 +12,7 @@ TEST_CASE("fund records bind the QR URI to the public address and supported clus
   xorr::Fund f;REQUIRE(xorr::parseFund(d,f));CHECK(f.visible);CHECK(f.cluster=="devnet");
   auto address=f.address;
   d["cluster"]="mainnet-beta";REQUIRE(xorr::parseFund(d,f));
+  d["cluster"]="localfork";REQUIRE(xorr::parseFund(d,f));CHECK(f.address==address);CHECK(f.cluster=="localfork");
   d["uri"]="solana:22222222222222222222222222222222?label=xorrpad%20agent";
   CHECK_FALSE(xorr::parseFund(d,f));CHECK(f.address==address);
   d["uri"]="https://example.com";CHECK_FALSE(xorr::parseFund(d,f));

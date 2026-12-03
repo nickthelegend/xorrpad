@@ -84,3 +84,19 @@ test('Predict, outcomes, funding and Portfolio frames match native firmware byte
 
  } finally {await browser?.close();if(server)await new Promise(r=>server.close(r));await rm(dir,{recursive:true,force:true});}
 });
+
+test('the captured pairing and funding QR codes match their actual desk requests', async () => {
+ const folder=path.join(repo,'docs/screens/keys');
+ const capture=JSON.parse(await readFile(path.join(folder,'manifest.json'),'utf8'));
+ for(const key of ['pairing','fund']) {
+  const step=capture.steps.find(s=>s.still.endsWith('-'+key+'.png'));
+  assert.match(step?.qrHash ?? '',/^[a-f0-9]{64}$/);
+  const rgba=spawnSync('ffmpeg',['-v','error','-i',path.join(folder,'1x',step.still),
+   '-f','rawvideo','-pix_fmt','rgba','pipe:1']);
+  assert.equal(rgba.status,0);
+  assert.equal(rgba.stdout.length,320*240*4);
+  const decoded=jsQR(new Uint8ClampedArray(rgba.stdout),320,240);
+  assert.ok(decoded,'QR is readable on the native panel');
+  assert.equal(createHash('sha256').update(decoded.data).digest('hex'),step.qrHash);
+ }
+});

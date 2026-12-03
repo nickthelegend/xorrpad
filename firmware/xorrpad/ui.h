@@ -408,7 +408,7 @@ static String shortKey(const String &s) { return s.length() > 12 ? s.substring(0
 static void drawFund(const PadState &pad, const xorr::Fund &fund) {
   header(pad);
   label(S, &xp_inter_20, XP_TEXT, "Fund", M, BAR + 8);
-  xp_badge_at(S, fund.cluster.c_str(), fund.cluster == "devnet" ? 0 : 1, M, BAR + 40);
+  xp_badge_at(S, fund.cluster == "localfork" ? "Local fork" : fund.cluster.c_str(), fund.cluster == "localfork" ? 3 : 0, M, BAR + 40);
   label(S, &xp_inter_14, XP_MUTED, "SOL or USDC", M, BAR + 72);
   label(S, &xp_inter_16, XP_TEXT, shortKey(String(fund.address.c_str())), M, BAR + 96);
   drawQr(S, String(fund.uri.c_str()), W - M - 168, BAR + 6, 168);
