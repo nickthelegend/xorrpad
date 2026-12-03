@@ -69,6 +69,8 @@ test("MIC headlines start with the spoken answer after a greeting", () => {
   assert.equal(replyHeadline("Sure. SOL is down today."), "SOL is down today");
   assert.equal(replyHeadline("Short answer: you don't have an open SOL position. Memory shows a fill."), "No open SOL position");
   assert.equal(replyHeadline("There are no open positions in SOL right now."), "No open SOL position");
+  assert.equal(replyHeadline("Ser, no open positions on the desk right now, so there's no SOL position to grade."), "No open positions");
+  assert.equal(replyHeadline("You've got no open SOL position, but you do hold ETH."), "No open SOL position");
   assert.equal(replyHeadline("SOL is up."), "SOL is up");
 });
 

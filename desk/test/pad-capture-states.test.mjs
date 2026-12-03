@@ -2,6 +2,14 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {captureResultTimeout} from "../../tools/film/pad-take-lib.mjs";
+
+test("a CPU microphone take waits for the configured local speech deadline", () => {
+  assert.equal(captureResultTimeout("mic", 300000), 330000);
+  assert.equal(captureResultTimeout("mic", NaN), 150000);
+  assert.equal(captureResultTimeout("mic", 20000), 150000);
+  assert.equal(captureResultTimeout("fork-keys", 300000), 150000);
+});
 
 test("the funded screen corpus includes actual disconnected, empty, filled and spoken states", async () => {
   const manifest = new URL("../../docs/screens/keys/manifest.json", import.meta.url);

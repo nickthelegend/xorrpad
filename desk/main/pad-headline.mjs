@@ -36,15 +36,16 @@ export function replyHeadline(text) {
     .replace(/^(?:short answer|quick answer|quick take):\s+(?=\S)/i, "");
   if (!t) return "";
   const sentence = t.split(/(?<=[.!?])\s/)[0].replace(/[.!?]+$/, "");
-  const flat = sentence.match(/^(?:you (?:don't|don’t|do not) have (?:an?|any)|there (?:is|are) no|you got no|no) open(?: ([a-z0-9]+))? positions?(?: (?:in|on) ([a-z0-9]+))?(.*)$/i);
+  const lead = sentence.split(/[,;:—–]\s|\s-\s/)[0];
+  const flat = lead.match(/^(?:you (?:don't|don’t|do not) have (?:an?|any)|there (?:is|are) no|you(?:'ve|’ve)? got no|no) open(?: ([a-z0-9]+))? positions?(?: (?:in|on) ([a-z0-9]+))?(.*)$/i);
   if (flat) {
     const market = [flat[1], flat[2]].find(word => word && /^[A-Z][A-Z0-9]{1,10}$/.test(word));
     if (market) return `No open ${market} position`;
-    if (/(?:positions?)(?: on the desk)?(?: right now)?$/i.test(sentence)) return "No open positions";
+    if (/(?:positions?)(?: on the desk)?(?: right now)?$/i.test(lead)) return "No open positions";
   }
   const words = sentence.split(" ");
   if (words.length <= 6) return sentence;
-  const clause = sentence.split(/[,;:—–]\s|\s-\s/)[0].split(" ");
+  const clause = lead.split(" ");
   if (clause.length <= 6) return clause.join(" ");
   return `${words.slice(0, 5).join(" ")}…`;
 }

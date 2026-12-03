@@ -697,16 +697,22 @@
       "anim": "mic_open",
       "earcon": "mic_open",
       "frame": 15,
-      "at": "2026-12-03T12:33:27.916Z",
+      "at": "2026-12-03T13:36:19.482Z",
       "still": "27-mic-open.png",
       "labels": [
         "Scalper · Spot",
-        "07:33 NY",
+        "08:36 NY",
         "Listening…",
         "Release to send"
       ],
       "view": "home",
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T13:38:05.484Z",
+      "fork": {
+        "genesis": "71BKREEpGnmnsg6da7kydp3RjY9qzMLZEUfu5GB9MDUU",
+        "snapshotSlot": 476989833,
+        "snapshotAt": "2026-12-03T13:36:03.041Z"
+      }
     },
     {
       "n": 28,
@@ -714,19 +720,25 @@
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-03T12:33:28.296Z",
+      "at": "2026-12-03T13:36:19.979Z",
       "ok": true,
       "answer": "ok",
       "still": "28-mic-close.png",
       "labels": [
         "Scalper · Spot",
-        "07:34 NY",
+        "08:37 NY",
         "AGENT",
         "No open SOL position",
         "Knob: full answer"
       ],
       "view": "home",
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T13:38:05.484Z",
+      "fork": {
+        "genesis": "71BKREEpGnmnsg6da7kydp3RjY9qzMLZEUfu5GB9MDUU",
+        "snapshotSlot": 476989833,
+        "snapshotAt": "2026-12-03T13:36:03.041Z"
+      }
     },
     {
       "n": 29,
@@ -736,21 +748,29 @@
       "still": "29-mic-detail.png",
       "labels": [
         "Scalper · Spot",
-        "07:34 NY",
+        "08:37 NY",
         "AGENT REPLY",
-        "Ser, no open SOL position right now.",
-        "Memory shows it closed at $63.2000",
-        "after holding 0.079 at $63.2544, and",
-        "the desk has SOL at $63.36.",
+        "Ser, you've got no open SOL",
+        "position. The desk shows zero open",
+        "positions. SOL is at $63.87 on",
+        "Jupiter, and the last baton was a",
+        "momentum call at $5 sized on SOL,",
+        "but nothing's live.",
         "Knob or any key closes"
       ],
       "view": "detail",
       "speechAtFrame": 130,
-      "replyText": "Ser, no open SOL position right now. Memory shows it closed at $63.2000 after holding 0.079 at $63.2544, and the desk has SOL at $63.36.",
+      "replyText": "Ser, you've got no open SOL position. The desk shows zero open positions. SOL is at $63.87 on Jupiter, and the last baton was a momentum call at $5 sized on SOL, but nothing's live.",
       "brain": "haiku",
       "voiceOff": "",
       "waitFrames": 58,
-      "part": "mic"
+      "part": "mic",
+      "capturedAt": "2026-12-03T13:38:05.484Z",
+      "fork": {
+        "genesis": "71BKREEpGnmnsg6da7kydp3RjY9qzMLZEUfu5GB9MDUU",
+        "snapshotSlot": 476989833,
+        "snapshotAt": "2026-12-03T13:36:03.041Z"
+      }
     },
     {
       "n": 30,
@@ -2338,25 +2358,25 @@
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-03T12:37:53.065Z",
+      "at": "2026-12-03T13:38:32.246Z",
       "ok": true,
       "answer": "ok",
       "still": "86-mic-close-voice-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:37 NY",
+        "08:38 NY",
         "AGENT",
-        "no open positions on the…",
+        "No open SOL position",
         "Voice off",
         "Knob: full answer"
       ],
       "view": "home",
       "part": "mic",
-      "capturedAt": "2026-12-03T12:37:57.030Z",
+      "capturedAt": "2026-12-03T13:38:36.381Z",
       "fork": {
-        "genesis": "6pdFzgphTF8WUiCLDSgqa954XtZEmvvmmRR8qwdzpMip",
-        "snapshotSlot": 476973457,
-        "snapshotAt": "2026-12-03T12:37:38.553Z"
+        "genesis": "2Scia2QquqPG2kaM8BNzUB4SbQKxz8Yb9kKA75P684Fk",
+        "snapshotSlot": 476990456,
+        "snapshotAt": "2026-12-03T13:38:17.497Z"
       }
     },
     {
@@ -2367,50 +2387,27 @@
       "still": "87-mic-detail-voice-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:37 NY",
+        "08:38 NY",
         "AGENT REPLY",
-        "Ser, no open positions on the desk",
-        "right now, so there's no SOL position",
-        "to grade. Last mark I have is SOL at",
-        "$63.09 from Jupiter, and the baton",
-        "shows a momentum baton on SOL at",
-        "$5 size, but that's not a live position.",
-        "Knob or any key closes"
-      ],
-      "view": "detail",
-      "speechAtFrame": 131,
-      "replyText": "Ser, no open positions on the desk right now, so there's no SOL position to grade. Last mark I have is SOL at $63.09 from Jupiter, and the baton shows a momentum baton on SOL at $5 size, but that's not a live position.",
-      "brain": "haiku",
-      "voiceOff": "Chatterbox not running",
-      "waitFrames": 59,
-      "part": "mic",
-      "capturedAt": "2026-12-03T12:37:57.030Z",
-      "fork": {
-        "genesis": "6pdFzgphTF8WUiCLDSgqa954XtZEmvvmmRR8qwdzpMip",
-        "snapshotSlot": 476973457,
-        "snapshotAt": "2026-12-03T12:37:38.553Z"
-      }
-    },
-    {
-      "n": 88,
-      "key": null,
-      "resting": "mic-detail-page-2",
-      "frame": 127,
-      "still": "88-mic-detail-page-2-voice-off.png",
-      "labels": [
-        "Scalper · Spot",
-        "07:37 NY",
-        "AGENT REPLY",
+        "Ser, you got no open SOL position.",
+        "Positions are empty. Last SOL mark",
+        "was $63.85, and that's just a quote,",
+        "not a fill.",
         "Voice off: Chatterbox not running",
         "Knob or any key closes"
       ],
       "view": "detail",
+      "speechAtFrame": 130,
+      "replyText": "Ser, you got no open SOL position. Positions are empty. Last SOL mark was $63.85, and that's just a quote, not a fill.",
+      "brain": "haiku",
+      "voiceOff": "Chatterbox not running",
+      "waitFrames": 58,
       "part": "mic",
-      "capturedAt": "2026-12-03T12:37:57.030Z",
+      "capturedAt": "2026-12-03T13:38:36.381Z",
       "fork": {
-        "genesis": "6pdFzgphTF8WUiCLDSgqa954XtZEmvvmmRR8qwdzpMip",
-        "snapshotSlot": 476973457,
-        "snapshotAt": "2026-12-03T12:37:38.553Z"
+        "genesis": "2Scia2QquqPG2kaM8BNzUB4SbQKxz8Yb9kKA75P684Fk",
+        "snapshotSlot": 476990456,
+        "snapshotAt": "2026-12-03T13:38:17.497Z"
       }
     }
   ]

@@ -16,6 +16,12 @@ import { parseEarcons, renderEarcon } from "../../desk/renderer/ui/earcons.mjs";
 import { wav } from "../earcons/generate.mjs";
 import { AGENT_KEYS } from "../padsim/v2.mjs";
 
+// The desk produces the text result after its local speech attempt finishes.
+export function captureResultTimeout(part, speechTimeoutMs) {
+  if (part === "mic" && Number.isFinite(speechTimeoutMs)) return Math.max(150000, speechTimeoutMs + 30000);
+  return 150000;
+}
+
 /** pad: a paired PadSimulatorV2 (or SessionPadSimulator); inbox: every record the desk sent it since the last take;
  * latest: Map of the latest status / pulse records (primes the screen). Returns padTake({part, out, speech}). */
 export async function padTaker({ pad, inbox, latest, root }) {
@@ -79,7 +85,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
         frames++;
       }
     }
-    const result = id => pad.waitFor(m => m.type === "result" && m.id === id, { timeout: 150000 });
+    const resultTimeout = captureResultTimeout(part, Number(process.env.CHATTERBOX_TIMEOUT_MS));
+    const result = id => pad.waitFor(m => m.type === "result" && m.id === id, { timeout: resultTimeout });
     /** A still of the screen with no key pressed (`name`), optionally waiting up to `ms` for a view. */
     async function resting(name, { view = null, ms = 14000, priced = false } = {}) {
       for (let i = 0; (view || priced) && i < ms / FRAME_MS; i++) {
