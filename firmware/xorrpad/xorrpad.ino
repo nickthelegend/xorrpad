@@ -201,6 +201,8 @@ void onPadMessage(JsonVariantConst d) {
   if(debugType=="hardware" && d["page"]=="alert" && pad.deskAlertId!=(d["id"] | "")){
     accessibility.idle.wake(millis());screenHoldUntil=0;audio.chime(xorr::Chime::Error);
   }
+  if (debugType == "result" && pad.keyAnim.kind == xorr::KeyAnim::Refuse && !(d["headline"] | "")[0])
+    telnet.println("Refused by desk: missing headline");
   presentationMessage(d,pad,chartNow);
   if(d["type"]=="flatten") {
     flattenConfirm.offer(padlink.connectionEpoch());pad.holdProgress=0;pad.ok=true;
@@ -483,6 +485,9 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   if(pressed && padScanVisible(pad,millis()) && pad.scan.dismiss(millis())){if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && pad.journal.visible){pad.journal.visible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && pad.detailVisible){pad.detailVisible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
+  if (pressed && kb.role != ROLE_KILL && refusalVisible(pad, millis())) {
+    pad.keyAnim.clear(); pad.labelUntil = 0; dismissedKeys |= bit; return;
+  }
   if(pressed && kb.role==ROLE_CONFIRM && pad.pending && !tiltGuard.allows(pad))tradeJournal.result(pad,"blocked",pad.tiltReason.c_str());
   bool walletVisible=presentationWalletVisible(pad);
   bool portfolio=kb.id && String(kb.id)=="portfolio";

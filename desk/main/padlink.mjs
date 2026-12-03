@@ -1,5 +1,5 @@
 import {scanRecord} from './pad-scan.mjs';
-import { errorHeadline, replyHeadline } from "./pad-headline.mjs";
+import { declinedHeadline, errorHeadline, replyHeadline } from "./pad-headline.mjs";
 import {journalRecord} from "./pad-journal.mjs";
 import {marketHours} from "./xstocks.mjs";
 import {DEFAULT_SOUNDS,validateSounds} from "../renderer/ui/earcons.mjs";
@@ -1550,10 +1550,11 @@ export class PadLink extends EventEmitter {
         throw new Error("invalid key");
       if (["yes", "no"].includes(m.action)) {
         if (!m.signalId) throw new Error("displayed signal id required");
-        await this.request(
+        const answer = await this.request(
           `/signals/${encodeURIComponent(m.signalId)}/${m.action === "yes" ? "accept" : "refuse"}`,
           p.secure && m.action === "yes" ? { fingerprint: m.fingerprint } : {},
         );
+        if (m.action === "no") summary = headline = declinedHeadline(answer);
       } else {
         const outcome = m.action.match(
           /^pmamm:([1-9A-HJ-NP-Za-km-z]{32,44}):(yes|no)(:close)?$/,

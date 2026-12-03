@@ -14,6 +14,13 @@ export function errorHeadline(message) {
   if (/busy|timeout|did not answer|unavailable/i.test(m)) return "Desk busy, try again";
   return "Refused";
 }
+/** The operator declined the proposal identified in the desk acknowledgement. */
+export function declinedHeadline(answer) {
+  if (answer.state === "expired") return "Decision expired";
+  const {side, symbol} = answer.proposal?.signal || {};
+  const market = /^[A-Za-z0-9.-]{1,16}$/.test(symbol || "") ? symbol : "order";
+  return side ? `You declined ${String(side).toLowerCase()} ${market}` : "You declined this order";
+}
 /** An agent's spoken answer in six words: its first sentence when that is short, else its first clause. */
 export function replyHeadline(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();

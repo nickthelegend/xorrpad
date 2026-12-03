@@ -4,6 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyHeadline, keySummary, noSetupHeadline, errorHeadline, replyHeadline } from "../main/pad-keys.mjs";
 
+import { declinedHeadline } from "../main/pad-headline.mjs";
+
+test("NO identifies the declined proposal and preserves an expiry", () => {
+  const proposal = {signal: {side: "SELL", symbol: "SOL"}};
+  assert.equal(declinedHeadline({state: "refused", proposal}), "You declined sell SOL");
+  assert.equal(declinedHeadline({state: "expired", proposal}), "Decision expired");
+});
+
 const words = (s) => s.split(" ").filter(Boolean).length;
 const market = { prices: { SOL: 73.31 }, change24hPct: { SOL: 3.09 } };
 const holding = { positions: { SOL: { qty: 0.08, avg_entry_usd: 73.1 } } };

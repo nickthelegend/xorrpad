@@ -191,13 +191,14 @@
       "key": "momentum-refuse",
       "anim": "refuse",
       "earcon": "refuse",
-      "frame": 616,
-      "at": "2026-12-01T12:18:49.349Z",
+      "frame": 982,
+      "at": "2026-12-03T08:13:26.378Z",
       "ok": true,
-      "answer": "ok",
+      "answer": "You declined sell SOL",
       "still": "14-momentum-refuse.png",
       "view": "positions",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:13:34.662Z"
     },
     {
       "n": 15,
@@ -217,13 +218,14 @@
       "key": "grid-refuse",
       "anim": "refuse",
       "earcon": "refuse",
-      "frame": 728,
-      "at": "2026-12-01T12:18:52.536Z",
+      "frame": 1090,
+      "at": "2026-12-03T08:13:27.856Z",
       "ok": true,
-      "answer": "ok",
+      "answer": "You declined buy SOL",
       "still": "16-grid-refuse.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:13:34.662Z"
     },
     {
       "n": 17,
@@ -243,13 +245,14 @@
       "key": "dca-refuse",
       "anim": "refuse",
       "earcon": "refuse",
-      "frame": 833,
-      "at": "2026-12-01T12:18:56.697Z",
+      "frame": 1195,
+      "at": "2026-12-03T08:13:29.208Z",
       "ok": true,
-      "answer": "ok",
+      "answer": "You declined buy SOL",
       "still": "18-dca-refuse.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:13:34.662Z"
     },
     {
       "n": 19,
@@ -317,13 +320,14 @@
       "key": "momentum-bot-refuse",
       "anim": "refuse",
       "earcon": "refuse",
-      "frame": 1174,
-      "at": "2026-12-01T12:19:08.641Z",
+      "frame": 1536,
+      "at": "2026-12-03T08:13:33.428Z",
       "ok": true,
-      "answer": "ok",
+      "answer": "You declined sell SOL",
       "still": "24-momentum-bot-refuse.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:13:34.662Z"
     },
     {
       "n": 25,

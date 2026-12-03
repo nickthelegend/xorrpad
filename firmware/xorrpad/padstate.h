@@ -107,6 +107,11 @@ inline bool padScanVisible(const PadState &p,uint32_t now) {
   !p.alertsOnly && !p.pairCode.length() && !p.abilityReview && !p.tiltBlocked && !p.listening && !p.liqGuard.fresh(now);
 }
 
+inline bool refusalVisible(const PadState &p, uint32_t now) {
+  return !p.pending && p.keyAnim.kind == xorr::KeyAnim::Refuse &&
+    (p.keyAnim.active(now) || (int32_t)(p.labelUntil - now) > 0);
+}
+
 inline bool knobSheetVisible(const PadState &p, uint32_t now) {
   return p.keyAnim.kind == xorr::KeyAnim::Knob &&
     (p.keyAnim.active(now) || (int32_t)(p.labelUntil - now) > 0);

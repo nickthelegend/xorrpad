@@ -804,6 +804,7 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
     return;
   }
   if (a.kind == KeyAnim::Confirm && a.active(now)) xp_burst(S, W / 2, H / 2, a.progress(now), XP_ACCENT);
+  if (refusalVisible(pad, now)) return;
   if (pad.pending) { keyChip(pad, now); return; }
   if (a.kind == KeyAnim::Select || a.kind == KeyAnim::BotToggle) return;   // drawn as the answer screen
   // the answer belongs to this key only when it came after the key's press (an older one is not shown under it)
@@ -998,6 +999,15 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
     return true;
   }
   if (pad.reply.length()) { drawReply(pad); return false; }
+  if (refusalVisible(pad, now)) {
+    header(pad);
+    const int y = ghostHero(&xp_ghost_cooldown, "Refused", XP_DOWN, BAR + 8);
+    const bool received = (int32_t)(pad.labelAt - pad.keyAnim.start) >= -1;
+    const String reason = received && pad.lastKeyHeadline.length() ? fold(pad.lastKeyHeadline) : String("Refused by desk");
+    centred(S, &xp_inter_16, XP_TEXT, fit(reason, &xp_inter_16, W - 2 * M), y + 6);
+    pills("OK", nullptr);
+    return false;
+  }
   if (agentAnswer(pad, now)) { drawAnswer(pad, now); return false; }
   if (pad.journal.visible) { drawJournal(pad, pad.journal); return false; }
   if (pad.ambient.visible) { drawAmbient(pad, pad.ambient); return false; }
