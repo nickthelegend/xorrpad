@@ -3,6 +3,13 @@
 Pad market rehearsals updated December 3, 2026. The November 29 mainnet budget is in [MAINNET.md](MAINNET.md).
 Scorecard: [JUDGE.md](JUDGE.md).
 
+## Pad voice
+
+**BLOCKED** for the live Aura → Nova-3 test — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
+
+The desk reads the key on each request. The microphone and speaker default to Deepgram.
+The pad retains a completed reply and shows its Voice off chip if speech is unavailable.
+
 ## Pad market rehearsal needs
 
 - **Jupiter live fill — BLOCKED.** Fund the paired pad's attended venue-owner

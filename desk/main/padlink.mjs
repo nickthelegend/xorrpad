@@ -1076,6 +1076,8 @@ export class PadLink extends EventEmitter {
             ...(() => { const sig = this.signals?.get?.(e.id || e.signalId || e.receipt.signalId)?.proposal?.signal;
               return sig ? { side: String(sig.side || "").slice(0, 8), symbol: String(sig.symbol || "").slice(0, 24) } : {}; })(),
           });
+        if (e.type === "speech_error" && e.text && (!e.device || p.device === e.device))
+          this.send(p,{type:"reply",text:e.text.slice(0,2000),headline:replyHeadline(e.text).slice(0,48),voiceOff:e.voiceOff});
         if (e.type === "speech_chunk" && e.seq === 0 && e.text)
           this.send(p, { type: "reply", text: e.text.slice(0, 2000), headline: replyHeadline(e.text).slice(0, 48) });
         if (e.type === "speech_chunk")
@@ -1366,7 +1368,12 @@ export class PadLink extends EventEmitter {
     const sessionReply = ['session_state','session_signature','clear_approval','crew_approval'].includes(m.type) && p.secure;
     const work = sessionReply ? this.receive(p,m) : p.tail.then(() => this.receive(p, m));
     if (!sessionReply) p.tail = work.catch(() => {});
-    return work.catch((e) =>
+    return work.catch((e) => {
+      if (m.type === "voice" && e.message === "Setup required: DEEPGRAM_API_KEY") {
+        this.send(p,{type:"reply",text:"Type your question on the desk.",headline:"Microphone unavailable",voiceOff:"Deepgram key missing"});
+        this.send(p,{type:"result",id:m.id,ok:false,error:"Microphone unavailable",headline:"Microphone unavailable"});
+        return;
+      }
       this.send(p, {
         type: "result",
         id: m.id,
@@ -1376,8 +1383,8 @@ export class PadLink extends EventEmitter {
         status: e.message.startsWith("Setup required:")
           ? "Setup required"
           : undefined,
-      }),
-    );
+      });
+    });
   }
   async receive(p, m) {
     if (!this.peers.has(p)) return;

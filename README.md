@@ -280,8 +280,8 @@ npm start --prefix desk
 ```
 
 Electron starts the backend on port **8710** and opens setup. Enter the pad token
-and provider/Deepgram keys in the desk's setup or **Models & keys**, then restart
-when changing the pad token. Do not put secrets in source or plaintext files.
+in the desk's setup. Restart after changing the pad token. Configure the Anthropic and Deepgram
+files on the desk as described below.
 The browser desk uses the same backend; `/classic` preserves the original view.
 For a headless backend, use `PORT=8710 HOST=127.0.0.1 node desk/main/server.mjs`
 and supply configuration through your process environment. It does not offer
@@ -346,10 +346,12 @@ through its pad-signed grant. With a grant open, chat proposals also check its m
 budgets and expiry. Ollama is available by explicit selection in Models & keys.
 [Haiku tool calls, pad proposal and fork receipts](docs/proof/haiku-brain.json).
 
-Hold MIC to stream 16 kHz mono PCM. Speech-to-text is Deepgram when a key is set, otherwise local whisper.cpp
-(`WHISPER_CLI`, `WHISPER_MODEL`; nothing leaves the Mac). Speech out is local Chatterbox only (`CHATTERBOX_URL`); with it
-down the answer is shown as text with `Setup required: CHATTERBOX_URL`. Enable desk playback with a user gesture.
-Live model/voice verification and physical mic/amp verification remain separate.
+Hold MIC to send 16 kHz mono PCM to Deepgram Nova-3 through the desk. The desk converts Aura speech
+to the same PCM format for the pad speaker. To use local voice, set `XORR_STT=whisper` and/or
+`XORR_TTS=chatterbox` on the desk. Whisper uses `WHISPER_CLI` and `WHISPER_MODEL`, and
+Chatterbox uses `CHATTERBOX_URL`. The desk keeps completed text replies available if speech fails.
+
+**BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
 
 ### Keeper, backtest and landing
 
@@ -388,7 +390,7 @@ finalized Solana Pay transfers; neither its API nor frontend signs payments.
 | Keeper | `node keeper/run.mjs`; no listener | Fund dedicated devnet wallet and supply Hermes key before a real cycle |
 | Landing | `site/`, port 8717; Vercel static + Node functions | Local build verified; configure Upstash/terms/merchant and deploy Preview, then Production |
 | Remote access | Tailscale Serve/Funnel → desk 8710 | Configure HTTPS, token and wallet public URL; verify from the phone/pad |
-| Models/voice | Ollama host or provider; Deepgram | Bring your own model/keys; paid hosted LLM deferred |
+| Models and voice | Desk-managed Claude Haiku and Deepgram | Haiku verified on the funded fork. Live voice needs the Deepgram key. |
 | Grant program | `programs/xorr-grant` (`84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ`); mainnet: `tools/mainnet/deploy-grant.sh` | Deploy command rehearsed on the fork (`docs/proof/mainnet-dryrun.json`); mainnet waits for Nick's funded wallet (docs/NICK.md) |
 | Local fork (predictions + memes) | `tools/localfork/start.sh` → one validator on 127.0.0.1:8930: real pm-AMM program + Metaplex cloned from devnet; real Meteora DLMM program and a mainnet snapshot of the BONK/USDC pool | Rehearsal only: real programs, real fills, receipts labelled `localfork`; not devnet/mainnet traction (see below) |
 

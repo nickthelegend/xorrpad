@@ -6,15 +6,18 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { localStt, WHISPER_CLI, WHISPER_MODEL, parseIntent } from "../main/voice.mjs";
+import { stt, localStt, WHISPER_CLI, WHISPER_MODEL, parseIntent } from "../main/voice.mjs";
 
 const ready = process.platform === "darwin" && existsSync(WHISPER_CLI()) && existsSync(WHISPER_MODEL());
-test("local whisper.cpp hears a spoken order and the parser routes it", { skip: !ready && "needs macOS say, WHISPER_CLI and WHISPER_MODEL" }, async () => {
+test("local whisper.cpp hears a spoken order and the parser routes it", { skip: !ready && "needs macOS say, WHISPER_CLI and WHISPER_MODEL" }, async t => {
+  const mode=process.env.XORR_STT;
+  process.env.XORR_STT="whisper";
+  t.after(()=>{if(mode===undefined) delete process.env.XORR_STT; else process.env.XORR_STT=mode;});
   const dir = mkdtempSync(join(tmpdir(), "stt-test-"));
   try {
     const wav = join(dir, "order.wav");
     execFileSync("say", ["-o", wav, "--data-format=LEI16@16000", "Buy ten dollars of Solana."]);
-    const text = await localStt(readFileSync(wav));
+    const text = await stt(readFileSync(wav));
     assert.match(text.toLowerCase(), /buy/);
     assert.match(text.toLowerCase(), /solana|sol/);
     const intent = parseIntent(text);
@@ -26,6 +29,6 @@ test("local whisper.cpp hears a spoken order and the parser routes it", { skip: 
 test("a missing model answers Setup required, never an empty transcript", async () => {
   const saved = process.env.WHISPER_MODEL;
   process.env.WHISPER_MODEL = "/nonexistent/ggml.bin";
-  try { await assert.rejects(localStt(Buffer.alloc(44)), /Setup required: DEEPGRAM_API_KEY or WHISPER_MODEL/); }
+  try { await assert.rejects(localStt(Buffer.alloc(44)), /Setup required: WHISPER_MODEL/); }
   finally { if (saved === undefined) delete process.env.WHISPER_MODEL; else process.env.WHISPER_MODEL = saved; }
 });

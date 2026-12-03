@@ -5,8 +5,8 @@ import {homedir} from 'node:os';
 import {parseEnv} from 'node:util';
 import {randomUUID} from 'node:crypto';
 import { appDataDir } from './permissions.mjs';
-const ENV = {openai:'OPENAI_API_KEY',deepgram:'DEEPGRAM_API_KEY',groq:'GROQ_API_KEY'};
-const FILE_KEYS = {anthropic:'ANTHROPIC_API_KEY'};
+const ENV = {openai:'OPENAI_API_KEY',groq:'GROQ_API_KEY'};
+const FILE_KEYS = {anthropic:'ANTHROPIC_API_KEY',deepgram:'DEEPGRAM_API_KEY'};
 const NAMES = new Set(['anthropic','openai','deepgram','groq','tailscale','pad-token']);
 export class Credentials {
   constructor({dir = appDataDir(), configDir = path.join(homedir(), '.config', 'grokbot')} = {}) {

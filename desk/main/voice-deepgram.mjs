@@ -1,9 +1,35 @@
-/** Live Nova-3 speech-to-text. Speech out is Chatterbox (voice.mjs tts). Keys never leave this process except to Deepgram. */
+/** Desk-only Nova-3 transcription and Aura speech. */
 import { WebSocket } from 'ws';
-const missing = () => new Error('Setup required: Deepgram API key');
-async function socket(endpoint,key) {
+import {wavToPadPcm} from './pad-pcm.mjs';
+const missing = () => new Error('Setup required: DEEPGRAM_API_KEY');
+const liveListen = 'listen?model=nova-3&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=true';
+
+export function speechRequest(operation, input, key) {
   if (!key) throw missing();
-  const ws=new WebSocket('wss://api.deepgram.com/v1/'+endpoint,{headers:{Authorization:`Token ${key}`},handshakeTimeout:10000,maxPayload:2*1024*1024});
+  const speaking=operation === 'speak';
+  if (!speaking && operation !== 'listen') throw new Error('Unknown Deepgram operation');
+  const endpoint=speaking ? 'speak?model=aura-2-thalia-en&encoding=linear16&container=wav&sample_rate=24000'
+    : 'listen?model=nova-3&smart_format=true&punctuate=true';
+  return new Request('https://api.deepgram.com/v1/'+endpoint, {
+    method:'POST', redirect:'error', signal:AbortSignal.timeout(30000),
+    headers:{authorization:'Token '+key,'content-type':speaking?'application/json':'audio/wav'},
+    body:speaking ? JSON.stringify({text:input}) : input,
+  });
+}
+async function deepgramRequest(operation,input,key) {
+  const response=await fetch(speechRequest(operation,input,key));
+  if (!response.ok) throw new Error(`Deepgram ${operation} HTTP ${response.status}`);
+  return response;
+}
+export function transcriptionSocketRequest(key) {
+  if (!key) throw missing();
+  return {url:'wss://api.deepgram.com/v1/'+liveListen, options:{
+    headers:{Authorization:'Token '+key},handshakeTimeout:10000,maxPayload:2*1024*1024,followRedirects:false,
+  }};
+}
+async function socket(key) {
+  const {url,options}=transcriptionSocketRequest(key);
+  const ws=new WebSocket(url,options);
   // Keep a handler installed throughout shutdown, including handshake failures.
   ws.on('error',()=>{});
   await new Promise((resolve,reject)=>{
@@ -14,8 +40,30 @@ async function socket(endpoint,key) {
 }
 export class DeepgramVoice {
   constructor({getKey=async()=>''}={}) {this.getKey=getKey;}
+  async transcribeWav(wav) {
+    const response=await deepgramRequest('listen',wav,await this.getKey());
+    const data=await response.json();
+    return data.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || '';
+  }
+  async speak(text) {
+    const key=await this.getKey(), chunks=[];
+    // Aura accepts up to 2,000 characters per request. Keep words together across requests.
+    let rest=text;
+    while (rest.length) {
+      let end=Math.min(2000,rest.length);
+      if (end<rest.length) {
+        const space=rest.lastIndexOf(' ',end);
+        if (space>0) end=space;
+        else if (/[\uD800-\uDBFF]/.test(rest[end-1])) end--;
+      }
+      const response=await deepgramRequest('speak',rest.slice(0,end),key);
+      chunks.push(wavToPadPcm(Buffer.from(await response.arrayBuffer())));
+      rest=rest.slice(end).trimStart();
+    }
+    return Buffer.concat(chunks);
+  }
   async transcribeLive({onTranscript=()=>{}}={}) {
-    const ws=await socket('listen?model=nova-3&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=true',await this.getKey());
+    const ws=await socket(await this.getKey());
     let ended=false,settled=false,bytes=0,resolve,reject;const finals=[];
     const done=new Promise((a,b)=>{resolve=a;reject=b;});done.catch(()=>{});
     const cleanup=()=>{clearTimeout(timeout);clearInterval(keepalive);};

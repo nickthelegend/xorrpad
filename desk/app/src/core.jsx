@@ -186,6 +186,7 @@ export function Provider({ children }) {
         try {
           const next = JSON.parse(e.data);
           if(next.type==="pad_earcon")window.dispatchEvent(new CustomEvent("pad-earcon",{detail:next}));
+          if (["voice_error", "speech_error"].includes(next.type) && next.error) notify(next.error);
           setEvent(next);
           if (next.type === "flatten" || next.type === "liq_guard" || next.type === "clear_approval" || (next.type === "pad_signer" && next.operation === "session_signature" && next.signalId))
             setPadEvents((previous) => [...previous, { ...next, recordId: crypto.randomUUID() }].slice(-100));
@@ -202,7 +203,7 @@ export function Provider({ children }) {
       clearTimeout(t);
       ws?.close();
     };
-  }, [token]);
+  }, [token, notify]);
   useEffect(() => {
     if (!message) return;
     const t = setTimeout(() => setMessage(null), 4000);

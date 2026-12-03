@@ -112,11 +112,10 @@ export class Abilities {
     renameSync(this.file + ".tmp", this.file);
   }
   async missing(id) {
-    if (
-      ["voice", "morning"].includes(id) &&
-      !(await this.configured("deepgram"))
-    )
-      return "Setup required: Deepgram API key in Agent";
+    const deepgramOut = (process.env.XORR_TTS || 'deepgram') === 'deepgram';
+    const deepgramIn = (process.env.XORR_STT || 'deepgram') === 'deepgram';
+    if (((id === 'voice' && (deepgramIn || deepgramOut)) || (id === 'morning' && deepgramOut)) &&
+        !(await this.configured('deepgram'))) return 'Setup required: DEEPGRAM_API_KEY';
     if (id === "voice" && !(await this.configured("model")))
       return "Setup required: select a model in Agent";
     if (

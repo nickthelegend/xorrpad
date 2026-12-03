@@ -76,6 +76,10 @@ are the same thing, cell by cell — all grounds are common.
 |---|---|---|---|
 | GPIO | **5** | **4** | **6** |
 
+The INMP441 is the prototype mic. The proposed PCB assigns the same three I2S nets to
+an ICS-43434. Both paths carry signed 16-bit mono samples at 16 kHz to the desk after firmware
+capture. [PCB circuit](../hardware/circuit.py)
+
 **Amp — MAX98357A (I2S TX):** `Vin→3V3`, `GND→GND`, `SD→3V3` (leave SD high to enable)
 
 | MAX98357A | BCLK | LRC | DIN |

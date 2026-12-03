@@ -120,16 +120,17 @@ public:
   // agent query: the backend already knows who holds the baton, and a pad that
   // second-guessed it could trade through the wrong one.
   bool talk(const int16_t *pcm, size_t samples,
-            Audio &audio, String &transcript, String &reply, String &action) {
+            Audio &audio, String &transcript, String &reply, String &action, String &voiceOff) {
     HTTPClient http; WiFiClient plain; WiFiClientSecure tls;
     if (!beginReq(http, plain, tls, url("/voice"))) return false;
     auth(http);
     http.addHeader("Content-Type", "application/octet-stream");
-    const char *keys[] = {"X-Transcript", "X-Reply", "X-Action"};
-    http.collectHeaders(keys, 3);
+    const char *keys[] = {"X-Transcript", "X-Reply", "X-Action", "X-Voice-Off"};
+    http.collectHeaders(keys, 4);
     http.setTimeout(60000);
 
     int code = http.POST((uint8_t *)pcm, samples * sizeof(int16_t));
+    voiceOff = http.header("X-Voice-Off");
     if (code != 200) { http.end(); return false; }
     transcript = urlDec(http.header("X-Transcript"));
     reply      = urlDec(http.header("X-Reply"));

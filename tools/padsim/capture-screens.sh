@@ -68,6 +68,7 @@ zsh tools/localfork/start.sh > "$work/start.log" 2>&1
 kill -0 "$(cat "$work/validator.pid")" || { tail -5 "$work/validator.log"; exit 1; }
 XORR_LOCALFORK_GENESIS=$(solana genesis-hash --url "$SOLANA_RPC"); export XORR_LOCALFORK_GENESIS
 if [[ "${1:-}" == --voice ]]; then
+  export XORR_TTS=chatterbox XORR_STT=whisper
   shift
   if nc -z 127.0.0.1 8004; then echo 'Chatterbox port already occupied' >&2; exit 1; fi
   CHATTERBOX_DEVICE="${CHATTERBOX_DEVICE:-cpu}" "$root/../wave1/chatterbox-api/run.sh" > "$work/voice.log" 2>&1 & voice=$!
@@ -85,7 +86,7 @@ for argument in "$@"; do
   previous=$argument
 done
 export SIBYL_PY="${SIBYL_PY:-$root/.venv/bin/python}"
-node --env-file-if-exists=.env --env-file-if-exists="$HOME/.config/grokbot/anthropic.env" tools/film/rig.mjs > "$work/rig.log" 2>&1 & rig=$!
+node --env-file-if-exists=.env tools/film/rig.mjs > "$work/rig.log" 2>&1 & rig=$!
 for _ in {1..150}; do
   kill -0 "$rig" || { echo 'Fork desk exited during setup' >&2; exit 1; }
   if curl -fsS --max-time 2 http://127.0.0.1:8797/info -o /dev/null 2>/dev/null; then break; fi

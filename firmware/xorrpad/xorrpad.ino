@@ -391,8 +391,15 @@ void stopAndSend() {
     return;
   }
   telnet.logf("  … captured %.1fs, sending\n", secs);
-  String heard, said, action;
-  bool ok = net.talk(recBuf, recLen, audio, heard, said, action);
+  String heard, said, action, voiceOff;
+  bool ok = net.talk(recBuf, recLen, audio, heard, said, action, voiceOff);
+  if (ok || voiceOff.length()) {
+    pad.reply = ok ? said.substring(0, 2000) : String("Type your question on the desk.");
+    pad.replyHeadline = ok ? String() : String("Microphone unavailable");
+    pad.voiceOff = voiceOff;
+    pad.replyAt = millis();
+    screenDirty = true;
+  }
   if (ok) {
     telnet.logf("  heard : %s\n  action: %s\n  said  : %s\n", heard.c_str(),
                 action.c_str(), said.c_str());

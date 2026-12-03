@@ -17,7 +17,10 @@ test("the /voice deadline outlasts the Chatterbox deadline it waits on", () => {
   }
 });
 
-test("a completed reply survives an unavailable speech service", async () => {
+test("a completed reply survives an unavailable speech service", async t => {
+  const mode=process.env.XORR_TTS;
+  process.env.XORR_TTS="chatterbox";
+  t.after(() => {if (mode===undefined) delete process.env.XORR_TTS; else process.env.XORR_TTS=mode;});
   const {padSpeech} = await import("../main/voice.mjs");
   const previous = process.env.CHATTERBOX_URL;
   process.env.CHATTERBOX_URL = "http://127.0.0.1:1";

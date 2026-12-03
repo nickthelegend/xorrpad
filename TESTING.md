@@ -1,5 +1,25 @@
 # Pad market rehearsals
 
+## Haiku and pad voice
+
+With the funded fork running under the shared heavy and chain locks, export the environment from
+`tools/localfork/start.sh` and run `SIBYL_PY="$PWD/.venv/bin/python" node --test desk/test/haiku-brain.fork.test.mjs`.
+The paired native signer reviews the grant. The test checks the proposal, the autonomous transaction,
+the over-cap refusal and on-chain spend, then revokes the grant.
+[Live Haiku transcript and fork receipts](docs/proof/haiku-brain.json).
+
+`node --test desk/test/voice-deepgram.test.mjs desk/test/agent.test.mjs` checks the Nova-3 and Aura
+request formats, the 24 kHz to 16 kHz conversion and setup errors. The live round trip synthesizes
+speech and transcribes that PCM with Nova-3. With the Deepgram key missing, the pad-link test
+received a live Haiku answer verbatim on the simulator with the Voice off chip and zero audio packets.
+Physical microphone pickup and speaker playback still need a board check. The native run passed 341 cases, 6,700 assertions and 42 mirror checks.
+With the release flags from `firmware/build-unsigned.sh`, Pro used 2,538,830 bytes of flash
+and 68,668 bytes of static RAM. Core used 2,308,175 bytes of flash and 68,460 bytes of static RAM.
+
+**BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
+
+## Earlier pad market rehearsals
+
 The December 3 integrated firmware passed 332 native tests (6,624 assertions)
 and 33 native mirror checks. The ESP32-S3 release builds used 2,523,702
 bytes (80%) for Pro and 2,293,131 bytes (72%) for Core. The desk passed

@@ -285,7 +285,7 @@ export function Agent() {
                 <Icon name="lock" />
                 <h2>Your keys. Kept yours.</h2>
                 <p>
-                  Set ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env on the desk. Other credentials use Electron’s OS encryption.
+                  Set ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env on the desk. Set DEEPGRAM_API_KEY in ~/.config/grokbot/deepgram.env. Other credentials use Electron’s OS encryption.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -308,7 +308,6 @@ export function Agent() {
                     <select name="provider">
                       {[
                         ["openai", "OpenRouter"],
-                        ["deepgram", "Deepgram"],
                         ["tailscale", "Tailscale"],
                       ].map(([id, name]) => (
                         <option key={id} value={id}>
@@ -336,8 +335,8 @@ export function Agent() {
                 </div>
                 <h2>Hear it from your pad.</h2>
                 <p>
-                  Deepgram’s voice, through the pad’s speaker. Hold the fixed
-                  mic key to talk back.
+                  {settings.data.voice.tts === "chatterbox" ? "Chatterbox" : "Deepgram Aura"} speaks through the pad.
+                  Hold MIC to talk through {settings.data.voice.stt === "whisper" ? "local Whisper" : "Deepgram Nova-3"}.
                 </p>
                 <button
                   onClick={() =>
@@ -350,9 +349,9 @@ export function Agent() {
                   Test pad voice <Icon name="play" />
                 </button>
                 <p className="setup-note">
-                  {settings.data.keys.deepgram
+                  {settings.data.voice.tts === "chatterbox" || settings.data.keys.deepgram
                     ? "Connect a verified pad for playback."
-                    : "Setup required: Deepgram API key and a connected pad."}
+                    : "Setup required: DEEPGRAM_API_KEY"}
                 </p>
               </section>
               <AgentWallet />
@@ -483,12 +482,12 @@ export function Agent() {
                   const r = await d.api("/agent/chat", {
                     message,
                     chatId: selected || undefined,
-                    speak: false,
                   });
                   setSelected(r.chatId);
                   if (r.chatId)
                     setConversation(await d.api("/chats/" + r.chatId));
                   form.reset();
+                  if (r.voiceError) d.notify(r.voiceError);
                   d.refresh();
                 } catch (e) {
                   d.notify(e.message);

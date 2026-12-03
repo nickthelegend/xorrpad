@@ -35,6 +35,7 @@ test('chats, models, persona and agent tools use real authenticated desk routes'
     const exported=await fetch(base+'/chats/'+id+'?export=markdown',{headers});assert.match(exported.headers.get('content-type'),/text\/markdown/);assert.match(await exported.text(),/# Renamed notes/);
     assert.equal((await call('/agent/settings',{provider:'anthropic',model:'claude-haiku-5-5',baseUrl:'https://api.anthropic.com/v1'})).status,200);
     assert.equal((await call('/agent/models')).status,503);
+    const voiceTest=await call('/agent/voice-test',{});assert.equal(voiceTest.status,503);assert.equal(voiceTest.body.error,'Setup required: DEEPGRAM_API_KEY');
     const failure=await call('/chats/'+id,{message:'Show my positions',speak:false});assert.equal(failure.status,503);assert.equal(failure.body.error,'Setup required: ANTHROPIC_API_KEY');
     for(const [route,body] of [['/grant/autopilot',{on:true}],['/grant/chat',{message:'Read the grant'}],['/key',{id:'mic',text:'What are my limits?'}]]) {
       const missing=await call(route,body);assert.equal(missing.status,503);assert.equal(missing.body.error,failure.body.error);
@@ -45,7 +46,7 @@ test('chats, models, persona and agent tools use real authenticated desk routes'
     assert.equal((await call('/agent/settings',{key:'refused'})).status,400);
     const crossOrigin=await fetch(base+'/setup',{method:'POST',headers:{'content-type':'application/json',origin:'https://example.com'},body:JSON.stringify({deepgram:'storage-rejection-check'})});
     assert.equal(crossOrigin.status,403);
-    assert.equal((await call('/setup',{deepgram:'storage-rejection-check'})).status,503);
+    assert.equal((await call('/setup',{deepgram:'storage-rejection-check'})).status,400);
     assert.ok(!(await readdir(dir)).includes('.env'));
     assert.equal((await call('/agent/keys',{provider:'openai',key:'storage-rejection-check'})).status,503);
     await mem.setReference('risk/limits',{allow:[],max_trade_usd:1,max_day_usd:1});

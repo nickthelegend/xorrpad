@@ -10,15 +10,16 @@ import path from 'node:path';
 import {WebSocket} from 'ws';
 import {PadSimulator} from '../../tools/padsim/index.mjs';
 import {Lines,validateKeymap,DEFAULT_KEYMAP,PadLink} from '../main/padlink.mjs';
+import {Credentials} from '../main/credentials.mjs';
 import {Memory} from '../main/memory.mjs';
 process.env.PAD_TOKEN='xorr-t4-test';
 const {createServer,state}=await import('../main/server.mjs');
 const headers={authorization:'Bearer xorr-t4-test','content-type':'application/json'};
 const base='http://127.0.0.1:8720';
 
-export async function lab(fn,{serial=false}={}) {
+export async function lab(fn,{serial=false,useDeskKeys=false}={}) {
  const dir=await mkdtemp(path.join(tmpdir(),'xorr-pad-'));process.env.XORR_USER_DATA=dir;
- const mem=new Memory({db:path.join(dir,'memory.db')}),server=createServer(mem);
+ const mem=new Memory({db:path.join(dir,'memory.db')}),server=createServer(mem,{credentials:new Credentials({dir,configDir:useDeskKeys ? undefined : dir})});
  const pad=new PadSimulator({fragmentBytes:7});
  let stream,socat;
  try {
@@ -80,18 +81,38 @@ test('real serialport over a PTY receives keymap and sends a key',{timeout:30000
  await lab(async ({pad,mem}) => {const id=pad.key('dca');assert.equal((await pad.waitFor(m=>m.type==='result'&&m.id===id)).ok,true);assert.equal((await mem.recallBrief()).baton.agent,'dca');},{serial:true});
 });
 test('voice chunks reach actual voice module; no speech-to-text at all reports Setup required',{timeout:30000},async () => {
- // Keyless whisper.cpp is the fallback since a1990a8, so "no STT" means no Deepgram key AND no whisper-cli.
- const saved=process.env.DEEPGRAM_API_KEY,savedCli=process.env.WHISPER_CLI;delete process.env.DEEPGRAM_API_KEY;process.env.WHISPER_CLI='/nonexistent/whisper-cli';
- try {await lab(async ({pad,server}) => {
+ await lab(async ({pad,server}) => {
   const events=[];server.signals.on('event',e=>{if(e.type==='pad'&&e.message.type==='voice')events.push(e);});
   const id=pad.voice(Buffer.alloc(1024));const result=await pad.waitFor(m=>m.type==='result'&&m.id===id);
-  assert.equal(result.ok,false);assert.equal(result.status,'Setup required');assert.match(result.error,/Setup required: DEEPGRAM_API_KEY or WHISPER_CLI/);
+  assert.equal(result.ok,false);
+  const reply=pad.history.find(m=>m.type==='reply' && m.voiceOff);
+  assert.equal(reply.voiceOff,'Deepgram key missing');assert.doesNotMatch(reply.text,/Setup required/);
+  const res=await fetch(base+'/voice',{method:'POST',headers,body:Buffer.alloc(512)});
+  assert.equal(res.status,503);assert.equal((await res.json()).error,'Setup required: DEEPGRAM_API_KEY');
   assert.equal(events.length,2);assert.deepEqual(events.map(e=>e.message.bytes),[512,512]);assert.ok(events.every(e=>e.message.pcm===undefined));
   assert.equal(pad.history.some(m=>m.type==='tts'),false);
   pad.send({type:'voice',id:'bad-seq',stream:'gap',seq:2,end:true,sampleRate:16000,pcm:''});
   assert.match((await pad.waitFor(m=>m.id==='bad-seq')).error,/sequence/);
- });}finally {if(saved===undefined)delete process.env.DEEPGRAM_API_KEY;else process.env.DEEPGRAM_API_KEY=saved;
-  if(savedCli===undefined)delete process.env.WHISPER_CLI;else process.env.WHISPER_CLI=savedCli;}
+ });
+});
+test('a completed Haiku chat answer reaches the pad as text when Deepgram is missing',async t => {
+ const credentials=new Credentials();
+ if (!(await credentials.masked('anthropic'))) return t.skip('Setup required: ANTHROPIC_API_KEY');
+ if (await credentials.masked('deepgram') || (process.env.XORR_TTS || 'deepgram') !== 'deepgram')
+   return t.skip('This test covers the missing Deepgram speaker key');
+ await lab(async ({pad,base}) => {
+  const response=await fetch(base+'/agent/chat',{method:'POST',headers,
+   body:JSON.stringify({message:'What is my remembered per-trade limit? Answer in a single short sentence.'})});
+  assert.equal(response.status,200);
+  const chat=await response.json();
+  assert.equal(chat.provider,'anthropic');
+  assert.equal(chat.voiceError,'Setup required: DEEPGRAM_API_KEY');
+  assert.ok(chat.text.trim());
+  const reply=await pad.waitFor(m => m.type==='reply' && m.voiceOff==='Deepgram key missing');
+  assert.equal(reply.text,chat.text);
+  assert.doesNotMatch(reply.text,/Setup required/);
+  assert.equal(pad.history.some(m=>m.type==='tts'),false);
+ },{useDeskKeys:true});
 });
 test('Wi-Fi NDJSON/WS authenticates and forwards actual queue events to /events',{timeout:30000},async () => lab(async ({server}) => {
  const payload={v:1,type:'hello',device:'wifi-lab',fw:'1.0.0',caps:['keys']};

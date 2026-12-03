@@ -1,5 +1,4 @@
 import {readPerps} from './perps-cockpit.mjs';
-import { replyHeadline } from "./pad-headline.mjs";
 import {PanicFlatten,killSummary} from './panic-flatten.mjs';
 import { connectionStatus } from './connection-status.mjs';
 import { Abilities } from './abilities.mjs';
@@ -52,7 +51,7 @@ import { reflect, acceptRule, rejectRule, findContradictions, decayRules } from 
 import { prices as feedPrices } from "./scan.mjs";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
-import { stt, tts, padSpeech, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
+import { stt, sttProvider, tts, ttsProvider, padSpeech, voiceOffReason, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
 import { DeepgramVoice } from "./voice-deepgram.mjs";
 import { scan, stopScanWarmup } from "./scan.mjs";
 import { marketCandles, regimeOf } from "./candles.mjs";
@@ -223,7 +222,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     return answered.state === 'accepted' ? {...answered,execution:await executor.execute(id)} : answered;
   }
   let speechTail=Promise.resolve();
-  // Speech out is Chatterbox only (voice.mjs tts); pads get it as ordered 512-byte chunks, the first carrying the text.
+  // The first 512-byte PCM chunk also carries the text reply.
   const speakReply = text => {
     const result=speechTail.then(async () => {
       const pcm=await tts(text),stream=randomUUID();
@@ -232,6 +231,14 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     });
     speechTail=result.catch(()=>{});return result;
   };
+  async function speakAnswer(text, device) {
+    try { await speakReply(text); }
+    catch (error) {
+      console.error('[voice]',error.message);
+      signals.publish({type:'speech_error',device,text,error:error.message,voiceOff:voiceOffReason(error)});
+      return error.message;
+    }
+  }
   async function answerAgent(message,{chatId,title='Voice conversation',voice=false}={}) {
     const existing=chatId ? chats.get(chatId) : null;
     if(typeof message!=='string' || !message.trim() || message.length>16000)throw Object.assign(new Error('invalid chat message'),{status:400});
@@ -334,23 +341,24 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       const pcm = Buffer.concat(chunks);
       // A request with no audio in it is not a question.
       if (pcm.length === 0) return send(400, { error: "no audio in the request body" });
+      if (pcm.length%2) return send(400,{error:"invalid 16-bit PCM length"});
       const respond = async (transcript, reply, action, brain) => {
-        const audio = req.headers["x-pad-text-reply"] === "1"
-          ? await padSpeech(reply) : {pcm: await tts(reply)};
-        res.writeHead(200, {"content-type": "application/octet-stream",
+        const audio = await padSpeech(reply);
+        if (audio.error) {
+          console.error('[voice]',audio.error);
+          signals.publish({type:'voice_error',error:audio.error});
+        }
+        res.writeHead(200, {"content-type": "application/octet-stream","content-length":audio.pcm.length,
           "x-transcript": encodeURIComponent(transcript), "x-reply": encodeURIComponent(reply),
           "x-action": action, ...(brain ? {"x-brain": brain} : {}),
-          ...(audio.voiceOff ? {"x-voice-off": audio.voiceOff} : {})});
+          ...(audio.voiceOff ? {"x-voice-off": audio.voiceOff,"x-voice-error":encodeURIComponent(audio.error)} : {})});
         return res.end(audio.pcm);
       };
-      if (url.searchParams.get('fallback') !== 'legacy' && await credentials.get('deepgram')) {
-        try {
-          const transcript=await deepgram.transcribe(pcm,{onTranscript:t => signals.publish({type:'transcript',device:'desk',...t})});
-          const reply=await voiceAnswer(transcript,'desk');
-          return await respond(transcript, reply, 'ANSWER');
-        }catch(e){if(!res.headersSent)return send(e.message.startsWith('Setup required:')?503:502,{error:e.message});res.destroy();return;}
-      }
       try {
+        if (url.searchParams.get('fallback') !== 'legacy' && sttProvider() === 'deepgram') {
+          const transcript=await deepgram.transcribe(pcm,{onTranscript:t => signals.publish({type:'transcript',device:'desk',...t})});
+          return await respond(transcript, await voiceAnswer(transcript,'desk'), 'ANSWER');
+        }
         const transcript = await stt(pcmToWav(pcm));
         // Deepgram heard nothing — silence, or noise it could not resolve. Say
         // so and stop. Handing an empty transcript to the brain made it answer
@@ -401,6 +409,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         return await respond(transcript, reply, verdict?.action || 'ANSWER', brain);
       } catch (e) {
         console.error("[voice]", e.message);
+        signals.publish({type:'voice_error',error:e.message});
+        if (e.message === 'Setup required: DEEPGRAM_API_KEY') res.setHeader('x-voice-off',voiceOffReason(e));
         if (!res.headersSent) { res.writeHead(String(e.message).startsWith("Setup required:") ? 503 : 500, { "content-type": "application/json" });
           res.end(JSON.stringify({ error: String(e.message) })); }
         return;
@@ -459,7 +469,14 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       if(url.pathname==='/abilities')return send(200,await abilities().list());
       const abilityMatch=url.pathname.match(/^\/abilities\/([a-z]+)(\/run)?$/);
       if(abilityMatch)return send(200,await (abilityMatch[2]?abilities().run(abilityMatch[1]):abilities().install(abilityMatch[1],body)));
-      if(url.pathname==='/agent/voice-test'){if(![...srv.padlink.peers].some(p=>p.device))throw Error('Setup required: connect a verified pad for speaker playback');await speakReply('Your pad. Your rules. I am ready when you are.');return send(200,{spoken:true});}
+      if (url.pathname==='/agent/voice-test') {
+        if (ttsProvider()==='deepgram' && !(await credentials.get('deepgram')))
+          throw Error('Setup required: DEEPGRAM_API_KEY');
+        if (![...srv.padlink.peers].some(p=>p.device && p.secure && p.verified))
+          throw Error('Setup required: connect a verified pad for speaker playback');
+        await speakReply('Your pad. Your rules. I am ready when you are.');
+        return send(200,{spoken:true});
+      }
       if (url.pathname === '/pad/abilities') {
         const device=req.method==='GET'?url.searchParams.get('device'):body.device;
         if(req.method==='GET')return send(200,await srv.padlink.abilities(device));
@@ -624,7 +641,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       if (url.pathname === '/agent/chat' || (chatMatch && req.method === 'POST')) {
         const result=await answerAgent(body.message,{chatId:chatMatch?.[1] || body.chatId,title:'New conversation'});
         if(body.speak !== false) {
-          try {await speakReply(result.text);}catch(e){result.voiceError=e.message;}
+          result.voiceError=await speakAnswer(result.text);
         }
         return send(200,result);
       }
@@ -632,10 +649,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         if (req.method === 'POST') return send(200,agentSettings.update(body));
         const keys = {};
         for (const name of ['anthropic','openai','deepgram','groq','tailscale']) keys[name] = await credentials.masked(name);
-        return send(200,{...agentSettings.read(),keys});
+        return send(200,{...agentSettings.read(),keys,voice:{stt:sttProvider(),tts:ttsProvider()}});
       }
       if (url.pathname === '/agent/keys' && req.method === 'POST') {
-        if (!['openai','deepgram','groq','tailscale'].includes(body.provider)) return send(400,{error:'invalid provider'});
+        if (!['openai','groq','tailscale'].includes(body.provider)) return send(400,{error:'invalid provider'});
         await credentials.set(body.provider,body.key);
         return send(200,{provider:body.provider,key:await credentials.masked(body.provider)});
       }
@@ -656,7 +673,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         }
         if (req.method === "POST") {
           if(req.headers.origin && req.headers.origin !== `http://${req.headers.host}`)return send(403,{error:'setup requires the local app origin'});
-          const fields = {deepgram:body.deepgram, 'pad-token':body.token};
+          if (body.deepgram) return send(400,{error:'Set DEEPGRAM_API_KEY in ~/.config/grokbot/deepgram.env'});
+          const fields = {'pad-token':body.token};
           const entries = Object.entries(fields).filter(([,v]) => typeof v === 'string' && v.trim());
           if (!entries.length) return send(400,{error:'nothing to save'});
           for (const [name,value] of entries) await credentials.set(name,value);
@@ -1124,7 +1142,9 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         const controls = new Set(["dca","grid","momentum","rebalance","yield","risk","market","scan","buy","sell","long","short","yes","no","base","portfolio","fund","kill","mic"]);
         const asSymbol = !controls.has(raw.toLowerCase()) && (SYMBOLS.find((k) => k.toLowerCase() === raw.toLowerCase())
           || Object.keys(DELISTED).find((k) => k.toLowerCase() === raw.toLowerCase()));
-        return send(200, await onKey(mem, asSymbol || raw.toLowerCase(), body, signals, executor));
+        const result=await onKey(mem, asSymbol || raw.toLowerCase(), body, signals, executor);
+        if (raw.toLowerCase()==='mic' && result.reply) result.voiceError=await speakAnswer(result.reply);
+        return send(200,result);
       }
 
       // Wrong-verb requests never reach here — ROUTE_METHODS is enforced
@@ -1164,15 +1184,11 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   refreshPadBrief();const padBriefTimer=setInterval(refreshPadBrief,5000);padBriefTimer.unref();
   srv.once('close',() => clearInterval(padBriefTimer));
   srv.padlink = new PadLink({token:TOKEN,signals,acceptOnPad:(id,fp)=>acceptTrade(id,fp,true),speak:speakReply,voiceInput:async device => {
-    if(!(await credentials.get('deepgram')))return null;
+    if(sttProvider() === 'whisper' || !(await credentials.get('deepgram')))return null;
     const live=await deepgram.transcribeLive({onTranscript:t => signals.publish({type:'transcript',device,...t})});
     return {write:pcm => live.write(pcm),abort:() => live.abort(),finish:async () => {
       const transcript=await live.finish(),reply=await voiceAnswer(transcript,device);
-      // With Chatterbox down the pad still shows the answer, and says why it is silent.
-      try{await speakReply(reply);}catch(e){
-        signals.publish({type:'speech_error',device,text:reply,error:e.message});
-        for(const p of srv.padlink.peers)if(p.device===device && (!p.secure || p.verified))srv.padlink.send(p,{type:'reply',text:reply.slice(0,2000),headline:replyHeadline(reply).slice(0,48),voiceOff:/did not answer/.test(e.message)?'Chatterbox not running':'Speech unavailable'});
-      }
+      await speakAnswer(reply,device);
     }};
   },status:() => ({...livePulse,armed:state.armed,market:state.market,sizeUsd:state.sizeUsd,remembers:!!padBrief?.limits,
     agent:state.agent,venue:state.pending?.sig?.venue || '',autoAccept:Object.values(permissions.read().autoAccept).some(group => Object.values(group).some(Boolean))})});

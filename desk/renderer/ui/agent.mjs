@@ -20,9 +20,9 @@ export async function mount({ el, api, subscribe, signal }) {
       "06",
       "Your agent. Your terms.",
       "Connect a model, shape its persona, and give the pad a voice.",
-      "KEYS ENCRYPTED BY ELECTRON",
+      "DESK SETTINGS",
     ) +
-    `<div class="grid"><div class="stack">${panel("Model provider", `<div id="provider-form">${loading()}</div>`)}${panel("Persona", `<div id="persona-form">${loading()}</div>`)}</div><div class="stack">${panel("API keys", `<div class="panel-body"><p class="muted">Set ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env on the desk. Other keys use Electron safeStorage. Enter them in the desktop app; the web desk reports setup required when OS encryption is unavailable.</p><form id="key-form"><label>Credential<select name="provider">${options(["openai", "deepgram", "groq", "tailscale"])}</select></label><div id="key-status" class="hint">Loading key status…</div><label>New API key<input name="key" type="password" autocomplete="new-password" required maxlength="16384"></label><div class="actions"><button class="primary">Save encrypted key</button><button type="button" id="remove-key">Remove key</button></div><div id="key-result"></div></form></div>`)}${panel("Voice", `<div class="panel-body"><div class="row-top"><h3>Deepgram</h3><span class="tag">PAD MICROPHONE</span></div><p class="muted">Nova-3 live transcription and Aura-2 Thalia speech. Hold the pad’s microphone key to speak; the shared persona guides its response.</p><button id="audio-enable">Enable desk audio</button><p class="hint">Replies also stream to the pad’s amplifier. Audio: 16 kHz mono PCM.</p><div id="voice-transcript" aria-live="polite" class="hint">No voice transcript received this session.</div></div>`)}</div></div>`;
+    `<div class="grid"><div class="stack">${panel("Model provider", `<div id="provider-form">${loading()}</div>`)}${panel("Persona", `<div id="persona-form">${loading()}</div>`)}</div><div class="stack">${panel("API keys", `<div class="panel-body"><p class="muted">Set ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env on the desk. Set DEEPGRAM_API_KEY in ~/.config/grokbot/deepgram.env. Other keys use Electron safeStorage. Enter them in the desktop app; the web desk reports setup required when OS encryption is unavailable.</p><form id="key-form"><label>Credential<select name="provider">${options(["openai", "groq", "tailscale"])}</select></label><div id="key-status" class="hint">Loading key status…</div><label>New API key<input name="key" type="password" autocomplete="new-password" required maxlength="16384"></label><div class="actions"><button class="primary">Save encrypted key</button><button type="button" id="remove-key">Remove key</button></div><div id="key-result"></div></form></div>`)}${panel("Voice", `<div class="panel-body"><div class="row-top"><h3>Pad voice</h3><span class="tag">PAD MICROPHONE</span></div><p id="voice-providers" class="muted"></p><button id="audio-enable">Enable desk audio</button><p class="hint">Replies also stream to the pad’s amplifier. Audio: 16 kHz mono PCM.</p><div id="voice-transcript" aria-live="polite" class="hint">No voice transcript received this session.</div></div>`)}</div></div>`;
   let settings;
   const status = () => {
     $("#key-status", el).textContent =
@@ -31,6 +31,8 @@ export async function mount({ el, api, subscribe, signal }) {
   };
   function forms() {
     const s = settings;
+    $("#voice-providers", el).textContent = (s.voice.stt === "whisper" ? "Local Whisper" : "Deepgram Nova-3") +
+      " transcribes the microphone. " + (s.voice.tts === "chatterbox" ? "Chatterbox" : "Deepgram Aura") + " speaks replies.";
     $("#provider-form", el).innerHTML =
       `<form class="panel-body" id="settings-form"><label>Provider<select name="provider">${options(
         [

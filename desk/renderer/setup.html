@@ -51,20 +51,11 @@
 <main>
   <h1>Set up xorr-pad</h1>
   <p class="sub">
-    Keys are encrypted with your system keychain. Audio goes to Deepgram; chat goes to your chosen model provider.
+    The desk connects to Deepgram for voice and Claude Haiku for chat.
   </p>
 
   <div class="card">
-    <label>
-      <span class="k">Deepgram API key</span>
-      <input id="deepgram" type="password" autocomplete="off" spellcheck="false"
-             placeholder="required for the mic and the spoken replies">
-      <span class="hint">
-        Speech in and out. Without it the desk still trades — every key, every
-        verdict, every fill — but the mic key and spoken answers do not work.
-        Free key at <a href="https://console.deepgram.com" target="_blank" rel="noreferrer">console.deepgram.com</a>.
-      </span>
-    </label>
+    <p class="hint">For pad speech, put DEEPGRAM_API_KEY in ~/.config/grokbot/deepgram.env on the desk.</p>
 
     <label>
       <span class="k">Pad token</span>
@@ -98,7 +89,7 @@
     <label><span class="k">Base URL</span><input id="baseUrl" type="url" value="https://api.anthropic.com/v1" spellcheck="false"></label>
     <label><span class="k">Model</span><input id="model" value="claude-haiku-5-5" list="models" spellcheck="false"><datalist id="models"></datalist></label>
     <div class="row"><button id="loadModels" class="ghost">Load models</button><button id="saveModel">Save model</button></div>
-    <label><span class="k">Key provider</span><select id="keyProvider"><option value="openai">OpenAI-compatible</option><option value="deepgram">Deepgram</option><option value="tailscale">Tailscale</option><option value="groq">Groq fallback</option></select></label>
+    <label><span class="k">Key provider</span><select id="keyProvider"><option value="openai">OpenAI-compatible</option><option value="tailscale">Tailscale</option><option value="groq">Groq fallback</option></select></label>
     <label><span class="k">API key (blank removes it)</span><input id="apiKey" type="password" autocomplete="off"></label>
     <button id="saveKey">Save key</button>
     <p id="keyStatus" class="hint"></p>
@@ -151,7 +142,6 @@
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          deepgram: $("deepgram").value,
           token: $("token").value,
         }),
       });
@@ -184,5 +174,4 @@
     }
     location.href = "/?token=" + encodeURIComponent(tok);
   });
-  $("deepgram").addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
 </script>

@@ -3,9 +3,8 @@
  *
  *   PCM in -> speech-to-text -> a brain that has read memory -> text-to-speech
  *
- * Speech-to-text is Deepgram when DEEPGRAM_API_KEY is set, else local whisper.cpp (WHISPER_CLI + WHISPER_MODEL, no
- * key, nothing leaves the Mac). Speech out is local Chatterbox only (CHATTERBOX_URL, default
- * http://127.0.0.1:8004); with it down, speaking answers "Setup required: CHATTERBOX_URL"; up but too slow, "Voice busy".
+ * Deepgram Nova-3 hears the microphone and Aura speaks replies through the pad amp.
+ * XORR_STT=whisper and XORR_TTS=chatterbox select the local providers independently.
  * The default brain is Claude Haiku over the desk's Anthropic API connection.
  * BRAIN=claude or BRAIN=groq explicitly selects a legacy provider.
  *
@@ -14,6 +13,8 @@
  */
 import { assemblePrompt } from './persona.mjs';
 import { LLM } from './llm.mjs';
+import { DeepgramVoice } from './voice-deepgram.mjs';
+import { PAD_SAMPLE_RATE as SR, wavToPadPcm } from './pad-pcm.mjs';
 import { Credentials } from './credentials.mjs';
 import { MARKETS } from './markets.mjs';
 import { XSTOCKS } from './xstocks.mjs';
@@ -25,22 +26,17 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 const exec = promisify(execFile);
 
-// Read the credentials at CALL time, not at import time. Caching them in a
-// const here means a key that arrives later is invisible forever — which is
-// exactly what happens when the packaged app collects one on first run and
-// writes it into the environment after the modules have already loaded. It also
-// made the test suite report "DEEPGRAM_API_KEY missing" as a product failure
-// when the only thing missing was a shell export.
+// Consult the desk's credential source per request so a newly installed key works immediately.
 let savedKey = name => new Credentials().get(name);
 export function configureVoiceKeys(getKey) { savedKey=getKey; }
-const dgKey = async () => await savedKey('deepgram') || process.env.DEEPGRAM_API_KEY || '';
+const deepgram = new DeepgramVoice({getKey:() => savedKey('deepgram')});
 const groqKey = async () => await savedKey('groq') || process.env.GROQ_API_KEY || '';
 // The models this account can actually reach, newest first. Groq retires model
 // ids often, so try a list rather than pinning one that will 404 next month.
 const GROQ_MODELS = (process.env.GROQ_MODEL || "").split(",").filter(Boolean).length
   ? process.env.GROQ_MODEL.split(",").map((m) => m.trim())
   : ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "groq/compound-mini", "qwen/qwen3.6-27b"];
-const SR = 16000;
+
 
 export const BRAIN = process.env.BRAIN || "haiku";
 
@@ -69,7 +65,7 @@ export const WHISPER_MODEL = () =>
 export async function localStt(wav) {
   const [cli, model] = [WHISPER_CLI(), WHISPER_MODEL()];
   for (const [f, name] of [[cli, "WHISPER_CLI"], [model, "WHISPER_MODEL"]])
-    if (!existsSync(f)) throw new Error(`Setup required: DEEPGRAM_API_KEY or ${name} (no file at ${f})`);
+    if (!existsSync(f)) throw new Error(`Setup required: ${name} (no file at ${f})`);
   const dir = await mkdtemp(join(tmpdir(), "xorrpad-stt-"));
   try {
     const file = join(dir, "in.wav");
@@ -83,32 +79,31 @@ export async function localStt(wav) {
   }
 }
 
+export function sttProvider() {
+  const provider = process.env.XORR_STT || 'deepgram';
+  if (!['deepgram','whisper'].includes(provider)) throw new Error('Setup required: XORR_STT=deepgram|whisper');
+  return provider;
+}
 export async function stt(wav) {
-  if (!(await dgKey())) return localStt(wav);
-  const r = await fetch(
-    "https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&punctuate=true",
-    { method: "POST", headers: { Authorization: `Token ${(await dgKey())}`, "content-type": "audio/wav" },
-      body: wav, ...DEADLINE(30_000) });
-  if (!r.ok) throw new Error(`stt ${r.status}: ${(await r.text()).slice(0, 160)}`);
-  const j = await r.json();
-  return j.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || "";
+  return sttProvider() === 'whisper' ? localStt(wav) : deepgram.transcribeWav(wav);
 }
 
-/** Preserve a completed answer if local speech output is unavailable. */
+export function voiceOffReason(error) {
+  if (error.message === 'Setup required: DEEPGRAM_API_KEY') return 'Deepgram key missing';
+  if (/did not answer/.test(error.message)) return 'Chatterbox not running';
+  if (/Voice busy/.test(error.message)) return 'Chatterbox busy';
+  return 'Speech unavailable';
+}
+/** Keep the text when the selected speech service cannot deliver audio. */
 export async function padSpeech(reply) {
-  try {
-    return {pcm: await tts(reply), voiceOff: ""};
-  } catch (error) {
-    const voiceOff = /did not answer/.test(error.message) ? "Chatterbox not running"
-      : /Voice busy/.test(error.message) ? "Chatterbox busy" : "Speech unavailable";
-    return {pcm: Buffer.alloc(0), voiceOff};
-  }
+  try { return {pcm:await tts(reply),voiceOff:''}; }
+  catch (error) { return {pcm:Buffer.alloc(0),voiceOff:voiceOffReason(error),error:error.message}; }
 }
 
 export const CHATTERBOX_DEFAULT = "http://127.0.0.1:8004";
 export const chatterboxUrl = () => process.env.CHATTERBOX_URL || CHATTERBOX_DEFAULT;
 const chatterboxTimeoutMs = () => Number(process.env.CHATTERBOX_TIMEOUT_MS) || 120_000;
-/** The only speech out: a local Chatterbox TTS server (OpenAI-style /v1/audio/speech returning
+/** Local Chatterbox TTS server (OpenAI-style /v1/audio/speech returning
  * 16-bit mono WAV), resampled to the pad's linear16 rate. */
 async function chatterboxPcm(text) {
   let url, r;
@@ -122,29 +117,17 @@ async function chatterboxPcm(text) {
     throw new Error(`Setup required: CHATTERBOX_URL (Chatterbox at ${url.origin} did not answer)`);
   }
   if (!r.ok) throw new Error(`chatterbox tts ${r.status}`);
-  const wav = Buffer.from(await r.arrayBuffer());
-  if (wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") throw new Error("chatterbox tts: not a WAV");
-  let rate = 0, channels = 0, bits = 0, data = null;
-  for (let o = 12; o + 8 <= wav.length; ) {
-    const id = wav.toString("ascii", o, o + 4), size = wav.readUInt32LE(o + 4);
-    if (id === "fmt ") { channels = wav.readUInt16LE(o + 10); rate = wav.readUInt32LE(o + 12); bits = wav.readUInt16LE(o + 22); }
-    if (id === "data") { data = wav.subarray(o + 8, Math.min(wav.length, o + 8 + size)); break; }
-    o += 8 + size + (size & 1);
-  }
-  if (!data || channels !== 1 || bits !== 16 || !rate) throw new Error("chatterbox tts: expected 16-bit mono WAV");
-  const src = new Int16Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.length - (data.length & 1)));
-  const n = Math.floor(src.length * SR / rate), out = Buffer.alloc(n * 2);
-  for (let i = 0; i < n; i++) {
-    const x = i * rate / SR, j = Math.floor(x), f = x - j, a = src[j] ?? 0, b = src[j + 1] ?? a;
-    out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(a + (b - a) * f))), i * 2);
-  }
-  return out;
+  return wavToPadPcm(Buffer.from(await r.arrayBuffer()));
 }
 
-/** Text to the pad's 16 kHz linear16 PCM, through Chatterbox only. */
+export function ttsProvider() {
+  const provider=process.env.XORR_TTS || 'deepgram';
+  if (!['deepgram','chatterbox'].includes(provider)) throw new Error('Setup required: XORR_TTS=deepgram|chatterbox');
+  return provider;
+}
 export async function tts(text) {
   if (typeof text !== "string" || !text.trim() || text.length > 10000) throw new Error("invalid speech text");
-  return chatterboxPcm(text);
+  return ttsProvider() === 'chatterbox' ? chatterboxPcm(text) : deepgram.speak(text);
 }
 
 /** The memory a spoken answer must be grounded in. */
