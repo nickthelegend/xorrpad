@@ -16,8 +16,9 @@ export function errorHeadline(message) {
 }
 /** Desk action failures whose recovery fits on the pad. Keep provider diagnostics in Detail. */
 export function hardwareErrorHeadline(message) {
-  const known = ["No grant to revoke", "Select grant owner pad", "Refresh prediction ticket",
-    "Refresh perp ticket", "Clear review refused", "Connect a pad venue owner", "Open this Jupiter position first"];
+  if (["Refresh prediction ticket", "Refresh perp ticket", "Refresh ticket"].includes(message)) return "Refresh ticket";
+  const known = ["No grant to revoke", "Select grant owner pad", "Clear review refused",
+    "Connect a pad venue owner", "Open this Jupiter position first"];
   return known.includes(message) ? message : "Action unavailable";
 }
 /** The operator declined the proposal identified in the desk acknowledgement. */

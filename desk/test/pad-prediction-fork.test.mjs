@@ -92,6 +92,7 @@ test("both outcome pills propose the keeper market and YES confirms the fork fil
   const last=pad.history.length;
   press("desk:outcome",{side:"no",ticket:records.at(-1).id});
   const rejected=await wait(()=>pad.history.slice(last).find(m=>m.page==="error"));
+  assert.equal(rejected.headline,"Refresh ticket");
   assert.equal(rejected.detail,"Refresh prediction ticket");capture(rejected,"desk_error");
   async function positions(){
     const entry=await request("desk:prediction",{},"prediction");

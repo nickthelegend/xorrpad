@@ -73,7 +73,9 @@ test("MIC headlines start with the spoken answer after a greeting", () => {
 });
 
 test("hardware errors put known recovery on screen and keep raw diagnostics in detail", () => {
-  for(const reason of ["No grant to revoke","Select grant owner pad","Refresh prediction ticket","Clear review refused"])
+  for(const reason of ["No grant to revoke","Select grant owner pad","Clear review refused"])
     assert.equal(hardwareErrorHeadline(reason),reason);
+  for(const reason of ["Refresh prediction ticket","Refresh perp ticket","Refresh ticket"])
+    assert.equal(hardwareErrorHeadline(reason),"Refresh ticket");
   assert.equal(hardwareErrorHeadline("request failed at https://provider.invalid/data"),"Action unavailable");
 });
