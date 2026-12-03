@@ -672,7 +672,8 @@ static void drawReceipt(const PadState &pad) {
   chipAt(sig.length() > 12 ? sig.substring(0, 4) + "\xE2\x80\xA6" + sig.substring(sig.length() - 4) : sig, y + 6, 1);
   const String where = pad.receiptCluster == "localfork" || pad.receiptExplorer.indexOf("cluster=custom") >= 0 ? "local fork"
                      : pad.receiptCluster == "devnet" || pad.receiptExplorer.indexOf("cluster=devnet") >= 0 ? "devnet" : "mainnet";
-  caption("explorer \xC2\xB7 " + where, y + 36);
+  caption(where, y + 30);
+  pills("Done", nullptr);
 }
 
 static void drawReply(const PadState &pad) {
@@ -1006,7 +1007,7 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
   if (pad.listening) { drawListening(pad); return false; }
   if (!pad.ok) { drawOffline(pad); return true; }
   if (pad.deskPage.length() && padDeskAvailable(pad,now)) { drawHardware(pad); return false; }
-  if (pad.receiptSignature.length() && (int32_t)(pad.receiptUntil - now) > 0) { drawReceipt(pad); return false; }
+  if (receiptVisible(pad, now)) { drawReceipt(pad); return false; }
   if (pad.fund.visible) { drawFund(pad, pad.fund); return false; }
   if (pad.portfolio.visible) { drawPortfolio(pad, pad.portfolio); return false; }
   if (pad.predict.positionsVisible) { drawOutcomePositions(pad, pad.predict, now); return false; }

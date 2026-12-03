@@ -144,13 +144,14 @@
       "key": "yes",
       "anim": "confirm",
       "earcon": "accept",
-      "frame": 179,
-      "at": "2026-12-01T12:18:04.243Z",
+      "frame": 498,
+      "at": "2026-12-03T10:16:16.602Z",
       "ok": true,
       "answer": "ok",
       "still": "10-yes.png",
       "view": "positions",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:16:37.681Z"
     },
     {
       "n": 11,
@@ -351,13 +352,14 @@
       "key": "sell-yes",
       "anim": "confirm",
       "earcon": "accept",
-      "frame": 1253,
-      "at": "2026-12-01T12:19:09.990Z",
+      "frame": 1615,
+      "at": "2026-12-03T10:16:33.706Z",
       "ok": true,
       "answer": "ok",
       "still": "26-sell-yes.png",
       "view": "positions",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:16:37.681Z"
     },
     {
       "n": 27,

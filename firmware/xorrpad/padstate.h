@@ -108,6 +108,10 @@ inline bool padScanVisible(const PadState &p,uint32_t now) {
   !p.alertsOnly && !p.pairCode.length() && !p.abilityReview && !p.tiltBlocked && !p.listening && !p.liqGuard.fresh(now);
 }
 
+inline bool receiptVisible(const PadState &p, uint32_t now) {
+  return !p.pending && p.receiptSignature.length() && (int32_t)(p.receiptUntil - now) > 0;
+}
+
 inline bool refusalVisible(const PadState &p, uint32_t now) {
   return !p.pending && p.keyAnim.kind == xorr::KeyAnim::Refuse &&
     (p.keyAnim.active(now) || (int32_t)(p.labelUntil - now) > 0);

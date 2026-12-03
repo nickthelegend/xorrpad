@@ -113,6 +113,7 @@ int main() {
     // The pad's own state changes, mirrored from the sketch: latchKill() and a
     // key press that only dismisses the wallet card (onKey), and the size the knob holds.
     else if (cmd == "latch") { pad.killed = true; pad.pending = false; pad.armed = pad.autoAccept = false; pad.signalId = ""; pad.listening = false; }
+    else if (cmd == "dismiss_receipt") pad.receiptUntil = 0;
     else if (cmd == "dismiss") { pad.fund.visible = pad.portfolio.visible = pad.predict.positionsVisible = false; }
     // accessibility.h keyEvent(): a press while ACTION NEEDED (or a reply) is up only clears it.
     else if (cmd == "wake") { pad.errorCode = ""; pad.reply = ""; }

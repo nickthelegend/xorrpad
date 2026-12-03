@@ -11,6 +11,8 @@ int main(){
  p.deskPage="market_tools";view("market_tools");p.pending=true;view("decision");p.pending=false;
  p.deskPage="prediction";view("prediction");p.pending=true;view("decision");p.pending=false;
  p.deskPage="autopilot";view("autopilot");p.pending=true;view("decision");p.pending=false;p.killed=true;view("killed");p.killed=false;p.deskPage="";
+ p.receiptSignature="confirmed";p.receiptUntil=2000;assert(receiptVisible(p,1999));
+ assert(!receiptVisible(p,2000));p.pending=true;assert(!receiptVisible(p,1999));p.pending=false;checks+=3;
  selectMarket(p,"SOL");p.price=74;p.hoursState="CRYPTO";
  selectMarket(p,"SPYx");assert(p.price==0 && !p.hoursState.length());
  p.price=600;selectMarket(p,"SPYx");assert(p.price==600);

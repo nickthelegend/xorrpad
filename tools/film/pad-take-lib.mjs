@@ -164,6 +164,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("knob-size", { anim: "knob", value: 1, setting: 5, label: "SIZE 5", earconKind: "tick", send: () => pad.knob("size", { value: 5, sizeUsd: 5 }), frames: 22 });
         await press("buy", { anim: "buy", label: "BUY", earconKind: "buy", send: () => pad.key("buy"), frames: 60, stillAt: 35 });
         if (awaiting()) await press("yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
+        await call({cmd: "dismiss_receipt"});
         await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 75, stillAt: 40, settle: 1500 });
         await call({ cmd: "dismiss" });
         await render(150);   // the answer sheet closes
@@ -181,6 +182,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         if (awaiting()) await press("momentum-bot-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
         await press("sell", { anim: "sell", label: "SELL", earconKind: "sell", send: () => pad.key("sell"), frames: 55, stillAt: 35 });
         if (awaiting()) await press("sell-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
+        await call({cmd: "dismiss_receipt"});
         // A new rehearsal desk has an empty history cache. Load actual completed candles at the
         // provider's normal pace before starting the same 40-second scan the hardware requests.
         const {warmScanHistory} = await import("../../desk/main/scan.mjs");

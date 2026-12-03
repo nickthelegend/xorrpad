@@ -481,6 +481,10 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
     }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
   }
+  if (pressed && receiptVisible(pad, millis())) {
+    pad.receiptUntil = 0;
+    if (kb.role != ROLE_KILL) { dismissedKeys |= bit; return; }
+  }
   if(pressed && kb.role==ROLE_KILL)pad.deskPage="";
   if(pressed && padScanVisible(pad,millis()) && pad.scan.dismiss(millis())){if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && pad.journal.visible){pad.journal.visible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
