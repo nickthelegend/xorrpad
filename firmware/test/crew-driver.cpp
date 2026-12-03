@@ -12,7 +12,9 @@ int main(){solana::Approval approval;solana::Upload upload;uint32_t epoch=1,now=
   else if(command=="chunk")out["ok"]=upload.chunk(in["offset"] | 0,in["data"] | "",epoch,now);
   else if(command=="end"){
    solana::Request request;bool ok=upload.finish(request,epoch,now) && request.cosign && !request.sign && !request.value.blind;
-   if(ok){deadline=now+request.remainingMs;ok=approval.offer(request.value,epoch);}out["ok"]=ok;out["rows"]=approval.get().rows.size();out["messageHash"]=approval.get().message.hash;
+   if(ok){request.value.rows.push_back("CREW APPROVAL / device signs message hash only");deadline=now+request.remainingMs;ok=approval.offer(request.value,epoch);}out["ok"]=ok;out["rows"]=approval.get().rows.size();out["messageHash"]=approval.get().message.hash;
+   out["fingerprint"]=approval.get().message.fingerprint;out["remainingMs"]=request.remainingMs;
+   for(const auto &row:approval.get().rows)out["reviewRows"].add(row);
   }else if(command=="approve"){
    if(in["reviewed"] | false)for(size_t i=0;i<approval.get().rows.size();++i)approval.visit(i);
    uint8_t digest[32];bool ok=now<deadline && crew::consume(approval,in["heldMs"] | 0,epoch,digest);

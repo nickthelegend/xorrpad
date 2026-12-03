@@ -2893,3 +2893,15 @@ fill landed at slot 22 on the local fork. See `docs/proof/pad-alert-fork.json`
 and run `bash tools/padsim/hardware-fork-check.sh alert`. Fourteen focused
 desk tests passed. Native firmware passed 328 cases, 6,554 assertions and 27
 view checks. Pro used 2,498,382 bytes (79%) and Core used 2,267,519 bytes (72%).
+
+The Phoenix fork quoted both sides and confirmed a 139-lot SOL long in slot
+20. After simulation the venue SDK returned $36.38146674497137 at $49.965166
+collateral. The test decoded the confirmed account and checked the liquidation
+inputs and the device-approved hash against the landed transaction. The pad
+signs that hash after review. The registered fork trader supplies the Solana
+signature. This ticket requires a flat USDC subaccount. See
+`docs/proof/pad-perp-fork.json` and run
+`bash tools/padsim/hardware-fork-check.sh perp`. Focused desk tests passed
+24 with one unfunded devnet skip. Native firmware passed 328 cases, 6,554
+assertions and 29 view checks. Pro used 2,501,050 bytes (79%) and Core used
+2,270,239 bytes (72%).

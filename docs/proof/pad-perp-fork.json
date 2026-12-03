@@ -1,0 +1,139 @@
+{
+  "network": "local fork",
+  "genesis": "ANuVgZhm43qjmhJDbKWkqzdNePmYZeNUbm3CxRWJ1qnY",
+  "at": "2026-12-03T04:55:36.116Z",
+  "status": {
+    "type": "status",
+    "armed": true,
+    "market": "SOL",
+    "sizeUsd": 50,
+    "remembers": false,
+    "agent": "momentum",
+    "venue": "",
+    "autoAccept": false,
+    "legacyV1": false,
+    "allowBlindSigning": false,
+    "holdThreshold": 100,
+    "liqGuardPct": 10,
+    "tiltGuard": {
+      "dailyLossUsd": 0,
+      "maxTradesHour": 0,
+      "losingCloses": 0,
+      "cooldownMinutes": 15
+    },
+    "sounds": {
+      "volume": 80,
+      "mute": false,
+      "knobTick": false,
+      "quietHours": null
+    },
+    "ambient": true,
+    "brightness": 220,
+    "night": false,
+    "highContrast": false,
+    "speakAmounts": false,
+    "leftHanded": false,
+    "usbDebug": false,
+    "killed": false,
+    "rearmRequested": false,
+    "link": "usb"
+  },
+  "records": [
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "local fork",
+      "id": "46920a20-8855-4a87-a293-d4ebc318d7f9",
+      "side": "long",
+      "size": 50,
+      "leverage": 2,
+      "liquidation": 36.38146674497137,
+      "detail": "Phoenix SDK liquidation after simulated fill. Cross-margin collateral $49.965166",
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp_fill",
+      "headline": "Order filled",
+      "state": "Local fork",
+      "detail": "Phoenix g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
+      "signature": "g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
+      "slot": 20,
+      "liquidation": 36.38146674497137,
+      "inputs": {
+        "positionSize": 1.39,
+        "entryPriceUsd": 71.60000000000001,
+        "leverage": 25,
+        "maintenanceMarginBps": 5000,
+        "upnlRiskFactorBps": 10000,
+        "collateralUsd": 49.965166
+      },
+      "messageHash": "22678491e19a204d5e08adb449cbf853a93ff473114ec95428c3a02273101680",
+      "refresh": false
+    }
+  ],
+  "shortQuote": {
+    "type": "hardware",
+    "page": "perp",
+    "network": "local fork",
+    "id": "e684293a-415f-4c81-bfe1-67fa194b7485",
+    "side": "short",
+    "size": 40,
+    "leverage": 3,
+    "liquidation": 99.51476752377597,
+    "detail": "Phoenix SDK liquidation after simulated fill. Cross-margin collateral $49.958155",
+    "refresh": false
+  },
+  "reviews": [
+    {
+      "name": "perp_review",
+      "rows": [
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash 66aPsaBGvKKDBuLNpBMYdLqcuxg6VSckFRBR4bEPpurk",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Phoenix place order",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "bid / long",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "amount raw 139",
+        "limit ticks 7230",
+        "quote lot cap 0",
+        "min base lots 139",
+        "min quote lots 1",
+        "self-trade match cap 0",
+        "expires slot 0",
+        "ordinary order",
+        "keep existing orders",
+        "size: base lots; limit: ticks",
+        "leverage: account-wide, absent from bytes",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 10,
+      "remainingMs": 54975,
+      "fingerprint": "3KJQyo"
+    }
+  ],
+  "devicePublicKey": "283a5ae5face18b4eb4ff086771a0d8a021b374412de55745e2137f331f129e2",
+  "approval": {
+    "type": "crew_approval",
+    "signalId": "46920a20-8855-4a87-a293-d4ebc318d7f9",
+    "ok": true,
+    "heldMs": 800,
+    "blind": false,
+    "messageHash": "22678491e19a204d5e08adb449cbf853a93ff473114ec95428c3a02273101680",
+    "signature": "fbd411dd6864b827f6960e46e59b7042353488ff790bf94f31d5c037a2bdd57f51aab1cfc5b5f3b46d5ae88a0a8e87baaa4555fd8ccf8fd045ca78594e1fdb02"
+  },
+  "signature": "g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
+  "slot": 20,
+  "baseLotPosition": "139",
+  "virtualQuoteLotPosition": "-99524000",
+  "math": "Phoenix Rise calculateLiquidationPriceUsd on simulated post-fill account"
+}

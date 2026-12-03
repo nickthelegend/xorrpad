@@ -803,6 +803,31 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
 static void drawHardware(const PadState &p) {
+  if(p.deskPage=="perp" || p.deskPage=="perp_fill"){
+    xp_status_bar("Perps","Local fork",XP_MUTED);
+    if(p.deskPage=="perp_fill"){
+      lv_obj_t *hero=xp_hero(S,M,40,W-2*M,124);
+      xp_image(hero,&xp_ghost_success,12,24);label(hero,&xp_inter_20,XP_UP,"Order filled",96,45);
+      xp_button(S,M,198,144,36,"Back",p.deskChoice==0,true);
+      xp_button(S,M+152,198,144,36,"Detail",p.deskChoice==1,true);
+      return;
+    }
+    label(S,&xp_inter_20,XP_TEXT,p.deskSide=="short"?"Short SOL":"Long SOL",M,32);
+    const char *labels[]={"Venue","Size x Leverage","Liq price"};
+    String values[]={"Phoenix","$"+String(p.deskSize)+" x "+String(p.deskLeverage),
+      !p.deskTicketId.length()?String("Refresh quote"):p.deskQuoted?price(p.deskLiquidation):String("No positive price")};
+    for(int i=0;i<3;i++){
+      lv_obj_t *row=xp_row(S,M,66+i*37,W-2*M,34,i==1 && (p.deskChoice==0 || p.deskChoice==1));
+      label(row,&xp_inter_14,XP_MUTED,labels[i],10,8);
+      xp_text_right(row,&xp_inter_16,XP_TEXT,values[i].c_str(),10,7);
+    }
+    xp_button(S,M,198,94,36,"Long",p.deskChoice==2,true);
+    xp_button(S,M+101,198,94,36,"Short",p.deskChoice==3,true);
+    xp_button(S,M+202,198,94,36,p.deskTicketId.length()?"Review":"Quote",p.deskChoice==4,true);
+    if(p.deskChoice==5)label(S,&xp_inter_12,XP_ACCENT,"Knob: detail",M,177);
+    if(p.deskChoice<2)label(S,&xp_inter_12,XP_ACCENT,p.deskChoice==0?"Knob: size":"Knob: leverage",M,177);
+    return;
+  }
   if(p.deskPage=="alert"){
     xp_status_bar("Price alert","",XP_MUTED);
     lv_obj_t *hero=xp_hero(S,M,40,W-2*M,128);

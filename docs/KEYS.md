@@ -145,3 +145,9 @@ A price alert or trading rule opens Alert hit and plays the existing alert
 earcon. Turn to Buy $5 or Dismiss and click. Buy proposes the alerted asset
 at $5 even when the knob is set to another size or market. Compare the code
 on the decision screen and press YES to authorize it.
+
+Hold the knob and tap BUY to open the Phoenix SOL ticket. Turn to Size or
+Leverage, click, then turn to edit and click to finish. Long or Short requests
+a quote. Review opens the exact transaction. Read each row and hold YES for
+800 ms. The pad signs the message hash and the registered fork trader signs
+the same transaction. Detail shows the quote basis or the reason it failed.

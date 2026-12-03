@@ -450,6 +450,8 @@ uint32_t deskRefreshAt=0;
 void deskRequest(const char *action) {
   JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
   if(!strcmp(action,"desk:autopilot")){d["refresh"]=pad.deskPage=="autopilot";deskRefreshAt=millis();}
+  if(!strcmp(action,"desk:perp_sign"))d["ticket"]=pad.deskTicketId;
+  if(!strcmp(action,"desk:perp")){d["size"]=pad.deskSize;d["leverage"]=pad.deskLeverage;d["side"]=pad.deskSide=="short"?"short":"long";}
   if(pad.deskPage=="alert")d["alert"]=pad.deskAlertId;
   if(!strcmp(action,"desk:set")){d["per"]=pad.deskPer;d["day"]=pad.deskDay;d["minutes"]=pad.deskMinutes;d["keepExpiry"]=pad.deskExpiry.length()>0;}
   padlink.send(d);
@@ -465,8 +467,8 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   const uint16_t bit=uint16_t(1)<<(r*4+c);
   if(!pressed && (dismissedKeys&bit)){dismissedKeys&=~bit;return;}
   if(pressed && kb.role!=ROLE_KILL && padDeskAvailable(pad,millis()) && padlink.secureReady()) {
-    if(knob.down() && !recording && kb.id && String(kb.id)=="portfolio") {
-      deskChord=true;dismissedKeys|=bit;deskRequest("desk:autopilot");return;
+    if(knob.down() && !recording && kb.id && (String(kb.id)=="portfolio" || String(kb.id)=="buy")) {
+      deskChord=true;dismissedKeys|=bit;deskRequest(String(kb.id)=="buy"?"desk:perp":"desk:autopilot");return;
     }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
   }
@@ -866,7 +868,13 @@ void loop() {
   if(pad.deskPage.length() && padDeskAvailable(pad,millis())){
     const bool home=pad.deskPage=="autopilot";
     const bool limits=pad.deskPage=="limits";
-    const int count=limits?5:home?3:2;
+    const bool perp=pad.deskPage=="perp";
+    const int count=perp?6:limits?5:home?3:2;
+    if(perp && pad.deskEditing && event==Knob::Turn){
+      int &v=pad.deskChoice==0?pad.deskSize:pad.deskLeverage;
+      v=std::max(1,std::min(pad.deskChoice==0?1000:100,v+knob.delta));
+      pad.deskTicketId="";event=Knob::None;
+    }
     if(limits && pad.deskEditing && event==Knob::Turn){
       int &value=pad.deskChoice==0?pad.deskPer:pad.deskChoice==1?pad.deskDay:pad.deskMinutes;
       value=std::max(1,std::min(pad.deskChoice==2?43200:1000,value+knob.delta*(pad.deskChoice==2?5:1)));
@@ -876,7 +884,13 @@ void loop() {
     if(home && uint32_t(millis()-deskRefreshAt)>=15000)deskRequest("desk:autopilot");
     if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta+count)%count;event=Knob::None;}
     if(event==Knob::Click){
-      if(pad.deskPage=="alert")deskRequest(pad.deskChoice==0?"desk:alert_buy":"desk:dismiss");
+      if(perp){
+        if(pad.deskChoice<2)pad.deskEditing=!pad.deskEditing;
+        else if(pad.deskChoice<4){pad.deskSide=pad.deskChoice==2?"long":"short";deskRequest("desk:perp");}
+        else if(pad.deskChoice==5){pad.detailText="Phoenix\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        else deskRequest(pad.deskTicketId.length()?"desk:perp_sign":"desk:perp");
+      }
+      else if(pad.deskPage=="alert")deskRequest(pad.deskChoice==0?"desk:alert_buy":"desk:dismiss");
       else if(limits){
         if(pad.deskChoice<3)pad.deskEditing=!pad.deskEditing;
         else if(pad.deskChoice==3 || pad.deskOpen)deskRequest(pad.deskChoice==3?"desk:set":"desk:revoke");

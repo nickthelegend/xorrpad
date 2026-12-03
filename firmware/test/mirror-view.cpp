@@ -7,6 +7,7 @@ int main(){
  PadState p;p.ok=true;
  unsigned checks=0;auto view=[&](const char *name,uint32_t now=1000){assert(!strcmp(padMirrorView(p,now),name));++checks;};
  p.deskPage="alert";view("alert");p.pending=true;view("decision");p.pending=false;
+ p.deskPage="perp";view("perp");p.pending=true;view("decision");p.pending=false;
  p.deskPage="autopilot";view("autopilot");p.pending=true;view("decision");p.pending=false;p.killed=true;view("killed");p.killed=false;p.deskPage="";
  view("home");p.fund.visible=true;view("fund");p.fund.visible=false;
  p.portfolio.visible=true;view("portfolio");p.portfolio.visible=false;

@@ -1193,6 +1193,18 @@ export function createServer(mem) {
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
   agentDesk.padlink=srv.padlink;
   srv.padlink.hardwareAction = async (m, peer) => {
+    if (m.action==="desk:perp" || m.action==="desk:perp_sign") {
+      const {perpTicket,signPerp}=await import("./pad-phoenix.mjs");
+      if (m.action==="desk:perp") {
+        try { return await perpTicket(peer,m); }
+        catch(e) { return {type:"hardware",page:"perp",headline:"Quote unavailable",detail:e.message,
+          size:Number.isSafeInteger(m.size)?m.size:50,leverage:Number.isSafeInteger(m.leverage)?m.leverage:2,
+          side:m.side==="short"?"short":"long"}; }
+      }
+      const armed=()=>state.armed && !srv.padlink.killed.has(peer.device) &&
+        !signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now());
+      return signPerp(peer,m.ticket,srv.padlink,armed);
+    }
     if (m.action==="desk:alert_buy" || m.action==="desk:dismiss") {
       const hit=peer.hardwareAlert;
       if (!hit || hit.id!==m.alert || hit.until<Date.now()) throw Error("Alert expired");

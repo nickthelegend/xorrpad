@@ -161,6 +161,69 @@
         "grant_revoke.png": "43a52604a7a7bd4c1059c249953336961f7373b8999e3df290d81a10dcff75dc",
         "grant_revoke@2x.png": "193d45bb69c6333033ad4978ca28fb597a578e61703f28554b34bbcd7efcfb22"
       }
+    },
+    {
+      "screen": "perp",
+      "from": "docs/proof/pad-perp-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "perp",
+        "network": "local fork",
+        "id": "46920a20-8855-4a87-a293-d4ebc318d7f9",
+        "side": "long",
+        "size": 50,
+        "leverage": 2,
+        "liquidation": 36.38146674497137,
+        "detail": "Phoenix SDK liquidation after simulated fill. Cross-margin collateral $49.965166",
+        "refresh": false
+      },
+      "sha256": {
+        "perp.png": "fdf82d7b97ee4d7558e9835c778c428ab71a1f228dda246d307861da48a6267b",
+        "perp@2x.png": "8be7f527f129f98a2007a2d6e66783da96406f3f262db4581f005e215743b501"
+      }
+    },
+    {
+      "screen": "perp_fill",
+      "from": "docs/proof/pad-perp-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "perp_fill",
+        "headline": "Order filled",
+        "state": "Local fork",
+        "detail": "Phoenix g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
+        "signature": "g9i1Vm2s9AQXDpbH7ofuJUc36PTpB9vFZbrvsqqKp9jbmYphmn3p3nuxBK7BCYHpofsZSpjC3t6AC1muwwQLmrJ",
+        "slot": 20,
+        "liquidation": 36.38146674497137,
+        "inputs": {
+          "positionSize": 1.39,
+          "entryPriceUsd": 71.60000000000001,
+          "leverage": 25,
+          "maintenanceMarginBps": 5000,
+          "upnlRiskFactorBps": 10000,
+          "collateralUsd": 49.965166
+        },
+        "messageHash": "22678491e19a204d5e08adb449cbf853a93ff473114ec95428c3a02273101680",
+        "refresh": false
+      },
+      "sha256": {
+        "perp_fill.png": "03c33b5ddc3dbb532223977a8f68ff5c4150d4b7fcd48c5f7dc25aaa170c10d5",
+        "perp_fill@2x.png": "a9577983d69bb10b404be9d96dc9f9a3370b14b3eb0608968d9efb78108f70f5"
+      }
+    },
+    {
+      "screen": "perp_review",
+      "from": "docs/proof/pad-perp-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "page": "perp_review",
+        "row": "Phoenix place order"
+      },
+      "sha256": {
+        "perp_review.png": "df13ed4e311d71ec66961276ef644d4a64ed6f57d4de59ec63dcad862621793f",
+        "perp_review@2x.png": "564e9a5d859ff258e970c917f5c44ad09c26825cab424001a7812ca51ec926ab"
+      }
     }
   ]
 }
