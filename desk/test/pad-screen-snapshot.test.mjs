@@ -31,7 +31,12 @@ test("home renders the exact funded desk spend including cents", async t => {
 
 test("ambient shows its clock and UTC once on the idle screen", async () => {
   const {steps}=JSON.parse(await readFile(new URL("../../docs/screens/keys/manifest.json",import.meta.url)));
-  const labels=steps.find(step=>step.resting==="ambient")?.labels;
+  const idle=steps.find(step=>step.resting==="ambient");
+  const labels=idle.labels;
+  const close=idle.solHourlyClose;
+  const decimals=close>0 && close<1 ? Math.min(12,3-Math.floor(Math.log10(close))) : 2;
+  const shown=Number.isFinite(close) ? "$"+close.toFixed(decimals) : "--";
+  assert.ok(labels.some(label=>label.startsWith("SOL 1h close "+shown)));
   assert.ok(labels?.includes("Ambient") && labels.includes("Any key wakes"));
   assert.equal(labels.filter(label=>label.includes("UTC")).length,1);
   assert.ok(labels.some(label=>/^\d{2}:\d{2}$/.test(label)));

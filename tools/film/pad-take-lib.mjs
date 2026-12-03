@@ -254,7 +254,9 @@ export async function padTaker({ pad, inbox, latest, root }) {
         const ambient = pad.history.findLast(m => m.type === "ambient") ?? await pad.waitFor(m => m.type === "ambient");
         await call({ cmd: "record", record: ambient });
         if (!(await call({ cmd: "ambient", open: true })).opened) throw Error("Firmware did not enter ambient");
-        await state("ambient"); await call({ cmd: "ambient", open: false });
+        await state("ambient");
+        steps.at(-1).solHourlyClose = ambient.price ?? null;
+        await call({ cmd: "ambient", open: false });
         // The desk accepts cent-denominated sizes. Fill one on this fork to
         // exercise the home meter with a real, non-integral spend.
         const sized = await result(pad.knob("size", {value:4.25, sizeUsd:4.25}));

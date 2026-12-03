@@ -599,7 +599,7 @@ inline void drawAmbient(const PadState &pad, const xorr::Ambient &a) {
   const uint64_t now = a.epoch + uint32_t(millis() - a.receivedAt) / 1000;
   char clock[12]; snprintf(clock, sizeof clock, "%02u:%02u", unsigned(now / 3600 % 24), unsigned(now / 60 % 60));
   lv_obj_t *c = xp_text(S, &xp_inter_44, fresh ? XP_TEXT : XP_DIM, fresh ? clock : "--:--"); lv_obj_align(c, LV_ALIGN_TOP_MID, 0, 106);
-  String line = fresh && std::isfinite(a.price) ? "SOL " + price(a.price) : String("SOL --");
+  String line = fresh && std::isfinite(a.price) ? "SOL 1h close " + price(a.price) : String("SOL 1h close --");
   if (fresh && std::isfinite(a.pnl)) line += " \xC2\xB7 P&L " + money(a.pnl);
   caption(line, 164);
   caption("Any key wakes", H - 22);

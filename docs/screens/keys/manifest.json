@@ -1071,17 +1071,18 @@
       "labels": [
         "Ambient",
         "UTC",
-        "12:35",
-        "SOL $64.18",
+        "13:22",
+        "SOL 1h close $63.15",
         "Any key wakes"
       ],
       "view": "ambient",
+      "solHourlyClose": 63.1453,
       "part": "states",
-      "capturedAt": "2026-12-03T12:35:28.830Z",
+      "capturedAt": "2026-12-03T13:22:39.396Z",
       "fork": {
-        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
-        "snapshotSlot": 476972748,
-        "snapshotAt": "2026-12-03T12:35:05.702Z"
+        "genesis": "CQmDoupCPfzpCyohZGXZyC8npvqt1k1Ciqid2yh5AUYR",
+        "snapshotSlot": 476985990,
+        "snapshotAt": "2026-12-03T13:22:16.161Z"
       }
     },
     {
