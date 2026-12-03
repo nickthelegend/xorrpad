@@ -83,41 +83,17 @@ before recording starts. Files: `docs/audio/earcons/*.wav`, `manifest.json`.
 
 ## Proof
 
-- `sh firmware/test/run.sh`: native cases pass (see TESTING.md for the count), plus 22
-  mirror-view checks; new cases cover the pixel marquee, glyph folding, the venue-setup
-  count and KILL's one-row summary.
-- `node --test desk/test/pad-headline.test.mjs`: every headline is six words or fewer and
-  is built from the evaluation, not the sentence.
-- `node --test desk/test/padlink*.test.mjs`, `pad-mirror`, `portfolio-screen` and `model3d`
-  pass: the shipped `firmware-screen.wasm` matches tools/uipreview's native build of the same
-  LVGL `ui.h`, byte for byte, and the Fund QR decodes.
-- `docs/screens/keys/`: one still per step (2x, and `1x/` at 320x240), `keys-tour.mp4` (with
-  earcons) and `manifest.json` holding the desk's answer to each press. Captured on the local
-  fork (chain lock v2): the rig funds the owner and the desk wallet on the fork only, BUY and
-  SELL fill there through the desk wallet in session mode, and KILL stops the MOMENTUM bot left
-  running and one buy-the-dip rule added for the purpose (half the price, so it never fires).
-  Resting stills: `01-market-pulse.png`, `12-positions.png`, `32-kill-plan.png`. Detail pages:
-  `20-risk-detail.png`, `30-mic-detail.png`, `33-kill-detail.png`. `device-keys-1440.png` /
-  `-375.png` show the Device screen panel.
+The native suite covers display formatting, detail pagination, QR validation, view priorities and the bytes used for approval. The browser mirror uses the same LVGL source. The QR tests decode the actual pairing and funding images at the panel’s 320×240 resolution.
 
-## What the capture shows today
+The capture rig funds its owner and desk wallet on a private fork. The pad buys and sells through the desk, reads the resulting position and receipts, and stops a running bot and trading rule on KILL. The venue rehearsals cover grants, risk limits, the alert and ticket pages. Jupiter venue records identify their unsigned simulations. [Key capture manifest](screens/keys/manifest.json) · [Venue capture manifest](screens/v5/manifest.json)
 
-These are the desk's real answers on the fork at capture time, not bugs in the keys:
+- Compare the selected market, BUY check, fill and resulting position. [Home](screens/keys/01-market-pulse.png) · [BUY](screens/keys/09-buy.png) · [Receipt](screens/keys/10-yes.png) · [Positions](screens/keys/12-positions.png)
+- Each agent key has an answer, a declined proposal and both bot switch states. The manifest records when the operator requested a trade to exercise the decline. [RISK answer](screens/keys/18-risk.png) · [Bot off](screens/keys/52-momentum-bot-off.png)
+- MIC includes a locally transcribed question, an actual Haiku reply and a spoken Chatterbox take. Separate takes record an unavailable service and a real synthesis timeout. [Listening](screens/keys/27-mic-open.png) · [Answer](screens/keys/28-mic-close.png) · [Detail](screens/keys/29-mic-detail.png) · [Voice off](screens/keys/87-mic-close-voice-off.png) · [Voice busy](screens/keys/90-mic-close-voice-busy.png) · [Gate refusal](screens/keys/93-mic-close-gate-refusal.png)
+- The cold and warmed scans preserve the public candle coverage available during each take. [Cold SCAN](screens/keys/86-scan-cold.png) · [Warmed SCAN](screens/keys/26-scan.png)
+- KILL captures the physical hold gesture, the desk acknowledgement and the full stop report. [Hold](screens/keys/31-kill-hold.png) · [Stopped](screens/keys/33-kill-plan.png) · [Detail](screens/keys/34-kill-detail.png)
 
-- BUY routes to Meteora with its fee (`09-buy.png`); YES fills it on the fork and the receipt
-  says `Bought $5 SOL` (`10-yes.png`); the positions page then holds that SOL with its P&L
-  (`12-positions.png`). SELL fills too (`26-sell-yes.png`). Fills are fork transactions.
-- MOMENTUM, GRID and DCA raise decisions on that position, which the capture refuses with ✗;
-  RISK, YIELD and REBALANCE answer with their headline.
-- MIC: the question is macOS `say` played into the mic stream and transcribed locally; the
-  desk's spoken answer needs Chatterbox, which was not running, so the pad says `Needs setup`
-  and the detail page shows `Setup required: CHATTERBOX_URL`.
-- SCAN read 3 of 18 markets in its 40 s budget (GeckoTerminal paces public requests) and
-  found no setup.
-- Phoenix needs a registered trader on the fork, so the positions page and FLATTEN ALL show
-  `1 venue needs setup`; the note itself is on the detail page.
-- The BONK pool the fork's snapshot holds was no longer in Meteora's live top five, so the
-  rule KILL stopped is on the rig's pm-AMM market.
+The captioned sheet includes the main screens, clear-sign pages, disconnected desk and empty states. The judge records individual scores and any states that require external credentials. [Contact sheet](screens/v5/contact-sheet.png) · [Screen scores](SCREENS-JUDGE.md) · [Before and after](screens/before-after/INDEX.md)
 
 ## Not yet proven on hardware
 

@@ -587,3 +587,57 @@ I compared the final native renders with the five reference images again. The ma
 | XORR winning position after settlement | Unscored | The keeper could not obtain signed strike and expiry prices without PYTH_API_KEY, so neither funded position became claimable. | Capture a keeper-resolved position. |
 | XORR winnings claim review | Unscored | The funded wallet has no claimable shares to review. | Capture the decoded claim after settlement. |
 | XORR winnings claim receipt | Unscored | No winning-share claim could be confirmed on this ledger. | Capture the confirmed receipt after the real claim. |
+
+## Validation and local commits
+
+| Judging round | Scored frames | At least 9 | Under 9 |
+|---|---:|---:|---:|
+| [Round 2](#round-2) | 162 | 132 | 30 |
+| [Round 3](#round-3) | 162 | 159 | 3 |
+| [Round 4](#round-4) | 169 | 169 | 0 |
+
+All 169 captured states scored at least 9 in Round 4. Three more states have no score. The keeper needs PYTH_API_KEY for signed observations before the winning position, claim review and confirmed claim receipt can be captured.
+
+Round 3 verification also exposed a rejected microphone order whose headline omitted the gate verdict. Its original frame is recorded under that round.
+
+[Before-and-after comparisons](screens/before-after/INDEX.md) · [Final contact sheet](screens/v5/contact-sheet.png)
+
+Each entry passed the native firmware suite and the release ESP32-S3 compile for both variants before commit. Logic changes also ran their corresponding desk or native checks. The clear-sign fee test compares the underlying bytes and the Ed25519 signature. The funded simulations record both their network and whether anything was signed.
+
+| Commit | Change | Pro flash | Core flash |
+|---|---|---:|---:|
+| `9c2718e` | Record the first screen judging round | 80% | 72% |
+| `34eac05` | Keep the knob sheet in sync with the selected market and parameter | 80% | 72% |
+| `abab4ad` | Show the declined proposal on a dedicated refusal screen | 80% | 72% |
+| `2ccf27b` | Keep the microphone answer visible when local speech is unavailable | 80% | 73% |
+| `ba37c8b` | Show real local-fork balances on the Portfolio screen | 80% | 73% |
+| `b64f7b1` | Wrap and page full answers on the knob detail screen | 80% | 73% |
+| `8f94eac` | Keep the emergency hold ring around the ghost | 80% | 73% |
+| `ba153af` | Finish cold market history reads and show actual scan counts | 80% | 73% |
+| `dcff8bd` | Trim displayed trade fees while preserving approved bytes | 80% | 73% |
+| `a348193` | Dismiss a filled trade with a quiet Done pill | 80% | 73% |
+| `c903f70` | Align the positions setup note with its last row | 80% | 73% |
+| `345177b` | Show distinct agent portraits and a full-answer chip | 80% | 73% |
+| `ab50757` | Refresh the private fork pool before capturing trade quotes | 80% | 73% |
+| `955abdc` | Record the screen fixes and their local commits | 80% | 73% |
+| `d4837fe` | Capture and judge the funded screens in round 2 | 80% | 73% |
+| `36922b4` | Render and verify the funding QR on a local fork | 80% | 73% |
+| `864bcd6` | Lead the microphone answer with the actual reply | 80% | 73% |
+| `19b0d65` | Fit both venue prices on the perps position row | 80% | 73% |
+| `8122dc1` | Show the complete scan leader and distinguish pending history | 80% | 73% |
+| `1f7dda7` | Show cent-denominated spend on the home meter | 80% | 73% |
+| `3e73f3c` | Show the alternate panel rotation on the boot card | 80% | 73% |
+| `a0ef211` | Keep the agent name in the detail heading | 80% | 73% |
+| `13b42fd` | Use the neutral offline badge during pairing | 80% | 73% |
+| `7341991` | Place the idle clock beneath the standard ambient header | 80% | 73% |
+| `67d7ec1` | Show the recovery reason on the desk error screen | 80% | 73% |
+| `dd3b349` | Use neutral ink when position P&L rounds to zero | 80% | 73% |
+| `6a99fdf` | Give bot toggles one status and meaningful detail | 80% | 73% |
+| `b7a8af8` | Describe the latest Autopilot fill once | 80% | 73% |
+| `cc57fb8` | Show the signed outcome P&L and only available navigation | 80% | 73% |
+| `3cc79ed` | Capture and judge the funded screens in round 3 | 80% | 73% |
+| `1c940fe` | Fit the expired-ticket recovery in the error hero | 80% | 73% |
+| `4c20719` | Identify the hourly SOL close on the ambient screen | 80% | 73% |
+| `d34c0c2` | Keep the complete position verdict in the microphone headline | 80% | 73% |
+| `7147cba` | Show the gate verdict on refused microphone orders | 80% | 73% |
+| `f7a580c` | Capture and judge the funded screens in round 4 | 80% | 73% |
