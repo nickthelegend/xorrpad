@@ -13,11 +13,17 @@ export const ROUTES = {
   "/autopilot/market/list": ["POST"],  // any agent publishes {author, wallet, strategy, asset, priceUsd, title?}
   "/autopilot/settings": ["POST"],     // {dailyMaxUsd}
   "/autopilot/proposal/sign": ["POST"], // {id}: the owner signs a route_trade proposal on the pad
+  "/autopilot/calls": ["GET"],         // agent calls: the recent calls and how each ended
+  "/autopilot/call": ["POST"],         // agent calls: look now (rate-limited, gated; raises at most one)
 };
 export async function route(url, send, body) {
   if (!desk) throw new Error("Setup required: the agent desk is not running");
   const p = url.pathname;
-  if (p === "/autopilot/desk") return send(200, desk.status()), true;
+  if (p === "/autopilot/desk") return send(200, { ...desk.status(), calls: desk.calls?.status() ?? null }), true;
+  if (p === "/autopilot/calls" || p === "/autopilot/call") {
+    if (!desk.calls) throw new Error("Setup required: agent calls are not running");
+    return send(200, p === "/autopilot/calls" ? desk.calls.status() : await desk.calls.consider({ origin: "desk" })), true;
+  }
   try {
     if (p === "/autopilot/tool") {
       const ap = desk.grants().autopilot, prev = ap.origin;

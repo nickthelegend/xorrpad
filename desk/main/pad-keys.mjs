@@ -132,6 +132,34 @@ async function runAgent(ctx, mem, agent, signals, source) {
            awaiting: state.pending ? "yes/no" : null };
 }
 
+/** The order an agent call (agent-calls.mjs) asks the agents in: the strongest reasons first. */
+export const CALL_ORDER = Object.freeze(["momentum", "risk", "grid", "rebalance", "yield", "dca"]);
+
+/** Agent call: every agent reads the market in hand (real quote and hourly pool history); the first signal
+ * the gate would EXECUTE becomes ONE manual decision on the pad (✓ fills, ✗ declines and is journaled).
+ * An idea the gate caps or rejects is never raised, and nothing is raised while another decision waits. */
+export async function agentCall(ctx, mem, signals, source = "agent-call") {
+  const { state, pendingSignal } = ctx;
+  if (!state.armed) return { raised: false, why: "disarmed" };
+  if (state.pending && signals.get(state.pending.id)?.state === "awaiting") return { raised: false, why: "a decision is already waiting on ✓" };
+  const symbol = state.market;
+  const [brief, market] = await Promise.all([mem.recallBrief(), marketInHand(symbol)]);
+  const inputs = { market: symbol, price: market.prices?.[symbol] ?? null, change24hPct: market.change24hPct?.[symbol] ?? null,
+    source: market.source?.[symbol] ?? null, candles: market.source?.[`${symbol}:candles`] ?? null, failed: market.failed || {}, at: new Date().toISOString() };
+  const skipped = [];
+  for (const agent of CALL_ORDER) {
+    const sig = evaluate(agent, market, brief, { symbol, sizeUsd: state.sizeUsd });
+    if (!sig || sig.symbol === "USDC") continue;
+    const proposal = await propose({ ...sig, manualConfirmation: true, source }, brief, { price: market.prices[sig.symbol] });
+    if (proposal.verdict.action !== "EXECUTE") { skipped.push({ agent, side: sig.side, why: proposal.verdict.why }); continue; }
+    const queued = await signals.create(proposal);
+    if (signals.get(queued.id)?.state !== "awaiting") { skipped.push({ agent, side: sig.side, why: [`the gate answered ${signals.get(queued.id)?.state}`] }); continue; }
+    state.pending = pendingSignal(signals, queued, proposal, { market });
+    return { raised: true, agent, id: queued.id, signal: proposal.signal, verdict: proposal.verdict, routing: proposal.routing, inputs, skipped };
+  }
+  return { raised: false, why: skipped.length ? "every idea was over the limits" : "no setup on the market in hand", inputs, skipped };
+}
+
 /** Hold an agent key: start its bot (re-evaluates the market in hand every minute) or stop it. */
 async function toggleBot(ctx, mem, agent, signals) {
   const { state, note } = ctx;

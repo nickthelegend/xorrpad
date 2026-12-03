@@ -351,6 +351,15 @@ to the same PCM format for the pad speaker. To use local voice, set `XORR_STT=wh
 `XORR_TTS=chatterbox` on the desk. Whisper uses `WHISPER_CLI` and `WHISPER_MODEL`, and
 Chatterbox uses `CHATTERBOX_URL`. The desk keeps completed text replies available if speech fails.
 
+**Agent calls.** While Autopilot runs, each tick the agents read the market in hand (live quote and
+hourly pool history). When one has a real reason and the gate would execute it, the desk raises ONE
+decision on the pad and says it out loud, for example "Take this trade: buy three dollars of SOL on
+Meteora. Momentum: SOL is up two point four percent today. Hold YES on the pad." ✓ fills it, ✗
+declines it and the decision is journaled. An idea over the limits is never raised, and there is at
+most one call per `XORR_AGENT_CALL_MINUTES` (default 5). `POST /autopilot/call` looks now and
+`GET /autopilot/calls` lists recent calls. Every spoken line goes through `desk/main/spoken.mjs`, which
+uses plain words and rounded numbers and drops ids, signatures and URLs. The screen keeps the exact text.
+
 **BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
 
 ### Keeper, backtest and landing

@@ -25,6 +25,7 @@ import { routeIntent, liveContext, buildRouted, mainnetConnection } from "./venu
 import { assertSigningCluster } from "./session-wallet.mjs";
 import { attachPadSignature } from "./pad-signer.mjs";
 import { VersionedTransaction } from "@solana/web3.js";
+import { say, plainSpeech } from "./spoken.mjs";
 
 const obj = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const str = { type: "string", minLength: 1 }, pos = { type: "number", exclusiveMinimum: 0 };
@@ -91,11 +92,15 @@ export class AgentDesk {
   extension() { return { tools: TOOLS, system: () => `${SYSTEM_EXTRA} Now: ${new Date().toISOString()} (UTC).`, call: (n, a, r) => this.tool(n, a, r) }; }
 
   // ── Notifications: desk UI, pad screen, pad speaker ─────────────────────────────────────────
-  notify(kind, text, extra = {}) {
-    const note = { id: this.#id("n"), at: new Date().toISOString(), kind, text, ...extra };
+  /** text is what the desk and pad show; speech is what the speaker says (spoken.mjs: plain words, no ids). */
+  notify(kind, text, extra = {}, speech = null) {
+    const { pad = true, ...rest } = extra;
+    const spoken = plainSpeech(speech ?? text);
+    const note = { id: this.#id("n"), at: new Date().toISOString(), kind, text, speech: spoken, ...rest };
+    extra = rest;
     this.state.notes.unshift(note); this.state.notes.length = Math.min(this.state.notes.length, 60);
     this.publish({ type: "agent_note", note });
-    for (const p of this.padlink?.peers || []) if (p.device && p.secure && p.verified) {
+    if (pad) for (const p of this.padlink?.peers || []) if (p.device && p.secure && p.verified) {
       if (extra.hit) {
         const hit={...extra.hit,id:note.id,until:Date.now()+120000};
         p.hardwareAlert=hit;
@@ -103,7 +108,7 @@ export class AgentDesk {
           detail:text,canBuy:true});
       } else this.padlink.send(p,{type:"reply",text:text.slice(0,200)});
     }
-    Promise.resolve().then(() => this.speak(text)).catch(e => {
+    Promise.resolve().then(() => this.speak(spoken)).catch(e => {
       note.voice = e.message;
       this.publish({ type: "agent_voice_error", noteId: note.id, error: e.message });
     });
@@ -273,7 +278,8 @@ export class AgentDesk {
     p.status = p.setupRequired ? "setup" : "awaiting_pad";
     const out = record(p);
     const what = `${a.side.toUpperCase()} ${intent.asset.toUpperCase()} $${a.usd}${a.leverage > 1 ? ` ${a.leverage}x` : ""} · ${route.venue}`;
-    this.notify("proposal", p.status === "awaiting_pad" ? `PAD-SIGNED proposal ${id}: ${what}. Hold YES on the pad to sign.` : `Proposal ${id}: ${what}. ${p.setupRequired}`, { proposal: id });
+    this.notify("proposal", p.status === "awaiting_pad" ? `PAD-SIGNED proposal ${id}: ${what}. Hold YES on the pad to sign.` : `Proposal ${id}: ${what}. ${p.setupRequired}`, { proposal: id },
+      say.proposal({ side: a.side, asset: intent.asset, usd: a.usd, leverage: a.leverage, venue: route.venue, awaiting: p.status === "awaiting_pad" }));
     return out;
   }
   /** The grant's caps applied to a pad-signed trade: per trade, what is left of the total (spent on chain
@@ -376,7 +382,8 @@ export class AgentDesk {
     s.killed = { by, at, bots: bots.length, rules: rules.length, hires: hires.length };
     this.save();
     if (bots.length || rules.length || hires.length)
-      this.notify("kill", `${by}: scheduler stopped · ${bots.length} bots stopped · ${rules.length} rules stopped · ${hires.length} hires cancelled.`);
+      this.notify("kill", `${by}: scheduler stopped · ${bots.length} bots stopped · ${rules.length} rules stopped · ${hires.length} hires cancelled.`, {},
+        say.kill({ bots: bots.length, rules: rules.length, hires: hires.length }));
     return this.status();
   }
   status() {
@@ -409,7 +416,8 @@ export class AgentDesk {
       Object.assign(a, { status: "fired", firedAt: new Date().toISOString(), firedPrice: p.v ?? null });
       const text = p.e ? `${a.note ? a.note + ". " : ""}${a.asset} price unavailable: ${p.e}` : hit.text;
       this.notify("alert", text, { alert: a.id, ...(a.kind==="price"?{hit:{asset:a.asset,
-        headline:(a.asset.length>15?"Market":a.asset)+" "+a.direction+" $"+a.level}}:{}) });
+        headline:(a.asset.length>15?"Market":a.asset)+" "+a.direction+" $"+a.level}}:{}) },
+        a.kind === "price" && !p.e ? say.alertPrice({ asset: a.asset, direction: a.direction, level: a.level, price: p.v }) : say.alertTime({ asset: a.asset, price: p.e ? null : p.v }));
     }
     for (const r of s.rules.filter(x => x.status === "active")) {
       if (!live()) return;
@@ -425,7 +433,8 @@ export class AgentDesk {
       rearmRule(r, p.v);
       this.notify("rule", `Rule ${r.id} ${r.mode === "dip" ? "bought the dip" : "sold the high"}: ${hit.why}. ${this.#said(fire)}`, { rule:r.id,signature:fire.signature || null,
         hit:{asset:r.priceAsset,side:r.side,headline:(r.market.length>15?"Market":r.market)+" "+
-          (r.mode==="dip"?"below $":"above $")+Number(threshold.toPrecision(7))} });
+          (r.mode==="dip"?"below $":"above $")+Number(threshold.toPrecision(7))} },
+        say.rule(r, fire));
       this.save();
     }
     // Hires deliver signals (each one paid), then bots run (a bot on a hire trades on that delivery).
@@ -442,13 +451,13 @@ export class AgentDesk {
       if (sig?.bar !== undefined) h.evalState.lastBar = sig.bar;
       if (!sig || sig.none) continue;
       const cap = capRefusal({ priceUsd: h.priceUsd, sub: h, spentTodayUsd: this.spentToday(), dailyMaxUsd: s.settings.dailyMaxUsd });
-      if (cap) { Object.assign(h, { status: "capped", cappedAt: new Date().toISOString(), cappedBy: cap }); this.notify("hire", `Hire ${h.id} stopped at its cap (${cap}); nothing more is paid.`, { hire: h.id }); this.save(); continue; }
+      if (cap) { Object.assign(h, { status: "capped", cappedAt: new Date().toISOString(), cappedBy: cap }); this.notify("hire", `Hire ${h.id} stopped at its cap (${cap}); nothing more is paid.`, { hire: h.id }, say.hireCapped(h)); this.save(); continue; }
       const n = h.uses.length + 1, listing = s.listings.find(l => l.id === h.listing);
       let pay;
       try {
         pay = await payAuthor({ wallet: this.wallet, author: h.wallet, usd: h.priceUsd, memo: `xorr-strategy v1 listing=${h.listing} hire=${h.id} use=${n} ${sig.side} ${h.asset}`,
           beforeSend: () => { if (!live() || h.status !== "active") throw new Error("cancelled by KILL before sending"); } });
-      } catch (e) { h.lastError = e.message; this.save(); if (/^Setup required/.test(e.message)) this.notify("hire", `Hire ${h.id}: ${e.message}`, { hire: h.id }); continue; }
+      } catch (e) { h.lastError = e.message; this.save(); if (/^Setup required/.test(e.message)) this.notify("hire", `Hire ${h.id}: ${e.message}`, { hire: h.id }, say.hireSetup()); continue; }
       const use = { n, at: new Date().toISOString(), signal: { side: sig.side, reason: sig.reason, price: p.v }, usd: h.priceUsd,
         signature: pay.signature, explorer: pay.explorer, ok: pay.ok, cluster: pay.cluster, error: pay.error };
       h.uses.push(use);
@@ -456,7 +465,8 @@ export class AgentDesk {
       if (pay.ok) { h.spentUsd = +(h.spentUsd + h.priceUsd).toFixed(6); if (listing) { listing.uses++; listing.earningsUsd = +(listing.earningsUsd + h.priceUsd).toFixed(6); } delivered.set(h.id, use); }
       this.save();
       this.notify("hire", pay.ok ? `Signal from ${h.author}: ${sig.side.toUpperCase()} ${h.asset} at ${fmtUsd(p.v)}. Paid $${h.priceUsd} USDC · ${shortSig(pay.signature)}.`
-        : `Hire ${h.id}: payment failed on chain · ${shortSig(pay.signature)}; no signal delivered.`, { hire: h.id, signature: pay.signature });
+        : `Hire ${h.id}: payment failed on chain · ${shortSig(pay.signature)}; no signal delivered.`, { hire: h.id, signature: pay.signature },
+        pay.ok ? say.hireSignal({ author: h.author, side: sig.side, asset: h.asset, priceUsd: h.priceUsd }) : say.hirePayFailed(h));
     }
     for (const b of s.bots.filter(x => x.running)) {
       if (!live()) return;
@@ -486,7 +496,8 @@ export class AgentDesk {
         if (sig.side === "buy" && price) { const q = b.usd / price, qty = (b.state.qty || 0) + q; b.state.avgEntry = ((b.state.avgEntry || 0) * (b.state.qty || 0) + b.usd) / qty; b.state.qty = qty; }
         if (sig.side === "sell") { b.state.qty = 0; b.state.avgEntry = null; }
       }
-      this.notify("bot", `Bot ${b.name} ${sig.side === "buy" ? "bought" : "sold"} ${b.market.length > 20 ? "outcome" : b.market}: ${sig.reason}. ${this.#said(fire)}`, { bot: b.name, signature: fire.signature || null });
+      this.notify("bot", `Bot ${b.name} ${sig.side === "buy" ? "bought" : "sold"} ${b.market.length > 20 ? "outcome" : b.market}: ${sig.reason}. ${this.#said(fire)}`, { bot: b.name, signature: fire.signature || null },
+        say.bot({ name: b.name, market: b.market, usd: b.usd }, sig.side, fire));
       this.save();
     }
     this.save();

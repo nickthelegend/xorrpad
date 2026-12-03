@@ -32,6 +32,8 @@ import { Agent } from './agent.mjs';
 import { Chats } from './chats.mjs';
 import { assemblePrompt, proposalSpeech } from './persona.mjs';
 import { hardwareAction } from "./pad-hardware.mjs";
+import { plainSpeech, sayUsd, sayAsset, sayVenue } from "./spoken.mjs";
+import { AgentCalls } from "./agent-calls.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
 import {verifyManifestSignature,verifyManifest} from "./pad-v2.mjs";
@@ -193,7 +195,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       const text = `Auto-accepting. ${proposalSpeech(e.proposal)}`;
       // Local speech (Chatterbox) is slower than the 60 s signal can wait for a full read-out, so it
       // announces only the essentials: what, how much, where. Nothing executes until it has spoken.
-      const sig = e.proposal.signal, short = `Auto-accepting ${sig.outcomeSide ? `${sig.side.toLowerCase()} ${sig.outcomeSide}` : sig.side.toLowerCase()} ${sig.symbol?.startsWith("pmamm:") ? "outcome" : sig.symbol}, ${e.proposal.verdict.sizeUsd} dollars, ${sig.venue || e.proposal.routing?.best?.venue || ""}.`;
+      const sig = e.proposal.signal, venue = sayVenue(sig.venue || e.proposal.routing?.best?.venue || "");
+      const short = `Auto-accepting: ${sig.outcomeSide ? `${sig.side.toLowerCase()} ${sig.outcomeSide}` : sig.side.toLowerCase()} ${sig.symbol?.startsWith("pmamm:") ? "an outcome" : sayAsset(sig.symbol)}, ${sayUsd(e.proposal.verdict.sizeUsd)}${venue ? ", on " + venue : ""}.`;
       await speakReply(short);
       note(text);
     },
@@ -208,8 +211,13 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   let grantDesk;
   // The Autopilot's alerts, rules, bots and strategy market (agent-desk.mjs): its tools join the grant agent's.
   const agentDesk = bindAgentDesk(new AgentDesk({grants:() => grants(),publish:e => signals.publish(e),speak:text => speakReply(text),isArmed:() => state.armed}));
+  // Agent calls: the agent raises one gated, spoken trade idea at a time while the Autopilot runs.
+  const agentCalls = new AgentCalls({ signals, publish:e => signals.publish(e), notify:(...a) => agentDesk.notify(...a),
+    find:async () => (await import("./pad-keys.mjs")).agentCall({ state, note, recordScan, heldQty, pendingSignal }, mem, signals) });
+  agentDesk.calls = agentCalls;
   const grants = () => {
-    if(!grantDesk){grantDesk=new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n),isArmed:() => state.armed});grantDesk.autopilot.extend(agentDesk.extension());}
+    if(!grantDesk){grantDesk=new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n),isArmed:() => state.armed});grantDesk.autopilot.extend(agentDesk.extension());
+      grantDesk.autopilot.onTick=() => agentCalls.consider({ origin:"autopilot" }).catch(e => signals.publish({ type:"agent_call_error", error:e.message }));}
     return grantDesk;
   };
   signals.onAccepted = e => e.automatic ? executor.execute(e.id) : undefined;
@@ -223,7 +231,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   }
   let speechTail=Promise.resolve();
   // The first 512-byte PCM chunk also carries the text reply.
-  const speakReply = text => {
+  const speakReply = raw => {
+    const text=plainSpeech(raw); // never read ids, signatures or URLs aloud (spoken.mjs)
     const result=speechTail.then(async () => {
       const pcm=await tts(text),stream=randomUUID();
       for(let o=0,seq=0;;o+=512,seq++){const end=o+512>=pcm.length;signals.publish({type:'speech_chunk',text,stream,seq,end,pcm:pcm.subarray(o,o+512).toString('base64'),sampleRate:16000});if(end)break;}
@@ -1241,7 +1250,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   signals.on('event',e=>{
     if(e.type!=='pad_signer' || !e.ok || !e.automatic)return;
     const text=`Pad policy auto-accepted signing for ${e.signalId}.`;note(text);
-    speakReply(text).catch(error=>signals.publish({type:'pad_signer_speech_error',error:error.message}));
+    speakReply("Your pad policy auto-accepted this trade.").catch(error=>signals.publish({type:'pad_signer_speech_error',error:error.message}));
   });
   srv.padlink.bind(srv);
   let seenDevices=new Set();

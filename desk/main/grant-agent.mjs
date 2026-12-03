@@ -127,6 +127,8 @@ export class GrantAgent {
         if (!s.open || s.expired) { this.stop(); this.publish({ type: "autopilot_state", running: false, reason: s.open ? "grant expired" : "no open grant" }); return; }
         this.lastTick = new Date().toISOString();
         await this.turn(`[tick ${this.lastTick.slice(11, 19)} UTC] ${s.secondsLeft}s left on the grant. Check the markets and act on my instructions.`, { origin: "tick" });
+        // Agent calls (agent-calls.mjs): a gated, spoken trade idea when an agent has a real reason.
+        if (this.onTick) await this.onTick();
       } catch (e) { this.publish({ type: "autopilot_error", error: e.message }); }
     };
     this.timer = setInterval(tick, intervalSec * 1000); this.timer.unref?.();
