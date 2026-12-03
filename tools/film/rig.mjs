@@ -106,12 +106,13 @@ const momoDir = await mkdtemp(path.join(data, "momo-"));
 const momo = (await new SessionWallet({ dir: momoDir }).create()).publicKey;
 const listing = (await api("/autopilot/market/list", { author: "Momo (another agent)", wallet: momo, strategy: "level:below:1000000", asset: "SOL", priceUsd: 0.05, title: "SOL accumulate" })).listing;
 
+const poolSnapshot = JSON.parse(await readFile(path.join(DIR, "accounts/mainnet/snapshot.json"), "utf8"));
 const padTake = await padTaker({ pad, inbox, latest, root });
 
 const ctl = http.createServer(async (req, res) => {
   const done = (code, j) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(j)); };
   try {
-    if (req.method === "GET" && req.url === "/info") return done(200, { desk: `${base}/?token=${process.env.PAD_TOKEN}`, owner: owner.toBase58(), agentWallet, momo, listing, rpc: RPC, data });
+    if (req.method === "GET" && req.url === "/info") return done(200, { desk: `${base}/?token=${process.env.PAD_TOKEN}`, owner: owner.toBase58(), agentWallet, momo, listing, rpc: RPC, snapshotSlot: poolSnapshot.slot, snapshotAt: poolSnapshot.at, captureStartedAt: process.env.XORR_CAPTURE_STARTED_AT, genesis: process.env.XORR_LOCALFORK_GENESIS, data });
     if (req.method === "POST" && req.url === "/pad") {
       let body = ""; for await (const c of req) body += c;
       return done(200, await padTake(JSON.parse(body)));

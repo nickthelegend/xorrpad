@@ -25,7 +25,7 @@ const authority = process.argv[2];
 if (!authority) throw new Error("usage: dump-mainnet.mjs <local mint-authority pubkey>");
 const dir = path.join(process.env.XORR_LOCALFORK_DIR || ".", "accounts", "mainnet");
 mkdirSync(dir, { recursive: true });
-const rpc = new Connection(process.env.XORR_MAINNET_READ_RPC || "https://api.mainnet-beta.solana.com", "confirmed");
+const rpc = new Connection(process.env.XORR_MAINNET_READ_RPC || process.env.XORR_MAINNET_RPC || "https://api.mainnet-beta.solana.com", "confirmed");
 if ((await rpc.getGenesisHash()) !== "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d") throw new Error("snapshot source must be mainnet-beta");
 
 /** Every account one DLMM pool's swap touches, in both directions. */

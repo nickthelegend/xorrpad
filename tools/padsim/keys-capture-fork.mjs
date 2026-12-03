@@ -6,7 +6,8 @@
  * positions page show the SOL it bought, the agent keys evaluate that position, SELL fills, and KILL stops a running
  * bot and a running rule. The rig films each part through the firmware's own renderer (tools/uipreview/keyframes).
  *
- *   (fork up, rig up)  node tools/padsim/keys-capture-fork.mjs [--out docs/screens/keys]
+ *   tools/padsim/capture-screens.sh --voice [--out docs/screens/keys]
+ *   node tools/padsim/keys-capture-fork.mjs --part fork-keys --through portfolio --out /tmp/xorr-portfolio
  *
  * Parts, in order: fork-keys (knob, BUY -> YES fills, PORTFOLIO, positions, the six agent keys and GRID's detail
  * page, MOMENTUM held on, SELL -> YES fills, SCAN); then a grant (BONK on Meteora, $3 a trade, signed on the pad)
@@ -51,8 +52,24 @@ const take = async (part, out, extra = {}) => {
   return result;
 };
 
-const info = await fetch(CTL + "/info").then(r => r.json()).catch(() => null);
-if (!info) { console.error("Setup required: start tools/localfork/start.sh and tools/film/rig.mjs first"); process.exit(1); }
+const expectedGenesis = process.env.XORR_LOCALFORK_GENESIS;
+const info = expectedGenesis ? await fetch(CTL + "/info").then(r => r.json()).catch(() => null) : null;
+if (!info && !process.env.XORR_CAPTURE_STARTED_AT) {
+  const script = path.join(root,"tools/padsim/capture-screens.sh");
+  const startVoice = !args.includes("--part") || args.includes("--voice");
+  const launched = spawnSync(script,[...(startVoice ? ["--voice"] : []),...args.filter(arg=>arg!=="--voice")],{stdio:"inherit"});
+  process.exit(launched.status ?? 1);
+}
+if (!info) throw Error("Private capture desk did not start");
+if (info.genesis !== expectedGenesis || (process.env.XORR_CAPTURE_STARTED_AT && info.captureStartedAt !== process.env.XORR_CAPTURE_STARTED_AT)) {
+  throw Error("Capture desk belongs to a different fork run");
+}
+if (info.captureStartedAt && !(Date.parse(info.snapshotAt) >= Date.parse(info.captureStartedAt))) {
+  throw Error("Pool snapshot predates this capture run");
+}
+if (!args.includes("--part") && !info.captureStartedAt) {
+  throw Error("Start the funded capture with tools/padsim/capture-screens.sh --voice to refresh the pool");
+}
 // A focused recapture follows the same live key sequence through the requested still.
 if (args.includes("--part")) {
   if (!args.includes("--out")) throw Error("A focused capture needs its own --out directory");
@@ -62,6 +79,8 @@ if (args.includes("--part")) {
   const through = arg("--through");
   const manifest = await take(part, outDir, { through, speech: arg("--speech") });
   if (through && !manifest.steps.some(s => s.key === through)) throw Error("Missing requested still: " + through);
+  manifest.fork = {genesis: info.genesis, snapshotSlot: info.snapshotSlot, snapshotAt: info.snapshotAt};
+  await writeFile(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   process.exit(0);
 }
 // The parts' raw takes stay in the (gitignored) build folder, so a failed run can be looked at.
@@ -125,10 +144,12 @@ try {
     desk: "tools/film/rig.mjs: the real desk on loopback against tools/localfork/start.sh (chain lock v2), owner and desk wallet funded on the fork only, session-mode fills",
     pad: "the rig's SessionPadSimulator over the encrypted serial link",
     provenance: "Every answer, quote, fee, fill, position and KILL summary is the live desk's on the local fork at capture time (mainnet reads only). Fills are fork transactions, not mainnet trades.",
+    poolSnapshot: {slot: info.snapshotSlot, at: info.snapshotAt, runStartedAt:info.captureStartedAt}, genesis: info.genesis,
     capturedAt: new Date().toISOString(), rule: rule.rule ? { id: rule.rule.id, mode: rule.rule.mode, market: rule.rule.market, pct: rule.rule.pct } : null,
     video: videos.length ? "keys-tour.mp4" : null, parts: parts.map(p => ({ part: p.part, frames: p.manifest.frames })), steps,
   }, null, 2) + "\n");
   console.log(`keys-capture-fork: ${steps.length} stills -> ${outDir}`);
+  await rm(work, {recursive:true, force:true});
 } catch (e) {
   console.error(`keys-capture-fork: failed; the takes so far are in ${work}`); throw e;
 }

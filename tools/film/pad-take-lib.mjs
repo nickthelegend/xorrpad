@@ -60,7 +60,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         if (ffError) throw Error(`pad take encoder failed: ${ffError.message}`);
         await new Promise(res => ff.stdin.write(readFileSync(frameFile), () => res()));
         if (still && i === still.at) {
-          spawnSync("ffmpeg", ["-v", "error", "-y", "-i", frameFile, path.join(out, still.file)]); still.view = r.view;
+          spawnSync("ffmpeg", ["-v", "error", "-y", "-i", frameFile, path.join(out, still.file)]); still.view = r.view; still.price = r.price > 0 ? r.price : null;
           // oneX: the same frame at the panel's own 320x240 as well (<out>/1x/)
           if (oneX) { await mkdir(path.join(out, "1x"), { recursive: true }); await call({ cmd: "render", out: path.join(out, "1x", still.file), scale: 1 }); }
         }
@@ -77,7 +77,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
       }
       const still = { at: 1, file: `${String(steps.length + 1).padStart(2, "0")}-${name}.png` };
       await render(2, still);
-      steps.push({ n: steps.length + 1, key: null, resting: name, frame: frames, still: still.file, view: still.view });
+      steps.push({ n: steps.length + 1, key: null, resting: name, frame: frames, still: still.file, view: still.view, marketPrice: still.price });
       console.log(`  pad ${still.file.padEnd(26)} (resting)`);
     }
     /** The knob click that opens the detail page behind the screen now, a still of it, and the click that closes it. */
@@ -106,6 +106,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
       const still = { at: stillAt, file: `${String(steps.length + 1).padStart(2, "0")}-${name}.png` };
       if (typeof count === "function") count = count(step.answer || "");
       await render(count, still);
+      const trusted = still.view === "decision" && pad.signal?.trusted;
+      if (trusted) step.quote = {market:trusted.market,side:trusted.side,price:trusted.price,fee:trusted.fee};
       steps.push({ ...step, still: still.file, view: still.view });
       console.log(`  pad ${still.file.padEnd(26)} ${step.ok === false ? "refused: " : ""}${step.answer ?? ""}`);
       if (name === through) throw takeComplete;

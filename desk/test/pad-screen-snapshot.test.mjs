@@ -1,0 +1,21 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+
+test("the funded screen tour refreshed its real pool before the first trade", async () => {
+  const url = new URL("../../docs/screens/keys/manifest.json", import.meta.url);
+  const capture = JSON.parse(await readFile(url,"utf8"));
+  const snapshot = capture.poolSnapshot;
+  assert.ok(Number.isSafeInteger(snapshot.slot) && snapshot.slot > 0);
+  assert.ok(Date.parse(snapshot.at) >= Date.parse(snapshot.runStartedAt));
+  assert.ok(capture.genesis && !["5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d","EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"].includes(capture.genesis));
+  const home = capture.steps.find(s => s.resting === "market-pulse");
+  assert.ok(Number.isFinite(home?.marketPrice) && home.marketPrice > 0);
+  for (const key of ["buy","sell"]) {
+    const decision = capture.steps.find(s => s.key === key);
+    assert.ok(Date.parse(decision.at) >= Date.parse(snapshot.at));
+    assert.equal(decision.view,"decision");
+    assert.ok(Number(decision.quote.price) > 0);
+  }
+});
