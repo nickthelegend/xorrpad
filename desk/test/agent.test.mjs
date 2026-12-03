@@ -24,22 +24,23 @@ for (const k of ['ANTHROPIC_API_KEY','OPENAI_API_KEY','DEEPGRAM_API_KEY','GROQ_A
 const temporary=async fn=>{const dir=await mkdtemp(path.join(tmpdir(),'xorr-t3-'));try{return await fn(dir);}finally{await rm(dir,{recursive:true,force:true});}};
 
 test('provider defaults, arbitrary compatible URL and URL credential rejection',()=>{
-  assert.deepEqual(providerConfig(),{provider:'ollama',baseUrl:'http://localhost:11434',model:''});
+  assert.deepEqual(providerConfig(),{provider:'anthropic',baseUrl:'https://api.anthropic.com/v1',model:'claude-haiku-5-5'});
   assert.equal(providerConfig({provider:'anthropic'}).model,'claude-haiku-5-5');
+  assert.equal(providerConfig({provider:'anthropic',model:''}).model,'claude-haiku-5-5');
   assert.equal(providerConfig({provider:'openai',baseUrl:'https://openrouter.ai/api/v1/'}).baseUrl,'https://openrouter.ai/api/v1');
   for(const config of [{provider:'unknown'},{baseUrl:'file:///tmp/model'},{baseUrl:'https://user:password@example.com'},{baseUrl:'https://example.com?key=blocked'},{provider:'anthropic',baseUrl:'https://example.com'},{model:42}])assert.throws(()=>providerConfig(config));
 });
 test('missing provider keys fail before network access',async()=>{
   for(const provider of ['anthropic','openai']) {
     const llm=new LLM({provider});
-    await assert.rejects(llm.models(),new RegExp(`Setup required: ${provider} API key`));
+    await assert.rejects(llm.models(),{message:provider === "anthropic" ? "Setup required: ANTHROPIC_API_KEY" : "Setup required: openai API key"});
     await assert.rejects(llm.chat({messages:[{role:'user',content:'Hello'}]}),/Setup required:/);
   }
 });
 test('keys cannot be saved as plaintext in a Node backend',async()=>temporary(async dir=>{
   const credentials=new Credentials({dir});
-  assert.equal(await credentials.masked('anthropic'),'');
-  await assert.rejects(credentials.set('anthropic','storage-rejection-check'),/Setup required: Electron safeStorage encryption/);
+  assert.equal(await credentials.masked('openai'),'');
+  await assert.rejects(credentials.set('openai','storage-rejection-check'),/Setup required: Electron safeStorage encryption/);
   assert.deepEqual(await readdir(dir),[]);
   await assert.rejects(credentials.get('../escape'),/invalid credential/);
 }));
@@ -131,16 +132,17 @@ test('real localhost Ollama model list and provider chat', {timeout:90000},async
     const probe=await fetch('http://localhost:11434/api/tags',{signal:AbortSignal.timeout(2000)});
     if(!probe.ok)throw new Error('localhost Ollama HTTP '+probe.status);
   }catch(e){return t.skip('Ollama is not reachable on localhost: '+e.message);}
-  const llm=new LLM(),models=await llm.models();
+  const llm=new LLM({provider:"ollama"}),models=await llm.models();
   if(!models.length)return t.skip('Setup required: pull an Ollama model');
   assert.ok(models.every(m=>typeof m.id==='string'));
-  const configured=new LLM({model:models[0].id});
+  const configured=new LLM({provider:"ollama",model:models[0].id});
   const response=await configured.chat({messages:[{role:'user',content:'Say hello in one short sentence.'}],system:assemblePrompt()});
   assert.equal(response.role,'assistant');assert.ok(response.content.trim());assert.equal(response.provider,'ollama');
 });
 test('live Anthropic /models and specified default model', {timeout:90000},async t=>{
-  if(!process.env.ANTHROPIC_API_KEY)return t.skip('ANTHROPIC_API_KEY is not set in the environment; no config files read');
-  const llm=new LLM({provider:'anthropic'},{getKey:async()=>process.env.ANTHROPIC_API_KEY});
+  const keys=new Credentials();
+  if(!await keys.masked('anthropic'))return t.skip('Setup required: ANTHROPIC_API_KEY');
+  const llm=new LLM({provider:'anthropic'},{getKey:name=>keys.get(name)});
   const models=await llm.models();assert.ok(models.length);
   const response=await llm.chat({system:assemblePrompt(),messages:[{role:'user',content:'Say hello in one short sentence.'}]});
   assert.ok(response.content.trim());assert.equal(response.provider,'anthropic');

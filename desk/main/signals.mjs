@@ -11,10 +11,10 @@ const NEXT = {
 };
 export class SignalQueue extends EventEmitter {
   #entries = new Map(); #timers = new Map(); #tail = Promise.resolve();
-  constructor({ ttlSeconds = 60, gate, journal, announce, onAccepted, acceptGuard } = {}) {
+  constructor({ ttlSeconds = 60, gate, journal, announce, onAccepted, acceptGuard, reviewAgentProposal } = {}) {
     super();
     if (!Number.isFinite(ttlSeconds) || ttlSeconds <= 0 || ttlSeconds > 86400) throw new Error('invalid signal expiry');
-    Object.assign(this, {ttlSeconds, gate, journal, announce, onAccepted, acceptGuard});
+    Object.assign(this, {ttlSeconds, gate, journal, announce, onAccepted, acceptGuard, reviewAgentProposal});
   }
   serial(fn) { const p = this.#tail.then(fn); this.#tail = p.catch(() => {}); return p; }
   get(id) { const e = this.#entries.get(id); if(!e)return null;const copy=structuredClone(e);try{copy.trusted=trustedSignal(copy);copy.fingerprint=fingerprint(copy.trusted);}catch{copy.trustedUnavailable='Refresh executable price and fee quote';}return copy; }
@@ -29,12 +29,16 @@ export class SignalQueue extends EventEmitter {
     this.publish({type:'signal', signal:this.get(e.id)});
     return this.get(e.id);
   }
+  async reviewAgent(signal) {
+    if (signal.source === 'agent-proposal') await this.reviewAgentProposal?.(signal);
+  }
   async create(proposal) {
     return this.serial(async () => {
       if (this.#entries.size >= 256) {
         for (const [id,e] of this.#entries) if (!NEXT[e.state].length) { this.#entries.delete(id); break; }
         if (this.#entries.size >= 256) throw new Error('signal queue is full');
       }
+      if (proposal.verdict.action === 'EXECUTE') await this.reviewAgent(proposal.signal);
       const now = Date.now(), e = {id:randomUUID(), state:'proposed', proposal:structuredClone(proposal),
         createdAt:new Date(now).toISOString(), expiresAt:now + this.ttlSeconds * 1000};
       await this.journal?.({evaluated:{signal:proposal.signal,signalId:e.id},
@@ -65,6 +69,7 @@ export class SignalQueue extends EventEmitter {
     if (Date.now() >= e.expiresAt) return this.#move(e,'expired',{ruleId:'signals.expiry'});
     let blocked = await this.#refuseBlocked(e);
     if (blocked) return blocked;
+    await this.reviewAgent(e.proposal.signal);
     const fresh = this.gate ? await this.gate(this.get(e.id)) : e.proposal;
     if (Date.now() >= e.expiresAt) return this.#move(e,'expired',{ruleId:'signals.expiry'});
     blocked = await this.#refuseBlocked(e);
@@ -81,7 +86,15 @@ export class SignalQueue extends EventEmitter {
     if (this.onAccepted) queueMicrotask(() => Promise.resolve(this.onAccepted(result)).catch(error => this.publish({type:'execution_error',id:e.id,error:error.message})));
     return result;
   }
-  accept(id, expectedFingerprint) { return this.serial(async () => { const e = this.#require(id); if (e.state !== 'awaiting') throw new Error(`signal is ${e.state}`); return this.#accept(e,false,expectedFingerprint); }); }
+  accept(id, expectedFingerprint, confirmedOnPad = false) {
+    return this.serial(async () => {
+      const e = this.#require(id);
+      if (e.state !== 'awaiting') throw new Error(`signal is ${e.state}`);
+      if (e.proposal.signal.source === 'agent-proposal' && !(confirmedOnPad && expectedFingerprint))
+        throw new Error('Confirm this proposal on the paired pad');
+      return this.#accept(e,false,expectedFingerprint);
+    });
+  }
   refuse(id, ruleId = 'signals.operator_refused') { return this.serial(async () => {
     const e = this.#require(id);
     if (!['awaiting','auto_accepted','accepted'].includes(e.state)) throw new Error(`signal is ${e.state}`);

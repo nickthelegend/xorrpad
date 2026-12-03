@@ -6,19 +6,15 @@
  * Speech-to-text is Deepgram when DEEPGRAM_API_KEY is set, else local whisper.cpp (WHISPER_CLI + WHISPER_MODEL, no
  * key, nothing leaves the Mac). Speech out is local Chatterbox only (CHATTERBOX_URL, default
  * http://127.0.0.1:8004); with it down, speaking answers "Setup required: CHATTERBOX_URL"; up but too slow, "Voice busy".
- * The brain is whichever is available:
- *
- *   claude   the Claude Code CLI (`claude -p`). Preferred, because Sibyl wires
- *            itself into Claude Code as a memory provider, so the same store
- *            the pad writes is the one the model reads.
- *   groq     a Groq chat model, when GROQ_API_KEY has model access. On this
- *            account every model is currently blocked at the project level.
+ * The default brain is Claude Haiku over the desk's Anthropic API connection.
+ * BRAIN=claude or BRAIN=groq explicitly selects a legacy provider.
  *
  * Whatever answers, it is handed recallBrief() first — the spoken reply is
  * grounded in the same memory that gates the trades.
  */
 import { assemblePrompt } from './persona.mjs';
 import { LLM } from './llm.mjs';
+import { Credentials } from './credentials.mjs';
 import { MARKETS } from './markets.mjs';
 import { XSTOCKS } from './xstocks.mjs';
 import { execFile } from "node:child_process";
@@ -35,11 +31,10 @@ const exec = promisify(execFile);
 // writes it into the environment after the modules have already loaded. It also
 // made the test suite report "DEEPGRAM_API_KEY missing" as a product failure
 // when the only thing missing was a shell export.
-let savedKey = async () => '';
+let savedKey = name => new Credentials().get(name);
 export function configureVoiceKeys(getKey) { savedKey=getKey; }
 const dgKey = async () => await savedKey('deepgram') || process.env.DEEPGRAM_API_KEY || '';
 const groqKey = async () => await savedKey('groq') || process.env.GROQ_API_KEY || '';
-const anthropicKey = async () => await savedKey('anthropic') || process.env.ANTHROPIC_API_KEY || '';
 // The models this account can actually reach, newest first. Groq retires model
 // ids often, so try a list rather than pinning one that will 404 next month.
 const GROQ_MODELS = (process.env.GROQ_MODEL || "").split(",").filter(Boolean).length
@@ -185,7 +180,7 @@ const SYSTEM = assemblePrompt();
  *
  * Auth is the operator's own Claude subscription, so there is no
  * ANTHROPIC_API_KEY and no per-token billing. That is the entire reason for the
- * CLI path and it is why this is the default brain.
+ * optional CLI path.
  *
  * Three things this call does that the naive version did not:
  *
@@ -220,7 +215,7 @@ export function spokenAnswer(text, max = 320) {
 
 /** Haiku over the Anthropic API, the same model and key the Autopilot uses (llm.mjs). No CLI login involved. */
 async function brainHaiku(question, context, system=SYSTEM) {
-  const llm = new LLM({ provider: "anthropic", model: process.env.XORR_VOICE_MODEL || "claude-haiku-5-5" }, { getKey: async () => anthropicKey() });
+  const llm = new LLM({ provider: "anthropic", model: process.env.XORR_VOICE_MODEL }, { getKey: savedKey });
   const r = await llm.chat({ system, messages: [{ role: "user", content: `--- pad memory ---\n${context}\n--- end memory ---\n\nOperator said: "${question}"\n\nAnswer aloud in one or two short sentences.` }] });
   // Spoken through the pad and drawn on its small screen.
   return spokenAnswer(r.content);
@@ -433,13 +428,14 @@ function brainFallback(question, brief, market) {
 export async function think(question, brief, market, mem = null, {persona} = {}) {
   const system=assemblePrompt({persona,brief,market});
   const context = groundIn(brief, market) + (await recallHistory(mem, question));
-  const haiku = ["haiku", async () => (await anthropicKey()) ? brainHaiku(question, context, system) : Promise.reject(new Error("no anthropic key"))];
-  const order = BRAIN === "groq" && (await groqKey())
-    ? [["groq", () => brainGroq(question, context, system)], haiku, ["claude", () => brainClaude(question, context, system)]]
-    : BRAIN === "claude"
-      ? [["claude", () => brainClaude(question, context, system)], haiku, ["groq", async () => (await groqKey()) ? brainGroq(question, context, system) : Promise.reject(new Error("no groq key"))]]
-      : [haiku, ["claude", () => brainClaude(question, context, system)], ["groq", async () => (await groqKey()) ? brainGroq(question, context, system) : Promise.reject(new Error("no groq key"))]];
-
+  if (BRAIN === "haiku") {
+    const text = await brainHaiku(question, context, system);
+    if (!text) throw new Error("Anthropic returned an empty answer");
+    return {text, brain: "haiku"};
+  }
+  // Legacy providers require an explicit BRAIN setting.
+  const order = BRAIN === "claude" ? [["claude", () => brainClaude(question, context, system)]]
+    : BRAIN === "groq" ? [["groq", () => brainGroq(question, context, system)]] : [];
   const tried = [];
   for (const [name, run] of order) {
     try {
@@ -533,7 +529,7 @@ export function parseIntent(text, fallbackAgent = "momentum", market = "SOL") {
   }
 
   const sym = matched || market;
-  return { agent: fallbackAgent, side, symbol: sym,
+  return { agent: fallbackAgent, side, symbol: sym, source: "agent-proposal", manualConfirmation: true,
            sizeUsd: usd, reason: `spoken: "${text}"`, confidence: 1,
            assumedMarket: matched ? undefined : market };
 }

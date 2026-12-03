@@ -157,8 +157,8 @@ async function chainPrice(symbol) {
   }
 }
 
-export function createServer(mem) {
-  const credentials = new Credentials(), agentSettings = new AgentSettings(), chats = new Chats();
+export function createServer(mem, {credentials = new Credentials()} = {}) {
+  const agentSettings = new AgentSettings(), chats = new Chats();
   configureVoiceKeys(n => credentials.get(n));
   const deepgram = new DeepgramVoice({getKey:() => credentials.get('deepgram')});
   const voiceChats=new Map();
@@ -182,6 +182,7 @@ export function createServer(mem) {
 
   const signals = new SignalQueue({
     ttlSeconds:Number(process.env.XORR_SIGNAL_TTL_SECONDS || 60),
+    reviewAgentProposal:sig => grants().reviewProposal(sig),
     acceptGuard:signal => srv.padlink.tiltRefusal(signal),
     gate:async e => {
       if (!(e.proposal.signal.source==="pad-flatten"?flatten.allows(e.id,e.proposal):state.armed)) return {...e.proposal,verdict:{...e.proposal.verdict,action:'REJECT',sizeUsd:0,ruleId:'signals.disarmed',why:['disarmed — re-arm before trading']}};
@@ -217,6 +218,10 @@ export function createServer(mem) {
     if (e.type === 'receipt') { state.lastFill = e.receipt; note(`Confirmed ${e.receipt.signature} · ${e.receipt.explorer}`); }
     if (e.type === 'signal' && state.pending?.id === e.signal.id && ['refused','expired','executed','failed'].includes(e.signal.state)) state.pending = null;
   });
+  async function acceptTrade(id,fingerprint,confirmedOnPad=false) {
+    const answered=await signals.accept(id,fingerprint,confirmedOnPad);
+    return answered.state === 'accepted' ? {...answered,execution:await executor.execute(id)} : answered;
+  }
   let speechTail=Promise.resolve();
   // Speech out is Chatterbox only (voice.mjs tts); pads get it as ordered 512-byte chunks, the first carrying the text.
   const speakReply = text => {
@@ -227,12 +232,13 @@ export function createServer(mem) {
     });
     speechTail=result.catch(()=>{});return result;
   };
-  async function answerAgent(message,{chatId,title='Voice conversation'}={}) {
+  async function answerAgent(message,{chatId,title='Voice conversation',voice=false}={}) {
     const existing=chatId ? chats.get(chatId) : null;
     if(typeof message!=='string' || !message.trim() || message.length>16000)throw Object.assign(new Error('invalid chat message'),{status:400});
     const config=agentSettings.read();
-    const chat=existing || chats.create({title,model:config.model,provider:config.provider});
-    const agent = new Agent({llm:new LLM(config,{getKey:n => credentials.get(n)}),signals,
+    const llm=new LLM(voice ? {provider:'anthropic',model:process.env.XORR_VOICE_MODEL} : config,{getKey:n => credentials.get(n)});
+    const chat=existing || chats.create({title,model:llm.config.model,provider:llm.config.provider});
+    const agent = new Agent({llm,signals,
       publish:e => signals.publish({...e,chatId:chat.id}),request:async (route,body) => {
         const response=await fetch(`http://127.0.0.1:${srv.address().port}`+route,{
           method:body?'POST':'GET',headers:{authorization:`Bearer ${TOKEN}`,'content-type':'application/json'},
@@ -243,24 +249,13 @@ export function createServer(mem) {
       }});
     const result=await chats.turn(chat.id,async c => agent.reply({message,messages:c.messages,
       system:assemblePrompt({persona:config.persona,brief:await mem.recallBrief()}),
-      onMessage:m => chats.append(c.id,{...m,model:m.model || config.model,provider:m.provider || config.provider})}));
+      onMessage:m => chats.append(c.id,{...m,model:m.model || llm.config.model,provider:m.provider || config.provider})}));
     return {chatId:chat.id,...result};
   }
   async function voiceAnswer(transcript,device) {
     if(!transcript.trim())return "I didn't catch that. Say it again, ser.";
-    let answer;
-    try {
-      answer=await answerAgent(transcript,{chatId:voiceChats.get(device),title:`Voice · ${device}`});
-      voiceChats.set(device,answer.chatId);
-    } catch(e) {
-      // A configuration error is actionable; do not silently substitute another model.
-      if(e.message.startsWith('Setup required:'))throw e;
-      // Preserve the original voice brain as an explicitly labelled fallback.
-      const brief=await mem.recallBrief();
-      const fallback=await think(transcript,brief,{},mem,{persona:agentSettings.read().persona});
-      signals.publish({type:'voice_fallback',brain:fallback.brain});
-      return fallback.text;
-    }
+    const answer=await answerAgent(transcript,{chatId:voiceChats.get(device),title:`Voice · ${device}`,voice:true});
+    voiceChats.set(device,answer.chatId);
     return answer.text;
   }
   const srv = http.createServer(async (req, res) => {
@@ -533,11 +528,7 @@ export function createServer(mem) {
         try {
           const [ ,id,action] = signalAction;
           if (action === 'sign') return send(200,await executor.completePhone(id,body));
-          const answered = action === 'accept'
-            ? await signals.accept(id,body.fingerprint)
-            : await signals.refuse(id);
-          return send(200,action === 'accept' && answered.state === 'accepted'
-            ? {...answered,execution:await executor.execute(id)} : answered);
+          return send(200,action === 'accept' ? await acceptTrade(id,body.fingerprint) : await signals.refuse(id));
         }
         catch(e) { return send(409,{error:e.message}); }
       }
@@ -554,7 +545,8 @@ export function createServer(mem) {
           owner:process.env.SOLANA_ADDRESS && executor.mode() === "phone" ? process.env.SOLANA_ADDRESS : (await executor.agentWalletIdentity()).address,
           sizeUsd:Number(body.size) || 1,leverage:1,reason:body.reason || "close outcome position"} : {agent:"agent",kind,side:kind==="predict"?"BUY":side,
           symbol:kind==="predict"?`pmamm:${body.market}:${side.toLowerCase()}`:body.market,
-          market:body.market,manualConfirmation:["pad-predict","pad-market-ticket","pad-liq-guard"].includes(body.source) || body.reduceOnly===true,
+          market:body.market,manualConfirmation:["agent-proposal","pad-predict","pad-market-ticket","pad-liq-guard"].includes(body.source) || body.reduceOnly===true,
+          ...(body.source==="agent-proposal"?{source:body.source}:{}),
           ...(body.source==="pad-market-ticket" && kind==="predict"?{source:body.source,device:body.device}:{}),
           ...(body.reduceOnly===true?{reduceOnly:true,reducePct:body.reducePct,positionId:body.positionId,venue:body.venue}:{}),outcomeSide:kind==="predict"?side.toLowerCase():undefined,
           sizeUsd:Number(body.size),leverage:Number(body.leverage ?? 1),reason:body.reason || "agent propose tool"};
@@ -643,7 +635,7 @@ export function createServer(mem) {
         return send(200,{...agentSettings.read(),keys});
       }
       if (url.pathname === '/agent/keys' && req.method === 'POST') {
-        if (!['anthropic','openai','deepgram','groq','tailscale'].includes(body.provider)) return send(400,{error:'invalid provider'});
+        if (!['openai','deepgram','groq','tailscale'].includes(body.provider)) return send(400,{error:'invalid provider'});
         await credentials.set(body.provider,body.key);
         return send(200,{provider:body.provider,key:await credentials.masked(body.provider)});
       }
@@ -1171,7 +1163,7 @@ export function createServer(mem) {
   const refreshPadBrief=() => mem.recallBrief().then(b => {padBrief=b;}).catch(() => {padBrief=null;});
   refreshPadBrief();const padBriefTimer=setInterval(refreshPadBrief,5000);padBriefTimer.unref();
   srv.once('close',() => clearInterval(padBriefTimer));
-  srv.padlink = new PadLink({token:TOKEN,signals,speak:speakReply,voiceInput:async device => {
+  srv.padlink = new PadLink({token:TOKEN,signals,acceptOnPad:(id,fp)=>acceptTrade(id,fp,true),speak:speakReply,voiceInput:async device => {
     if(!(await credentials.get('deepgram')))return null;
     const live=await deepgram.transcribeLive({onTranscript:t => signals.publish({type:'transcript',device,...t})});
     return {write:pcm => live.write(pcm),abort:() => live.abort(),finish:async () => {

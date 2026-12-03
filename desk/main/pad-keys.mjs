@@ -362,8 +362,8 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
     }
     const queued = signals.get(p.id);
     if (!queued || queued.state !== 'awaiting') { state.pending = null; return {ok:false,error:`signal is ${queued?.state || 'unavailable'}`}; }
-    state.pending = null;
     const answered = id === 'yes' ? await signals.accept(p.id) : await signals.refuse(p.id);
+    state.pending = null;
     if (id === 'yes' && answered.state !== 'accepted') return {ok:false,error:answered.proposal.verdict.why.at(-1),...answered.proposal};
     // The answer is the training signal reflection later learns from.
     await mem.journal({

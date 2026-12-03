@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {Credentials} from '../main/credentials.mjs';
 import {Memory} from '../main/memory.mjs';
 import {executeTool} from '../main/agent-tools.mjs';
 // These checks describe a backend with no provider keys in its environment (the default); the
@@ -15,7 +16,7 @@ const base='http://127.0.0.1:8727',headers={authorization:'Bearer xorr-t3-http',
 
 test('chats, models, persona and agent tools use real authenticated desk routes',{timeout:30000},async()=>{
   const dir=await mkdtemp(path.join(tmpdir(),'xorr-t3-http-'));process.env.XORR_USER_DATA=dir;
-  const mem=new Memory({db:path.join(dir,'memory.db')}),server=createServer(mem);
+  const mem=new Memory({db:path.join(dir,'memory.db')}),server=createServer(mem,{credentials:new Credentials({dir,configDir:dir})});
   await new Promise((r,j)=>{server.once('error',j);server.listen(8727,'127.0.0.1',r);});
   const call=async(route,body,method=body?'POST':'GET')=>{
     const response=await fetch(base+route,{method,headers,...(body?{body:JSON.stringify(body)}:{})});
@@ -34,7 +35,10 @@ test('chats, models, persona and agent tools use real authenticated desk routes'
     const exported=await fetch(base+'/chats/'+id+'?export=markdown',{headers});assert.match(exported.headers.get('content-type'),/text\/markdown/);assert.match(await exported.text(),/# Renamed notes/);
     assert.equal((await call('/agent/settings',{provider:'anthropic',model:'claude-haiku-5-5',baseUrl:'https://api.anthropic.com/v1'})).status,200);
     assert.equal((await call('/agent/models')).status,503);
-    const failure=await call('/chats/'+id,{message:'Show my positions',speak:false});assert.equal(failure.status,503);assert.match(failure.body.error,/anthropic API key/);
+    const failure=await call('/chats/'+id,{message:'Show my positions',speak:false});assert.equal(failure.status,503);assert.equal(failure.body.error,'Setup required: ANTHROPIC_API_KEY');
+    for(const [route,body] of [['/grant/autopilot',{on:true}],['/grant/chat',{message:'Read the grant'}],['/key',{id:'mic',text:'What are my limits?'}]]) {
+      const missing=await call(route,body);assert.equal(missing.status,503);assert.equal(missing.body.error,failure.body.error);
+    }
     const stored=(await call('/chats/'+id)).body;assert.equal(stored.messages.length,1);assert.equal(stored.messages[0].role,'user');assert.equal(stored.messages[0].model,'claude-haiku-5-5');
     assert.equal((await call('/agent/settings',{persona:'Short and calm.'})).body.persona,'Short and calm.');
     assert.match((await call('/agent/settings',{resetPersona:true})).body.persona,/desk-trader friend/);

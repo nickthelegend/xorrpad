@@ -166,7 +166,7 @@ anchor build -p xorr_grant                         # Anchor 0.32.1, Solana CLI 3
 tools/localfork/start.sh                           # prints the env line to export
 export XORR_LOCALFORK=1 XORR_LOCALFORK_DIR=… PMAMM_RPC=http://127.0.0.1:8930 SOLANA_RPC=http://127.0.0.1:8930 XORR_LOCALFORK_GENESIS=…
 cd desk && node --test test/grant.fork.e2e.test.mjs                 # the program, no LLM
-ANTHROPIC_API_KEY=… SIBYL_PY=$PWD/../.venv/bin/python node --test test/grant.desk.e2e.test.mjs
+SIBYL_PY=$PWD/../.venv/bin/python node --test test/grant.desk.e2e.test.mjs
 cd .. && SIBYL_PY=$PWD/.venv/bin/python node tools/localfork/demo.mjs   # XOR Desktop → #autopilot
 ```
 
@@ -183,7 +183,7 @@ cd .. && SIBYL_PY=$PWD/.venv/bin/python node tools/localfork/demo.mjs   # XOR De
        v                                          v
  XOR desk (Electron on the Mac mini; responsive authenticated web view)
  ├─ serial / BLE central / HTTP / WebSocket link server and key programmer
- ├─ agent: Ollama locally or over Tailscale, or a bring-your-own-key provider
+ ├─ agent: Claude Haiku via the desk’s Anthropic API connection
  ├─ voice: Deepgram STT → gated proposal → Deepgram TTS to desk / pad amp
  ├─ aggregator: Jupiter spot · Meteora DLMM · Phoenix perps · Jupiter Perps
  │              pm-AMM outcome markets on devnet
@@ -336,14 +336,15 @@ Set `SOLANA_ADDRESS` to the watched/phone wallet public key and
 `PHOENIX_AUTHORITY` plus trader/subaccount indexes for Phoenix. A URL alone does
 not prove a phone wallet signed and returned the correct message.
 
-### Ollama, provider keys and voice
+### Trading brain and voice
 
-Start Ollama on the Mac mini or another reachable host and pull a tool-capable
-model. In **Models & keys**, choose Ollama, set its root URL
-(`http://localhost:11434` or your reachable Tailscale host), **Load models** and
-select the installed model. Other choices are Anthropic or an OpenAI-compatible
-provider with its API base URL and selected model. Enter keys in Electron's UI;
-never include credentials in the provider URL. [Agent and chat guide](docs/v1/T3-AGENT-VOICE.md).
+The desk reads `ANTHROPIC_API_KEY` from `~/.config/grokbot/anthropic.env` when it calls Anthropic.
+Pad questions, desk chat and Autopilot default to `claude-haiku-5-5`. Set `XORR_AGENT_MODEL` on the desk
+to override the model, or `XORR_VOICE_MODEL` for voice. Missing credentials return
+`Setup required: ANTHROPIC_API_KEY`. Chat trades wait for YES on the paired pad. Autopilot trades
+through its pad-signed grant. With a grant open, chat proposals also check its markets, live
+budgets and expiry. Ollama is available by explicit selection in Models & keys.
+[Haiku tool calls, pad proposal and fork receipts](docs/proof/haiku-brain.json).
 
 Hold MIC to stream 16 kHz mono PCM. Speech-to-text is Deepgram when a key is set, otherwise local whisper.cpp
 (`WHISPER_CLI`, `WHISPER_MODEL`; nothing leaves the Mac). Speech out is local Chatterbox only (`CHATTERBOX_URL`); with it

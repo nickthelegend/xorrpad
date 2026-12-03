@@ -6,7 +6,7 @@ export const PROVIDERS = Object.freeze({
   openai:{baseUrl:'https://openrouter.ai/api/v1',model:''},
 });
 export function providerConfig(input = {}) {
-  const provider = input.provider || 'ollama', defaults = PROVIDERS[provider];
+  const provider = input.provider || 'anthropic', defaults = PROVIDERS[provider];
   if (!defaults) throw new Error('invalid provider');
   const baseUrl = String(input.baseUrl || defaults.baseUrl).replace(/\/+$/,'');
   const url = new URL(baseUrl);
@@ -15,7 +15,8 @@ export function providerConfig(input = {}) {
   // Anthropic credentials are never sent to a user-supplied URL.
   if (provider === 'anthropic' && baseUrl !== defaults.baseUrl) throw new Error('invalid Anthropic URL');
   if (input.model != null && (typeof input.model !== 'string' || input.model.length > 256)) throw new Error('invalid model');
-  return {provider,baseUrl,model:input.model ?? defaults.model};
+  const model = input.model?.trim() || (provider === 'anthropic' ? process.env.XORR_AGENT_MODEL || defaults.model : defaults.model);
+  return {provider,baseUrl,model};
 }
 const serialize = v => JSON.stringify(v,(_k,x) => typeof x === 'bigint' ? x.toString() : x);
 function wireMessages(messages, provider) {
@@ -41,7 +42,7 @@ export class LLM {
     const {provider,baseUrl} = this.config, headers = {'content-type':'application/json'};
     if (provider !== 'ollama') {
       const key = await this.getKey(provider);
-      if (!key) throw new Error(`Setup required: ${provider} API key`);
+      if (!key) throw new Error(provider === 'anthropic' ? 'Setup required: ANTHROPIC_API_KEY' : `Setup required: ${provider} API key`);
       if (provider === 'anthropic') Object.assign(headers,{'x-api-key':key,'anthropic-version':'2023-06-01'});
       else headers.authorization = `Bearer ${key}`;
     }
@@ -65,7 +66,6 @@ export class LLM {
   }
   async chat({messages,system = '',tools = []}) {
     const {provider} = this.config;
-    if (provider !== 'ollama' && !(await this.getKey(provider))) throw new Error(`Setup required: ${provider} API key`);
     let model = this.config.model;
     if (!model) {
       if (provider !== 'ollama') throw new Error('Setup required: select a model');

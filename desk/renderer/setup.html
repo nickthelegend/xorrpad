@@ -93,12 +93,12 @@
     <div id="msg" role="status" aria-live="polite"></div>
     <hr>
     <h2>Models &amp; keys</h2>
-    <p class="hint">Open the desk first to manage your model settings.</p>
-    <label><span class="k">Provider</span><select id="provider"><option value="ollama">Ollama</option><option value="anthropic">Anthropic</option><option value="openai">OpenAI-compatible / OpenRouter</option></select></label>
-    <label><span class="k">Base URL</span><input id="baseUrl" type="url" value="http://localhost:11434" spellcheck="false"></label>
-    <label><span class="k">Model</span><input id="model" list="models" spellcheck="false"><datalist id="models"></datalist></label>
+    <p class="hint">Set ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env on the desk.</p>
+    <label><span class="k">Provider</span><select id="provider"><option value="anthropic">Anthropic</option><option value="ollama">Ollama</option><option value="openai">OpenAI-compatible / OpenRouter</option></select></label>
+    <label><span class="k">Base URL</span><input id="baseUrl" type="url" value="https://api.anthropic.com/v1" spellcheck="false"></label>
+    <label><span class="k">Model</span><input id="model" value="claude-haiku-5-5" list="models" spellcheck="false"><datalist id="models"></datalist></label>
     <div class="row"><button id="loadModels" class="ghost">Load models</button><button id="saveModel">Save model</button></div>
-    <label><span class="k">Key provider</span><select id="keyProvider"><option value="anthropic">Anthropic</option><option value="openai">OpenAI-compatible</option><option value="deepgram">Deepgram</option><option value="tailscale">Tailscale</option><option value="groq">Groq fallback</option></select></label>
+    <label><span class="k">Key provider</span><select id="keyProvider"><option value="openai">OpenAI-compatible</option><option value="deepgram">Deepgram</option><option value="tailscale">Tailscale</option><option value="groq">Groq fallback</option></select></label>
     <label><span class="k">API key (blank removes it)</span><input id="apiKey" type="password" autocomplete="off"></label>
     <button id="saveKey">Save key</button>
     <p id="keyStatus" class="hint"></p>

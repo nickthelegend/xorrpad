@@ -6,8 +6,12 @@ import { DEFAULT_PERSONA } from './persona.mjs';
 export class AgentSettings {
   constructor({dir=appDataDir()}={}) { this.file=path.join(dir,'agent-settings.json'); }
   read() {
-    try { const saved=JSON.parse(readFileSync(this.file,'utf8')); return {...providerConfig(saved),persona:saved.persona ?? DEFAULT_PERSONA}; }
-    catch (e) { if (e.code === 'ENOENT') return {...providerConfig(),persona:DEFAULT_PERSONA}; throw e; }
+    let saved = {};
+    try { saved=JSON.parse(readFileSync(this.file,'utf8')); }
+    catch (e) { if (e.code !== 'ENOENT') throw e; }
+    const config=providerConfig(saved);
+    if (config.provider === 'anthropic' && process.env.XORR_AGENT_MODEL) config.model=process.env.XORR_AGENT_MODEL;
+    return {...config,persona:saved.persona ?? DEFAULT_PERSONA};
   }
   update(input) {
     if (Object.keys(input).some(k => !['provider','baseUrl','model','persona','resetPersona'].includes(k))) throw new Error('invalid settings field');

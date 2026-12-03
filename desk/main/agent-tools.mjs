@@ -48,7 +48,7 @@ export async function executeTool(name,args,{request,signals}) {
   validateTool(name,args);
   const query = data => new URLSearchParams(data).toString();
   if (name === 'route') return request('/route?'+query(args));
-  if (name === 'propose_trade') return request('/signals',args);
+  if (name === 'propose_trade') return request('/signals',{...args,source:'agent-proposal'});
   if (name === 'positions') {
     if (args.venue === 'spot') return request('/portfolio');
     return request(args.venue === 'phoenix' ? '/perps/positions?'+query(args.owner?{authority:args.owner}:{}) : '/pm/positions?'+query(args.owner?{owner:args.owner}:{}));

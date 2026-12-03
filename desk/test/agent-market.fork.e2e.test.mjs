@@ -13,11 +13,12 @@
  *   5. route_trade: a grant market executes inside the grant; a 5x SOL perp is routed (live Phoenix /
  *      Jupiter rows from mainnet) and refused desk-side over the grant's per-trade cap; a 1x one becomes
  *      a pad-signed proposal, which cannot be signed without the mainnet real-funds acknowledgement.
- *   6. With ANTHROPIC_API_KEY in the environment: the owner talks to Autopilot (Claude Haiku) and it
+ *   6. With ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env: the owner talks to Autopilot (Claude Haiku) and it
  *      sets the alert and the dip rule itself, as visible tool calls.
  *
  * Runs only with tools/localfork/start.sh up and its exported env (otherwise it skips). */
 import { test } from "node:test";
+import { Credentials } from "../main/credentials.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -58,8 +59,9 @@ test("LOCAL FORK: rules trade inside the grant; a hired strategy pays its author
 
     // ── The owner's grant: BONK only, $3 a trade, $8 in all, 30 min (signed by the owner's key on the fork) ──
     let armed = true; const events = [];
+    const credentials = new Credentials();
     const grants = new GrantDesk({ padlink: { peers: new Set() }, publish: e => events.push(e), dir, isArmed: () => armed,
-      getKey: async n => n === "anthropic" ? process.env.ANTHROPIC_API_KEY || "" : "" });
+      getKey: n => credentials.get(n) });
     const agent = await grants.agentKey(), expiresAt = Math.floor(Date.now() / 1000) + 1800;
     const open = grantLib.buildOpenGrant({ owner: owner.publicKey, agent, expiresAt, markets: [BONK_POOL],
       budgets: [{ mint: USDC, perTrade: 3_000_000, total: 8_000_000, deposit: 10_000_000 }], agentLamports: 50_000_000 });
@@ -168,7 +170,7 @@ test("LOCAL FORK: rules trade inside the grant; a hired strategy pays its author
     assert.equal(sold.receipt.ok, true, sold.receipt.refused || sold.receipt.error);
 
     // ── 6. Talk to it ───────────────────────────────────────────────────────────────────────
-    if (!process.env.ANTHROPIC_API_KEY) t.diagnostic("Haiku chat part skipped: Setup required: ANTHROPIC_API_KEY");
+    if (!(await credentials.masked("anthropic"))) t.diagnostic("Haiku chat part skipped: Setup required: ANTHROPIC_API_KEY");
     else {
       armed = true;
       const at = new Date(Date.now() + 3600e3).toISOString().slice(0, 13) + ":00:00Z";

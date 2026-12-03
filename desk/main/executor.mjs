@@ -96,6 +96,7 @@ export class Executor {
       lastTradeAt:Math.max(0,...records.filter(v => v.status !== 'released').map(v => v.at))}};
   }
   async #gate(id, proposal) {
+    await this.signals.reviewAgent(proposal.signal);
     const entry = this.signals.get(id);
     if (!this.isArmed(id,proposal)) throw new Error('disarmed — re-arm before trading');
     if (entry?.state !== 'accepted' || Date.now() >= entry.expiresAt) throw new Error('signal is not accepted or has expired');

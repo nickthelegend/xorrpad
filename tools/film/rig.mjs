@@ -3,7 +3,7 @@
  * simulator (the native firmware signer) that signs grants with a 3.8 s YES hold and presses every key
  * for the pad beats. Built on tools/localfork/demo.mjs; nothing here is mocked.
  *
- *   node --env-file=.env --env-file=$HOME/.config/grokbot/anthropic.env tools/film/rig.mjs   (with start.sh's env exported)
+ *   node --env-file=.env tools/film/rig.mjs   (with start.sh's env exported)
  *
  * Setup on the fork only (throwaway keys, fork mint authority): the pad owner gets 2 SOL + 50 USDC + 50 mUSDC,
  * the desk's agent wallet 2 SOL + 25 USDC (it pays hired strategies, and the pad's ✓ fills through it in session

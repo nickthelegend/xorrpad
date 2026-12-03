@@ -197,13 +197,14 @@ export class PadLink extends EventEmitter {
     token,
     signals,
     voiceInput,
+    acceptOnPad,
     speak,
     status = () => ({}),
     dir = appDataDir(),
     factoryRoots = FACTORY_ROOTS,
   } = {}) {
     super();
-    Object.assign(this, { baseUrl, token, signals, status, voiceInput, speak });
+    Object.assign(this, { baseUrl, token, signals, status, voiceInput, acceptOnPad, speak });
     this.factoryRoots = Object.freeze([...factoryRoots]);
     this.keymapFile = path.join(dir, "pad-keymap.json");
     this.stateDir = dir;
@@ -1557,10 +1558,13 @@ export class PadLink extends EventEmitter {
         throw new Error("invalid key");
       if (["yes", "no"].includes(m.action)) {
         if (!m.signalId) throw new Error("displayed signal id required");
-        const answer = await this.request(
+        const answer = p.secure && p.verified && m.action === "yes" && this.acceptOnPad
+          ? await this.acceptOnPad(m.signalId, m.fingerprint)
+          : await this.request(
           `/signals/${encodeURIComponent(m.signalId)}/${m.action === "yes" ? "accept" : "refuse"}`,
           p.secure && m.action === "yes" ? { fingerprint: m.fingerprint } : {},
         );
+        if (answer.execution?.ok === false) throw Error(answer.execution.error || "execution refused");
         if (m.action === "no") summary = headline = declinedHeadline(answer);
       } else {
         const outcome = m.action.match(

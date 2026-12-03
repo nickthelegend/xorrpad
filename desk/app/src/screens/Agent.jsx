@@ -285,7 +285,7 @@ export function Agent() {
                 <Icon name="lock" />
                 <h2>Your keys. Kept yours.</h2>
                 <p>
-                  Stored with Electron’s OS encryption. Never sent to the pad.
+                  Set ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env on the desk. Other credentials use Electron’s OS encryption.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -307,7 +307,6 @@ export function Agent() {
                   <Field label="Credential">
                     <select name="provider">
                       {[
-                        ["anthropic", "Anthropic"],
                         ["openai", "OpenRouter"],
                         ["deepgram", "Deepgram"],
                         ["tailscale", "Tailscale"],

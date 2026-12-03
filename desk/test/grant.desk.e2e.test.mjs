@@ -4,7 +4,8 @@
  *
  * The pad is the encrypted v2 simulator backed by the native firmware signer (the same C++ that the
  * ESP32 runs). Nothing is mocked. Needs tools/localfork/start.sh and its env; the Autopilot part also
- * needs ANTHROPIC_API_KEY in the process environment (otherwise that part is reported as skipped). */
+ * needs ANTHROPIC_API_KEY in ~/.config/grokbot/anthropic.env (otherwise that part is reported as skipped). */
+import { Credentials } from "../main/credentials.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
@@ -110,7 +111,7 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
     assert.equal(status.chain.open, true); assert.equal(status.chain.markets.length, 2);
 
     log("grant open");
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (!(await new Credentials().masked("anthropic"))) {
       t.diagnostic("Autopilot part skipped: Setup required: ANTHROPIC_API_KEY");
     } else {
       // ── Autopilot by chat: two fills and one over-cap attempt the chain refuses ──────────

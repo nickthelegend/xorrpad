@@ -68,7 +68,7 @@ export class GrantDesk {
         .map(l => JSON.parse(l)).filter(r => r.grant === grant).reverse().slice(0, 50);
     } catch { this.receipts = []; }
     this.autopilot = new GrantAgent({
-      llm: new LLM({ provider: "anthropic", model: process.env.XORR_AUTOPILOT_MODEL || "claude-haiku-5-5" }, { getKey }),
+      llm: new LLM({ provider: "anthropic", model: process.env.XORR_AGENT_MODEL || process.env.XORR_AUTOPILOT_MODEL }, { getKey }),
       desk: this, publish: e => this.publish(e),
     });
   }
@@ -213,6 +213,28 @@ export class GrantDesk {
     return next;
   }
 
+  /** A model proposal uses the same live market, expiry and stable-outflow limits as the vault. */
+  async reviewProposal(signal) {
+    const meta=this.meta();
+    if (signal.grantSignature && (meta?.signature !== signal.grantSignature || meta.revokedAt))
+      throw new Error("Grant changed: request a new proposal");
+    if (!meta || meta.revokedAt) return;
+    const status=await (await this.trader()).status();
+    if (!status.open || status.expired) throw new Error("Grant closed or expired");
+    const market=await this.resolve(signal.venue,signal.market || signal.symbol);
+    if (!status.markets.includes(market.address)) throw new Error("Market outside the grant");
+    signal.grantSignature=meta.signature;
+    if (signal.side === "SELL" || signal.reduceOnly) return;
+    const mint=market.venue === "pmamm" ? pmamm.COLLATERAL.toBase58() : USDC;
+    const budget=status.budgets.find(b=>b.mint===mint);
+    if (!budget) throw new Error("No grant budget for this market");
+    const usd=signal.sizeUsd;
+    if (usd > budget.perTradeUsd) throw new Error("PerTradeCapExceeded");
+    if (usd > budget.leftUsd) throw new Error("TotalCapExceeded");
+    const daily=status.daily;
+    const spent=daily?.day === Math.floor(Date.now()/86400000) ? daily.spent : 0;
+    if (daily?.cap > 0 && usd > daily.cap-spent) throw new Error("DailyCapExceeded");
+  }
   async trader() {
     const meta = this.meta();
     if (!meta || meta.revokedAt) throw new Error("no open grant: it was revoked or never signed; sign one on your pad");
@@ -230,9 +252,14 @@ export class GrantDesk {
     for (const p of this.padlink.peers) if (p.device && p.secure && p.verified) this.padlink.send(p, { type: "reply", text: text.slice(0, 200) });
   }
 
+  async requireBrain() {
+    if (!await this.getKey("anthropic")) throw new Error("Setup required: ANTHROPIC_API_KEY");
+  }
+
   /** The pad's `autopilot` key: start on a 30 s tick, or pause. */
   async togglePad() {
     if (this.autopilot.state().running) { this.autopilot.stop(); this.#pad("AUTOPILOT PAUSED"); return { ok: true, running: false }; }
+    await this.requireBrain();
     if (!this.isArmed()) { this.#pad("AUTOPILOT OFF · re-arm the pad first"); return { ok: false, error: "disarmed: re-arm before Autopilot runs" }; }
     const s = await (await this.trader()).status().catch(e => ({ open: false, error: e.message }));
     if (!s.open || s.expired) { this.#pad("AUTOPILOT · sign a grant first"); return { ok: false, error: "Setup required: sign a grant on the pad" }; }
@@ -296,8 +323,10 @@ export class GrantDesk {
       try { return send(200, await this.autopilot.tool(body.name, args, String(body.reason || argReason || `mcp ${body.name}`))), true; }
       finally { this.autopilot.origin = prev; }
     }
-    if (p === "/grant/autopilot" && req.method === "POST")
+    if (p === "/grant/autopilot" && req.method === "POST") {
+      if (body.on) await this.requireBrain();
       return send(200, body.on ? this.autopilot.start(body.intervalSec ?? 60) : this.autopilot.stop()), true;
+    }
     return false;
   }
 }
