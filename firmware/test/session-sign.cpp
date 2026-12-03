@@ -1,5 +1,6 @@
 #include "vendor/doctest.h"
 #include "../xorrpad/logic/session-sign.h"
+#include "../xorrpad/logic/venue-owner.h"
 #include <fstream>
 using namespace xorr::session;
 static xorr::solana::Request captured(const char *name){
@@ -119,4 +120,14 @@ TEST_CASE("daily cap comes from the signed grant bytes and requires full review"
  CHECK(std::find(r.value.rows.begin(),r.value.rows.end(),"per UTC day $5.00")!=r.value.rows.end());
  xorr::solana::Approval approval;approval.configure(false,1);REQUIRE(approval.offer(r.value,1));
  CHECK_FALSE(authorizeGrant(approval,owner,3800,1).ok);
+}
+
+TEST_CASE("Jupiter replaces the selected trigger on the same owner and position"){
+ auto request=captured("jupiter-perps-replace");auto v=request.value;
+ REQUIRE_FALSE(v.blind);REQUIRE(xorr::venue::order(v));
+ auto find=[&](const char *name){return std::find_if(v.decoded.begin(),v.decoded.end(),[&](const auto &d){return d.name==name;});};
+ const auto close=find("Jupiter close trigger request"),create=find("Jupiter create TP/SL");
+ REQUIRE(close!=v.decoded.end());REQUIRE(create!=v.decoded.end());CHECK(close<create);
+ CHECK(close->source==create->source);CHECK(close->destination==create->destination);
+ close->market="";CHECK_FALSE(xorr::venue::order(v));
 }

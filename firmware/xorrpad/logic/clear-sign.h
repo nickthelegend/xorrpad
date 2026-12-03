@@ -11,7 +11,7 @@ inline void reviewTelemetry(const Review &review,JsonDocument &out){
   }
   out["decodedTruncated"]=count<review.rows.size();
 }
-struct Request { std::string id;uint32_t remainingMs=0;bool sign=false,cosign=false,localFork=false;std::vector<uint8_t> bytes;Review value; };
+struct Request { std::string id;uint32_t remainingMs=0;bool sign=false,cosign=false,venueOwner=false,localFork=false;std::vector<uint8_t> bytes;Review value; };
 inline bool parseRequest(const std::string &json,Request &out) {
   out={};if(json.size()>131072)return false;JsonDocument d;
   if(deserializeJson(d,json) || !d["signalId"].is<const char*>() || !d["remainingMs"].is<uint32_t>() ||
@@ -44,8 +44,41 @@ inline bool parseRequest(const std::string &json,Request &out) {
   if(!d["sign"].isNull() && !d["sign"].is<bool>())return false;
   if(!d["cosign"].isNull() && !d["cosign"].is<bool>())return false;
   out.cosign=d["cosign"] | false;if(out.cosign && (d["sign"] | false))return false;
+  if(!d["venueOwner"].isNull() && !d["venueOwner"].is<bool>())return false;
+  out.venueOwner=d["venueOwner"] | false;
+  if(out.venueOwner && (out.cosign || d["sign"]!=true))return false;
   out.localFork=d["localFork"]==true;
-  out.sign=d["sign"] | false;out.bytes=bytes;out.value=review(bytes,tables,proofs);return out.value.valid();
+  out.sign=d["sign"] | false;out.bytes=bytes;out.value=review(bytes,tables,proofs);if(!out.value.valid())return false;
+  if(!d["quoteRows"].isNull()){
+    if(!d["quoteRows"].is<JsonArray>() || d["quoteRows"].size()>8)return false;
+    std::vector<std::string> rows;
+    for(auto v:d["quoteRows"].as<JsonArray>()){
+      if(!v.is<const char*>())return false;
+      auto row=v.as<std::string>();
+      if(row.empty() || row.size()>64 || !std::all_of(row.begin(),row.end(),[](char c){return c>=32 && c<=126;}))return false;
+      rows.push_back("Desk quote: "+row);
+    }
+    out.value.rows.insert(out.value.rows.begin(),rows.begin(),rows.end());
+  }
+  if(out.venueOwner){
+    out.value.rows.insert(out.value.rows.begin(),"Venue owner / hold 3.8s");
+    const auto &message=out.value.message;
+    for(size_t k=0;k<message.keys.size();++k){
+      out.value.rows.push_back("Account "+std::to_string(k)+(message.signer(k)?" signer":"")+
+        (message.writable(k)?" write ":" read ")+address(message.keys[k]));
+    }
+    for(size_t i=0;i<message.instructions.size();++i){
+      const auto &ix=message.instructions[i];
+      const std::string label="Ix "+std::to_string(i+1)+" program "+std::to_string(ix.program)+" accounts";
+      std::string row=label;
+      for(auto k:ix.accounts){
+        if(row.size()>52){out.value.rows.push_back(row);row="Ix "+std::to_string(i+1)+" continued";}
+        row+=" "+std::to_string(k);
+      }
+      out.value.rows.push_back(row);
+    }
+  }
+  return true;
 }
 class Upload {
   std::string data,digest;size_t total=0;uint32_t epoch=0,since=0;

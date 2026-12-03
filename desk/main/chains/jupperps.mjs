@@ -29,7 +29,7 @@ async function state() {
  if(snapshot && Date.now()-snapshot.at<15000)return snapshot.promise;
  const entry={at:Date.now(),promise:null};
  entry.promise=(async()=>{
-  const c=new Connection(process.env.JUPPERPS_RPC||process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com',{
+  const c=new Connection(process.env.JUPPERPS_RPC||process.env.XORR_MAINNET_RPC||process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com',{
    commitment:'confirmed',disableRetryOnRateLimit:true,fetch:(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(15000)})});
   if(await c.getGenesisHash()!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')throw new Error('Jupiter Perps requires mainnet-beta RPC');
   const keys=[POOL,...Object.values(ASSETS).map(a=>a.custody),USDC_CUSTODY];
@@ -135,7 +135,7 @@ function unsigned(j,owner,action){
 }
 /** Post an owner-signed perps transaction to Jupiter's execute relay; returns the signature. */
 export async function execute(action,signedTxBase64){
- if(!['increase-position','decrease-position','close-position'].includes(action))throw new Error('invalid Jupiter execute action');
+ if(!['increase-position','decrease-position','close-position','create-tpsl','update-tpsl'].includes(action))throw new Error('invalid Jupiter execute action');
  const r=await api('transaction/execute',{action,serializedTxBase64:signedTxBase64});
  if(!r.txid)throw new Error('Jupiter execute returned no signature');
  return r.txid;
@@ -219,3 +219,36 @@ export async function quoteClose(input) {
 export const available=()=>true;
 export async function info(){const rows=await perpMarkets();return {cluster:'mainnet-beta',marketCount:rows.length,signing:'external',mode:'indicative quotes / unsigned API builds'};}
 export async function swap(){throw new Error('jupperps: the desk never signs or submits');}
+
+// All adjustments are built for a fresh position owned by the selected wallet.
+export async function buildAdjustment({owner,position,operation,value,trigger,chooseTrigger=false}){
+ owner=ownerKey(owner);
+ if(!Number.isFinite(value) || value<=0 || !Number.isSafeInteger(Math.round(value*1e6)))throw Error("Invalid adjustment value");
+ const p=(await rawPositions(owner)).find(p=>p.positionPubkey===position && BigInt(p.sizeUsd)>0n);
+ if(!p)throw Error("Open this Jupiter position first");
+ const raw=String(Math.round(value*1e6));
+ if(operation==="tp" || operation==="sl"){
+  const mark=Number(p.markPriceUsd)/1e6,above=(operation==="tp")===(p.side==="long");
+  if(!(mark>0) || (above?value<=mark:value>=mark))throw Error("Trigger crosses the mark");
+  if(!Array.isArray(p.tpslRequests))throw Error("Refresh position triggers");
+  const matches=p.tpslRequests.filter(t=>t.requestType===operation);
+  if(!trigger && (matches.length>1 || (chooseTrigger && matches.length))){
+   const error=Error("Choose a trigger");
+   error.triggers=matches.map(t=>({address:new PublicKey(t.positionRequestPubkey).toBase58(),price:Number(t.triggerPriceUsd)/1e6}));
+   throw error;
+  }
+  const existing=trigger?matches.find(t=>t.positionRequestPubkey===trigger):matches[0];
+  if(trigger && !existing)throw Error("Trigger changed. Refresh position");
+  const result=existing?await api("tpsl",{positionRequestPubkey:existing.positionRequestPubkey,triggerPrice:raw},"PATCH"):
+   await api("tpsl",{walletAddress:owner,positionPubkey:position,tpsl:[{receiveToken:p.collateralToken,requestType:operation,triggerPrice:raw,entirePosition:true}]});
+  return {...unsigned(result,owner,existing?"update-tpsl":"create-tpsl"),trigger:existing?.positionRequestPubkey};
+ }
+ if(!["deposit","withdraw"].includes(operation))throw Error("Unknown Jupiter adjustment");
+ const deposit=operation==="deposit";
+ const result=deposit?await api("positions/increase",{asset:p.asset,side:p.side,walletAddress:owner,inputToken:"USDC",
+   inputTokenAmount:raw,sizeUsdDelta:"0",maxSlippageBps:"100"}):await api("positions/decrease",{positionPubkey:position,receiveToken:"USDC",
+   collateralUsdDelta:raw,sizeUsdDelta:"0",entirePosition:false,maxSlippageBps:"100"});
+ if(result.quote?.sizeUsdDelta!=="0" || !(Number(result.quote.collateralUsdDelta)>0) ||
+    (!deposit && result.quote.collateralUsdDelta!==raw))throw Error("Refresh collateral-only quote");
+ return unsigned(result,owner,deposit?"increase-position":"decrease-position");
+}

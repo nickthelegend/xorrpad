@@ -450,9 +450,14 @@ uint32_t deskRefreshAt=0;
 void deskRequest(const char *action) {
   JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
   if(!strcmp(action,"desk:autopilot")){d["refresh"]=pad.deskPage=="autopilot";deskRefreshAt=millis();}
-  if(!strcmp(action,"desk:outcome")){d["ticket"]=pad.deskTicketId;d["side"]=pad.deskChoice==0?"yes":"no";}
-  if(!strcmp(action,"desk:perp_sign"))d["ticket"]=pad.deskTicketId;
+
+  d["ticket"]=pad.deskTicketId;
+  if(pad.deskVenue.length())d["venue"]=pad.deskVenue;
+  d["symbol"]=pad.deskMarket;d["side"]=pad.deskSide=="short"?"short":"long";
+  if(!strcmp(action,"desk:ticket_action"))d["command"]=pad.deskActions[pad.deskChoice];
+  if(!strcmp(action,"desk:perp"))d["operation"]=pad.deskOperation;
   if(!strcmp(action,"desk:perp")){d["size"]=pad.deskSize;d["leverage"]=pad.deskLeverage;d["side"]=pad.deskSide=="short"?"short":"long";}
+  if(!strcmp(action,"desk:outcome"))d["side"]=pad.deskChoice==0?"yes":"no";
   if(pad.deskPage=="alert")d["alert"]=pad.deskAlertId;
   if(!strcmp(action,"desk:set")){d["per"]=pad.deskPer;d["day"]=pad.deskDay;d["minutes"]=pad.deskMinutes;d["keepExpiry"]=pad.deskExpiry.length()>0;}
   padlink.send(d);
@@ -469,6 +474,7 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   if(!pressed && (dismissedKeys&bit)){dismissedKeys&=~bit;return;}
   if(pressed && kb.role!=ROLE_KILL && padDeskAvailable(pad,millis()) && padlink.secureReady()) {
     if(const char *action=xorr::deskShortcut(kb.id,knob.down(),recording)) {
+      if(!strcmp(action,"desk:perp")){pad.deskOperation="open";pad.deskSide="long";pad.deskVenue="";pad.deskMarket="SOL";}
       deskChord=true;dismissedKeys|=bit;deskRequest(action);return;
     }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
@@ -870,10 +876,14 @@ void loop() {
     const bool home=pad.deskPage=="autopilot";
     const bool limits=pad.deskPage=="limits";
     const bool perp=pad.deskPage=="perp";
-    const int count=perp?6:limits?5:home || pad.deskPage=="prediction"?3:2;
+    const bool managing=perp && pad.deskOperation!="open";
+    const bool fixed=pad.deskOperation=="half" || pad.deskOperation=="full";
+    const int count=pad.deskPage=="market_tools"?std::max(1,pad.deskActionCount):managing?(fixed?3:4):perp?7:limits?5:home || pad.deskPage=="prediction"?3:2;
     if(perp && pad.deskEditing && event==Knob::Turn){
       int &v=pad.deskChoice==0?pad.deskSize:pad.deskLeverage;
-      v=std::max(1,std::min(pad.deskChoice==0?1000:100,v+knob.delta));
+      bool trigger=pad.deskOperation=="tp" || pad.deskOperation=="sl";
+      int step=trigger && pad.deskMarket=="BTC"?50:1;
+      v=std::max(1,std::min(pad.deskChoice==0?(trigger?1000000:1000):100,v+knob.delta*step));
       pad.deskTicketId="";event=Knob::None;
     }
     if(limits && pad.deskEditing && event==Knob::Turn){
@@ -883,16 +893,28 @@ void loop() {
       event=Knob::None;
     }
     if(home && uint32_t(millis()-deskRefreshAt)>=15000)deskRequest("desk:autopilot");
-    if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta+count)%count;event=Knob::None;}
+    if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta%count+count)%count;event=Knob::None;}
     if(event==Knob::Click){
-      if(pad.deskPage=="prediction"){
+      if(pad.deskPage=="market_tools" && pad.deskActionCount){
+        if(pad.deskActions[pad.deskChoice]=="detail"){pad.detailText=pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        else deskRequest("desk:ticket_action");
+      }
+      else if(pad.deskPage=="prediction"){
         if(pad.deskChoice==2){pad.detailText="Market\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
         else deskRequest("desk:outcome");
       }
+      else if(managing){
+        int choice=pad.deskChoice+(fixed?1:0);
+        if(choice==0)pad.deskEditing=!pad.deskEditing;
+        else if(choice==1)deskRequest(pad.deskTicketId.length()?"desk:perp_sign":"desk:perp");
+        else if(choice==2)deskRequest("desk:perp_tools");
+        else{pad.detailText=pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+      }
       else if(perp){
         if(pad.deskChoice<2)pad.deskEditing=!pad.deskEditing;
-        else if(pad.deskChoice<4){pad.deskSide=pad.deskChoice==2?"long":"short";deskRequest("desk:perp");}
-        else if(pad.deskChoice==5){pad.detailText="Phoenix\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+        else if(pad.deskChoice<4){if(pad.deskOperation=="open")pad.deskSide=pad.deskChoice==2?"long":"short";deskRequest("desk:perp");}
+        else if(pad.deskChoice==6)deskRequest("desk:perp_tools");
+        else if(pad.deskChoice==5){pad.detailText=pad.deskVenue+"\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
         else deskRequest(pad.deskTicketId.length()?"desk:perp_sign":"desk:perp");
       }
       else if(pad.deskPage=="alert")deskRequest(pad.deskChoice==0?"desk:alert_buy":"desk:dismiss");
@@ -901,7 +923,7 @@ void loop() {
         else if(pad.deskChoice==3 || pad.deskOpen)deskRequest(pad.deskChoice==3?"desk:set":"desk:revoke");
       }
       else if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
-      else if(!home)deskRequest("desk:autopilot");
+      else if(!home)deskRequest(pad.deskPage=="perp_fill"?"desk:perp_tools":"desk:autopilot");
       else if(pad.deskChoice==2)deskRequest("desk:limits");
       else if(pad.deskOpen || (pad.deskRunning && pad.deskChoice==0))
         deskRequest(pad.deskChoice==1?"desk:trade":pad.deskRunning?"desk:pause":"desk:resume");

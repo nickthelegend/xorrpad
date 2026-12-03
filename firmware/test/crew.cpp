@@ -25,3 +25,13 @@ TEST_CASE("crew request cannot also request transaction signing or a nonboolean 
  d["sign"]=false;d["cosign"]=1;text.clear();serializeJson(d,text);CHECK_FALSE(solana::parseRequest(text,r));
  d["cosign"]=true;text.clear();serializeJson(d,text);REQUIRE(solana::parseRequest(text,r));CHECK(r.cosign);CHECK_FALSE(r.sign);
 }
+
+TEST_CASE("venue quote rows accompany the decoded message and require a visit"){
+ std::ifstream f("firmware/test/fixtures/session-usdc-transfer.json");std::string json((std::istreambuf_iterator<char>(f)),{});JsonDocument d;
+ REQUIRE_FALSE(deserializeJson(d,json));d["signalId"]="quote";d["remainingMs"]=30000;d["quoteRows"].add("Phoenix SOL / Open");
+ auto parse=[&](solana::Request &r){std::string text;serializeJson(d,text);return solana::parseRequest(text,r);};
+ solana::Request r;REQUIRE(parse(r));CHECK(r.value.rows.front()=="Desk quote: Phoenix SOL / Open");
+ solana::Approval a;a.configure(false,1);REQUIRE(a.offer(r.value,1));for(size_t i=1;i<r.value.rows.size();i++)a.visit(i);
+ CHECK_FALSE(a.confirm(800,1));a.visit(0);CHECK(a.confirm(800,1));
+ d["quoteRows"].add("hidden\namount");CHECK_FALSE(parse(r));
+}

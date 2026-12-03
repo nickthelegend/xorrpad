@@ -1,9 +1,9 @@
 /** Bind a hardware signature to the exact accepted message; never rebuild it. */
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {assertSigningCluster} from './session-wallet.mjs';
-export function attachPadSignature(tx,result,owner){
-  if(!result?.ok || result.publicKey!==owner || tx.message.header.numRequiredSignatures!==1 ||
-    tx.message.staticAccountKeys[0].toBase58()!==owner || tx.signatures.some(s=>s.some(Boolean)))throw Error('pad signer identity or unsigned message mismatch');
+export function attachPadSignature(tx,result,owner,{venueOwner=false}={}){
+  if(!result?.ok || result.publicKey!==owner || (!venueOwner && tx.message.header.numRequiredSignatures!==1) ||
+    tx.message.staticAccountKeys[0].toBase58()!==owner || (venueOwner?tx.signatures.slice(0,1):tx.signatures).some(s=>s.some(Boolean)))throw Error('pad signer identity or unsigned message mismatch');
   const bytes=tx.message.serialize(),hash=createHash('sha256').update(bytes).digest('hex');
   if(result.messageHash!==hash || typeof result.signature!=='string' || !/^[0-9a-f]{128}$/.test(result.signature))throw Error('pad signed a different message');
   const pub=createPublicKey({format:'der',type:'spki',key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),tx.message.staticAccountKeys[0].toBuffer()])});

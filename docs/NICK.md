@@ -1,7 +1,19 @@
 # For Nick: only your steps, in order
 
-Updated 2026-11-29 by the xorrpad session. Budget and every line's source: [MAINNET.md](MAINNET.md).
+Pad market rehearsals updated December 3, 2026. The November 29 mainnet budget is in [MAINNET.md](MAINNET.md).
 Scorecard: [JUDGE.md](JUDGE.md).
+
+## Pad market rehearsal needs
+
+- **Jupiter live fill — BLOCKED.** Fund the paired pad's attended venue-owner
+  public key with SOL for fees and USDC for collateral. Find it under Jupiter
+  Perps → Markets / position → Detail, labeled **Pad venue owner**. The public witness used
+  for simulation belongs to another wallet. Phoenix's registered trader is a
+  fork fixture. The separate mainnet Phoenix desk adapter needs a registered, funded
+  `PHOENIX_AUTHORITY`. The Phoenix pad ticket uses the local fork.
+- **Physical knob demo — BLOCKED.** The prototype described in the README has
+  no wired encoder. Use a compatible encoder-equipped pad for the physical demo.
+- The [current deadline](HACKATHON.md) is December 8 at 21:00 UTC.
 
 ## Event facts (read from the event page's own data, 2026-11-29)
 

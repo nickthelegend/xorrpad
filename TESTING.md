@@ -1,3 +1,25 @@
+# Pad market rehearsals
+
+The December 3 integrated firmware passed 332 native tests (6,624 assertions)
+and 33 native mirror checks. The ESP32-S3 release builds used 2,523,702
+bytes (80%) for Pro and 2,293,131 bytes (72%) for Core.
+
+All sends in these rehearsals target loopback validators with a checked genesis.
+Phoenix uses the frozen SOL orderbook, Rise margin math and its registered fork
+trader. The pad approves each exact message hash. The test verifies the landed
+message, collateral and base lots on chain. Jupiter's keeper and execute relay
+operate on mainnet. The desk uses its existing mainnet `simulateTransaction`
+path with signature verification off and records the bank slot and compute
+units. A successful simulation establishes acceptance by that bank. A fill
+requires a separate relay submission and keeper execution.
+
+| Reproduce | Result or exact requirement |
+|---|---|
+| `bash tools/padsim/hardware-fork-check.sh perp` | Six Phoenix sends confirmed with the registered trader in the isolated fork. [Transactions and reviews](docs/proof/pad-perps.json) |
+| `XORR_PAD_JUPITER_SIM=1 node --test desk/test/pad-jupiter-sim.test.mjs` | The paired pad decodes and reviews each owner-specific request before simulation. The proof records the mainnet slot, compute units and message hash for each case. A BTC long supplies the collateral and exit cases. The pad also selected and replaced an open SOL short take-profit at mainnet simulation slot 476879361. |
+| Jupiter live order | **BLOCKED** for a live fill. Needs SOL and USDC at the paired pad's venue owner for collateral. The owner signs and Jupiter supplies the remaining relay authorization. Mainnet was simulation only. |
+| Physical knob rehearsal | **BLOCKED** on the documented prototype. Needs a wired encoder or a compatible encoder-equipped board. Captures use the paired native firmware driver and LVGL renderer. |
+
 # Round 4 · mainnet-ready + Phoenix trading (2026-11-29)
 
 Every number is from a real run on 2026-11-29 on this Mac. Nothing signed or sent on mainnet.

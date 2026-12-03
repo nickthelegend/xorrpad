@@ -18,14 +18,14 @@ export function clearSignFrames(request) {
   frames.push({type:'clear_end'});
   return {frames,fingerprint:base58(hash).slice(0,6),messageHash:hash.toString('hex')};
 }
-export async function prepareClearSign({unsignedTx,cluster,signalId,remainingMs=120000,inputMint,sign=false,cosign=false}) {
+export async function prepareClearSign({unsignedTx,cluster,signalId,remainingMs=120000,inputMint,sign=false,cosign=false,quoteRows,venueOwner=false,rpcEndpoint}) {
   if(!['devnet','mainnet-beta'].includes(cluster))throw Error('clear-sign cluster must be devnet or mainnet-beta');
   if(typeof unsignedTx!=='string' || unsignedTx.length>1644)throw Error('invalid unsigned transaction');
   const raw=Buffer.from(unsignedTx,'base64');
   if(raw.toString('base64')!==unsignedTx)throw Error('noncanonical unsigned transaction');
   const tx=VersionedTransaction.deserialize(raw);
-  if(tx.signatures.some(s=>s.some(b=>b)))throw Error('clear-sign requires an unsigned transaction');
-  const rpc=cluster==='devnet'?process.env.PMAMM_RPC||'https://api.devnet.solana.com':process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com';
+  if((venueOwner?tx.signatures.slice(0,1):tx.signatures).some(s=>s.some(b=>b)))throw Error('clear-sign requires an unsigned transaction');
+  const rpc=rpcEndpoint || (cluster==='devnet'?process.env.PMAMM_RPC||'https://api.devnet.solana.com':process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com');
   const c=new Connection(rpc,{commitment:'confirmed',disableRetryOnRateLimit:true,
     fetch:(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(20000)})});
   const genesis=await c.getGenesisHash();
@@ -47,6 +47,6 @@ export async function prepareClearSign({unsignedTx,cluster,signalId,remainingMs=
       mintProofs.push({account:account.toBase58(),owner:owner.toBase58(),mint:mint.toBase58(),program:program.toBase58(),bump});
     }
   }
-  const request={signalId,remainingMs,message:Buffer.from(tx.message.serialize()).toString('hex'),tables,mintProofs,...(isLocalForkGenesis(genesis,rpc)?{localFork:true}:{}),...(sign?{sign:true}:{}),...(cosign?{cosign:true}:{})};
+  const request={...(venueOwner?{venueOwner:true}:{}),...(quoteRows?{quoteRows}:{}),signalId,remainingMs,message:Buffer.from(tx.message.serialize()).toString('hex'),tables,mintProofs,...(isLocalForkGenesis(genesis,rpc)?{localFork:true}:{}),...(sign?{sign:true}:{}),...(cosign?{cosign:true}:{})};
   return {request,...clearSignFrames(request)};
 }

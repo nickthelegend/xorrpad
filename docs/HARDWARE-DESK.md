@@ -9,7 +9,8 @@ single key press keeps its usual action. KILL remains available during review.
 | Autopilot | Read duty state, spend and two recent trades. Pause, resume or run one scheduler pass. | [Captured Autopilot record](proof/pad-grant-fork.json) | [Grant gate](../desk/test/pad-hardware.test.mjs) · [Pause, resume and pass](../desk/test/pad-hardware-fork.test.mjs) |
 | Limits | Edit per-trade and UTC-day caps and expiry. Read the decoded transaction, then hold YES for 3.8 seconds to set, update or revoke. | [Signatures and on-chain readback](proof/pad-grant-fork.json) | [Encrypted pad signer](../desk/test/pad-hardware-fork.test.mjs) |
 | Alert hit | Hear the alert, read its actual threshold and propose a $5 BUY. Compare the code and press YES to place it. | [Threshold, compare code and fill](proof/pad-alert-fork.json) | [Alert through confirmation](../desk/test/pad-alert-fork.test.mjs) |
-| Phoenix SOL | Adjust size, leverage and side. Review the SDK's liquidation price for the simulated fill. Hold YES to sign the message hash before the designated fork trader submits it. | [Fill, margin inputs and slot](proof/pad-perp-fork.json) | [Phoenix ticket](../desk/test/pad-perp-fork.test.mjs) |
+| Phoenix SOL | Open long or short, change collateral, close half or all. The position screen reads the registered trader. | [Six fills and decoded reviews](proof/pad-perps.json) | [Phoenix fork](../desk/test/pad-perp-fork.test.mjs) |
+| Jupiter Perps | Select SOL, BTC or ETH. Manage margin, close size and TP/SL from the position. The pad distinguishes simulation from owner signing. | [Mainnet RPC simulations](proof/pad-perps.json) | [Paired rehearsal](../desk/test/pad-jupiter-sim.test.mjs) |
 | XORR Markets | See the keeper market and each outcome's cents price. Choose YES or NO and confirm the purchase. | [Outcome fills](proof/pad-prediction-fork.json) | [Prediction ticket](../desk/test/pad-prediction-fork.test.mjs) |
 
 The funded grant begins with one pm-AMM market. Its initial deposit and
@@ -29,5 +30,4 @@ and mUSDC for Limits. Authorize the selected outcomes in desk risk limits. Marke
 pad. The prototype SELL switch needs repair for that chord. Knob + SCAN
 provides another route into Markets. Oracle strike, settlement and claim need
 the keeper's signed Pyth observations and `PYTH_API_KEY`. The fork's trade-path
-market identifies itself as having no oracle. All transaction evidence on
-this page comes from isolated local validators.
+market identifies itself as having no oracle. Fork fills come from isolated validators. Jupiter rehearsals use mainnet RPC simulation.

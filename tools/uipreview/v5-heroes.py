@@ -43,15 +43,16 @@ for name, still, what in HEROES:
                     'sha256': {f: sha(os.path.join(OUT, f)) for f in (name + '.png', name + '@2x.png')}})
 
 hardware = {}
-for proof in sorted(__import__('glob').glob(os.path.join(ROOT, 'docs/proof/pad-*-fork.json'))):
+for proof in sorted(__import__('glob').glob(os.path.join(ROOT, 'docs/proof/pad-*-fork.json'))) + [os.path.join(ROOT,'docs/proof',n) for n in ('pad-perps.json','pad-predict.json') if os.path.isfile(os.path.join(ROOT,'docs/proof',n))]:
     record = json.load(open(proof))
-    frames = record.get('frames', [])
-    for i, frame in enumerate(record.get('records', []) + [{'page': r['name'], 'row': r['rows'][r['selected']]} for r in record.get('reviews', [])]):
-        name = frames[i]['name'] if i < len(frames) else frame['page']
-        if os.path.exists(os.path.join(OUT, name + '@2x.png')):
-            hardware[name] = {'screen': name, 'from': os.path.relpath(proof, ROOT),
-                              'what': 'Encrypted local fork pad record', 'capturedAt': record['at'], 'desk_answer': frame,
-                              'sha256': {f: sha(os.path.join(OUT, f)) for f in (name+'.png', name+'@2x.png')}}
+    for record in [record] + ([{**record['mainnet'], 'at': record['mainnet']['steps'][0]['at']}] if isinstance(record.get('mainnet'), dict) and 'records' in record['mainnet'] else []):
+        frames = record.get('frames', [])
+        for i, frame in enumerate(record.get('records', []) + [{'page': r['name'], 'row': r['rows'][r['selected']]} for r in record.get('reviews', [])]):
+            name = frames[i]['name'] if i < len(frames) else frame['page']
+            if os.path.exists(os.path.join(OUT, name + '@2x.png')):
+                hardware[name] = {'screen': name, 'from': os.path.relpath(proof, ROOT),
+                                  'what': 'Paired pad venue record', 'capturedAt': record['at'], 'desk_answer': frame,
+                                  'sha256': {f: sha(os.path.join(OUT, f)) for f in (name+'.png', name+'@2x.png')}}
 screens.extend(hardware.values())
 
 # the contact sheet: every 2x still, four across, captioned

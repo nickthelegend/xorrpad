@@ -304,7 +304,18 @@ void drawConfirm(const PadState &pad, const ChartState &ch) {
     // What is signed is reviewed here in full, one row a page: this screen is the exception to the budget.
     const uint32_t col = pad.blindSigning ? XP_DOWN : XP_ACCENT;
     if (pad.blindSigning) lv_obj_set_style_bg_color(S, lv_color_hex(0x300806), 0);
-    if(pad.clearLocalFork && !pad.sessionPolicy && (pad.deskPage=="perp" || pad.deskPage=="limits"))
+    const char *venue=nullptr;
+    for(const auto &row:pad.clearRows){
+      if(row=="Phoenix place order" || row=="Phoenix deposit" || row=="Phoenix withdraw")venue="Phoenix";
+      else if(row=="Jupiter increase position" || row=="Jupiter decrease position" || row=="Jupiter create TP/SL" || row=="Jupiter update TP/SL")venue="Jupiter Perps";
+      else if(row=="Jupiter Prediction order" || row=="Jupiter Prediction claim")venue="Jupiter Prediction";
+      else if(row=="pm-AMM swap" || row=="pm-AMM claim")venue="XORR Markets";
+    }
+    if(venue && !pad.sessionPolicy){
+      bool simulation=std::find(pad.clearRows.begin(),pad.clearRows.end(),"Desk quote: Simulation only")!=pad.clearRows.end();
+      String network=pad.clearLocalFork?"Local fork":simulation?"Mainnet sim":!strcmp(venue,"XORR Markets")?"Devnet":"Mainnet";
+      xp_status_bar(venue,(network+" / "+secs).c_str(),XP_MUTED);
+    }else if(pad.clearLocalFork && !pad.sessionPolicy && (pad.deskPage=="perp" || pad.deskPage=="limits"))
       xp_status_bar("Local fork",secs,XP_MUTED);
     else header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
     label(S, &xp_inter_20, col, pad.sessionPolicy ? "Signing policy" : pad.blindSigning ? "Blind sign" : "Clear signing", M, BAR + 6);
@@ -805,6 +816,19 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
 static void drawHardware(const PadState &p) {
+  if(p.deskPage=="market_tools"){
+    xp_status_bar(p.deskVenue.c_str(),p.deskNetwork.c_str(),XP_MUTED);
+    label(S,&xp_inter_20,XP_TEXT,fit(p.deskHeadline,&xp_inter_20,W-2*M),M,32);
+    for(int i=0;i<3;i++)if(p.deskRowNames[i].length()){
+      lv_obj_t *row=xp_row(S,M,66+i*38,W-2*M,34,false);
+      label(row,&xp_inter_14,XP_MUTED,p.deskRowNames[i],10,8);
+      xp_text_right(row,&xp_inter_16,XP_TEXT,p.deskRowValues[i].c_str(),10,7);
+    }
+    int start=std::min((p.deskChoice/3)*3,std::max(0,p.deskActionCount-3));
+    for(int i=start;i<p.deskActionCount && i<start+3;i++)
+      xp_button(S,M+(i-start)*101,198,94,36,p.deskPills[i].c_str(),i==p.deskChoice,true);
+    return;
+  }
   if(p.deskPage=="prediction"){
     xp_status_bar("XORR Markets","Local fork",XP_MUTED);
     lv_obj_t *hero=xp_hero(S,M,38,W-2*M,122);
@@ -819,28 +843,45 @@ static void drawHardware(const PadState &p) {
     return;
   }
   if(p.deskPage=="perp" || p.deskPage=="perp_fill"){
-    xp_status_bar("Perps","Local fork",XP_MUTED);
+    xp_status_bar(p.deskVenue.length()?p.deskVenue.c_str():"Perps",p.deskNetwork.c_str(),XP_MUTED);
     if(p.deskPage=="perp_fill"){
       lv_obj_t *hero=xp_hero(S,M,40,W-2*M,124);
-      xp_image(hero,&xp_ghost_success,12,24);label(hero,&xp_inter_20,XP_UP,"Order filled",96,45);
+      xp_image(hero,&xp_ghost_success,12,24);label(hero,&xp_inter_20,XP_UP,p.deskHeadline.length()?p.deskHeadline:String("Order filled"),96,45);
       xp_button(S,M,198,144,36,"Back",p.deskChoice==0,true);
       xp_button(S,M+152,198,144,36,"Detail",p.deskChoice==1,true);
       return;
     }
-    label(S,&xp_inter_20,XP_TEXT,p.deskSide=="short"?"Short SOL":"Long SOL",M,32);
+    label(S,&xp_inter_20,XP_TEXT,p.deskOperation!="open"?p.deskHeadline:(p.deskSide=="short"?String("Short "):String("Long "))+p.deskMarket,M,32);
     const char *labels[]={"Venue","Size x Leverage","Liq price"};
-    String values[]={"Phoenix","$"+String(p.deskSize)+" x "+String(p.deskLeverage),
+    bool opening=p.deskOperation=="open";
+    if(!opening)labels[1]=(p.deskOperation=="sl" || p.deskOperation=="tp")?"Trigger":p.deskOperation=="half" || p.deskOperation=="full"?"Reduce":"Collateral";
+    bool fixed=p.deskOperation=="half" || p.deskOperation=="full";
+    if(opening && p.deskChoice<2)labels[1]=p.deskChoice==0?(p.deskEditing?"Turning size":"Edit size"):(p.deskEditing?"Turning leverage":"Edit leverage");
+    if(!opening && !fixed && p.deskChoice==0)labels[1]=p.deskOperation=="sl" || p.deskOperation=="tp"?"Edit trigger":"Edit collateral";
+    String amount=p.deskOperation=="half"?"50%":p.deskOperation=="full"?"100%":"$"+String(p.deskSize);
+    String values[]={p.deskVenue.length()?p.deskVenue:String("Phoenix"),opening?amount+" x "+String(p.deskLeverage):amount,
       !p.deskTicketId.length()?String("Refresh quote"):p.deskQuoted?price(p.deskLiquidation):String("No positive price")};
     for(int i=0;i<3;i++){
-      lv_obj_t *row=xp_row(S,M,66+i*37,W-2*M,34,i==1 && (p.deskChoice==0 || p.deskChoice==1));
+      lv_obj_t *row=xp_row(S,M,66+i*37,W-2*M,34,i==1 && (opening?p.deskChoice<2:!fixed && p.deskChoice==0));
       label(row,&xp_inter_14,XP_MUTED,labels[i],10,8);
       xp_text_right(row,&xp_inter_16,XP_TEXT,values[i].c_str(),10,7);
     }
+    if(!opening){
+      int choice=p.deskChoice+(fixed?1:0);
+      xp_button(S,M,198,94,36,p.deskTicketId.length()?(p.deskNetwork=="Mainnet sim"?"Simulate":"Review"):"Quote",choice==1,true);
+      xp_button(S,M+101,198,94,36,"Position",choice==2,true);
+      xp_button(S,M+202,198,94,36,"Detail",choice==3,true);
+      return;
+    }
+    if(p.deskChoice>=5){
+      xp_button(S,M,198,94,36,p.deskTicketId.length()?"Review":"Quote",false,true);
+      xp_button(S,M+101,198,94,36,"Detail",p.deskChoice==5,true);
+      xp_button(S,M+202,198,94,36,"Markets",p.deskChoice==6,true);
+      return;
+    }
     xp_button(S,M,198,94,36,"Long",p.deskChoice==2,true);
     xp_button(S,M+101,198,94,36,"Short",p.deskChoice==3,true);
-    xp_button(S,M+202,198,94,36,p.deskTicketId.length()?"Review":"Quote",p.deskChoice==4,true);
-    if(p.deskChoice==5)label(S,&xp_inter_12,XP_ACCENT,"Knob: detail",M,177);
-    if(p.deskChoice<2)label(S,&xp_inter_12,XP_ACCENT,p.deskChoice==0?"Knob: size":"Knob: leverage",M,177);
+    xp_button(S,M+202,198,94,36,p.deskTicketId.length()?(p.deskNetwork=="Mainnet sim"?"Simulate":"Review"):"Quote",p.deskChoice==4,true);
     return;
   }
   if(p.deskPage=="alert"){

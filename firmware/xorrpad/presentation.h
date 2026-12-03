@@ -56,6 +56,14 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.deskTicketId=d["id"] | "";pad.deskSide=d["side"] | "long";
     pad.deskSize=d["size"] | 50;pad.deskLeverage=d["leverage"] | 2;
     pad.deskLiquidation=d["liquidation"] | 0.;pad.deskQuoted=!d["liquidation"].isNull();
+    pad.deskVenue=d["venue"] | "";pad.deskNetwork=d["network"] | "";
+    pad.deskMarket=d["symbol"] | "SOL";pad.deskOperation=d["operation"] | "open";
+    for(int i=0;i<3;i++){pad.deskRowNames[i]=d["rows"][i][0] | "";pad.deskRowValues[i]=d["rows"][i][1] | "";}
+    pad.deskActionCount=0;
+    for(JsonVariantConst item:d["actions"].as<JsonArrayConst>()){
+      if(pad.deskActionCount==12 || !item[0].is<const char*>() || !item[1].is<const char*>())break;
+      int i=pad.deskActionCount++;pad.deskPills[i]=item[0].as<const char*>();pad.deskActions[i]=item[1].as<const char*>();
+    }
     pad.deskAlertId=d["id"] | "";
     pad.deskPer=d["per"] | 1;pad.deskDay=d["day"] | 5;pad.deskMinutes=d["minutes"] | 60;
     pad.deskExpiry=d["expiry"] | "";pad.deskEditing=false;

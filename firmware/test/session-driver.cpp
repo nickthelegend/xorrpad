@@ -3,6 +3,7 @@
 #include "../xorrpad/logic/session-sign.h"
 #include "../xorrpad/logic/price-alerts.h"
 #include <Ed25519.h>
+#include "../xorrpad/logic/venue-owner.h"
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
@@ -21,7 +22,7 @@ int main(int argc,char **argv){
   if(deserializeJson(in,text))return 3;
   std::string command=in["command"] | "";
   if(command=="status"){
-   out["ok"]=healthy;out["publicKey"]=solana::address(owner);out["configured"]=healthy && policy.valid();
+   out["ok"]=healthy;out["publicKey"]=solana::address(owner);out["configured"]=healthy && policy.valid();if(healthy)out["venuePublicKey"]=venue::publicKey(seed);
    if(healthy)out["spentToday"]=counter.spent();
    if(policy.valid())session::policyJson(out["policy"].to<JsonObject>(),policy);
   }
@@ -36,7 +37,7 @@ int main(int argc,char **argv){
   }else if(command=="prepare"){
    std::string json;serializeJson(in["request"],json);bool ok=healthy && solana::parseRequest(json,request);
    approval.configure(in["allowBlind"] | false,1);if(ok)ok=approval.offer(request.value,1);
-   out["ok"]=ok;out["rows"]=request.value.rows.size();auto rows=out["reviewRows"].to<JsonArray>();for(const auto &row:request.value.rows)rows.add(row);
+   out["ok"]=ok;out["venueEligible"]=ok && venue::order(request.value);out["rows"]=request.value.rows.size();auto rows=out["reviewRows"].to<JsonArray>();for(const auto &row:request.value.rows)rows.add(row);
   }else if(command=="reboot"){counter={};healthy=load();approval.reset();out["ok"]=healthy;}
   else if(command=="clear_approve"){
    if(in["reviewed"] | false)for(size_t i=0;i<approval.get().rows.size();i++)approval.visit(i);
@@ -47,6 +48,10 @@ int main(int argc,char **argv){
   else if(command=="sign"){
    solana::reviewTelemetry(approval.get(),out);
    if(in["reviewed"] | false)for(size_t i=0;i<approval.get().rows.size();i++)approval.visit(i);
+   if(request.venueOwner){
+     if(healthy && venue::sign(seed,approval,request.bytes,in["heldMs"] | 0,1,out))out["messageHash"]=request.value.message.hash;
+     else out["error"]="Venue owner refused";approval.reset();
+   }else{
    bool grant=approval.get().grant;
    auto e=grant?session::authorizeGrant(approval,owner,in["heldMs"] | 0,1):session::authorize(approval,policy,owner,in["heldMs"] | 0,1);out["error"]=e.error;
    // Same rule as the device: a grant is a delegation bound on chain, so no trade budget is charged.
@@ -54,7 +59,7 @@ int main(int argc,char **argv){
     out["grant"]=grant;
     uint8_t signature[64];Ed25519::sign(signature,seed,pub,request.bytes.data(),request.bytes.size());
     out["ok"]=true;out["signature"]=hex(signature,64);out["publicKey"]=solana::address(owner);out["messageHash"]=request.value.message.hash;out["automatic"]=e.automatic;
-   }approval.reset();
+   }approval.reset();}
   }
   std::string result;serializeJson(out,result);std::cout<<result<<std::endl;
  }

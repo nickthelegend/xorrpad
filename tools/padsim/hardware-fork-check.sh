@@ -19,7 +19,7 @@ unlock(){
     fi
   fi
   [[ -z "$work" ]] || rm -rf "$work"
-  for lock in "${owned[@]}"; do
+  for lock in ${owned[@]+"${owned[@]}"}; do
     [[ "$(cat "$lock" 2>/dev/null)" != "$$" && "$(cat "$lock" 2>/dev/null)" != "xorrpad-hardware pid=$$" ]] || rm -rf "$(dirname "$lock")"
   done
 }
@@ -35,7 +35,7 @@ take(){
     else sleep 30;fi
   done
   if [[ "$name" == heavy ]];then echo $$ > "$path/$file";else echo "xorrpad-hardware pid=$$" > "$path/$file";fi
-  owned=("$path/$file" "${owned[@]}")
+  owned+=("$path/$file")
 }
 mkdir -p "$locks"
 take heavy pid
@@ -72,5 +72,7 @@ export KEEPER_RPC="$SOLANA_RPC"
 suite=$feature
 if [[ "$feature" == grant ]];then suite=hardware;fi
 node --test "desk/test/pad-$suite-fork.test.mjs"
-node tools/padsim/keys-capture-fork.mjs --hardware "docs/proof/pad-$feature-fork.json"
+proof="docs/proof/pad-$feature-fork.json"
+if [[ "$feature" == perp ]];then proof=docs/proof/pad-perps.json;fi
+node tools/padsim/keys-capture-fork.mjs --hardware "$proof"
 python3 tools/uipreview/v5-heroes.py

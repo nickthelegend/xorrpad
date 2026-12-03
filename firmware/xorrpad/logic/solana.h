@@ -161,6 +161,7 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
   auto writable=[&](size_t i){return i<ix.accounts.size() && m.writable(ix.accounts[i]);};
   auto signer=[&](size_t i){return i<ix.accounts.size() && m.signer(ix.accounts[i]);};
   auto finish=[&](){d.known=r.done();return d;};
+  #include "jupiter-perps-review.h"
   if(program=="11111111111111111111111111111111") {
     if(r.le(4)!=2 || ix.accounts.size()!=2 || !signer(0) || !writable(0) || !writable(1))return d;
     d.name="System transfer";d.amount=r.le(8);d.decimals=9;d.source=a(0);d.destination=a(1);return finish();
@@ -169,6 +170,10 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     auto tag=r.le(1);
     if(tag==17 && ix.accounts.size()==1 && writable(0)){d.name="Sync native SOL";d.source=a(0);return finish();}
     if(tag==9 && ix.accounts.size()==3 && signer(2) && writable(0) && writable(1)){d.name="Close token account";d.source=a(0);d.destination=a(1);d.details.push_back("return rent / remaining native SOL");return finish();}
+    if(tag==4 && ix.accounts.size()==3 && writable(0) && signer(2)){
+      d.name="SPL token approval";d.amount=r.le(8);d.source=a(0);d.destination=a(1);
+      d.details.push_back("delegate may spend this amount");return finish();
+    }
     bool checked=tag==12;
     if((tag!=3 && !checked) || ix.accounts.size()!=(checked?4u:3u) || !signer(checked?3:2) || !writable(0) || !writable(checked?2:1))return d;
     d.name=program[5]=='z'?"Token-2022 ":"SPL Token ";d.name+=checked?"transferChecked":"transfer";
@@ -272,7 +277,20 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     }
     return finish();
   }
+  if(program=="EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy" && ix.accounts.size()==8 && signer(0)){
+    bool deposit=discriminator(ix.data,"global:deposit"),withdraw=discriminator(ix.data,"global:withdraw");
+    if(!(deposit || withdraw) || a(2)!="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" || a(3)!="PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A")return d;
+    r.at=8;if(withdraw && r.le(1)!=1)return d;
+    d.name=deposit?"Ember wrap USDC":"Ember redeem PhUSD";d.amount=r.le(8);d.decimals=6;
+    d.source=a(deposit?4:5);d.destination=a(deposit?5:4);return finish();
+  }
   if(program=="EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih") {
+    bool deposit=discriminator(ix.data,"global:deposit_funds"),withdraw=discriminator(ix.data,"global:withdraw_funds");
+    if(deposit || withdraw){
+      if(ix.accounts.size()!=(deposit?10u:12u) || !signer(3))return d;
+      r.at=8;d.amount=r.le(8);d.decimals=6;d.name=deposit?"Phoenix deposit":"Phoenix withdraw";
+      d.source=a(4);d.destination=a(deposit?5:7);return finish();
+    }
     bool market=discriminator(ix.data,"global:place_market_order");
     if(!market && !discriminator(ix.data,"global:place_limit_order"))return d;
     if(ix.accounts.size()<10 || !signer(3))return d;
@@ -301,7 +319,16 @@ inline Review review(const std::vector<uint8_t> &bytes,const std::vector<TableDa
   v.rows={std::string(v.message.v0?"Solana v0":"Solana legacy"),"payer "+address(v.message.keys[0]),
     "signatures "+std::to_string(v.message.required),"blockhash "+address(v.message.blockhash)};
   for(const auto &l:v.message.lookups)v.rows.push_back("lookup table: "+std::to_string(l.writable.size()+l.readonly.size())+" accounts "+address(l.table));
-  if(!v.message.lookups.empty()){
+  // Solana lookup addresses are append-only. Pin the 95-entry Jupiter prefix observed
+  // on mainnet, and require every referenced index to lie in that authenticated prefix.
+  bool pinned=!tables.empty();
+  for(const auto &t:tables){
+    if(address(t.table)!="9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt" || t.data.size()<56+95*32 ||
+       hex(sha(t.data.data()+56,95*32).data(),32)!="d72f1875823e266635252e473bb888b8057b76469834f9e34322e10ba48aa150")pinned=false;
+  }
+  for(const auto &l:v.message.lookups)for(const auto *indexes:{&l.writable,&l.readonly})
+    if(std::any_of(indexes->begin(),indexes->end(),[](uint8_t i){return i>=95;}))pinned=false;
+  if(!v.message.lookups.empty() && !pinned){
     v.blind=true;v.rows.push_back("lookup data checked; chain authenticity unproven");
   }
   for(const auto &ix:v.message.instructions) {

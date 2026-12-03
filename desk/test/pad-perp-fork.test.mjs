@@ -1,7 +1,8 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFile,writeFile,mkdtemp,rm} from "node:fs/promises";
+import {savePadProof} from "./pad-proof.mjs";
+import {readFile,mkdtemp,rm} from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import {createHash} from "node:crypto";
@@ -24,6 +25,14 @@ test("Phoenix ticket routes, simulates margin, obtains a device signature and fi
   const meta=await data("meta"),flows=await data("flows"),trader=Keypair.fromSecretKey(Uint8Array.from(await data("trader"))),
     onboarder=Keypair.fromSecretKey(Uint8Array.from(await data("onboarder")));
   for(const who of [trader,onboarder])await c.confirmTransaction(await c.requestAirdrop(who.publicKey,2e9),"confirmed");
+  // Retain five of the snapshot wallet's fifty USDC for the attended collateral deposit.
+  for(const ix of flows.deposit){
+    const data=Buffer.from(ix.data,"base64");
+    if(data.length===16){
+      assert.equal(data.readBigUInt64LE(8),50000000n);
+      data.writeBigUInt64LE(45000000n,8);ix.data=data.toString("base64");
+    }
+  }
   for(const [flow,signers] of [[flows.register,[trader,onboarder]],[flows.deposit,[trader]]]){
     const tx=new Transaction({feePayer:trader.publicKey,...await c.getLatestBlockhash()}).add(
       ComputeBudgetProgram.setComputeUnitLimit({units:1000000}),...flow.map(i=>new TransactionInstruction({programId:new PublicKey(i.programId),
@@ -41,7 +50,7 @@ test("Phoenix ticket routes, simulates margin, obtains a device signature and fi
     await wait(()=>peer.verified && pad.verified);
     pad.send({type:"key",edge:"down",id:"short-preview",action:"desk:perp",side:"short",size:40,leverage:3});
     const short=await wait(()=>pad.history.find(m=>m.page==="perp"));assert.ok(short.id && short.liquidation>0,short.detail);
-    pad.send({type:"key",edge:"down",id:"ticket-1",action:"desk:perp",side:"long",size:50,leverage:2});
+    pad.send({type:"key",edge:"down",id:"ticket-1",action:"desk:perp",side:"long",size:45,leverage:2});
     const ticket=await wait(()=>pad.history.find(m=>m.type==="hardware" && m!==short));assert.equal(ticket.page,"perp",ticket.detail);
     assert.ok(ticket.id && ticket.liquidation>0,ticket.detail);
     pad.send({type:"key",edge:"down",id:"ticket-2",action:"desk:perp_sign",ticket:ticket.id});
@@ -56,11 +65,47 @@ test("Phoenix ticket routes, simulates margin, obtains a device signature and fi
     assert.equal(result.inputs.entryPriceUsd,-Number(position.virtualQuoteLotPosition)/1e6/result.inputs.positionSize);
     assert.equal(calculateLiquidationPriceUsd(result.inputs),ticket.liquidation);
     assert.ok(position.baseLotPosition>0n);assert.equal(approval.messageHash,result.messageHash);
-    await writeFile(new URL("../../docs/proof/pad-perp-fork.json",import.meta.url),JSON.stringify({network:"local fork",genesis,
-      at:new Date().toISOString(),status:pad.history.find(m=>m.type==="status"),records:[short,ticket,result],frames:[{name:"perp_short"},{name:"perp"},{name:"perp_fill"}],
-      reviews:[{name:"perp_review",rows:review.reviewRows,selected:review.reviewRows.findIndex(r=>r.includes("Phoenix")),
-        remainingMs:review.remainingMs,fingerprint:review.fingerprint}],devicePublicKey:peer.candidate.pk,approval,signature:result.signature,slot:tx.slot,baseLotPosition:String(position.baseLotPosition),
-      virtualQuoteLotPosition:String(position.virtualQuoteLotPosition),math:"Phoenix Rise calculateLiquidationPriceUsd on simulated post-fill account"},null,2)+"\n");
+    const records=[short,ticket,result], frames=[{name:"perp_short"},{name:"perp"},{name:"perp_fill"}];
+    const reviews=[],steps=[];
+    const note=(name,r)=>{records.push(r);frames.push({name});};
+    const saveReview=(name,r)=>reviews.push({name,rows:r.reviewRows,selected:r.reviewRows.findIndex(s=>s.startsWith("Desk quote:")),
+      remainingMs:r.remainingMs,fingerprint:r.fingerprint});
+    saveReview("perp_review",review);
+    steps.push({action:"open long",signature:result.signature,slot:tx.slot,baseLots:String(position.baseLotPosition),messageHash:result.messageHash});
+    let seq=10;
+    const action=async (name,fields={})=>{
+      const start=pad.history.length;
+      pad.send({type:"key",edge:"down",id:"manage-"+seq++,action:name,...fields});
+      const r=await wait(()=>pad.history.slice(start).find(r=>r.type==="hardware"));
+      assert.notEqual(r.page,"error",r.detail);return r;
+    };
+    const menu=()=>action("desk:perp_tools",{venue:"Phoenix",symbol:"SOL"});
+    const first=await menu();note("perp_position",first);
+    assert.equal(first.headline,"SOL long");assert.deepEqual(first.rows.map(r=>r[0]),["Entry / mark","Liquidation","PnL"]);
+    for(const op of ["deposit","withdraw","half","full","short"]){
+      const m=await menu();
+      const ticket=op==="short"?await action("desk:perp",{side:"short",size:35,leverage:2}):
+        await action("desk:ticket_action",{ticket:m.id,command:op});
+      assert.ok(ticket.id,op+": "+ticket.detail);note("perp_"+op+"_ticket",ticket);
+      const signed=action("desk:perp_sign",{ticket:ticket.id});
+      const r=await wait(()=>pad.review);assert.ok(r.ok,JSON.stringify(r));
+      for(const summary of ticket.summary)assert.ok(r.reviewRows.includes("Desk quote: "+summary));
+      saveReview("perp_"+op+"_review",r);
+      const approved=await pad.approveCrew({reviewed:true,heldMs:800});assert.ok(approved.ok);
+      const fill=await signed;
+      const landedTx=await c.getTransaction(fill.signature,{maxSupportedTransactionVersion:0});
+      assert.ok(landedTx);assert.equal(landedTx.meta.err,null);assert.equal(createHash("sha256").update(landedTx.transaction.message.serialize()).digest("hex"),approved.messageHash);
+      const state=decodeTrader((await c.getAccountInfo(new PublicKey(meta.traderPda))).data);
+      const lots=String(state.positions.entries[0]?.value.baseLotPosition || 0);
+      if(op==="half")assert.equal(BigInt(lots),position.baseLotPosition-position.baseLotPosition/2n);
+      if(op==="full")assert.equal(lots,"0");
+      if(op==="short")assert.ok(BigInt(lots)<0n);
+      steps.push({action:op,signature:fill.signature,slot:landedTx.slot,baseLots:lots,collateralUsd:Number(state.state.quoteLotCollateral)/1e6,messageHash:approved.messageHash});
+    }
+    await savePadProof(new URL("../../docs/proof/pad-perps.json",import.meta.url),"fork",{network:"local fork",genesis,
+      at:new Date().toISOString(),status:pad.history.find(m=>m.type==="status"),records,frames,reviews,steps,
+      devicePublicKey:peer.candidate.pk,signing:"Pad reviews and signs the message hash. Registered Phoenix fork trader signs the exact transaction.",
+      math:"Phoenix Rise liquidation on the simulated trader. Mark-to-market in integer quote lots."});
   }finally{
     server.padlink.close();server.signals.close();await pad.close();server.closeAllConnections();
     await new Promise(r=>server.close(r));mem.stop();await rm(dir,{recursive:true,force:true});

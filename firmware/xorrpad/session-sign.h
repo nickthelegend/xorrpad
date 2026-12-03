@@ -1,5 +1,6 @@
 #pragma once
 #include "logic/session-sign.h"
+#include "logic/venue-owner.h"
 #include <Preferences.h>
 #include <esp_random.h>
 #include <esp_flash_encrypt.h>
@@ -41,8 +42,12 @@ public:
     if(nvs.putString("policy",text)!=text.length()){healthy=false;return false;}
     policy=p;return true;
   }
+  bool signVenue(const xorr::solana::Approval &a,const std::vector<uint8_t> &bytes,uint32_t held,uint32_t epoch,JsonDocument &out){
+    return begin() && xorr::venue::sign(seed,a,bytes,held,epoch,out);
+  }
   void status(JsonDocument &d){
     d["type"]="session_state";d["ok"]=begin();d["publicKey"]=healthy?publicKey():"";
+    if(healthy)d["venuePublicKey"]=xorr::venue::publicKey(seed);
     d["configured"]=healthy && policy.valid();
     if(healthy)d["spentToday"]=counter.spent(uint32_t(millis()-checkpoint));
     if(policy.valid())xorr::session::policyJson(d["policy"].to<JsonObject>(),policy);

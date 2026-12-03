@@ -33,6 +33,9 @@ struct PadState {
   double deskSpent=0, deskCap=0;
   int deskChoice=0,deskPer=1,deskDay=5,deskMinutes=60;
   String deskExpiry,deskAlertId,deskTicketId,deskSide;
+  String deskVenue,deskNetwork,deskMarket,deskOperation;
+  String deskRowNames[3],deskRowValues[3],deskActions[12],deskPills[12];
+  int deskActionCount=0;
   int deskYesCents=0,deskNoCents=0;
   int deskSize=50,deskLeverage=2;
   double deskLiquidation=0;

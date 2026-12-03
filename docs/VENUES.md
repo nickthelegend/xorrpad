@@ -199,11 +199,12 @@ allowlist keys. See [measured tests and setup limits](../TESTING.md#worker-brief
 `jupperps.mjs` reads SOL/ETH/BTC marks from the `/v2/market-stats` interface
 used by the [official Jupiter CLI](https://github.com/jup-ag/cli/blob/d8d7386691535469f7d17705ebfc5f432b96feba/src/clients/PerpsClient.ts).
 The [official perps docs](https://developers.jup.ag/docs/perps/index.md) still
-label the API work in progress. Open/close builders call the CLI's unsigned
-`positions/increase` and `positions/decrease` endpoints, never its execute endpoint.
-They require an explicit funded owner; close first verifies position ownership.
-Unsigned API transactions are checked for their fee payer and empty signatures.
-No mainnet transaction is signed or submitted by this integration.
+label the API work in progress. Open, close, collateral and TP/SL builders return owner-specific
+messages. The pad displays the venue quote, fee and decoded instructions.
+For a live owner request, the desk preserves Jupiter’s co-signatures, attaches
+the pad owner’s signature and posts the exact bytes to `transaction/execute`.
+During rehearsal the pad approves the message for mainnet RPC simulation.
+[Pad evidence](proof/pad-perps.json)
 
 Anonymous quotes are **indicative**: live API mark, requested collateral × leverage,
 and current on-chain opening and impact fees. They exclude collateral swaps,

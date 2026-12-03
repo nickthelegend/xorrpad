@@ -16,6 +16,21 @@ a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 
+## Perps on the pad
+
+Hold the knob and tap BUY for perps.
+Perps lets you size a long or short, review a venue quote, and manage
+collateral, exits and triggers from the position screen. The screen shows
+the instrument, entry, mark, liquidation price and PnL.
+
+| Venue | Rehearsal | Evidence |
+|---|---|---|
+| Phoenix SOL | Six confirmed local-fork transactions. Open long, deposit, withdraw, close half, close all, open short. The pad approved each message hash and the registered fork trader signed the transaction. | [Fork transactions and position](docs/proof/pad-perps.json) |
+| Jupiter Perps | Nine pad-reviewed mainnet simulations covered SOL long and short, BTC collateral changes, TP/SL, half and full closes, and replacement of an existing SOL take-profit. Live fill **BLOCKED** pending SOL and USDC at the pad venue owner. | [RPC slots, quotes and decoded reviews](docs/proof/pad-perps.json) |
+
+See the [pad controls](docs/KEYS.md), [firmware captures](docs/screens/v5/manifest.json)
+and [submission deadline](docs/HACKATHON.md).
+
 ## Autopilot: sign one grant on the pad, then the agent trades by itself
 
 Every trading agent today asks you to choose between two bad options: approve every trade (so it

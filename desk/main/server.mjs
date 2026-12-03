@@ -1197,17 +1197,17 @@ export function createServer(mem) {
       const {predictionTicket,proposePrediction}=await import("./pad-prediction-ticket.mjs");
       return m.action==="desk:prediction"?predictionTicket(peer,grants()):proposePrediction(peer,m,srv.padlink,grants());
     }
-    if (m.action==="desk:perp" || m.action==="desk:perp_sign") {
-      const {perpTicket,signPerp}=await import("./pad-phoenix.mjs");
-      if (m.action==="desk:perp") {
-        try { return await perpTicket(peer,m); }
-        catch(e) { return {type:"hardware",page:"perp",headline:"Quote unavailable",detail:e.message,
-          size:Number.isSafeInteger(m.size)?m.size:50,leverage:Number.isSafeInteger(m.leverage)?m.leverage:2,
-          side:m.side==="short"?"short":"long"}; }
+    if (["desk:perp","desk:perp_sign","desk:perp_tools","desk:ticket_action"].includes(m.action)) {
+      const {padPerpTicket,perpTools,perpCommand,reviewPerp}=await import("./pad-perp-ticket.mjs");
+      if((m.venue==="Jupiter Perps" || (m.action==="desk:perp" && !m.venue && !process.env.XORR_PHOENIX_FORK_DIR)) && !peer.sessionState?.venuePublicKey)await srv.padlink.sessionStatus(peer.device);
+      if(m.action==="desk:perp")return padPerpTicket(peer,m);
+      if(m.action==="desk:perp_tools")return perpTools(peer,m);
+      if(m.action==="desk:ticket_action"){
+        const {takeCommand}=await import("./pad-market-menu.mjs");
+        return perpCommand(peer,takeCommand(peer,m),m.command,srv.padlink);
       }
-      const armed=()=>state.armed && !srv.padlink.killed.has(peer.device) &&
-        !signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now());
-      return signPerp(peer,m.ticket,srv.padlink,armed);
+      return reviewPerp(peer,m,srv.padlink,()=>state.armed && !srv.padlink.killed.has(peer.device) &&
+        !signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now()));
     }
     if (m.action==="desk:alert_buy" || m.action==="desk:dismiss") {
       const hit=peer.hardwareAlert;

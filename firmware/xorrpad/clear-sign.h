@@ -10,7 +10,7 @@ class ClearSigning {
   xorr::SignalState signal;
   xorr::Hold hold;
   SessionSigning signer;
-  bool signing=false,cosigning=false,configuring=false;
+  bool venueOwner=false,signing=false,cosigning=false,configuring=false;
   std::string policyRequest;
   xorr::session::Policy proposed;
   std::vector<bool> policySeen;
@@ -25,7 +25,7 @@ public:
   xorr::solana::Upload upload;
   bool active=false;
   void reset(PadState &pad) {
-    approval.reset();upload.reset();hold.release();active=false;signing=cosigning=configuring=false;signingBytes.clear();policySeen.clear();pad.clearSigning=false;pad.clearLocalFork=false;pad.sessionPolicy=false;pad.clearRows.clear();
+    approval.reset();upload.reset();hold.release();active=false;venueOwner=false;signing=cosigning=configuring=false;signingBytes.clear();policySeen.clear();pad.clearSigning=false;pad.clearLocalFork=false;pad.sessionPolicy=false;pad.clearRows.clear();
     pad.clearPage=0;pad.confirmDuration=800;
   }
   void sync(uint32_t epoch,bool secure,PadState &pad) {
@@ -79,11 +79,12 @@ public:
         if(request.value.blind)ok=false;
         else request.value.rows.push_back("CREW APPROVAL / device signs message hash only");
       }
+      if(ok && request.venueOwner && !xorr::venue::order(request.value))ok=false;
       if(ok)ok=approval.offer(std::move(request.value),epoch);
       if(ok){
-        const auto &v=approval.get();signing=request.sign;cosigning=request.cosign;signingBytes=std::move(request.bytes);active=true;pad.clearSigning=true;pad.clearLocalFork=request.localFork;pad.blindSigning=v.blind;
+        const auto &v=approval.get();venueOwner=request.venueOwner;signing=request.sign;cosigning=request.cosign;signingBytes=std::move(request.bytes);active=true;pad.clearSigning=true;pad.clearLocalFork=request.localFork;pad.blindSigning=v.blind;
         pad.clearRows=v.rows;pad.clearPage=0;pad.clearReviewed=false;
-        pad.confirmDuration=approval.holdMs();pad.holdRequired=true;pad.holdProgress=0;
+        pad.confirmDuration=venueOwner?3800:approval.holdMs();pad.holdRequired=true;pad.holdProgress=0;
         pad.fingerprint=v.message.fingerprint.c_str();pad.signalId=request.id.c_str();pad.signalState="awaiting";
         pad.signalDeadline=millis()+request.remainingMs;
         pad.pending=signal.offer(request.id,millis(),request.remainingMs,false);
@@ -116,7 +117,8 @@ public:
     }
     if(signing){
       out["type"]="session_signature";out["ok"]=false;
-      if(yes)signer.sign(approval,signingBytes,hold.elapsed(millis()),epoch,out);else out["error"]="refused on pad";
+      if(yes && venueOwner){if(!signer.signVenue(approval,signingBytes,hold.elapsed(millis()),epoch,out))out["error"]="Venue owner refused";}
+      else if(yes)signer.sign(approval,signingBytes,hold.elapsed(millis()),epoch,out);else out["error"]="refused on pad";
       out["signalId"]=signal.id;out["messageHash"]=approval.get().message.hash;
       xorr::solana::reviewTelemetry(approval.get(),out);
       out["automatic"]=false;pad.pending=false;reset(pad);return true;
@@ -137,7 +139,7 @@ public:
     if(secure && !responses.empty()){deserializeJson(out,responses.front());responses.pop_front();return true;}
     if(!active)return false;
     if(!signal.live(millis())){pad.pending=false;reset(pad);return false;}
-    if(signing && secure && !pad.killed && approval.allowed(epoch)){
+    if(signing && !venueOwner && secure && !pad.killed && approval.allowed(epoch)){
       auto e=signer.check(approval.get());
       if(!e.ok || e.automatic){
         if(e.ok && authorize && !authorize(signal.id)){hold.release();pad.holdProgress=0;return false;}
@@ -148,7 +150,7 @@ public:
       }
     }
     if(!visible || (!configuring && !approval.allowed(epoch))){hold.release();pad.holdProgress=0;return false;}
-    pad.holdProgress=hold.progress(millis(),configuring?3800:approval.holdMs());
-    return hold.elapsed(millis())>=(configuring?3800:approval.holdMs()) && answer(true,epoch,secure,pad,out);
+    pad.holdProgress=hold.progress(millis(),(configuring || venueOwner)?3800:approval.holdMs());
+    return hold.elapsed(millis())>=((configuring || venueOwner)?3800:approval.holdMs()) && answer(true,epoch,secure,pad,out);
   }
 };

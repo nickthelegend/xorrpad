@@ -146,11 +146,21 @@ earcon. Turn to Buy $5 or Dismiss and click. Buy proposes the alerted asset
 at $5 even when the knob is set to another size or market. Compare the code
 on the decision screen and press YES to authorize it.
 
-Hold the knob and tap BUY to open the Phoenix SOL ticket. Turn to Size or
-Leverage, click, then turn to edit and click to finish. Long or Short requests
-a quote. Review opens the exact transaction. Read each row and hold YES for
-800 ms. The pad signs the message hash and the registered fork trader signs
-the same transaction. Detail shows the quote basis or the reason it failed.
+Hold the knob and tap BUY for Perps. The Phoenix fork opens SOL. Outside
+that rehearsal, the desk requests a Jupiter SOL quote. Turn to Size or
+Leverage, click to edit, then turn and click again. Long and Short request
+fresh quotes. Turn to Markets / position and click to read entry, mark,
+liquidation and PnL. Market selects the venue and instrument. On a position,
+turn past Detail for half close, full close, deposit or withdrawal. Jupiter
+also offers TP and SL. For an existing trigger, select its price, then edit.
+Set the trigger price or collateral amount before
+Review. Detail explains a missing quote.
+
+Review shows the venue summary and decoded instructions. Read every row.
+Hold YES for 800 ms for Phoenix fork approval or Jupiter simulation.
+The registered Phoenix rehearsal trader signs the approved transaction.
+A funded Jupiter venue owner uses the pad's separate attended key and a
+3.8-second hold. The desk passes the owner-signed bytes to Jupiter's relay.
 
 Hold the knob and tap SELL to open XORR Markets. The cents pill follows the
 selected outcome. Click YES or NO to propose a $5 outcome purchase, then
