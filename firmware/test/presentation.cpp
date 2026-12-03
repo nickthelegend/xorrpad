@@ -343,3 +343,9 @@ TEST_CASE("boot shows the other supported landscape orientation") {
   CHECK(std::string(xorr::bootOrientationHint(1)) == "Arrow down? Try rot 3");
   CHECK(std::string(xorr::bootOrientationHint(3)) == "Arrow down? Try rot 1");
 }
+
+TEST_CASE("agent detail uses its name once and preserves the full answer") {
+  CHECK(xorr::agentDetailText("RISK · no position past its 8% stop") == "RISK\nno position past its 8% stop");
+  CHECK(xorr::agentDetailText("GRID · SOL · price inside grid") == "GRID\nSOL · price inside grid");
+  CHECK(xorr::agentDetailText("Unprefixed desk answer") == "ANSWER\nUnprefixed desk answer");
+}

@@ -176,8 +176,8 @@ static void whiten(lv_obj_t *o) {
 // ── what the knob opens: the full text behind a main screen ───────────────
 /** The agent's name an answer starts with ("GRID · no remembered entry …"), or "". */
 static String answerName(const String &said) {
-  const int dot = said.indexOf(" \xC2\xB7 ");
-  return dot > 0 && dot <= 24 ? said.substring(0, dot) : String();
+  const auto end = xorr::agentLabelEnd(said.c_str());
+  return end == std::string::npos ? String() : said.substring(0, end);
 }
 /** The main screen's words for a key's answer: the desk's headline, or (from an older desk) the answer cut to fit. */
 static String answerHeadline(const PadState &pad, int w) {
@@ -198,7 +198,7 @@ inline String detailText(const PadState &pad, uint32_t now) {
   }
   if (pad.errorCode.length()) return "ACTION NEEDED\n" + fold(pad.errorCode) + "\n" + fold(pad.errorFix);
   if (pad.reply.length()) return "AGENT REPLY\n" + fold(pad.reply) + (pad.voiceOff.length() ? "\nVoice off: " + fold(pad.voiceOff) : String());
-  if (answer) { const String n = answerName(fold(pad.lastKeyLabel)); return (n.length() ? n : String("ANSWER")) + "\n" + fold(pad.lastKeyLabel); }
+  if (answer) return xorr::agentDetailText(fold(pad.lastKeyLabel).c_str()).c_str();
   if (padScanVisible(pad, now)) {
     String m;
     for (const auto &k : pad.scan.markets) { if (m.length()) m += ", "; m += k.symbol.c_str(); if (!k.error.empty()) m += " (N/A)"; }

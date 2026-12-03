@@ -509,14 +509,20 @@
       "still": "19-risk-detail.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:04 NY",
         "RISK",
-        "RISK · no remembered position is",
-        "past its 8% stop",
+        "no remembered position is past its",
+        "8% stop",
         "Knob or any key closes"
       ],
       "view": "detail",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T12:04:40.597Z",
+      "fork": {
+        "genesis": "HfsVRr4EK6eTPqt3uAF84VGZEYVYSLpX7EF4yCddXdNx",
+        "snapshotSlot": 476964114,
+        "snapshotAt": "2026-12-03T12:04:08.394Z"
+      }
     },
     {
       "n": 20,

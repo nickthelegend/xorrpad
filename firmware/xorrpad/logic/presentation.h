@@ -12,6 +12,16 @@ inline const char *bootOrientationHint(uint8_t rotation) {
   return rotation == 3 ? "Arrow down? Try rot 1" : "Arrow down? Try rot 3";
 }
 
+/** Offset of the separator after the desk's short agent name. */
+inline size_t agentLabelEnd(const std::string &answer) {
+  const auto end = answer.find(" · ");
+  return end > 0 && end <= 24 ? end : std::string::npos;
+}
+inline std::string agentDetailText(const std::string &answer) {
+  const auto end = agentLabelEnd(answer);
+  if (end == std::string::npos) return "ANSWER\n" + answer;
+  return answer.substr(0, end) + "\n" + answer.substr(end + sizeof(" · ") - 1);
+}
 struct Fund { bool visible=false; std::string address,uri,cluster; };
 struct PortfolioRow { std::string symbol; double amount=0,usd=0; bool hasUsd=false; };
 struct Portfolio {
