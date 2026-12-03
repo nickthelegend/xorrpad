@@ -88,7 +88,7 @@
       "screen": "autopilot_asleep",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "type": "hardware",
         "page": "autopilot",
@@ -110,7 +110,7 @@
       "screen": "limits_new",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "type": "hardware",
         "page": "limits",
@@ -130,7 +130,7 @@
       "screen": "autopilot_paused",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "type": "hardware",
         "page": "autopilot",
@@ -152,32 +152,31 @@
       "screen": "autopilot",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "type": "hardware",
         "page": "autopilot",
         "state": "On duty",
         "open": true,
         "running": true,
-        "headline": "buy NO",
+        "headline": "Bought NO $1",
         "spent": 2,
         "cap": 5,
         "trades": [
-          "buy NO $1",
-          "buy YES $1"
+          "Bought YES $1"
         ],
         "refresh": false
       },
       "sha256": {
-        "autopilot.png": "dce67804a88392460dfcd37499d78f56a04caaeef89c7f9aa94e09912e87eaf7",
-        "autopilot@2x.png": "a0205603471c2c0151892d052e10f2d53c07142db72cac8236765844dc7a2462"
+        "autopilot.png": "250d336fb20633dd48ab472cf9438e2e9d1ca946c00d98104b1778fd73eb114b",
+        "autopilot@2x.png": "e15535b82422c2726230e113432c833bd7f4d2eaf335844bcb1934bfa209fde1"
       }
     },
     {
       "screen": "limits",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "type": "hardware",
         "page": "limits",
@@ -185,96 +184,96 @@
         "per": 2,
         "day": 2,
         "minutes": 45,
-        "expiry": "2026-12-03 11:52Z",
+        "expiry": "2026-12-03 13:11Z",
         "refresh": false
       },
       "sha256": {
-        "limits.png": "cfc772f2737370d58d28547549d06bb3bacfbd3cc2ea09b86bb4a61fcbc44115",
-        "limits@2x.png": "50cc1888cd5e2875d64d62f9c06d163bcb5bc72c7d318104b7bb2f18967dcf98"
+        "limits.png": "eaf4c9f2ee420ee06dcae3beb0554ca4dea23c2dd41f92b02a4916cf976b3f6b",
+        "limits@2x.png": "eb2b4170f387c71519c39f6beb243a33d317d4cedc2aa3d4192a4d1a11025563"
       }
     },
     {
       "screen": "grant_set",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "page": "grant_set",
         "row": "per UTC day $5.00"
       },
       "sha256": {
-        "grant_set.png": "3fd5f62c379ea8c16f7f86cced5accb6f711f47bb67987360a34f241e6461db4",
-        "grant_set@2x.png": "52cf91223680ee27fbe5e06764ebdbee3feb3b23f41e55ab704768d8f982a81f"
+        "grant_set.png": "38603cbf4635128253aea9be563bff08346b50424c514325f790d79c70b2714d",
+        "grant_set@2x.png": "79a910f8a5efb98d9d174871f1fede59b9dcf3ec6dcb2d91e4bc6ab66489ecc4"
       }
     },
     {
       "screen": "grant_set_hold",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "page": "grant_set_hold",
-        "row": "expires 2026-12-03 11:52:11 UTC"
+        "row": "expires 2026-12-03 13:11:25 UTC"
       },
       "sha256": {
-        "grant_set_hold.png": "bf155197833e064bf79685183cf6b2c86bdfa80b0d93453b2ffa4794b65cf0f0",
-        "grant_set_hold@2x.png": "f8cf8ef599c3b90d867be4a1edf025b3f0da53219190e2546b735551aaaf12f1"
+        "grant_set_hold.png": "897e3b4ec8711199e76ab261e4f4510311a6d852c1c34e79d2946b7f7f2a9532",
+        "grant_set_hold@2x.png": "f45c8348587acb7192a5000831dc42ba00cf4d66e336f1d1220ad1858468808f"
       }
     },
     {
       "screen": "grant_update",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "page": "grant_update",
         "row": "per UTC day $2.00"
       },
       "sha256": {
-        "grant_update.png": "65e213e11f5e0db45fecd04c8acf662fc650370eff97f657636f319249da10cf",
-        "grant_update@2x.png": "0684ec6440d9776f7b6b6518e88745b53e06749134aaebd9e590342697b44429"
+        "grant_update.png": "81da642cc4f07cb2551061dfc0e6847e2ed6e4fa0a8a3faa9b28c437fb6ce6ad",
+        "grant_update@2x.png": "a38e6af0939d2c9343070475b635a5ea8512f591a82c9ff3c649a001c936df67"
       }
     },
     {
       "screen": "grant_update_hold",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "page": "grant_update_hold",
-        "row": "expires 2026-12-03 11:52:12 UTC"
+        "row": "expires 2026-12-03 13:11:26 UTC"
       },
       "sha256": {
-        "grant_update_hold.png": "4e7d85eb720b7bf58eb6908da288954b03832a925c0f0875cbe6f82c8081d61c",
-        "grant_update_hold@2x.png": "ef7d9f4c67d8abbf5101580ef468d5b379f29a0ce8678282985198fcfffdf7de"
+        "grant_update_hold.png": "b05efe11cd947d26e7bec52d067c4f681957319469c513c29f47ae6ad54ba600",
+        "grant_update_hold@2x.png": "828773e6e9adf8db9c4ad9a526d5a6672fb8e08d9fa10e5a92511d605e555da3"
       }
     },
     {
       "screen": "grant_revoke",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "page": "grant_revoke",
-        "row": "sweep 3pkJiTzjQFBh1353gYceDTTA7h1VScfa7B4Fp5LbyfGG"
+        "row": "sweep 3R3LC1FNvUk2ZYuxv2yEUxGfRjxk9pqYk7XXrtDibuuD"
       },
       "sha256": {
-        "grant_revoke.png": "7a62fac4c19c09b5dec0dcb19c7363039e43429a463f77b8df22d1fe182b97bc",
-        "grant_revoke@2x.png": "97341563d085650e7d0fb8d00e31cc57a0223238c0f683c7b391563e49d59130"
+        "grant_revoke.png": "a8d23f278572d990a87dfa362497ca4ec7f151ceeb5bb4fe659f51c0125ea0df",
+        "grant_revoke@2x.png": "1d7efab9848ef74bd33e675fc4bc22ec4f5b6105a826f435755a945d22c8b69b"
       }
     },
     {
       "screen": "grant_revoke_hold",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:07:09.108Z",
+      "capturedAt": "2026-12-03T12:26:23.003Z",
       "desk_answer": {
         "page": "grant_revoke_hold",
         "row": "token accounts swept 3"
       },
       "sha256": {
-        "grant_revoke_hold.png": "d958188267a40ac1f38d7671a9c246c5463c7be815487b35adadacc1117f32db",
-        "grant_revoke_hold@2x.png": "53c9600aabcac9bafdfeaeb9a93ba04c6c5ec4ed148e878d5226d1de4246c2d5"
+        "grant_revoke_hold.png": "a945aaf8facc0549d29b6679b7c230df511817b1d51e8a48bae2c988742365bf",
+        "grant_revoke_hold@2x.png": "c7b0a1c65b7a2ccc622c335df1ffeea3441ae127f4bedca432075c80388afe4c"
       }
     },
     {

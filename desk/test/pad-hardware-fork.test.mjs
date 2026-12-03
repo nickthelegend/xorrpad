@@ -91,7 +91,9 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
           assert.ok(fill.ok,fill.error);proof.fills.push({side,signature:fill.signature,slot:fill.slot});
         }
         const duty=await record("desk:autopilot","autopilot");
-        assert.equal(duty.spent,2);assert.equal(duty.trades.length,2);proof.records.push(duty);
+        assert.equal(duty.spent,2);
+        assert.equal(duty.headline,"Bought NO $1");assert.deepEqual(duty.trades,["Bought YES $1"]);
+        proof.records.push(duty);
         await record("desk:pause","autopilot");
       }
       if(action==="update"){

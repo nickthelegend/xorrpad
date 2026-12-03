@@ -9,11 +9,16 @@ export async function autopilotRecord(agentDesk, grants) {
     .map(word => word.length > 15 ? "market" : word).join(" ");
   const running=desk.scheduler.running || grants.autopilot.state().running;
   const latest = receipts[0];
-  const headline = latest && (!desk.scheduler.lastPass || Date.parse(latest.at) >= Date.parse(desk.scheduler.lastPass))
-    ? describe(latest) : desk.scheduler.lastPass ? "Checked desk rules" : "No recent action";
+  const recent = latest && (!desk.scheduler.lastPass || Date.parse(latest.at) >= Date.parse(desk.scheduler.lastPass));
+  const confirmed = receipt => receipt.ok && receipt.signature;
+  const fill = receipt => describe(receipt).replace(/^buy\b/i,"Bought").replace(/^sell\b/i,"Sold")
+    + (receipt.usd ? " $" + receipt.usd : "");
+  const headline = recent ? confirmed(latest) ? fill(latest) : describe(latest)
+    : desk.scheduler.lastPass ? "Checked desk rules" : "No recent action";
+  const previous = receipts.filter(r => confirmed(r) && !(recent && r === latest));
   return { type: "hardware", page: "autopilot", state: !open ? "Asleep: no grant" : running ? "On duty" : "Paused",
     open, running, headline, spent: chain?.daily ? (chain.daily.day===Math.floor(Date.now()/86400000)?chain.daily.spent:0) : desk.spentTodayUsd, cap: chain?.daily?.cap ?? desk.dailyMaxUsd,
-    trades: receipts.filter(r => r.ok && r.signature).slice(0, 2).map(r => describe(r) + (r.usd ? ' $' + r.usd : '')) };
+    trades: previous.slice(0, 2).map(fill) };
 }
 
 export async function hardwareAction(action, agentDesk, grants, peer, m={}) {
