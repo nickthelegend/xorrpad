@@ -281,14 +281,14 @@
       "screen": "perp_short",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "2a6233a2-2818-43fb-9df0-5aebaab3d1a9",
+        "id": "0d9dad41-a6a7-47c2-b04c-3e15af19d6a5",
         "operation": "open",
         "headline": "Open",
         "side": "short",
@@ -315,14 +315,14 @@
       "screen": "perp",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "88895c00-1878-429f-84f4-83efca54432f",
+        "id": "18c2e823-3770-4689-aa0d-41f775183a63",
         "operation": "open",
         "headline": "Open",
         "side": "long",
@@ -349,7 +349,7 @@
       "screen": "perp_fill",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp_fill",
@@ -357,8 +357,8 @@
         "state": "Local fork",
         "network": "Local fork",
         "venue": "Phoenix",
-        "detail": "Phoenix slot 13 \u00b7 Qrh14a\u2026Uacq",
-        "signature": "Qrh14apb3gVdSF7xBnu5c4wM2BWFZCWvXvdtqGJ5ZrUBgnZwQVPyxZ6Ljw7qdRS6tsEEtEdC5WxBjBGcp2LUacq",
+        "detail": "Phoenix slot 13 \u00b7 Ec5goq\u2026moyA",
+        "signature": "Ec5goqhgUDi4T3WE5Lxkva3kyBTycNKRgi4DAFz2wa9Si5qATPVzRbWxZKkCWbh6QHg72jQ1ym2Xm6UXdSvmoyA",
         "slot": 13,
         "liquidation": 36.35210204081633,
         "inputs": {
@@ -369,7 +369,7 @@
           "upnlRiskFactorBps": 10000,
           "collateralUsd": 44.968675
         },
-        "messageHash": "7060e16e883b44894b9571981c9ce4a3e98b22cd7f021e83a0df5049731291c4",
+        "messageHash": "3cbeab069ff3131ca4c9689a679780bfef2aea981b8327e74e7853802ba0143c",
         "refresh": false
       },
       "sha256": {
@@ -381,14 +381,14 @@
       "screen": "perp_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "page": "perp_review",
         "row": "Desk quote: Phoenix SOL / Open"
       },
       "sha256": {
-        "perp_review.png": "431fbd47d9f1a22ee20f1cb6790736ffdf277bf07d63b16d3413e26db9b75836",
-        "perp_review@2x.png": "10fcaa653b0917ea88c147d986cce5a6525188a969877a34cd16c0c1e2402cb6"
+        "perp_review.png": "700e757a4d1ab8c693ce8bdabf7f87557663cec2b6beeb17f598a4110ecb6ced",
+        "perp_review@2x.png": "bf916e7d01fe794c0ca93abac8a6392b2c226978dd55beda1458334ad3392a72"
       }
     },
     {
@@ -467,11 +467,11 @@
       "screen": "perp_position",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "72ddc970-3d69-4698-927e-68de33b0b64e",
+        "id": "b9c1132a-7e3b-4dac-ae66-3bb051229c7b",
         "venue": "Phoenix",
         "network": "Local fork",
         "headline": "SOL long",
@@ -482,11 +482,11 @@
           ],
           [
             "Liquidation",
-            "$36.3521"
+            "$36.35"
           ],
           [
             "PnL",
-            "$-0.0125"
+            "-$0.0125"
           ]
         ],
         "actions": [
@@ -523,22 +523,22 @@
         "refresh": false
       },
       "sha256": {
-        "perp_position.png": "b1505f373b100d73cf8bf6748df781ec6aac30b586f391f89259b2b960c4b528",
-        "perp_position@2x.png": "8057a569a5aa84e1cb4710bc8d11861d315fcdfc6e4e77f7b0479289334aa477"
+        "perp_position.png": "0d92445cd4049f8a4bb0d097f6082927aa4a1ab9eb9d357f37b7534a7d69117a",
+        "perp_position@2x.png": "a94a6f37d150ce44f3ce4df8f9a2831a200efe14a4cbc8ebd30a40b43b3b8dc5"
       }
     },
     {
       "screen": "perp_deposit_ticket",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "fe5c112d-e015-4b0e-847b-6cab7d24ea9c",
+        "id": "d1dce44a-83a5-4ab4-98f9-dbc13f5881ae",
         "operation": "deposit",
         "headline": "Add collateral",
         "side": "long",
@@ -565,14 +565,14 @@
       "screen": "perp_withdraw_ticket",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "a88dd508-25a5-4c6c-a758-aa64c1ee104f",
+        "id": "aaa4a08b-d0e7-4f43-affb-e42f111dacdf",
         "operation": "withdraw",
         "headline": "Remove collateral",
         "side": "long",
@@ -599,14 +599,14 @@
       "screen": "perp_half_ticket",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "6d6c45c6-70c2-4197-a5db-7288ff557f59",
+        "id": "d8d9ce38-f665-4154-a401-3101fa3d386f",
         "operation": "half",
         "headline": "Close half",
         "side": "short",
@@ -633,14 +633,14 @@
       "screen": "perp_full_ticket",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "ba05ed2c-5aea-4337-9eef-844d361f93a1",
+        "id": "7c20d2da-46fe-4126-9165-43115a57afdf",
         "operation": "full",
         "headline": "Close all",
         "side": "short",
@@ -667,11 +667,11 @@
       "screen": "perp_position_empty",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "a14dccc8-0c29-4c16-b6cd-8d3d1e5759c7",
+        "id": "b96ec1d6-0e54-4f48-ae7f-476db5aa39de",
         "venue": "Phoenix",
         "network": "Local fork",
         "headline": "No open position",
@@ -710,14 +710,14 @@
       "screen": "perp_short_ticket",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
         "network": "Local fork",
         "venue": "Phoenix",
         "symbol": "SOL",
-        "id": "f9fd8d2f-ab00-49fb-bddf-60324f36edad",
+        "id": "0e29bbf0-4f18-46a6-a9f4-6e5d0195906e",
         "operation": "open",
         "headline": "Open",
         "side": "short",
@@ -744,96 +744,96 @@
       "screen": "perp_deposit_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "page": "perp_deposit_review",
         "row": "Desk quote: Phoenix SOL / Add collateral"
       },
       "sha256": {
-        "perp_deposit_review.png": "45fefa556583c85d01080c85e543b88402c211757e474da4675657cd604da161",
-        "perp_deposit_review@2x.png": "b7bb9b2211d389336026499abfff430cc3289326a11fa87f2f43a7cd58aea188"
+        "perp_deposit_review.png": "a6c493c75457de2693a749b6589b907464d43de29f5f96de21c6e18af34c1a67",
+        "perp_deposit_review@2x.png": "9b1cdbc716bfc832d64839922cf901b19b2b6ff555a5a4956677e4feff917e98"
       }
     },
     {
       "screen": "perp_withdraw_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "page": "perp_withdraw_review",
         "row": "Desk quote: Phoenix SOL / Remove collateral"
       },
       "sha256": {
-        "perp_withdraw_review.png": "0a8ce4064444cbf47c597004ee4cabaa69832b490eac112d3d676f876befaf93",
-        "perp_withdraw_review@2x.png": "5d5bd926c4525dd39569857b05e31457f51a90f25c3de6c2226942c9b2064d41"
+        "perp_withdraw_review.png": "4da82d1105bd36f1130f7ff8c981d2aaebb39734395113785b48babc2102c2c9",
+        "perp_withdraw_review@2x.png": "f1782f09e2fd0a046908c1526835bb4cfa8ec68e2c22e59a870e08d29bba8586"
       }
     },
     {
       "screen": "perp_half_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "page": "perp_half_review",
         "row": "Desk quote: Phoenix SOL / Close half"
       },
       "sha256": {
-        "perp_half_review.png": "0f8e781ed391831e9912869820b8a0d1e411634c58caa5929c892904bd55f492",
-        "perp_half_review@2x.png": "bab154c730814878b1ffd547267af8c7e34d524e0daf5118d1f05b2cc2b3dcdd"
+        "perp_half_review.png": "c317211025d07ad0d83f341225f7df87cd09031d9437d6969e14873d2b104bb9",
+        "perp_half_review@2x.png": "e1b1d8114c5e84136d82ae7d096ae7b217a5b65f47ee96fdcecdedd752d3ebf7"
       }
     },
     {
       "screen": "perp_full_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "page": "perp_full_review",
         "row": "Desk quote: Phoenix SOL / Close all"
       },
       "sha256": {
-        "perp_full_review.png": "7ad14293d914435c107bbac3615805aad337bd82794bb9140c791efb2a467c4b",
-        "perp_full_review@2x.png": "b2290bee4ab44416e056eac8489f9dd3860bedd4525c0baf8ed4a5b069a4bc81"
+        "perp_full_review.png": "a18be66222baa5560ee1847afb872da66c1954ce52ade38119fcb90fbe85806a",
+        "perp_full_review@2x.png": "b913df03527dcd19d630c7201b62224de47ccf1fb6b731f1c4bf9096792823c0"
       }
     },
     {
       "screen": "perp_short_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:02.322Z",
+      "capturedAt": "2026-12-03T11:41:26.171Z",
       "desk_answer": {
         "page": "perp_short_review",
         "row": "Desk quote: Phoenix SOL / Open"
       },
       "sha256": {
-        "perp_short_review.png": "ded12215adeea3147fa3f2e61cb3536e004d174e431a25ee7d76b4e4703fafca",
-        "perp_short_review@2x.png": "d9e91cb06d54e35539995472f76c049548b187092bbe253c96d6f1718ae70c3a"
+        "perp_short_review.png": "5d56be0b55046b5d8630690bd8232c4645006480ea24d86ae22f48f1efe40830",
+        "perp_short_review@2x.png": "d502f2694a38fd0e30439a3c6f74f147b38a634105dd48aaf326be56c9c06cb1"
       }
     },
     {
       "screen": "jupiter_position",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "d159e0ff-4b11-4677-8138-87c9bcc395c7",
+        "id": "a3146e49-c8f1-4b2b-b06c-ad4f2e2b52df",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "BTC long",
         "rows": [
           [
             "Entry / mark",
-            "$52761.3155 / $52850.2034"
+            "$52,761 / $52,832"
           ],
           [
             "Liquidation",
-            "$51946.6795"
+            "$51,947"
           ],
           [
             "PnL",
-            "$1.4596"
+            "$0.3896"
           ]
         ],
         "actions": [
@@ -878,19 +878,19 @@
         "refresh": false
       },
       "sha256": {
-        "jupiter_position.png": "7f1c47f3cfc55e64be8a4c01b9406718d12085f68c490a5c729f1526a39559df",
-        "jupiter_position@2x.png": "8b74b81140695cbc8f64e076fb98a16768036a8262cc66d54aee0c0c9337285a"
+        "jupiter_position.png": "d48b3a02a491bbbfa83afd361dbc178c43781d24078844c6cff71ba56bb02746",
+        "jupiter_position@2x.png": "aa3a6cf1788fd154d8552a532495796545d4ecc34722aa9c61d1c356dd970583"
       }
     },
     {
       "screen": "perp_markets",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "369edbf2-05a2-4afb-a905-69efac69e1df",
+        "id": "170c9f6b-4564-4e34-a698-831ec52b035e",
         "venue": "Perps",
         "network": "Markets",
         "headline": "Choose market",
@@ -925,11 +925,11 @@
       "screen": "jupiter_long",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "3ba7101e-70db-4e84-80a6-b9be0bb47aee",
+        "id": "8dccd173-3318-4ed3-b082-5a9a35fcec4c",
         "venue": "Jupiter Perps",
         "symbol": "SOL",
         "operation": "open",
@@ -938,43 +938,43 @@
         "side": "long",
         "size": 15,
         "leverage": 2,
-        "liquidation": 32.425349,
+        "liquidation": 32.342544,
         "summary": [
           "Jupiter Perps SOL / Open",
           "long",
           "$15 x 2",
-          "Liq $32.4253",
+          "Liq $32.3425",
           "Venue fee $0.0209",
-          "Network 24489 lamports"
+          "Network 23551 lamports"
         ],
-        "detail": "Jupiter Perps SOL / Open \u00b7 long \u00b7 $15 x 2 \u00b7 Liq $32.4253 \u00b7 Venue fee $0.0209 \u00b7 Network 24489 lamports",
+        "detail": "Jupiter Perps SOL / Open \u00b7 long \u00b7 $15 x 2 \u00b7 Liq $32.3425 \u00b7 Venue fee $0.0209 \u00b7 Network 23551 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_long.png": "a340447aa0b2646375c7a33c149a7b50a6c75c344309613e75906145f67bbaf9",
-        "jupiter_long@2x.png": "2facd3f0409c824c9a68962aa3199f0653c7353e030b619b01dfaa0d7feae068"
+        "jupiter_long.png": "da139ccdeef98113e319a956db153d562e9fb4f1e8b18f0298d8c3579fdbef66",
+        "jupiter_long@2x.png": "29e72d4e4b17a158f533c1dc212fa9ae00d5ad292f107fdf80053bbcaf80584f"
       }
     },
     {
       "screen": "jupiter_long_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "8ab173e6-ff52-4c4a-8373-5941cca0f97f",
+        "id": "cffedcb7-f8ab-4c79-b0d8-1dae9835ccc0",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "231741"
+            "230087"
           ],
           [
             "Slot",
-            "476954212"
+            "476957845"
           ],
           [
             "Transport",
@@ -991,23 +991,23 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps SOL / Open \u00b7 long \u00b7 $15 x 2 \u00b7 Liq $32.4253 \u00b7 Venue fee $0.0209 \u00b7 Network 24489 lamports \u00b7 null",
+        "detail": "Jupiter Perps SOL / Open \u00b7 long \u00b7 $15 x 2 \u00b7 Liq $32.3425 \u00b7 Venue fee $0.0209 \u00b7 Network 23551 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_long_sim.png": "d5738e965718984df273e5eff8f43faa63a6ffc87255a9a477f30438ded3695a",
-        "jupiter_long_sim@2x.png": "c640529a5af9c417e11526986ac7bfa835d035ea7e6a1e7e155c0fa64ea99390"
+        "jupiter_long_sim.png": "b4062afb3317ba2722a2c046158189b2882b2e6d7df39a727111d865f55bd2a1",
+        "jupiter_long_sim@2x.png": "a45e7f992517147ce773d92bf82b77abaea346c410f69539e337c663cd3c6453"
       }
     },
     {
       "screen": "jupiter_short",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "9f43d013-6319-43eb-b5cf-2cae4e10add8",
+        "id": "85623575-7bdc-4b94-b7ac-c13ff8993d6c",
         "venue": "Jupiter Perps",
         "symbol": "SOL",
         "operation": "open",
@@ -1016,43 +1016,43 @@
         "side": "short",
         "size": 15,
         "leverage": 2,
-        "liquidation": 96.575914,
+        "liquidation": 96.349344,
         "summary": [
           "Jupiter Perps SOL / Open",
           "short",
           "$15 x 2",
-          "Liq $96.5759",
+          "Liq $96.3493",
           "Venue fee $0.021",
-          "Network 22944 lamports"
+          "Network 23399 lamports"
         ],
-        "detail": "Jupiter Perps SOL / Open \u00b7 short \u00b7 $15 x 2 \u00b7 Liq $96.5759 \u00b7 Venue fee $0.021 \u00b7 Network 22944 lamports",
+        "detail": "Jupiter Perps SOL / Open \u00b7 short \u00b7 $15 x 2 \u00b7 Liq $96.3493 \u00b7 Venue fee $0.021 \u00b7 Network 23399 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_short.png": "388a11d5f8242e7b690e9745bcd3c418ab3aea67eb9e1ea67c903f9dfdf9c03c",
-        "jupiter_short@2x.png": "12ea5cf9fd5706349535e4dfdd0a89a551b18822cff949e64bc0efe55865241d"
+        "jupiter_short.png": "a779c7943e6c9c32ab79e25b6beb1e43e25d23d7ee4716cbcd36f9b02c602512",
+        "jupiter_short@2x.png": "c9741fca8b77249e415929d328c0a86fde2820a961ce90212674c721dacaaec4"
       }
     },
     {
       "screen": "jupiter_short_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "1ed2459d-bbed-460a-98fd-915b4b74fa10",
+        "id": "995d9c3c-ba73-43e9-be94-98676283a8b7",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "136999"
+            "137853"
           ],
           [
             "Slot",
-            "476954233"
+            "476957854"
           ],
           [
             "Transport",
@@ -1069,23 +1069,23 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps SOL / Open \u00b7 short \u00b7 $15 x 2 \u00b7 Liq $96.5759 \u00b7 Venue fee $0.021 \u00b7 Network 22944 lamports \u00b7 null",
+        "detail": "Jupiter Perps SOL / Open \u00b7 short \u00b7 $15 x 2 \u00b7 Liq $96.3493 \u00b7 Venue fee $0.021 \u00b7 Network 23399 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_short_sim.png": "c6b6378336ca0765966af14b10003c85977e38ae10cac207eeb59830bf8327bd",
-        "jupiter_short_sim@2x.png": "259572e608a8517796d6d5ae379b5039914429d1339022fefc1e3e678355a060"
+        "jupiter_short_sim.png": "3fe6665939b49894825210e5f72ad4008a9962d9d3e8eaa9a0c7dd63361ef19d",
+        "jupiter_short_sim@2x.png": "bce5db2ca64dba9b58afeda089ee79baf0b5c90365912cc2ba2c1316d65fad63"
       }
     },
     {
       "screen": "jupiter_deposit",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "519f6729-d6e6-49f6-a194-822f7eb6d0ea",
+        "id": "2e4dde87-966e-4c59-868d-e2497d93db74",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "deposit",
@@ -1094,43 +1094,43 @@
         "side": "long",
         "size": 5,
         "leverage": 2,
-        "liquidation": 51860.073655,
+        "liquidation": 51860.403869,
         "summary": [
           "Jupiter Perps BTC / Add margin",
           "long",
           "Collateral $5",
-          "Liq $51860.0737",
-          "Venue fee $0.0099",
-          "Network 23841 lamports"
+          "Liq $51860.4039",
+          "Venue fee $0.0194",
+          "Network 22912 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Add margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $51860.0737 \u00b7 Venue fee $0.0099 \u00b7 Network 23841 lamports",
+        "detail": "Jupiter Perps BTC / Add margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $51860.4039 \u00b7 Venue fee $0.0194 \u00b7 Network 22912 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_deposit.png": "ab84fba35c325313084c38a7daaef1992da642c8ea2230b1151981074e949eff",
-        "jupiter_deposit@2x.png": "5c3596df0787a96984ba12b8774c46f111ca6fb44e44360b5188fd8e26df6756"
+        "jupiter_deposit.png": "89ce1a773507e18fe47690b3ca30d8336ca978eb4b984c17a761036e41dafe74",
+        "jupiter_deposit@2x.png": "c2148979517e54f37e46455bc7c16e507987c37bc6c886efdbb5f7f06bc7f2ba"
       }
     },
     {
       "screen": "jupiter_deposit_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "6ffdf2e0-bffe-4599-9dc5-5cb241f53802",
+        "id": "e70efdee-fc24-498c-ac98-dfcf2855acaa",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "219558"
+            "220427"
           ],
           [
             "Slot",
-            "476954240"
+            "476957860"
           ],
           [
             "Transport",
@@ -1147,23 +1147,23 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Add margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $51860.0737 \u00b7 Venue fee $0.0099 \u00b7 Network 23841 lamports \u00b7 null",
+        "detail": "Jupiter Perps BTC / Add margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $51860.4039 \u00b7 Venue fee $0.0194 \u00b7 Network 22912 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_deposit_sim.png": "1f0761bed5b3fef82d87452b4123c7bdedf9cb747d713a5c27d7c4cbc12b75f7",
-        "jupiter_deposit_sim@2x.png": "4d2ab00e279023ead7cfcb314f75e7ff6d89f66b581307c3735c505328b640b5"
+        "jupiter_deposit_sim.png": "fb8ea5a4970fcbc20b7c3c896fb7f34ef3978b700c206e219d42201837edbe73",
+        "jupiter_deposit_sim@2x.png": "1dfb97f45a03b10ecf5cda627eb5d03265c642893eb4a037581458fac94426be"
       }
     },
     {
       "screen": "jupiter_withdraw",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "d2e59019-8006-40dc-a38b-5e85573be312",
+        "id": "29ff7fc5-1753-4a7a-998e-191e94283b98",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "withdraw",
@@ -1172,43 +1172,43 @@
         "side": "long",
         "size": 5,
         "leverage": 2,
-        "liquidation": 52033.703996,
+        "liquidation": 52033.868293,
         "summary": [
           "Jupiter Perps BTC / Remove margin",
           "long",
           "Collateral $5",
-          "Liq $52033.704",
-          "Venue fee $0.01",
-          "Network 30620 lamports"
+          "Liq $52033.8683",
+          "Venue fee $0.0194",
+          "Network 27796 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Remove margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $52033.704 \u00b7 Venue fee $0.01 \u00b7 Network 30620 lamports",
+        "detail": "Jupiter Perps BTC / Remove margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $52033.8683 \u00b7 Venue fee $0.0194 \u00b7 Network 27796 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_withdraw.png": "b0bb07f826600ae93b166a00c2a9e4ec40d2df898586bc49bbf5a6cd87504a47",
-        "jupiter_withdraw@2x.png": "f9cdc17c338481b5e9703dafb182737cc9a063a1d151d2385a2ad2799e13d4f1"
+        "jupiter_withdraw.png": "0b5c23f2de3ee7247f79656d14adce74cb07516ee0caed8d25528bf480267773",
+        "jupiter_withdraw@2x.png": "2c02f22b906267da8b971d38c565754160cf0717b02b5e4e6a21eac201d91377"
       }
     },
     {
       "screen": "jupiter_withdraw_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "3eb8ef74-c1fd-49db-921a-b2ac994357ed",
+        "id": "0eb55494-59e0-4ea1-80ee-7d27b7f4eab9",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "260240"
+            "260277"
           ],
           [
             "Slot",
-            "476954248"
+            "476957870"
           ],
           [
             "Transport",
@@ -1225,68 +1225,68 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Remove margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $52033.704 \u00b7 Venue fee $0.01 \u00b7 Network 30620 lamports \u00b7 null",
+        "detail": "Jupiter Perps BTC / Remove margin \u00b7 long \u00b7 Collateral $5 \u00b7 Liq $52033.8683 \u00b7 Venue fee $0.0194 \u00b7 Network 27796 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_withdraw_sim.png": "8ac133adbb7cc9c8784a89d36b34d60599f9ab0659ee84117974768b5a63e496",
-        "jupiter_withdraw_sim@2x.png": "2311b6ee26d0da0e034b8a691c8555f3ebfafa05f33d7ff0788502a4690bde03"
+        "jupiter_withdraw_sim.png": "c738db41c9b21f479925b2e2393df035b53c337b74613801a5ddd5d8163dc355",
+        "jupiter_withdraw_sim@2x.png": "d779b3146157767b684e666cbebd5258a9ec36eee6b9992798c353976c21b0b8"
       }
     },
     {
       "screen": "jupiter_tp",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "8706bba1-3f1d-43a1-a7d4-baf974e5a742",
+        "id": "d148e945-ffd0-4f21-8279-a054c0bb888a",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "tp",
         "headline": "Take profit",
         "network": "Mainnet sim",
         "side": "long",
-        "size": 54964,
+        "size": 54933,
         "leverage": 2,
-        "liquidation": 51946.682366,
+        "liquidation": 51946.846663,
         "summary": [
           "Jupiter Perps BTC / Take profit",
           "long",
-          "Trigger $54964",
-          "Liq $51946.6824",
+          "Trigger $54933",
+          "Liq $51946.8467",
           "Venue fee unavailable",
-          "Network 22822 lamports"
+          "Network 22416 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Take profit \u00b7 long \u00b7 Trigger $54964 \u00b7 Liq $51946.6824 \u00b7 Venue fee unavailable \u00b7 Network 22822 lamports",
+        "detail": "Jupiter Perps BTC / Take profit \u00b7 long \u00b7 Trigger $54933 \u00b7 Liq $51946.8467 \u00b7 Venue fee unavailable \u00b7 Network 22416 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_tp.png": "76ecad9625bc36dbe74472bfb1914a85ac7f0430a7f7c0013ab7300c75a0168b",
-        "jupiter_tp@2x.png": "744bca032232911ff80bcff04651b8b5c3f4d11be257ca85c32cef1f15bd6525"
+        "jupiter_tp.png": "06ab1a5808cad48ed1582be33335f06b9c9cadafd5a38769900399484c1bf545",
+        "jupiter_tp@2x.png": "e9111c99ac34145bfae6bfee1dd967a8880c94eb80a95c24cb0ce03eab5f8bfe"
       }
     },
     {
       "screen": "jupiter_tp_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "b1b13c1f-89c3-4da9-ab81-8069e62bc1b4",
+        "id": "52d54b13-55d0-40fd-8514-ba005bd5b078",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "139781"
+            "130781"
           ],
           [
             "Slot",
-            "476954257"
+            "476957878"
           ],
           [
             "Transport",
@@ -1303,68 +1303,68 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Take profit \u00b7 long \u00b7 Trigger $54964 \u00b7 Liq $51946.6824 \u00b7 Venue fee unavailable \u00b7 Network 22822 lamports \u00b7 null",
+        "detail": "Jupiter Perps BTC / Take profit \u00b7 long \u00b7 Trigger $54933 \u00b7 Liq $51946.8467 \u00b7 Venue fee unavailable \u00b7 Network 22416 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_tp_sim.png": "2653df5b22a296001ac6ebe7fcde76a03101f8ec35204c87c9d66d09e193b089",
-        "jupiter_tp_sim@2x.png": "a2908a84b6fcedc761ca924c0ea23942d90744c7e728df39a3379130616ede62"
+        "jupiter_tp_sim.png": "08127119793fac7f6ac333538a54a2360b7307de95f9e53d42bc35bb7e9edc38",
+        "jupiter_tp_sim@2x.png": "2e6af7d821635770ed2570d716d1ae84380f158dba303db680e475871bd4cbec"
       }
     },
     {
       "screen": "jupiter_sl",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "a7388d5c-93fe-4f91-892c-1e77dcb703b3",
+        "id": "fa3e0ab4-2775-48eb-b4bf-5625af6b77b8",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "sl",
         "headline": "Stop loss",
         "network": "Mainnet sim",
         "side": "long",
-        "size": 52398,
+        "size": 52384,
         "leverage": 2,
-        "liquidation": 51946.682783,
+        "liquidation": 51946.847029,
         "summary": [
           "Jupiter Perps BTC / Stop loss",
           "long",
-          "Trigger $52398",
-          "Liq $51946.6828",
+          "Trigger $52384",
+          "Liq $51946.847",
           "Venue fee unavailable",
-          "Network 23009 lamports"
+          "Network 22655 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Stop loss \u00b7 long \u00b7 Trigger $52398 \u00b7 Liq $51946.6828 \u00b7 Venue fee unavailable \u00b7 Network 23009 lamports",
+        "detail": "Jupiter Perps BTC / Stop loss \u00b7 long \u00b7 Trigger $52384 \u00b7 Liq $51946.847 \u00b7 Venue fee unavailable \u00b7 Network 22655 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_sl.png": "8c37778d9de397724e64d38be7ed8e757aa2967ee39254603d3fbeddcfc22ba5",
-        "jupiter_sl@2x.png": "a541ea96edb3e2ff9c499ebfd4b4b9e419a0ff19d015c8043c625011b5c6d42e"
+        "jupiter_sl.png": "b55a4bf717be1de45dd7a836704c38c4ca95444da6ffb35c4e7d1723f3880114",
+        "jupiter_sl@2x.png": "588fd7ca2dfdea825b32c1093446b0f770b8a58ef17e5fec4d3c1424d02c9c30"
       }
     },
     {
       "screen": "jupiter_sl_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "febce8e7-0a6a-4169-916e-e273b2a54171",
+        "id": "fdc3a5af-b0ac-46aa-a5c4-925b8296a4f2",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "153285"
+            "139785"
           ],
           [
             "Slot",
-            "476954264"
+            "476957886"
           ],
           [
             "Transport",
@@ -1381,23 +1381,23 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Stop loss \u00b7 long \u00b7 Trigger $52398 \u00b7 Liq $51946.6828 \u00b7 Venue fee unavailable \u00b7 Network 23009 lamports \u00b7 null",
+        "detail": "Jupiter Perps BTC / Stop loss \u00b7 long \u00b7 Trigger $52384 \u00b7 Liq $51946.847 \u00b7 Venue fee unavailable \u00b7 Network 22655 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_sl_sim.png": "0e8bf9303df6dd6bb7ac684476f9bcfca2ae0f15f73d19bd9e2330ad1cc55a7d",
-        "jupiter_sl_sim@2x.png": "a3b2410111a4ad4087095885f0b5e9766283acd5204cee7d15f6abc09321b294"
+        "jupiter_sl_sim.png": "3fc7d8334d03353245c4393aeb27009f0cdca62053fe9bdffc0dd3fa486dc47c",
+        "jupiter_sl_sim@2x.png": "a33823d22f89a83ff26c0374dde4a13758451d0ea74c1e675d81f7dea20426c4"
       }
     },
     {
       "screen": "jupiter_half",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "7cc5a33a-f724-4e6b-923a-84350dce99f9",
+        "id": "6ce942a7-9891-47d1-972d-e4f85808752f",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "half",
@@ -1406,43 +1406,43 @@
         "side": "long",
         "size": 5,
         "leverage": 2,
-        "liquidation": 51946.491526,
+        "liquidation": 51946.655963,
         "summary": [
           "Jupiter Perps BTC / Close 50%",
           "long",
           "Close 50%",
-          "Liq $51946.4915",
-          "Venue fee $1.071",
-          "Network 30293 lamports"
+          "Liq $51946.656",
+          "Venue fee $1.0805",
+          "Network 30191 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Close 50% \u00b7 long \u00b7 Close 50% \u00b7 Liq $51946.4915 \u00b7 Venue fee $1.071 \u00b7 Network 30293 lamports",
+        "detail": "Jupiter Perps BTC / Close 50% \u00b7 long \u00b7 Close 50% \u00b7 Liq $51946.656 \u00b7 Venue fee $1.0805 \u00b7 Network 30191 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_half.png": "955f9b0f6b0189fc19e1843e1c2b4ed760fd14646515c5f663e65a392be7963f",
-        "jupiter_half@2x.png": "8c2f8e404e3286600f44e34964303dc8aab9b6c3b44407fd00e796d7853cda63"
+        "jupiter_half.png": "834188be1ddc2b2d5b0571ccf06dfefb774430448175ef16e90e456d2bfa2dc2",
+        "jupiter_half@2x.png": "f62334134040e0e81fd25edf2951e550668fdd95bcc25b8e83e1446f09b3e90f"
       }
     },
     {
       "screen": "jupiter_half_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "052bcb27-6cdf-4569-a47d-4e91de7a897b",
+        "id": "8c22332f-45b2-48cc-82cf-a4da9ce93c47",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "268098"
+            "266553"
           ],
           [
             "Slot",
-            "476954273"
+            "476957895"
           ],
           [
             "Transport",
@@ -1459,23 +1459,23 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Close 50% \u00b7 long \u00b7 Close 50% \u00b7 Liq $51946.4915 \u00b7 Venue fee $1.071 \u00b7 Network 30293 lamports \u00b7 null",
+        "detail": "Jupiter Perps BTC / Close 50% \u00b7 long \u00b7 Close 50% \u00b7 Liq $51946.656 \u00b7 Venue fee $1.0805 \u00b7 Network 30191 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_half_sim.png": "efe5dbc52cc1c94694cf66de79e4382b9810e096fc780e8abba6b78d6e75230d",
-        "jupiter_half_sim@2x.png": "4064dc9033e45172eb6f33cdb334c2a4959af263b396028f5188c6358702d4a5"
+        "jupiter_half_sim.png": "3a48652e3d25d612661264dd7307d47f569d04478fc4e7f6e1bf24fa36eb9d1f",
+        "jupiter_half_sim@2x.png": "3c426cc74ec85333617a231f10f2ef714a2f1f1c17cb40af29664ffc3ff7741b"
       }
     },
     {
       "screen": "jupiter_full",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "45c64ea1-e820-452b-a67c-d95eca6adffa",
+        "id": "515ca786-2921-4367-8fcf-087ff614e8d4",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "full",
@@ -1490,10 +1490,10 @@
           "long",
           "Close 100%",
           "Liq $0",
-          "Venue fee $2.1321",
-          "Network 30435 lamports"
+          "Venue fee $2.1415",
+          "Network 30221 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Close 100% \u00b7 long \u00b7 Close 100% \u00b7 Liq $0 \u00b7 Venue fee $2.1321 \u00b7 Network 30435 lamports",
+        "detail": "Jupiter Perps BTC / Close 100% \u00b7 long \u00b7 Close 100% \u00b7 Liq $0 \u00b7 Venue fee $2.1415 \u00b7 Network 30221 lamports",
         "refresh": false
       },
       "sha256": {
@@ -1505,22 +1505,22 @@
       "screen": "jupiter_full_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "51eda20f-1c78-4842-8280-3af24b983c1d",
+        "id": "9c3ba702-31c6-455c-a678-2ca1814fa5de",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "258747"
+            "262778"
           ],
           [
             "Slot",
-            "476954281"
+            "476957903"
           ],
           [
             "Transport",
@@ -1537,23 +1537,23 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Close 100% \u00b7 long \u00b7 Close 100% \u00b7 Liq $0 \u00b7 Venue fee $2.1321 \u00b7 Network 30435 lamports \u00b7 null",
+        "detail": "Jupiter Perps BTC / Close 100% \u00b7 long \u00b7 Close 100% \u00b7 Liq $0 \u00b7 Venue fee $2.1415 \u00b7 Network 30221 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_full_sim.png": "3788c36901d21fc314e4c87a02c8e0f596619dd3b1269731942bcd355485d59e",
-        "jupiter_full_sim@2x.png": "e68b21c4062133d5b12695b7bd1b7ab4797baa8eec17c5d5fcbb44ec6f6b7bc2"
+        "jupiter_full_sim.png": "6366ee04cf347186c1a1e1843f39a1818f4b8f44abd5324f03c5ada6f238c179",
+        "jupiter_full_sim@2x.png": "7726a70862e4458910b8d88299ddb8d2434a9e2e0f7c343a795973e2ffe2fedf"
       }
     },
     {
       "screen": "jupiter_triggers",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "be7eb55c-3e65-42ab-ba63-ee7d04ecd89b",
+        "id": "7a4d07f6-53da-43e6-93a2-f30128755ad1",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Choose TP",
@@ -1589,45 +1589,45 @@
       "screen": "jupiter_update_tp",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "perp",
-        "id": "b2e01fa6-ae8b-467b-9153-15d4b425bd45",
+        "id": "0a354696-b67c-49d9-9e21-cacb58c22573",
         "venue": "Jupiter Perps",
         "symbol": "ETH",
         "operation": "tp",
         "headline": "Take profit",
         "network": "Mainnet sim",
         "side": "short",
-        "size": 1493,
+        "size": 1495,
         "leverage": 2,
-        "liquidation": 2097.295766,
+        "liquidation": 2097.293312,
         "summary": [
           "Jupiter Perps ETH / Take profit",
           "short",
-          "Trigger $1493",
-          "Liq $2097.2958",
+          "Trigger $1495",
+          "Liq $2097.2933",
           "Venue fee unavailable",
-          "Network 23328 lamports"
+          "Network 23487 lamports"
         ],
-        "detail": "Jupiter Perps ETH / Take profit \u00b7 short \u00b7 Trigger $1493 \u00b7 Liq $2097.2958 \u00b7 Venue fee unavailable \u00b7 Network 23328 lamports",
+        "detail": "Jupiter Perps ETH / Take profit \u00b7 short \u00b7 Trigger $1495 \u00b7 Liq $2097.2933 \u00b7 Venue fee unavailable \u00b7 Network 23487 lamports",
         "refresh": false
       },
       "sha256": {
-        "jupiter_update_tp.png": "ce57715b9540c78aea7d47a6bd30a56bf674209c8ff6c523cf60a3748a575de4",
-        "jupiter_update_tp@2x.png": "7d98ca9e69d173eecf9cc926637c2b18bd3e983b205ae0609a0a498f14e05120"
+        "jupiter_update_tp.png": "332476deff56412d6d20a412ecf5fd438b6793e9e2cbe51d13647c3d9c13f99b",
+        "jupiter_update_tp@2x.png": "9952c6fec8a79e6d4a3618107bad4b808c6539d894d555f20f6602b564dfa5d4"
       }
     },
     {
       "screen": "jupiter_update_tp_sim",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "b6578378-f7ff-4be5-ac26-f3781a897950",
+        "id": "c5dc6d76-d095-4a1d-93b6-0bb69537baf2",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
@@ -1638,7 +1638,7 @@
           ],
           [
             "Slot",
-            "476954292"
+            "476957912"
           ],
           [
             "Transport",
@@ -1655,138 +1655,138 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps ETH / Take profit \u00b7 short \u00b7 Trigger $1493 \u00b7 Liq $2097.2958 \u00b7 Venue fee unavailable \u00b7 Network 23328 lamports \u00b7 null",
+        "detail": "Jupiter Perps ETH / Take profit \u00b7 short \u00b7 Trigger $1495 \u00b7 Liq $2097.2933 \u00b7 Venue fee unavailable \u00b7 Network 23487 lamports \u00b7 null",
         "refresh": false
       },
       "sha256": {
-        "jupiter_update_tp_sim.png": "470d5efc2a24b8d492876d078cca477859dfa98cc5fd813b45b7e0a79c18a8d2",
-        "jupiter_update_tp_sim@2x.png": "58652201f1ad6846005e8048c486a030f66b05cc25f21e0bb5f967102b6503c2"
+        "jupiter_update_tp_sim.png": "5eea6cde8838604b18280db1cb55a3dc1fee10a5a13a3542a7491f9d3b11c724",
+        "jupiter_update_tp_sim@2x.png": "74d3829ebaf4435ad99bad99eac13846d213e4ac9530dae533b28f0325e7627a"
       }
     },
     {
       "screen": "jupiter_long_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_long_review",
         "row": "Desk quote: Jupiter Perps SOL / Open"
       },
       "sha256": {
-        "jupiter_long_review.png": "b5245798ebbe3d821da33a03569f60734c8389764b1321156e36b585452f5889",
-        "jupiter_long_review@2x.png": "28c78e9e138ded0f08544cf740ed53b243ad15ec222be9f28a1be0e5c5b2b923"
+        "jupiter_long_review.png": "a565163abee889d58dbdc4194db8b7a6a0876a31c8ca7c80984ca77f0d177648",
+        "jupiter_long_review@2x.png": "66247b14a4e7703f181d0e4b6b5014c810e691cef171ca22196f2528f9d73011"
       }
     },
     {
       "screen": "jupiter_short_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_short_review",
         "row": "Desk quote: Jupiter Perps SOL / Open"
       },
       "sha256": {
-        "jupiter_short_review.png": "a6fbe2151cfb433523bd0c308cc2e13fae79212444104493bbeaa669f333356e",
-        "jupiter_short_review@2x.png": "3c5371adf366cf1817ab197b7841d4009eb2160bfb3ae50e699fdab59f9a4535"
+        "jupiter_short_review.png": "c14ae37670a8e6e418faf0449c9cba5952335aa964595419e707ed8cef4aea94",
+        "jupiter_short_review@2x.png": "bd05426860e74df92c60e5e15432dc593a9d4a10ed09a322d75fc6c40babfca2"
       }
     },
     {
       "screen": "jupiter_deposit_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_deposit_review",
         "row": "Desk quote: Jupiter Perps BTC / Add margin"
       },
       "sha256": {
-        "jupiter_deposit_review.png": "fc777c978b75a16a38eca52daa61072e834f81b5a4a0139c1f6c251611ab3e47",
-        "jupiter_deposit_review@2x.png": "ee334e59d26beea93c17b647b24915f16d47b242a2ac40879c30565d07a7960e"
+        "jupiter_deposit_review.png": "e584a7465d8cb48809d3896625b8e1ebf4b1deab0f82cc2ddbd586acfd583d21",
+        "jupiter_deposit_review@2x.png": "688a4bd364318cfb8821e9fee6b15dd119c9d1454d05533f27ed01b0515df42e"
       }
     },
     {
       "screen": "jupiter_withdraw_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_withdraw_review",
         "row": "Desk quote: Jupiter Perps BTC / Remove margin"
       },
       "sha256": {
-        "jupiter_withdraw_review.png": "df7cf0c0950b2206aec5172df28a5ad5c7d8c9d3d0f5419b1db1dc0dc46deee4",
-        "jupiter_withdraw_review@2x.png": "979f09994b0f1e1e39a6facc3d89e9139b46369db7f7477fcc6fca7240281020"
+        "jupiter_withdraw_review.png": "372e7737ad1bea5e3df4a4295df0622b3c0d3e2769b1e74c59d98b986120bde2",
+        "jupiter_withdraw_review@2x.png": "454ff28a436caf3223b5c7754f042d84781bf77f84b9426592d973be767a68f5"
       }
     },
     {
       "screen": "jupiter_tp_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_tp_review",
         "row": "Desk quote: Jupiter Perps BTC / Take profit"
       },
       "sha256": {
-        "jupiter_tp_review.png": "4ec6827ea68e7c4ff13895044911aa4a987be1a935db20f977010a7b957ef3b2",
-        "jupiter_tp_review@2x.png": "a64d39b680aef6e6c93e6524f4d3933fdf4c351c9f18df5456268b437600da32"
+        "jupiter_tp_review.png": "18f8ccad1906353c0d0b01c9009b4c7da4eda647c6d441a7e157f09660411a31",
+        "jupiter_tp_review@2x.png": "2ecda2668aa6ffdf97c552eab41283fbafd0eacce023163dcd0f15f8c33cece9"
       }
     },
     {
       "screen": "jupiter_sl_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_sl_review",
         "row": "Desk quote: Jupiter Perps BTC / Stop loss"
       },
       "sha256": {
-        "jupiter_sl_review.png": "15b36dbae3706ff68f697d3d168acb99bebdeecff1506a12d132c92b413d68c6",
-        "jupiter_sl_review@2x.png": "d545bab384705aeecc9027df38f28623612edefd534fdda89a0851055362d270"
+        "jupiter_sl_review.png": "6979cf0c8f82029672801d85707e1528dda2b4deec9a1ae1b19664ef1d32936a",
+        "jupiter_sl_review@2x.png": "f98206becc8cfd4d6fdde238f390d838ca853bc4ca535a3e40012783ff08cb5e"
       }
     },
     {
       "screen": "jupiter_half_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_half_review",
         "row": "Desk quote: Jupiter Perps BTC / Close 50%"
       },
       "sha256": {
-        "jupiter_half_review.png": "9f0af047834db1452f065e2c759d29e1e7ebe121ab917c790bff63446734f76b",
-        "jupiter_half_review@2x.png": "c364d882a83026888a1463f2b910de4140aeef7eab8cf2e1f43cb2f59febfbda"
+        "jupiter_half_review.png": "3e15a4d5d21e8235155df1488c5af990382257801809af25ace9b6fd75b67be7",
+        "jupiter_half_review@2x.png": "8ecc3ef13ebe03c1699c14e24322caff92c3baa67650c593a77a26078c4a07d3"
       }
     },
     {
       "screen": "jupiter_full_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_full_review",
         "row": "Desk quote: Jupiter Perps BTC / Close 100%"
       },
       "sha256": {
-        "jupiter_full_review.png": "c35c40e8e697e8900a6294d415d868b819768c572d0b7286737d290d2496fb29",
-        "jupiter_full_review@2x.png": "c93c99886d2e2a6abac40ba68436185a2cf585a54094914612bcd4383b474104"
+        "jupiter_full_review.png": "a126c64e8ae01b9a110e45a9e70d6d66596f3af4d599c253e337eb1ad710c665",
+        "jupiter_full_review@2x.png": "c8e82a42447e3984f2ba53a4b700795f8da93948b93d3948deb4ace3104df79c"
       }
     },
     {
       "screen": "jupiter_update_tp_review",
       "from": "docs/proof/pad-perps.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:28:38.133Z",
+      "capturedAt": "2026-12-03T11:41:46.196Z",
       "desk_answer": {
         "page": "jupiter_update_tp_review",
         "row": "Desk quote: Jupiter Perps ETH / Take profit"
       },
       "sha256": {
-        "jupiter_update_tp_review.png": "3fba54e0f85202d4e37dee7e852bbe18abaaabf25413396e8c98a6c6b50e4cc9",
-        "jupiter_update_tp_review@2x.png": "8eb430418084976b3354e8bab84cb9a4944cc754e24a56c4160209646dc917d9"
+        "jupiter_update_tp_review.png": "d5e68468864376a707b69b62cdf91a321e8665f1325d1552d97b0e7dc12ac0e0",
+        "jupiter_update_tp_review@2x.png": "68df7bd225eb7c8d2120bf4bbce1c8bf8f42c6bc206d6af485e93e001c91abf4"
       }
     },
     {

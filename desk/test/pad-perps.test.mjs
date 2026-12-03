@@ -9,6 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {liquidationDistance,cockpitPosition,guardRecord,guardKey,reducePosition} from '../main/perps-cockpit.mjs';
+import {positionDisplayRows} from '../main/pad-perp-ticket.mjs';
 import {positionRow,decreaseSize} from '../main/chains/jupperps.mjs';
 import {assertCloseSnapshot} from '../main/chains/perp-close.mjs';
 import {closeLots} from '../main/chains/phoenix.mjs';
@@ -93,4 +94,12 @@ test('actual empty perp feed and guard options reach encrypted padsim and approv
   await page.goto(base+'/?token=f2-public-test#device');await page.getByText('Liquidation guard distance (%)',{exact:true}).waitFor();
   for(const width of [1440,375]){await page.setViewportSize({width,height:960});await delay(1000);await page.screenshot({path:fileURLToPath(new URL(`perps-device-${width}.png`,out)),fullPage:true,animations:'disabled'});}
  }finally{await browser?.close();server.padlink.close();await pad.close();await new Promise(r=>server.close(r));mem.stop();delete process.env.XORR_USER_DATA;await rm(dir,{recursive:true,force:true});}
+});
+
+test('BTC position amounts fit the shared price row while retaining the venue values',()=>{
+ const position=Object.freeze({entryPrice:57653.7545,markPrice:56996.3569,liquidationPrice:54929.8662,unrealizedPnlUsd:-1979.157});
+ assert.deepEqual(positionDisplayRows(position),[
+  ['Entry / mark','$57,654 / $56,996'],['Liquidation','$54,930'],['PnL','-$1,979.16']]);
+ assert.deepEqual(positionDisplayRows({entryPrice:0.1254})[0],['Entry / mark','$0.1254 / —']);
+ assert.equal(position.entryPrice,57653.7545);
 });

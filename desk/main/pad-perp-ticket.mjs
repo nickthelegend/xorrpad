@@ -55,6 +55,17 @@ export async function padPerpTicket(peer,m){
       headline:"Quote unavailable",detail:e.message};
   }
 }
+/** Values in the read-only position menu share a 320-pixel row. */
+export function positionDisplayRows(position) {
+  const price = value => {
+    if (!Number.isFinite(value)) return "—";
+    const maximumFractionDigits = Math.abs(value) >= 10000 ? 0 : Math.abs(value) >= 1 ? 2 : 4;
+    return value.toLocaleString("en-US", {style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits});
+  };
+  return [["Entry / mark", price(position.entryPrice) + " / " + price(position.markPrice)],
+    ["Liquidation", price(position.liquidationPrice)], ["PnL", price(position.unrealizedPnlUsd)]];
+}
+
 export async function perpTools(peer,m){
   delete peer.perpOrder;
   const venue=venueOf(m),symbol=venue===jupiter?(m.symbol || "SOL"):"SOL",side=m.side==="short"?"short":"long";
@@ -72,7 +83,7 @@ export async function perpTools(peer,m){
       otherSide=rows.find(r=>r.market===symbol && r.side!==p?.side)?.side;
     }
   }catch(e){failed=true;detail=e.message;}
-  const rows=p?[["Entry / mark",dollars(p.entryPrice)+" / "+dollars(p.markPrice)],["Liquidation",dollars(p.liquidationPrice)],["PnL",dollars(p.unrealizedPnlUsd)]]:[];
+  const rows=p ? positionDisplayRows(p) : [];
   const actions=[["Market","market"],["Trade","open"],["Detail","detail"]];
   if(p)actions.push(["Close 50%","half"],["Close all","full"]);
   if(venue==="Phoenix" || p)actions.push(["Add margin","deposit"],["Withdraw","withdraw"]);
