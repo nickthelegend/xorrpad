@@ -192,6 +192,26 @@ TEST_CASE("Outcome positions preserve YES and NO quantities and honest empty/set
 }
 
 #include "../xorrpad/logic/decision-confirm.h"
+TEST_CASE("drawing a fee keeps the exact bytes the pad fingerprints and approves") {
+  for (auto side : {"buy", "sell"}) {
+    xorr::Signal signal{"0.001800","SOL","70.15358",side,"fee-check","5","meteora"};
+    JsonDocument wire;
+    auto trusted = wire["trusted"].to<JsonObject>();
+    trusted["fee"]=signal.fee;trusted["market"]=signal.market;trusted["price"]=signal.price;
+    trusted["side"]=signal.side;trusted["signalId"]=signal.id;trusted["size"]=signal.size;trusted["venue"]=signal.venue;
+    wire["signalId"]=signal.id;wire["fingerprint"]=xorr::fingerprint(signal);
+    xorr::DecisionConfirm confirm;REQUIRE(confirm.offer(wire,1));
+    const auto before=confirm.signal().canonical();
+    CHECK(xorr::displayFee(confirm.signal().fee)=="0.0018");
+    CHECK(confirm.signal().canonical()==before);
+    CHECK(xorr::fingerprint(confirm.signal())==wire["fingerprint"].as<std::string>());
+    trusted["fee"]="0.0018";CHECK_FALSE(confirm.offer(wire,1));
+  }
+  CHECK(xorr::displayFee("0.001712")=="0.001712");
+  CHECK(xorr::displayFee("0.000000")=="0");
+  CHECK(xorr::displayFee("unknown")=="unknown");
+}
+
 TEST_CASE("new proposal cannot inherit a held YES; trusted confirmations require fresh tap or hold") {
   xorr::Signal s{"0.01","pmamm:market:yes","0.5","yes","decision","150","pmamm"};
   JsonDocument d;d["signalId"]=s.id;d["fingerprint"]=xorr::fingerprint(s);d["holdThreshold"]=100.;

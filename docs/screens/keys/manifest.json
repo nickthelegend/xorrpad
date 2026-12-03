@@ -130,13 +130,14 @@
       "key": "buy",
       "anim": "buy",
       "earcon": "buy",
-      "frame": 119,
-      "at": "2026-12-01T12:18:02.669Z",
+      "frame": 212,
+      "at": "2026-12-03T10:13:06.193Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "still": "09-buy.png",
       "view": "decision",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:13:23.580Z"
     },
     {
       "n": 10,
@@ -336,13 +337,14 @@
       "key": "sell",
       "anim": "sell",
       "earcon": "sell",
-      "frame": 1198,
-      "at": "2026-12-01T12:19:09.140Z",
+      "frame": 1248,
+      "at": "2026-12-03T10:13:22.815Z",
       "ok": true,
       "answer": "SELL SOL $5 EXECUTE · press ✓",
       "still": "25-sell.png",
       "view": "decision",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:13:23.580Z"
     },
     {
       "n": 26,

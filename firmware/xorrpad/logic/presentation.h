@@ -91,6 +91,15 @@ inline std::string displayPrice(const std::string &raw) {
   }
   return buf;
 }
+/** Only remove insignificant trailing digits from the existing displayed precision. */
+inline std::string displayFee(const std::string &raw) {
+  auto drawn = displayPrice(raw);
+  if (drawn.find('.') != std::string::npos && drawn.find_first_not_of("0123456789.") == std::string::npos) {
+    while (!drawn.empty() && drawn.back() == '0') drawn.pop_back();
+    if (!drawn.empty() && drawn.back() == '.') drawn.pop_back();
+  }
+  return drawn;
+}
 /** The one-line status row (size-2 font, `columns` wide) shows a key's answer. One that does not fit scrolls as a
  * marquee in the same row and font instead of being cut with "...": it holds `holdMs`, moves one character every
  * `stepMs`, then holds on its last characters. labelHoldMs() keeps a long answer up long enough to be read. */

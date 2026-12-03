@@ -356,8 +356,8 @@ void drawConfirm(const PadState &pad, const ChartState &ch) {
   y = rows(y, {
     {"Venue", fold(pad.venue), XP_TEXT},
     {"Price", String("$") + String(xorr::displayPrice(pad.signalPrice.c_str()).c_str()), XP_TEXT},
-    // the drawn fee is rounded like the drawn price (xorr::displayPrice); the trusted fee the compare code covers is not
-    {"Fee", pad.signalFee == "unknown" ? String("Unknown") : String("$") + String(xorr::displayPrice(pad.signalFee.c_str()).c_str()), uint32_t(pad.signalFee == "unknown" ? XP_MUTED : XP_TEXT)},
+    // Trim zeros on the display copy. The compare code covers the original fee.
+    {"Fee", pad.signalFee == "unknown" ? String("Unknown") : String("$") + String(xorr::displayFee(pad.signalFee.c_str()).c_str()), uint32_t(pad.signalFee == "unknown" ? XP_MUTED : XP_TEXT)},
   });
   if (pad.fingerprint.length()) {
     // the code the desk and the phone show for this exact decision

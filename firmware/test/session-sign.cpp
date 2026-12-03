@@ -1,6 +1,7 @@
 #include "vendor/doctest.h"
 #include "../xorrpad/logic/session-sign.h"
 #include "../xorrpad/logic/venue-owner.h"
+#include "../xorrpad/logic/presentation.h"
 #include <fstream>
 #include <random>
 using namespace xorr::session;
@@ -144,6 +145,17 @@ TEST_CASE("attended venue owner signs only the fully reviewed message with a fre
  REQUIRE(xorr::venue::sign(root,a,bytes,3800,7,out));
  uint8_t signature[64];REQUIRE(xorr::unhex(out["signature"].as<std::string>(),signature,64));
  CHECK(Ed25519::verify(signature,pub,bytes.data(),bytes.size()));
+ const auto comparedMessage = a.get().message.hash;
+ const auto originalBytes = bytes;
+ const auto originalSignature = out["signature"].as<std::string>();
+ const std::string wireFee = "0.001800";
+ CHECK(xorr::displayFee(wireFee)=="0.0018");
+ CHECK(wireFee=="0.001800");
+ CHECK(bytes==originalBytes);
+ CHECK(a.get().message.hash==comparedMessage);
+ JsonDocument redrawn;REQUIRE(xorr::venue::sign(root,a,bytes,3800,7,redrawn));
+ CHECK(redrawn["signature"].as<std::string>()==originalSignature);
+ CHECK(Ed25519::verify(signature,pub,originalBytes.data(),originalBytes.size()));
  v.blind=true;CHECK_FALSE(xorr::venue::order(v));
 }
 
