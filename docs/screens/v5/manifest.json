@@ -395,72 +395,72 @@
       "screen": "prediction",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "prediction",
         "network": "Local fork",
-        "id": "cd04d2a4-a15f-4690-8dc5-ce2cbdf77c7f",
+        "id": "a46418ec-693d-4a41-96a2-79c87782cbec",
         "venue": "XORR Markets",
-        "creator": "BkoHj9UqRZjVZYzUHgVQzkqKxAN89D3e9cSExEzocVnL",
-        "market": "D145qnfcTCk36rWWma3VbcEmKEKYBxx7EYDLam266TtK",
+        "creator": "Eu3JjUM1h88mXjJ93SLiWwyvKHyipdmixHpD3gzLh4a7",
+        "market": "ASQzRpUsc1rZNq7vExrezuV4gMZESiLPXTZNGhoATYyG",
         "headline": "Fork market, no oracle",
         "detail": "XORR fork trade-path test, no oracle",
-        "expires": "2026-12-03T11:13:58.000Z",
+        "expires": "2026-12-03T12:23:40.000Z",
         "index": 1,
         "total": 1,
-        "window": "Closes 11:13 UTC",
+        "window": "Closes 12:23 UTC",
         "yesCents": 50,
         "noCents": 50,
         "refresh": false
       },
       "sha256": {
-        "prediction.png": "69bd8ec2db1e5d02c2cc112da76646c1e6cea35b101a406dae66e2fa6027f700",
-        "prediction@2x.png": "1d477482a6a0c1b3ef250330f0f50120c4dfe213194ff94e1031bd78b92971e9"
+        "prediction.png": "ee024d6ca0e339d6fbe050392c6e5707105b9ad47ead154eac6d78c1cf5c6af4",
+        "prediction@2x.png": "452acdbe4f7052c8fa3825ba5c5b2fcb7fc9a02a67dee611e1e2e60b26eeca1f"
       }
     },
     {
       "screen": "prediction_no",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "prediction",
         "network": "Local fork",
-        "id": "2b93c805-6ad5-474d-a5c6-c597e41e074c",
+        "id": "a1ba3c5d-7952-42e6-81bc-2d44ddc55b81",
         "venue": "XORR Markets",
-        "creator": "BkoHj9UqRZjVZYzUHgVQzkqKxAN89D3e9cSExEzocVnL",
-        "market": "D145qnfcTCk36rWWma3VbcEmKEKYBxx7EYDLam266TtK",
+        "creator": "Eu3JjUM1h88mXjJ93SLiWwyvKHyipdmixHpD3gzLh4a7",
+        "market": "ASQzRpUsc1rZNq7vExrezuV4gMZESiLPXTZNGhoATYyG",
         "headline": "Fork market, no oracle",
         "detail": "XORR fork trade-path test, no oracle",
-        "expires": "2026-12-03T11:13:58.000Z",
+        "expires": "2026-12-03T12:23:40.000Z",
         "index": 1,
         "total": 1,
-        "window": "Closes 11:13 UTC",
+        "window": "Closes 12:23 UTC",
         "yesCents": 53,
         "noCents": 47,
         "refresh": false
       },
       "sha256": {
-        "prediction_no.png": "bdf5374001f8f67cf153fafa2b53d57cba2346ee894a899073ca73404bd2e888",
-        "prediction_no@2x.png": "b5caabcea5bf78b3bc7b0bc8279ba8d524bf3ae85b4524fda687ddc0e665ad00"
+        "prediction_no.png": "a3d0f3b4d9daaaaa016ab2ef42d686ca6ff9751427fa978c83cb0d8387018b0f",
+        "prediction_no@2x.png": "704be50e500f71a52af1dda81b8c69163e9689f522a7e4121c81b265a41a68c0"
       }
     },
     {
       "screen": "desk_error",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "error",
-        "headline": "Action unavailable",
+        "headline": "Refresh prediction ticket",
         "detail": "Refresh prediction ticket"
       },
       "sha256": {
-        "desk_error.png": "184751f3bf22f1362c63f2b5cf02e144500866edfacb972a4808b80b4896ab3c",
-        "desk_error@2x.png": "3b874f574c003359d02d46d19c57692154f47e5521b9b64eeba6d88a0bf79500"
+        "desk_error.png": "5e1980afc11ca1818ef120756606df65cbadcc78140345da217fad7a2dabf83b",
+        "desk_error@2x.png": "662d7573adc4fa34682ea2be0f9a4e5fd4234175c75855c4fbaefb92fe81691a"
       }
     },
     {
@@ -1793,11 +1793,11 @@
       "screen": "prediction_no_market",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "f24eace5-4c6b-4aac-9c71-309bd309ace8",
+        "id": "077eb583-2827-4766-a07a-008e1834a609",
         "venue": "XORR Markets",
         "network": "Local fork",
         "headline": "Markets unavailable",
@@ -1832,11 +1832,11 @@
       "screen": "prediction_positions_empty",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "55b34df0-db7e-4b4e-849f-d8e564e0a9e8",
+        "id": "65204080-6d1d-4386-8a69-79a68c3bd7f1",
         "venue": "XORR Markets",
         "network": "Local fork",
         "headline": "No positions",
@@ -1855,7 +1855,7 @@
             "detail"
           ]
         ],
-        "detail": "Pad venue owner ANQhS7QnPMFb5vEgtquBX58B658z2ZnzRBj37dHb5sUu",
+        "detail": "Pad venue owner EF2woLbTeg6DnpqsJK3ApfDHn7bYtrvqS5C9LaikrBnD",
         "refresh": false
       },
       "sha256": {
@@ -1867,18 +1867,18 @@
       "screen": "prediction_browse",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "a1ee9a00-7d28-410f-af37-b9d7d6838c0d",
+        "id": "7323351f-01d0-49d2-8860-5fee44b1b4e7",
         "venue": "XORR Markets",
         "network": "Local fork",
         "headline": "Fork market, no oracle",
         "rows": [
           [
             "Closes UTC",
-            "11:13:58"
+            "12:23:40"
           ]
         ],
         "actions": [
@@ -1911,19 +1911,19 @@
         "refresh": false
       },
       "sha256": {
-        "prediction_browse.png": "6746a13c404ec78578f18093db42209e5f4db461f413902aaf51a8647ea3c49d",
-        "prediction_browse@2x.png": "beff1598607f8412cec5813f08f6f7821e534ac1a19266f39ffea3c1377dde2d"
+        "prediction_browse.png": "82fee07c3c7c5f446a762e2f3a95e6d3e97caff939a98c3c63ee5365936f32de",
+        "prediction_browse@2x.png": "ee65e9604a4ecc2e9fce6d9892ea14a3ae6e1027dab63ece2446bc267c79730f"
       }
     },
     {
       "screen": "prediction_position_yes",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "4d6f38eb-8333-42d5-ac68-8a12a78d948a",
+        "id": "1409cbbe-92d3-4486-bec2-774fb359e3c2",
         "venue": "XORR Markets",
         "network": "Local fork",
         "headline": "YES \u00b7 9.5101 shares",
@@ -1938,7 +1938,7 @@
           ],
           [
             "PnL",
-            "$-0.2626"
+            "$-0.2631"
           ]
         ],
         "actions": [
@@ -1955,26 +1955,26 @@
             "detail"
           ]
         ],
-        "detail": "XORR fork trade-path test, no oracle \u00b7 D145qnfcTCk36rWWma3VbcEmKEKYBxx7EYDLam266TtK \u00b7 Open",
+        "detail": "XORR fork trade-path test, no oracle \u00b7 ASQzRpUsc1rZNq7vExrezuV4gMZESiLPXTZNGhoATYyG \u00b7 Open",
         "refresh": false
       },
       "sha256": {
-        "prediction_position_yes.png": "75027720710e6c8fbfd64ed0a015c928a8ebb57d96300485f8740e5762a19c9e",
-        "prediction_position_yes@2x.png": "b649937ac04b4f56514f8d2d6331ae8287c24bb411bd3f5b453106563b5aa6f7"
+        "prediction_position_yes.png": "00cde5cd9db61e11c616c1a52ae2ae37a354c2781c930c69ef4f4274df9d9930",
+        "prediction_position_yes@2x.png": "8b7fdcb31b82022bb7a204ba18faa806c6805820ce7e43d97c3ffb0abd0e6449"
       }
     },
     {
       "screen": "prediction_position_no",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "type": "hardware",
         "page": "market_tools",
-        "id": "a53e82c1-dc80-4e10-805c-d66cce03549e",
+        "id": "55d2f9e2-60e2-4fb5-8cdc-1833cc46c004",
         "venue": "XORR Markets",
         "network": "Local fork",
-        "headline": "NO \u00b7 10.0889 shares",
+        "headline": "NO \u00b7 10.0884 shares",
         "rows": [
           [
             "Average",
@@ -1986,7 +1986,7 @@
           ],
           [
             "PnL",
-            "$0.0632"
+            "$0.0634"
           ]
         ],
         "actions": [
@@ -2003,40 +2003,40 @@
             "detail"
           ]
         ],
-        "detail": "XORR fork trade-path test, no oracle \u00b7 D145qnfcTCk36rWWma3VbcEmKEKYBxx7EYDLam266TtK \u00b7 Open",
+        "detail": "XORR fork trade-path test, no oracle \u00b7 ASQzRpUsc1rZNq7vExrezuV4gMZESiLPXTZNGhoATYyG \u00b7 Open",
         "refresh": false
       },
       "sha256": {
-        "prediction_position_no.png": "b004f420ccfb5639f30c153303a3d7db8b71c5cab02474c8e33101d94b426440",
-        "prediction_position_no@2x.png": "341b78a1a644875c0f8d2a647f2956d8f398171e6ef751196c11fe8e5e0ad6be"
+        "prediction_position_no.png": "9a61e2d368e545a0935d361f6206f2140c16c52493957ceb984b67b295c82622",
+        "prediction_position_no@2x.png": "dad936600d9d0de86772a6da8cf1c3299cb1057082ef2e46979d8bd9723aee92"
       }
     },
     {
       "screen": "prediction_yes_review",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "page": "prediction_yes_review",
         "row": "Desk quote: XORR Markets"
       },
       "sha256": {
-        "prediction_yes_review.png": "e84a03aa94d944c1493c0649c9b4af973b9dab9b1a3d6593a045f6b058821f15",
-        "prediction_yes_review@2x.png": "dc8502959f6cef06d2a854accc667566d1775be7d3ffa3d472c25adbd074a4be"
+        "prediction_yes_review.png": "b70d6c3bd300d149487a71b3d804358ccdc6b5c1283b822be9aea9b81c06f75b",
+        "prediction_yes_review@2x.png": "dc492fa99c76bf663f06e6536c664ecf2fad25b7740a9d1751d59c2cc517f288"
       }
     },
     {
       "screen": "prediction_no_review",
       "from": "docs/proof/pad-predict.json",
       "what": "Paired pad venue record",
-      "capturedAt": "2026-12-03T11:08:35.052Z",
+      "capturedAt": "2026-12-03T12:18:16.849Z",
       "desk_answer": {
         "page": "prediction_no_review",
         "row": "Desk quote: XORR Markets"
       },
       "sha256": {
-        "prediction_no_review.png": "955e88fb43314efa98fc5fcbacd71f4a40e88890c8516f501cebf72b0916d62f",
-        "prediction_no_review@2x.png": "cf4b290c437b37ba8787062ceb247e52573bb73bb6f3168dca2a8bf9698938f1"
+        "prediction_no_review.png": "ee952391ab8e470d833f401971f6a5f0fb2d8553cd480bde167314db747e9262",
+        "prediction_no_review@2x.png": "0b0115c29a082c6f9f44d0a111f44d358178c44b89c55b5e645093045040141e"
       }
     },
     {

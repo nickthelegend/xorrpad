@@ -1,5 +1,5 @@
 import {scanRecord} from './pad-scan.mjs';
-import { declinedHeadline, errorHeadline, replyHeadline } from "./pad-headline.mjs";
+import { declinedHeadline, errorHeadline, hardwareErrorHeadline, replyHeadline } from "./pad-headline.mjs";
 import {journalRecord} from "./pad-journal.mjs";
 import {marketHours} from "./xstocks.mjs";
 import {DEFAULT_SOUNDS,validateSounds} from "../renderer/ui/earcons.mjs";
@@ -1505,7 +1505,7 @@ export class PadLink extends EventEmitter {
           const record=await this.hardwareAction(m,p);
           this.send(p,{...record,refresh:m.refresh===true});
         }
-        catch (e) { this.send(p, {type:"hardware", page:"error", headline:"Action unavailable", detail:String(e.message).slice(0,360)}); }
+        catch (e) { this.send(p, {type:"hardware", page:"error", headline:hardwareErrorHeadline(e.message), detail:String(e.message).slice(0,360)}); }
         finally { p.hardwareBusy = false; }
         return;
       }

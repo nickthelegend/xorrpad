@@ -14,6 +14,12 @@ export function errorHeadline(message) {
   if (/busy|timeout|did not answer|unavailable/i.test(m)) return "Desk busy, try again";
   return "Refused";
 }
+/** Desk action failures whose recovery fits on the pad. Keep provider diagnostics in Detail. */
+export function hardwareErrorHeadline(message) {
+  const known = ["No grant to revoke", "Select grant owner pad", "Refresh prediction ticket",
+    "Refresh perp ticket", "Clear review refused", "Connect a pad venue owner", "Open this Jupiter position first"];
+  return known.includes(message) ? message : "Action unavailable";
+}
 /** The operator declined the proposal identified in the desk acknowledgement. */
 export function declinedHeadline(answer) {
   if (answer.state === "expired") return "Decision expired";

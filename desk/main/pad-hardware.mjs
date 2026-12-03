@@ -22,7 +22,7 @@ export async function hardwareAction(action, agentDesk, grants, peer, m={}) {
     if (action==="desk:set") await grants.setPadLimits({device:peer.device,perTradeUsd:m.per,dailyUsd:m.day,minutes:m.minutes,keepExpiry:m.keepExpiry});
     if (action==="desk:revoke") {
       const meta=grants.meta();
-      if (!meta || meta.cluster!=="devnet" || meta.device!==peer.device) throw Error("Select grant owner pad");
+      if (!meta || meta.cluster!=="devnet" || meta.device!==peer.device) throw Error(!meta ? "No grant to revoke" : "Select grant owner pad");
       await grants.revoke({device:peer.device});
     }
     const meta=grants.meta(), chain=meta && !meta.revokedAt ? await (await grants.trader()).status() : null;

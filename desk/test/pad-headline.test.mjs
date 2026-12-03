@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyHeadline, keySummary, noSetupHeadline, errorHeadline, replyHeadline } from "../main/pad-keys.mjs";
 
-import { declinedHeadline } from "../main/pad-headline.mjs";
+import { declinedHeadline, hardwareErrorHeadline } from "../main/pad-headline.mjs";
 
 test("NO identifies the declined proposal and preserves an expiry", () => {
   const proposal = {signal: {side: "SELL", symbol: "SOL"}};
@@ -70,4 +70,10 @@ test("MIC headlines start with the spoken answer after a greeting", () => {
   assert.equal(replyHeadline("Short answer: you don't have an open SOL position. Memory shows a fill."), "No open SOL position");
   assert.equal(replyHeadline("There are no open positions in SOL right now."), "No open SOL position");
   assert.equal(replyHeadline("SOL is up."), "SOL is up");
+});
+
+test("hardware errors put known recovery on screen and keep raw diagnostics in detail", () => {
+  for(const reason of ["No grant to revoke","Select grant owner pad","Refresh prediction ticket","Clear review refused"])
+    assert.equal(hardwareErrorHeadline(reason),reason);
+  assert.equal(hardwareErrorHeadline("request failed at https://provider.invalid/data"),"Action unavailable");
 });

@@ -1255,17 +1255,17 @@
       "still": "49-desk-error.png",
       "labels": [
         "Hardware desk",
-        "Action unavailable",
+        "No grant to revoke",
         "Back",
         "Detail"
       ],
       "view": "error",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:17:57.440Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "5ZCxw6xkfYsbKW46CWLzMTQ3ZGVTf8CRj3Ni3yf6D12F",
+        "snapshotSlot": 476967860,
+        "snapshotAt": "2026-12-03T12:17:34.455Z"
       }
     },
     {
