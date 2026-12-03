@@ -1,4 +1,6 @@
-/** Tools only read or propose. Acceptance, signing and policy writes are absent. */
+/** Tools only read or propose. Acceptance, signing and policy writes are absent. The one commitment is
+ * hire_strategy: it hires a real listing with its spend capped at the desk's daily strategy cap
+ * (strategy-voice.mjs); each signal is then paid by the desk scheduler, and KILL cancels every hire. */
 import { validateBacktest } from './backtest.mjs';
 import { validatePrediction } from './prediction-backtest.mjs';
 const object = (properties={},required=[]) => ({type:'object',properties,required,additionalProperties:false});
@@ -19,6 +21,9 @@ export const TOOLS = [
     strike:number,liquidityUsdc:number,lookback:{type:'integer',minimum:2,maximum:500},minEdgePct:{type:'number',minimum:0,maximum:100},
   },['symbol','from','to'])},
   {name:'explain_refusal',description:'Return the exact gate rule and reasons for a signal refusal.',parameters:object({signalId:str},['signalId'])},
+  {name:'strategies',description:'Read the strategy market: each listing\'s author agent, strategy, asset, USDC price per signal and record (signals sold, earnings). Answer "what strategies are there" in one or two sentences from it.',parameters:object()},
+  {name:'my_strategies',description:'The strategies this desk is running: active hires (spent of cap) and running bots.',parameters:object()},
+  {name:'hire_strategy',description:'Hire a listed strategy by its author\'s name (e.g. "Momo") or listing id. Spend is capped at the desk\'s daily strategy cap; each delivered signal pays the author in USDC. Say the price per signal and the cap.',parameters:object({name:str,maxSpendUsd:number},['name'])},
 ];
 function ruleCondition() {
   const value={anyOf:[{type:'number'},object({indicator:{enum:['close','sma','ema','rsi','returnPct','relativeVolume']},period:{type:'integer',minimum:2,maximum:500}},['indicator'])]};
@@ -54,6 +59,9 @@ export async function executeTool(name,args,{request,signals}) {
     return request(args.venue === 'phoenix' ? '/perps/positions?'+query(args.owner?{authority:args.owner}:{}) : '/pm/positions?'+query(args.owner?{owner:args.owner}:{}));
   }
   if (name === 'pm_markets') return request('/pm/markets');
+  if (name === 'strategies') return request('/autopilot/strategies');
+  if (name === 'my_strategies') return request('/autopilot/strategies/mine');
+  if (name === 'hire_strategy') return request('/autopilot/strategies/hire',args);
   if (name === 'pm_stats') return request('/pm/stats');
   if (name === 'backtest') {
     const {kind,...input}=args;

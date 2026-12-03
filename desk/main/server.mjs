@@ -34,6 +34,7 @@ import { assemblePrompt, proposalSpeech } from './persona.mjs';
 import { hardwareAction } from "./pad-hardware.mjs";
 import { plainSpeech, sayUsd, sayAsset, sayVenue } from "./spoken.mjs";
 import { AgentCalls } from "./agent-calls.mjs";
+import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
 import {verifyManifestSignature,verifyManifest} from "./pad-v2.mjs";
@@ -214,7 +215,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   // Agent calls: the agent raises one gated, spoken trade idea at a time while the Autopilot runs.
   const agentCalls = new AgentCalls({ signals, publish:e => signals.publish(e), notify:(...a) => agentDesk.notify(...a),
     find:async () => (await import("./pad-keys.mjs")).agentCall({ state, note, recordScan, heldQty, pendingSignal }, mem, signals) });
-  agentDesk.calls = agentCalls;
+  agentDesk.calls = agentCalls; keyDesk = agentDesk;
   const grants = () => {
     if(!grantDesk){grantDesk=new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n),isArmed:() => state.armed});grantDesk.autopilot.extend(agentDesk.extension());
       grantDesk.autopilot.onTick=() => agentCalls.consider({ origin:"autopilot" }).catch(e => signals.publish({ type:"agent_call_error", error:e.message }));}
@@ -270,6 +271,9 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   }
   async function voiceAnswer(transcript,device) {
     if(!transcript.trim())return "I didn't catch that. Say it again, ser.";
+    // "What strategies are there?", "hire Momo", "which strategies am I running?": the real market, answered directly.
+    const strategy=strategyIntent(transcript);
+    if(strategy)return (await answerStrategy(strategy,agentDesk)).speech;
     const answer=await answerAgent(transcript,{chatId:voiceChats.get(device),title:`Voice · ${device}`,voice:true});
     voiceChats.set(device,answer.chatId);
     return answer.text;
@@ -1286,10 +1290,11 @@ async function heldQty(executor, symbol) {
   } catch { return null; }
 }
 
+let keyDesk = null; // the AgentDesk createServer made: MIC strategy questions read and hire on it
 async function onKey(mem, id, options = {}, signals, executor) {
   // Every key's job lives in pad-keys.mjs (docs/KEYS.md); this desk's state and helpers are handed in.
   const { padKey } = await import("./pad-keys.mjs");
-  return padKey({ state, note, recordScan, heldQty, pendingSignal }, mem, id, options, signals, executor);
+  return padKey({ state, note, recordScan, heldQty, pendingSignal, agentDesk: keyDesk }, mem, id, options, signals, executor);
 }
 
 

@@ -22,6 +22,7 @@ import { readScan } from "./pad-scan.mjs";
 import { scan } from "./scan.mjs";
 import { parseIntent, think } from "./voice.mjs";
 import { errorHeadline, replyHeadline } from "./pad-headline.mjs";
+import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
 export { errorHeadline, replyHeadline };
 
 /** The job of every key id the pad's default keymap sends, plus the knob. */
@@ -430,6 +431,13 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
     const text = typeof options.text === "string" ? options.text.trim() : "";
     if (!text || text.length > 2000)
       return { ok: false, error: "MIC streams to /voice from the pad (hold MIC or the knob and speak); from the desk send {id:'mic', text}" };
+    const strategy = strategyIntent(text);
+    if (strategy) {
+      const a = await answerStrategy(strategy, ctx.agentDesk);
+      await mem.journal({ evaluated: { heard: text }, acted: { action: strategy.kind === "hire" && a.ok ? "HIRED" : "ANSWERED", executed: false }, forward: { reply: a.text } });
+      note(`mic "${text.slice(0, 40)}" -> strategy ${strategy.kind}`);
+      return { ok: true, heard: text, reply: a.speech, detail: a.text, brain: "desk", strategy: strategy.kind };
+    }
     const brief = await mem.recallBrief();
     const market = await getMarket([state.market]).catch(() => ({ prices: {} }));
     const sig = parseIntent(text, state.agent, state.market);

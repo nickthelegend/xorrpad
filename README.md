@@ -360,6 +360,13 @@ most one call per `XORR_AGENT_CALL_MINUTES` (default 5). `POST /autopilot/call` 
 `GET /autopilot/calls` lists recent calls. Every spoken line goes through `desk/main/spoken.mjs`, which
 uses plain words and rounded numbers and drops ids, signatures and URLs. The screen keeps the exact text.
 
+**Strategies by voice and chat.** Ask "What strategies are there?", "Hire Momo" or "Which strategies am I
+running?" on the MIC, by typing, or in desk chat. The desk answers from the real strategy market:
+author, price per signal, and signals sold. A hire by author name is capped at the desk's daily strategy
+cap, and each delivered signal is a real USDC payment. Without a reachable Solana RPC, the hire fails with
+`Setup required`. Routes: `GET /autopilot/strategies`, `GET /autopilot/strategies/mine` and
+`POST /autopilot/strategies/hire`.
+
 **BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
 
 ### Keeper, backtest and landing
