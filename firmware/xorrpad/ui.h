@@ -198,7 +198,12 @@ inline String detailText(const PadState &pad, uint32_t now) {
   }
   if (pad.errorCode.length()) return "ACTION NEEDED\n" + fold(pad.errorCode) + "\n" + fold(pad.errorFix);
   if (pad.reply.length()) return "AGENT REPLY\n" + fold(pad.reply) + (pad.voiceOff.length() ? "\nVoice off: " + fold(pad.voiceOff) : String());
-  if (answer) return xorr::agentDetailText(fold(pad.lastKeyLabel).c_str()).c_str();
+  if (answer) {
+    const auto full = fold(pad.lastKeyLabel);
+    const auto bot = xorr::botDisplay(full.c_str());
+    if (pad.keyAnim.kind == xorr::KeyAnim::BotToggle && !bot.name.empty() && !bot.hasDetail) return String();
+    return xorr::agentDetailText(full.c_str()).c_str();
+  }
   if (padScanVisible(pad, now)) {
     String m;
     for (const auto &k : pad.scan.markets) { if (m.length()) m += ", "; m += k.symbol.c_str(); if (!k.error.empty()) m += " (N/A)"; }
@@ -733,12 +738,14 @@ static void drawAnswer(const PadState &pad, uint32_t now) {
   String name = answerName(fold(pad.lastKeyLabel));
   if (!answered || !name.length()) name = fold(pad.animLabel);
   const int tx = 96, tw = W - M - tx;
+  const auto bot = answered && a.kind == KeyAnim::BotToggle ? xorr::botDisplay(pad.lastKeyLabel.c_str()) : xorr::BotDisplay{};
+  if (!bot.name.empty()) name = bot.name.c_str();
   xp_eyebrow(S, upper(name).c_str(), tx, BAR + 32);
   // the headline on up to two lines (an older desk's long answer is cut there; its whole text is the detail page)
-  const String h = answered ? (pad.lastKeyHeadline.length() ? fold(pad.lastKeyHeadline) : answerHeadline(pad, 2 * tw - 40)) : String("Asking the desk\xE2\x80\xA6");
+  const String h = !bot.name.empty() ? String(bot.on ? "Bot on" : "Bot off") : answered ? (pad.lastKeyHeadline.length() ? fold(pad.lastKeyHeadline) : answerHeadline(pad, 2 * tw - 40)) : String("Asking the desk\xE2\x80\xA6");
   lv_obj_t *hl = xp_wrap(xp_text_at(S, &xp_inter_20, XP_TEXT, h.c_str(), tx, BAR + 50), tw);
   lv_label_set_long_mode(hl, LV_LABEL_LONG_DOT); lv_obj_set_height(hl, 2 * lv_font_get_line_height(&xp_inter_20));
-  if (answered && fold(pad.lastKeyLabel) != fold(pad.lastKeyHeadline)) xp_badge_at(S, "Knob: full answer", 3, tx, BAR + 106);
+  if (answered && (bot.name.empty() ? fold(pad.lastKeyLabel) != fold(pad.lastKeyHeadline) : bot.hasDetail)) xp_badge_at(S, "Knob: full answer", 3, tx, BAR + 106);
   const bool on = a.kind == KeyAnim::BotToggle && a.value == 1;
   pills("Ask again", on ? "Hold: bot off" : "Hold: bot on");
 }

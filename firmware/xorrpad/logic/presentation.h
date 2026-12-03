@@ -22,6 +22,19 @@ inline std::string agentDetailText(const std::string &answer) {
   if (end == std::string::npos) return "ANSWER\n" + answer;
   return answer.substr(0, end) + "\n" + answer.substr(end + sizeof(" · ") - 1);
 }
+struct BotDisplay {
+  std::string name;
+  bool on = false, hasDetail = false;
+};
+inline BotDisplay botDisplay(const std::string &summary) {
+  const auto cut = summary.find(" BOT ");
+  if (!cut || cut == std::string::npos) return {};
+  const auto state = summary.substr(cut + 5);
+  const auto detail = state.find(" · ");
+  const auto status = state.substr(0, detail);
+  if (status != "ON" && status != "OFF") return {};
+  return {summary.substr(0, cut), status == "ON", detail != std::string::npos && detail + 4 < state.size()};
+}
 struct Fund { bool visible=false; std::string address,uri,cluster; };
 struct PortfolioRow { std::string symbol; double amount=0,usd=0; bool hasUsd=false; };
 struct Portfolio {

@@ -1300,26 +1300,26 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 37,
-      "at": "2026-12-03T11:05:01.161Z",
+      "at": "2026-12-03T12:23:15.646Z",
       "ok": true,
-      "answer": "MOMENTUM BOT ON · SPYx +0.2% over 24h is inside the ±2% trigger",
+      "answer": "MOMENTUM BOT ON · SPYx -0.35% over 24h is inside the ±2% trigger",
       "still": "51-momentum-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
-        "MOMENTUM BOT ON",
-        "Momentum bot on",
+        "07:23 NY",
+        "MOMENTUM",
+        "Bot on",
         "Knob: full answer",
         "Ask again",
         "Hold: bot off"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1328,26 +1328,25 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 93,
-      "at": "2026-12-03T11:05:01.949Z",
+      "at": "2026-12-03T12:23:17.407Z",
       "ok": true,
       "answer": "MOMENTUM BOT OFF",
       "still": "52-momentum-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
-        "BOT OFF",
-        "Momentum bot off",
-        "Knob: full answer",
+        "07:23 NY",
+        "MOMENTUM",
+        "Bot off",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1356,26 +1355,26 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 149,
-      "at": "2026-12-03T11:05:02.673Z",
+      "at": "2026-12-03T12:23:18.127Z",
       "ok": true,
       "answer": "GRID BOT ON · no remembered entry for SPYx: grid needs one to ladder from",
       "still": "53-grid-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
-        "GRID BOT ON",
-        "Grid bot on",
+        "07:23 NY",
+        "GRID",
+        "Bot on",
         "Knob: full answer",
         "Ask again",
         "Hold: bot off"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1384,26 +1383,25 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 205,
-      "at": "2026-12-03T11:05:03.521Z",
+      "at": "2026-12-03T12:23:18.903Z",
       "ok": true,
       "answer": "GRID BOT OFF",
       "still": "54-grid-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
-        "BOT OFF",
-        "Grid bot off",
-        "Knob: full answer",
+        "07:23 NY",
+        "GRID",
+        "Bot off",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1412,26 +1410,26 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 261,
-      "at": "2026-12-03T11:05:04.269Z",
+      "at": "2026-12-03T12:23:19.635Z",
       "ok": true,
       "answer": "DCA BOT ON · recurring buy every 24h",
       "still": "55-dca-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "DCA BOT ON",
-        "Dca bot on",
+        "07:23 NY",
+        "DCA",
+        "Bot on",
         "Knob: full answer",
         "Ask again",
         "Hold: bot off"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1440,26 +1438,25 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 317,
-      "at": "2026-12-03T11:05:05.218Z",
+      "at": "2026-12-03T12:23:20.576Z",
       "ok": true,
       "answer": "DCA BOT OFF",
       "still": "56-dca-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "BOT OFF",
-        "Dca bot off",
-        "Knob: full answer",
+        "07:23 NY",
+        "DCA",
+        "Bot off",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1468,26 +1465,26 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 373,
-      "at": "2026-12-03T11:05:05.949Z",
+      "at": "2026-12-03T12:23:21.316Z",
       "ok": true,
       "answer": "RISK BOT ON · no remembered position is past its 8% stop",
       "still": "57-risk-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "RISK BOT ON",
-        "Risk bot on",
+        "07:23 NY",
+        "RISK",
+        "Bot on",
         "Knob: full answer",
         "Ask again",
         "Hold: bot off"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1496,26 +1493,25 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 429,
-      "at": "2026-12-03T11:05:06.773Z",
+      "at": "2026-12-03T12:23:22.089Z",
       "ok": true,
       "answer": "RISK BOT OFF",
       "still": "58-risk-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "BOT OFF",
-        "Risk bot off",
-        "Knob: full answer",
+        "07:23 NY",
+        "RISK",
+        "Bot off",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1524,26 +1520,26 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 485,
-      "at": "2026-12-03T11:05:07.531Z",
+      "at": "2026-12-03T12:23:22.765Z",
       "ok": true,
       "answer": "YIELD BOT ON · idle USDC 0 is not above the 100 buffer",
       "still": "59-yield-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "YIELD BOT ON",
-        "Yield bot on",
+        "07:23 NY",
+        "YIELD",
+        "Bot on",
         "Knob: full answer",
         "Ask again",
         "Hold: bot off"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1552,26 +1548,25 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 541,
-      "at": "2026-12-03T11:05:08.330Z",
+      "at": "2026-12-03T12:23:23.655Z",
       "ok": true,
       "answer": "YIELD BOT OFF",
       "still": "60-yield-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "BOT OFF",
-        "Yield bot off",
-        "Knob: full answer",
+        "07:23 NY",
+        "YIELD",
+        "Bot off",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1580,26 +1575,26 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 597,
-      "at": "2026-12-03T11:05:09.075Z",
+      "at": "2026-12-03T12:23:24.344Z",
       "ok": true,
       "answer": "REBALANCE BOT ON · no remembered positions to rebalance",
       "still": "61-rebalance-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "REBALANCE BOT ON",
-        "Rebalance bot on",
+        "07:23 NY",
+        "REBALANCE",
+        "Bot on",
         "Knob: full answer",
         "Ask again",
         "Hold: bot off"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {
@@ -1608,26 +1603,25 @@
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 653,
-      "at": "2026-12-03T11:05:09.912Z",
+      "at": "2026-12-03T12:23:25.182Z",
       "ok": true,
       "answer": "REBALANCE BOT OFF",
       "still": "62-rebalance-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
-        "BOT OFF",
-        "Rebalance bot off",
-        "Knob: full answer",
+        "07:23 NY",
+        "REBALANCE",
+        "Bot off",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:23:41.456Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
+        "snapshotSlot": 476969383,
+        "snapshotAt": "2026-12-03T12:23:00.850Z"
       }
     },
     {

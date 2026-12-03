@@ -361,3 +361,12 @@ TEST_CASE("positions use neutral ink at the precision of the displayed P&L") {
   CHECK(xorr::displayPnl(0.006).direction == 1);
   CHECK(xorr::displayPnl(NAN).amount == "$--");
 }
+
+TEST_CASE("bot status shows its agent, switch state and only real detail") {
+  const auto on=xorr::botDisplay("MOMENTUM BOT ON · SPYx is inside the trigger");
+  CHECK(on.name=="MOMENTUM"); CHECK(on.on); CHECK(on.hasDetail);
+  const auto off=xorr::botDisplay("DCA BOT OFF");
+  CHECK(off.name=="DCA"); CHECK_FALSE(off.on); CHECK_FALSE(off.hasDetail);
+  CHECK(xorr::botDisplay("GRID · no remembered entry").name.empty());
+  CHECK(xorr::botDisplay("GRID BOT BUSY").name.empty());
+}
