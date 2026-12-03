@@ -14,9 +14,10 @@
  * presses that part of the pad beat on the paired pad and films its screen through the firmware renderer
  * (tools/uipreview/keyframes) with the earcons it played; GET /info for the ids the recorder needs. */
 import path from "node:path";
+import { randomInt } from "node:crypto";
 import net from "node:net";
 import http from "node:http";
-import { readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
+import { readFile, writeFile, mkdir, mkdtemp, symlink } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -34,6 +35,13 @@ if (process.env.XORR_LOCALFORK !== "1" || !RPC || !DIR || process.env.PMAMM_RPC 
 }
 await mkdir(path.join(DIR, "film-desk"), { recursive: true, mode: 0o700 });
 const data = await mkdtemp(path.join(DIR, "film-desk", "run-"));
+// A judging run can share public candle responses between private ledgers.
+// History validates the provider URL, timestamp and expiry before reuse.
+if (process.env.XORR_CAPTURE_HISTORY_DIR) {
+  const history = path.resolve(process.env.XORR_CAPTURE_HISTORY_DIR);
+  await mkdir(history, {recursive:true, mode:0o700});
+  await symlink(history, path.join(data, "history"), "dir");
+}
 process.env.XORR_USER_DATA = data;
 process.env.PAD_TOKEN ||= "xorr-film";
 process.env.XORR_AGENT_TICK_SEC ||= "10";
@@ -47,7 +55,8 @@ const conn = new Connection(RPC, "confirmed");
 const key = async f => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(await readFile(path.join(DIR, "keys", f), "utf8"))));
 const mem = new Memory({ db: path.join(data, "memory.db") }), server = createServer(mem);
 await new Promise(r => server.listen(8710, "127.0.0.1", r));
-const pad = new SessionPadSimulator({ device: "xorrpad-film", sessionStateFile: path.join(data, "pad-accounting.json"), serial: true });
+const pairingCode = String(randomInt(1000000)).padStart(6, "0");
+const pad = new SessionPadSimulator({ device: "xorrpad-film", code: pairingCode, sessionStateFile: path.join(data, "pad-accounting.json"), serial: true });
 pad.firmware = "4.0.0";
 await pad.listen(8716);
 const inbox = [], latest = new Map();
@@ -95,6 +104,11 @@ for (const [name, bps] of [["SOL above 80 in 1h", 5600], ["BTC above 90k in 1h",
 // The operator's first-run step (the desk seeds remembered limits) and a $5 knob size, as keys-capture does.
 await api("/memory/seed", {}); await api("/size", { usd: 5 });
 // The desk's agent wallet (pays hired strategies), created through the desk's own route.
+// Keep the real pre-wallet response for the setup state on this disposable desk.
+const setupKey = pad.key("portfolio");
+await pad.waitFor(m => m.type === "result" && m.id === setupKey);
+const walletSetup = pad.history.findLast(m => m.type === "portfolio" && m.message);
+if (walletSetup) latest.set("walletSetup", walletSetup);
 const agentWallet = (await api("/session-wallet", {})).publicKey || (await api("/session-wallet")).publicKey;
 await fund(new PublicKey(agentWallet), 2, 25, [USDC, MUSDC]);
 // The pad's ✓ fills through this desk wallet (session mode, signed in the desk within the gate), and it is the

@@ -1,36 +1,36 @@
 {
   "network": "local fork",
-  "genesis": "5zw3pvyxuXbm9auhYK8KD2oLzyM79uExhQxE5uPQqk2E",
-  "at": "2026-12-03T05:30:51.528Z",
+  "genesis": "7XKgXrhQGoVYuWZcc4yMAGiqfyFFQm94r7389dHha214",
+  "at": "2026-12-03T11:07:39.756Z",
   "observed": {
     "symbol": "SOL/USD",
     "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
-    "price": 68.8438375,
-    "conf": 0.0468325,
-    "publishTime": 1796275847,
+    "price": 64.3494665,
+    "conf": 0.0267207,
+    "publishTime": 1796296014,
     "verification": "full",
-    "ageSec": 4,
+    "ageSec": 45,
     "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
     "source": "Pyth on-chain (mainnet)"
   },
   "alert": {
     "id": "a1",
     "asset": "SOL",
-    "createdAt": "2026-12-03T05:30:50.645Z",
+    "createdAt": "2026-12-03T11:07:38.832Z",
     "status": "active",
     "note": "",
     "kind": "price",
     "direction": "above",
-    "level": 68,
-    "price": 68.8438375
+    "level": 63,
+    "price": 64.3494665
   },
   "records": [
     {
       "type": "hardware",
       "page": "alert",
       "id": "n2",
-      "headline": "SOL above $68",
-      "detail": "SOL rose above $68.000: now $68.844.",
+      "headline": "SOL above $63",
+      "detail": "SOL rose above $63.000: now $64.349.",
       "canBuy": true
     }
   ],
@@ -74,8 +74,8 @@
     "kind": "alert",
     "audible": true
   },
-  "compareCode": "h9Z8m2",
+  "compareCode": "GN3yh4",
   "sizeUsd": 5,
-  "signature": "UMR7QZZnDMHi18gfqeN9GrjVxdELsyGfUsaPwYjtuSj4mtuvrmby5FybHEWt1g8ADXAf4K8SGScHY72UCFZRnJW",
-  "slot": 18
+  "signature": "5Nsgcu4xv8rfm3QBkrw16L6BoTx5ENm5CyhjeHqSWgEw562ocPhgWyXyCivE9jTWzoE6wRVJGkMgXrMWGkebGRpo",
+  "slot": 16
 }

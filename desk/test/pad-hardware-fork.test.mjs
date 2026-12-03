@@ -69,7 +69,8 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
         if(error)throw Error(error.detail || error.error);
         return pad.review;
       });
-      const review=await pad.approveSign({reviewed:true,heldMs:3800});
+      const gesture={reviewed:true,heldMs:3800};
+      const review=await pad.approveSign(gesture);
       assert.ok(review.ok,review.error);assert.ok(review.grant);
       const result=await wait(()=>pad.history.slice(start).find(m=>m.type==="hardware"));assert.equal(result.page,"limits",result.detail);
       const meta=JSON.parse(await readFile(path.join(dir,"grant.json"),"utf8"));
@@ -107,6 +108,9 @@ test("owner sets, updates and revokes the fork grant from hardware keys",{skip:p
       proof.reviews.push({name:"grant_"+action,rows,fingerprint:review.fingerprint || (await import("../main/pad-v2.mjs")).base58(
         (await import("node:crypto")).createHash("sha256").update(Buffer.from(pad.request.message,"hex")).digest()).slice(0,6),
         remainingMs:pad.request.remainingMs,selected:Math.max(0,rows.findIndex(row=>action==="revoke"?row.startsWith("sweep "):row.startsWith("per UTC day ")))});
+      const signed = proof.reviews.at(-1);
+      proof.reviews.push({...signed,name:"grant_"+action+"_hold",reviewed:gesture.reviewed,
+        heldMs:gesture.heldMs,selected:rows.length-1});
 
     }
     proof.frames=["autopilot_asleep","limits_new","autopilot_paused","autopilot","limits"].map(name=>({name}));

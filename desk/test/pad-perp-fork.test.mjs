@@ -84,6 +84,10 @@ test("Phoenix ticket routes, simulates margin, obtains a device signature and fi
     assert.equal(first.headline,"SOL long");assert.deepEqual(first.rows.map(r=>r[0]),["Entry / mark","Liquidation","PnL"]);
     for(const op of ["deposit","withdraw","half","full","short"]){
       const m=await menu();
+      if(op==="short"){
+        assert.equal(m.headline,"No open position");assert.equal(m.rows.length,0);
+        note("perp_position_empty",m);
+      }
       const ticket=op==="short"?await action("desk:perp",{side:"short",size:35,leverage:2}):
         await action("desk:ticket_action",{ticket:m.id,command:op});
       assert.ok(ticket.id,op+": "+ticket.detail);note("perp_"+op+"_ticket",ticket);

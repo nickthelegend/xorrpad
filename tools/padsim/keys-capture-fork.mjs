@@ -74,7 +74,7 @@ if (!args.includes("--part") && !info.captureStartedAt) {
 if (args.includes("--part")) {
   if (!args.includes("--out")) throw Error("A focused capture needs its own --out directory");
   const part = args[args.indexOf("--part") + 1];
-  if (!["fork-keys", "mic", "kill"].includes(part)) throw Error("Unknown fork capture part");
+  if (!["fork-keys", "mic", "kill", "states", "bots", "scan-cold"].includes(part)) throw Error("Unknown fork capture part");
   const arg = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
   const through = arg("--through");
   const manifest = await take(part, outDir, { through, speech: arg("--speech") });
@@ -127,6 +127,10 @@ try {
       const name = `${String(n).padStart(2, "0")}-${s.still.replace(/^\d+-/, "")}`;
       await copyFile(path.join(p.dir, s.still), path.join(outDir, name));
       if (existsSync(path.join(p.dir, "1x", s.still))) await copyFile(path.join(p.dir, "1x", s.still), path.join(outDir, "1x", name));
+      if (existsSync(path.join(p.dir, "before", s.still))) {
+        await mkdir(path.join(outDir, "before"), { recursive:true });
+        await copyFile(path.join(p.dir, "before", s.still), path.join(outDir, "before", name));
+      }
       steps.push({ ...s, n, part: p.part, still: name });
     }
     const muxed = path.join(work, `${p.part}.mp4`);

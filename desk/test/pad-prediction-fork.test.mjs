@@ -45,12 +45,23 @@ test("both outcome pills propose the keeper market and YES confirms the fork fil
   const state=await pad.driver.call({command:"status"}),who=new PublicKey(state.venuePublicKey);
   await conn.confirmTransaction(await conn.requestAirdrop(who,1e9),"confirmed");
   await fundTokens(who,pmamm.COLLATERAL.toBase58(),20000000n);
+  const steps=[],records=[],frames=[],reviews=[];
+  const capture=(r,name,choice=0)=>{records.push(r);frames.push({name,choice});};
+  const request=async(action,fields={},page="market_tools")=>{
+    const start=pad.history.length;press(action,fields);return next(start,m=>m.page===page);
+  };
+  const noMarket=await request("desk:prediction");
+  assert.equal(noMarket.headline,"Markets unavailable");
+  capture(noMarket,"prediction_no_market");
   const created=await openKeeperMarket(conn,fundTokens);
+  const first=await request("desk:prediction",{},"prediction");
+  const browse=await request("desk:browse",{ticket:first.id});
+  const empty=await request("desk:ticket_action",{ticket:browse.id,command:"positions"});
+  assert.equal(empty.headline,"No positions");assert.equal(empty.rows.length,0);
+  capture(empty,"prediction_positions_empty");
   // The operator authorizes exactly these two outcome instruments in the fresh fork desk.
   const limits={allow:["yes","no"].map(side=>"pmamm:"+created.market+":"+side),max_trade_usd:5,max_day_usd:10};
   await call("/memory/seed",{limits});
-  const steps=[],records=[],frames=[],reviews=[];
-  const capture=(r,name,choice=0)=>{records.push(r);frames.push({name,choice});};
   for(const side of ["yes","no"]){
     const start=pad.history.length;
     press("desk:prediction");
@@ -81,9 +92,6 @@ test("both outcome pills propose the keeper market and YES confirms the fork fil
   press("desk:outcome",{side:"no",ticket:records.at(-1).id});
   const rejected=await wait(()=>pad.history.slice(last).find(m=>m.page==="error"));
   assert.equal(rejected.detail,"Refresh prediction ticket");capture(rejected,"desk_error");
-  const request=async(action,fields={},page="market_tools")=>{
-    const start=pad.history.length;press(action,fields);return next(start,m=>m.page===page);
-  };
   async function positions(){
     const entry=await request("desk:prediction",{},"prediction");
     const browse=await request("desk:browse",{ticket:entry.id});capture(browse,"prediction_browse");

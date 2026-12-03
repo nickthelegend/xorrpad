@@ -33,9 +33,14 @@ async function paired(rehearse){
 
 test("paired pad reviews Jupiter perps before mainnet simulation",{skip:process.env.XORR_PAD_JUPITER_SIM!=="1",timeout:360000},()=>paired(async({pad,until,press})=>{
     const steps=[],records=[],frames=[],reviews=[];
-    const inventory=await (await import("../main/chains/jupperps.mjs")).positions(process.env.JUPPERPS_AUTHORITY);
-    const pos=inventory.find(p=>p.liquidationPrice>0 && p.markPrice>0);
+    const openingOwner=process.env.JUPPERPS_AUTHORITY;
+    const positionOwner=process.env.XORR_TEST_JUPITER_POSITION_OWNER || openingOwner;
+    const inventory=await (await import("../main/chains/jupperps.mjs")).positions(positionOwner);
+    const eligible=inventory.filter(p=>p.liquidationPrice>0 && p.markPrice>0);
+    const pos=eligible.find(p=>p.market===process.env.XORR_TEST_JUPITER_POSITION_MARKET) || eligible[0];
+    if(process.env.XORR_TEST_JUPITER_POSITION_OWNER)assert.ok(pos,"The selected simulation owner has no current position");
     if(pos){
+      process.env.JUPPERPS_AUTHORITY=positionOwner;
       let start=pad.history.length;press("desk:perp_tools",{venue:"Jupiter Perps",symbol:pos.market,side:pos.side});
       const position=await until(()=>pad.history.slice(start).find(m=>m.type==="hardware"));
       assert.equal(position.rows.length,3);records.push(position);frames.push({name:"jupiter_position"});
@@ -43,13 +48,13 @@ test("paired pad reviews Jupiter perps before mainnet simulation",{skip:process.
       const markets=await until(()=>pad.history.slice(start).find(m=>m.type==="hardware"));
       assert.ok(markets.actions.some(([label])=>label==="SOL"));records.push(markets);frames.push({name:"perp_markets"});
     }
-    const triggerOwner="E8DX7eJnLHzQNFfwDpHCxJRyesHDv67nbAUbqPqB6c85";
+    const triggerOwner=process.env.XORR_TEST_JUPITER_TRIGGER_OWNER || "E8DX7eJnLHzQNFfwDpHCxJRyesHDv67nbAUbqPqB6c85";
     const active=await fetch("https://perps-api.jup.ag/v2/positions?walletAddress="+triggerOwner).then(r=>r.json());
-    const witness=active.dataList?.find(p=>p.asset==="SOL" && p.tpslRequests?.filter(t=>t.requestType==="tp").length>0);
+    const witness=active.dataList?.find(p=>p.tpslRequests?.filter(t=>t.requestType==="tp").length>0);
     const operations=["long","short",...(pos?["deposit","withdraw","tp","sl","half","full"]:[]),...(witness?["update_tp"]:[])];
     for(const op of operations){
       const updating=op==="update_tp",opening=op==="long" || op==="short";
-      if(updating)process.env.JUPPERPS_AUTHORITY=triggerOwner;
+      process.env.JUPPERPS_AUTHORITY=updating ? triggerOwner : opening ? openingOwner : positionOwner;
       const side=opening?op:updating?witness.side:pos.side,symbol=opening?"SOL":updating?witness.asset:pos.market;
       const size=opening?15:updating?Math.round(Number(witness.markPriceUsd)/1e6*(side==="long"?1.05:.95)):op==="sl"?Math.round((pos.liquidationPrice+pos.markPrice)/2):
         op==="tp"?Math.round(pos.markPrice*(side==="long"?1.04:.96)):5;
@@ -106,20 +111,51 @@ test("paired pad browses active Jupiter rounds and simulates the selected outcom
   const browse=await request("desk:browse",{ticket:market.id});capture("jupiter_prediction_browse",browse);
   market=await request("desk:ticket_action",{ticket:browse.id,command:"next"});
   assert.equal(market.page,"prediction",market.detail);capture("jupiter_prediction_next",market);
-  const side=market.yesCents<=market.noCents?"yes":"no";
-  const confirm=await request("desk:outcome",{ticket:market.id,side});
-  assert.equal(confirm.page,"market_tools",confirm.detail);
-  capture("jupiter_outcome_quote",confirm);
-  const start=pad.history.length;pad.review=null;press("desk:ticket_action",{ticket:confirm.id,command:"authorize"});
-  const r=await until(()=>pad.review || pad.history.slice(start).find(m=>m.page==="error"));
-  assert.ok(r.ok,r.detail);assert.ok(r.venueEligible);assert.ok(r.reviewRows.includes("Jupiter Prediction order"),JSON.stringify(r.reviewRows));
-  assert.ok(!r.reviewRows.some(row=>row.startsWith("UNKNOWN")),JSON.stringify(r.reviewRows));
-  const hash=createHash("sha256").update(Buffer.from(pad.request.message,"hex")).digest();
-  await pad.approveReview();reviews.push({name:"jupiter_prediction_review",rows:r.reviewRows,selected:2,remainingMs:pad.request.remainingMs,fingerprint:base58(hash).slice(0,6)});
-  const result=await until(()=>pad.history.slice(start).find(m=>m.page==="market_tools" || m.page==="error"));
-  assert.equal(result.headline,"Request simulated",result.detail);capture("jupiter_prediction_sim",result);
-  steps.push({at:new Date().toISOString(),method:"simulateTransaction",sigVerify:false,owner:process.env.PREDICT_TEST_OWNER,round:market.market,side,quote:confirm.detail,
-    messageHash:hash.toString("hex"),slot:Number(result.rows[0][1]),unitsConsumed:Number(result.rows[1][1]),signed:false,sent:false});
+  const captureRefusals=process.env.XORR_CAPTURE_VENUE_REFUSAL==="1";
+  const firstSide=market.yesCents<=market.noCents?"yes":"no";
+  const sides=captureRefusals?[firstSide,firstSide==="yes"?"no":"yes"]:[firstSide];
+  const selectedMarket=market.market;
+  for(const [index,side] of sides.entries()){
+    if(index){
+      market=await request("desk:prediction",{});
+      if(market.market!==selectedMarket){
+        const menu=await request("desk:browse",{ticket:market.id});
+        market=await request("desk:ticket_action",{ticket:menu.id,command:"next"});
+      }
+      assert.equal(market.page,"prediction",market.detail);
+    }
+    const confirm=await request("desk:outcome",{ticket:market.id,side});
+    assert.equal(confirm.page,"market_tools",confirm.detail);
+    if(!index)capture("jupiter_outcome_quote",confirm);
+    const start=pad.history.length;pad.review=null;press("desk:ticket_action",{ticket:confirm.id,command:"authorize"});
+    const r=await until(()=>pad.review || pad.history.slice(start).find(m=>m.page==="error"));
+    assert.ok(r.ok,r.detail);
+    assert.ok(r.reviewRows.includes("Jupiter Prediction order"),JSON.stringify(r.reviewRows));
+    const hash=createHash("sha256").update(Buffer.from(pad.request.message,"hex")).digest();
+    const detail={at:new Date().toISOString(),owner:process.env.PREDICT_TEST_OWNER,round:market.market,side,
+      quote:confirm.detail,messageHash:hash.toString("hex"),signed:false,sent:false};
+    const review=(name,selected)=>reviews.push({name,rows:r.reviewRows,selected,remainingMs:pad.request.remainingMs,
+      fingerprint:base58(hash).slice(0,6)});
+    if(captureRefusals && !r.venueEligible){
+      const unknown=r.reviewRows.findIndex(row=>row.startsWith("UNKNOWN"));
+      assert.ok(unknown>=0,JSON.stringify(r.reviewRows));
+      if(!reviews.some(v=>v.name==="jupiter_prediction_unknown"))review("jupiter_prediction_unknown",unknown);
+      await pad.approveReview({yes:false});
+      const refused=await until(()=>pad.history.slice(start).find(m=>m.page==="error"));
+      assert.match(refused.detail,/clear review refused/i);
+      if(!frames.some(v=>v.name==="jupiter_prediction_refused"))capture("jupiter_prediction_refused",refused);
+      steps.push({...detail,method:"declined on pad",reason:refused.detail});
+      continue;
+    }
+    assert.ok(r.venueEligible,JSON.stringify(r.reviewRows));
+    assert.ok(!r.reviewRows.some(row=>row.startsWith("UNKNOWN")),JSON.stringify(r.reviewRows));
+    review("jupiter_prediction_review",2);
+    await pad.approveReview();
+    const result=await until(()=>pad.history.slice(start).find(m=>m.page==="market_tools" || m.page==="error"));
+    assert.equal(result.headline,"Request simulated",result.detail);capture("jupiter_prediction_sim",result);
+    steps.push({...detail,method:"simulateTransaction",sigVerify:false,slot:Number(result.rows[0][1]),unitsConsumed:Number(result.rows[1][1])});
+    break;
+  }
   const out=new URL("../../docs/proof/pad-predict.json",import.meta.url);
   await savePadProof(out,"mainnet",{genesis:await (await mainnetConnection()).getGenesisHash(),steps,status:pad.history.find(m=>m.type==="status"),records,frames,reviews});
 }));

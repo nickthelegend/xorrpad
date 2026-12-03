@@ -27,10 +27,23 @@
 #include "lvhost.h"
 #include "../../firmware/xorrpad/presentation.h"
 #include "png.h"
+#include "../../firmware/xorrpad/logic/journal.h"
+#include "../../firmware/xorrpad/logic/accessibility.h"
+#include <ctime>
 #include "../../firmware/xorrpad/logic/knob.h"
 #include <iostream>
 #include <string>
 
+// Inventory the labels in the rendered LVGL tree only when the rig takes a still.
+static void labels(lv_obj_t *obj, JsonArray result) {
+  if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) return;
+  if (lv_obj_check_type(obj, &lv_label_class)) {
+    const char *text = lv_label_get_text(obj);
+    if (text && *text) result.add(std::string(text));
+  }
+  for (uint32_t i = 0; i < lv_obj_get_child_count(obj); ++i)
+    labels(lv_obj_get_child(obj, i), result);
+}
 static xorr::KnobControl knob;
 static PadState pad; static ChartState chart;
 
@@ -79,11 +92,19 @@ int main() {
     String cmd = d["cmd"] | "";
     out["ok"] = true;
     if (cmd == "clock") screenMillis = d["millis"] | 0u;
-    else if (cmd == "record") { JsonVariantConst r = d["record"]; presentationMessage(r, pad, chart); sketchMessage(r); }
+    else if (cmd == "record") { JsonVariantConst r = d["record"]; presentationMessage(r, pad, chart); sketchMessage(r); xorr::journalMessage(r, pad.journal, std::time(nullptr)); }
+    else if (cmd == "journal") { pad.journal.visible = d["open"] == true; pad.journal.selected = 0; }
+    else if (cmd == "ambient") {
+      xorr::DisplayIdle idle;
+      pad.ambient.visible = d["open"] == true && idle.ambientDue(millis(), presentationHome(pad));
+      out["opened"] = pad.ambient.visible;
+    }
     else if (cmd == "hardware_choice") pad.deskChoice=d["choice"] | 0;
     else if (cmd == "review") {
       pad.clearLocalFork=d["localFork"]==true;pad.ok=pad.pending=pad.clearSigning=pad.blindAllowed=true;pad.clearRows.clear();
       for(JsonVariantConst row:d["rows"].as<JsonArrayConst>())pad.clearRows.push_back(row.as<std::string>());
+      pad.clearReviewed=d["reviewed"] == true;
+      pad.holdProgress=pad.clearReviewed ? std::min(1.f,(d["heldMs"] | 0u)/3800.f) : 0.f;
       pad.clearPage=d["selected"] | 0;pad.fingerprint=d["fingerprint"] | "";
       pad.signalDeadline=millis()+(d["remainingMs"] | 0u);
     }
@@ -119,14 +140,40 @@ int main() {
     else if (cmd == "wake") { pad.errorCode = ""; pad.reply = ""; }
     else if (cmd == "chain") pad.chain = d["chain"] | "";
     // A knob click that opens (or closes) the detail page, as the sketch's loop() does.
-    else if (cmd == "detail") { pad.detailText = ui::detailText(pad, millis()); pad.detailVisible = pad.detailText.length() > 0; pad.detailAt = millis(); out["opened"] = pad.detailVisible; }
+    else if (cmd == "detail") {
+      pad.detailText = ui::detailText(pad, millis());
+      pad.detailVisible = pad.detailText.length() > 0;
+      pad.detailAt = millis(); pad.detailPage = 0;
+      out["opened"] = pad.detailVisible;
+      if (pad.detailVisible) {
+        const int nl = pad.detailText.indexOf("\n");
+        const String body = nl > 0 ? pad.detailText.substring(nl + 1) : pad.detailText;
+        const auto lines = xorr::detailLines(body.c_str(), ui::W - 32, [](const std::string &line) {
+          return xp_text_width(&xp_inter_16, line.c_str(), 0);
+        });
+        out["pages"] = std::max(1, (int(lines.size()) + 5) / 6);
+      }
+    }
     else if (cmd == "detail_close") pad.detailVisible = false;
     else if (cmd == "render") {
-      ui::drawFrame(pad, chart);
+      const String local = d["startup"] | "";
+      if (local == "boot") ui::drawBoot(1);
+      else if (local == "pairing" || local == "offline") {
+        PadState disconnected;
+        if (local == "pairing") { disconnected.pairCode = d["code"] | ""; disconnected.pairQr = d["qr"] | ""; }
+        ui::drawFrame(disconnected, ChartState());
+      } else ui::drawFrame(pad, chart);
       const uint16_t *px = lvhost::render(); uint32_t h = 2166136261u;
       for (int i = 0; i < ui::W * ui::H; ++i) { h ^= px[i]; h *= 16777619u; }
-      out["view"] = padMirrorView(pad, millis()); out["hash"] = h;
+      // The mirror groups overlays under their host view. A still identifies the visible overlay.
+      const bool detail = !pad.factory && pad.detailVisible && pad.detailText.length() && !(pad.pending && pad.ok);
+      out["view"] = local.length() ? local.c_str() : detail ? "detail" : padMirrorView(pad, millis());
+      out["hash"] = h;
+      if (d["labels"] == true) labels(lv_screen_active(), out["labels"].to<JsonArray>());
+      out["entries"] = pad.journal.entries.size(); out["positions"] = pad.positionCount;
+      if (const auto *entry = pad.journal.current()) out["journalResult"] = entry->result.c_str();
       out["price"] = pad.price; out["chart"] = chart.n;
+      out["spentUsd"] = pad.spentToday; out["limitUsd"] = pad.dayLimit;
       if (pad.errorCode.length()) out["error"] = pad.errorCode.c_str();
       out["anim"] = xorr::keyAnimName(pad.keyAnim.active(millis()) ? pad.keyAnim.kind : xorr::KeyAnim::None);
       const char *file = d["out"] | "";

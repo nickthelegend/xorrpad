@@ -78,6 +78,12 @@ if [[ "${1:-}" == --voice ]]; then
   done
   curl -fsS --max-time 2 http://127.0.0.1:8004/health -o /dev/null || { echo "Private Chatterbox did not become ready" >&2; exit 1; }
 fi
+# Cold SCAN must start without the optional cache of real public candles.
+previous=
+for argument in "$@"; do
+  if [[ "$previous" == --part && "$argument" == scan-cold ]]; then unset XORR_CAPTURE_HISTORY_DIR; fi
+  previous=$argument
+done
 export SIBYL_PY="${SIBYL_PY:-$root/.venv/bin/python}"
 node --env-file-if-exists=.env --env-file-if-exists="$HOME/.config/grokbot/anthropic.env" tools/film/rig.mjs > "$work/rig.log" 2>&1 & rig=$!
 for _ in {1..150}; do
