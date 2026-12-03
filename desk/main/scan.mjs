@@ -57,7 +57,7 @@ export async function scan({ symbols = VERIFIED_MARKETS, budgetMs = SCAN_BUDGET_
     if (!m) continue;
     try {
       const left = deadline - Date.now();
-      if (left <= 0) throw new Error(`not read: the ${budgetMs / 1000}s scan budget ran out; the next SCAN continues from cache`);
+      if (left <= 0) throw Object.assign(new Error(`not read: the ${budgetMs / 1000}s scan budget ran out; the next SCAN continues from cache`), {code:"SCAN_BUDGET"});
       const { candles: c } = await marketCandles(sym, { budgetMs: left });
       if (c.length < 60) throw new Error(`only ${c.length} hourly candles for ${sym}; the book needs 60`);
       const closes = c.map((x) => x.close);
@@ -77,7 +77,7 @@ export async function scan({ symbols = VERIFIED_MARKETS, budgetMs = SCAN_BUDGET_
       });
       for (const f of fired) signals.push({ ...f, class: m.class, price, provenance: PROVENANCE[f.strategy] });
     } catch (e) {
-      markets.push({ symbol: sym, label: m.label, class: m.class, error: String(e.message || e).slice(0, 90) });
+      markets.push({ symbol: sym, label: m.label, class: m.class, ...(e.code === "SCAN_BUDGET" ? {loading:true} : {}), error: String(e.message || e).slice(0, 90) });
     }
   }
 

@@ -35,6 +35,8 @@ test('F8 bounded public SCAN record preserves verdict, unavailable markets and t
  const r=scanRecord({summary:'Local record boundary vector',markets:[{symbol:'LOCAL',error:'Setup required: local vector',secret:'discard'}],signals:[{symbol:'LOCAL',side:'BUY',strategy:'local',rationale:'Local parser vector',secret:'discard'}],secret:'discard'});
  assert.deepEqual(r,{type:'scan',summary:'Local record boundary vector',setupCount:1,checkedCount:0,unavailableCount:1,markets:[{symbol:'LOCAL',error:'Setup required: local vector'}],top:{symbol:'LOCAL',side:'BUY',strategy:'local',rationale:'Local parser vector'}});
  assert.equal(scanRecord({signals:[{symbol:"A"},{symbol:"B"}]}).setupCount,2);
+ const mixed=scanRecord({markets:[{symbol:"SOL"},{symbol:"SPYx",loading:true,error:"Read pending"},{symbol:"WMTx",error:"No candles"}]});
+ assert.equal(mixed.checkedCount,1);assert.equal(mixed.unavailableCount,2);assert.equal(mixed.loadingCount,1);
  assert.equal(scanRecord({}).top,null);assert.match(scanRecord({}).summary,/Setup required/);
  assert.ok(Buffer.byteLength(JSON.stringify(scanRecord({summary:'x'.repeat(800),markets:Array(20).fill({symbol:'LOCAL',error:'x'.repeat(200)}),signals:[]})))<3000);
 });

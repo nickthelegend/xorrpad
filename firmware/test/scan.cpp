@@ -23,5 +23,19 @@ TEST_CASE("F8 scan parser bounds payloads and leaves the previous answer intact 
 TEST_CASE("scan counts all setups even when only the top signal fits on the wire") {
  JsonDocument d;d["summary"]="Three setups";d["markets"].to<JsonArray>();d["setupCount"]=3;
  xorr::Scan scan;REQUIRE(xorr::parseScan(d,scan,1));CHECK(scan.setupCount==3);
+ d["unavailableCount"]=2;d["loadingCount"]=1;
+ REQUIRE(xorr::parseScan(d,scan,2));CHECK(scan.loadingCount==1);
+ d["loadingCount"]=3;CHECK_FALSE(xorr::parseScan(d,scan,2));CHECK(scan.loadingCount==1);
+ d["loadingCount"]=0;
  d["setupCount"]=-1;CHECK_FALSE(xorr::parseScan(d,scan,2));CHECK(scan.setupCount==3);
+}
+
+TEST_CASE("the scan title keeps the trade and detail keeps its full strategy") {
+ xorr::Scan scan;
+ CHECK(scan.topTrade().empty());
+ scan.top="BUY SOL / trend reversal";
+ CHECK(scan.topTrade()=="BUY SOL");
+ CHECK(scan.top=="BUY SOL / trend reversal");
+ scan.top="SELL SPYx";
+ CHECK(scan.topTrade()=="SELL SPYx");
 }

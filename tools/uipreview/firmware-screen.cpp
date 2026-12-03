@@ -31,6 +31,7 @@ void screen_set(const char *k,const char *v){
  }
 
  if(!strcmp(k,"scanSummary")){pad.scan.summary=v;pad.scan.visible=true;return;}
+ if(!strcmp(k,"scanLoading")){pad.scan.loadingCount=atoi(v);return;}
  if(!strcmp(k,"scanSetups")){pad.scan.setupCount=atoi(v);return;}
  if(!strcmp(k,"scanChecked")){pad.scan.checkedCount=atoi(v);return;}
  if(!strcmp(k,"scanUnavailable")){pad.scan.unavailableCount=atoi(v);return;}

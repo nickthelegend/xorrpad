@@ -54,7 +54,7 @@ export function firmwareFields({device, status = {}, now = Date.now()} = {}) {
   const scan=records.scan || device?.scan;
   if(view?.screen==='scan' && scan){
     fields.scanSummary=scan.summary;fields.scanAt=records.scan?at(scan):(frameMillis-Math.max(0,now-device.scanAt))>>>0;
-    fields.scanSetups=scan.setupCount;fields.scanChecked=scan.checkedCount;fields.scanUnavailable=scan.unavailableCount;
+    fields.scanLoading=scan.loadingCount ?? 0;fields.scanSetups=scan.setupCount;fields.scanChecked=scan.checkedCount;fields.scanUnavailable=scan.unavailableCount;
     fields.scanTop=scan.top ? `${scan.top.side} ${scan.top.symbol} / ${scan.top.strategy}` : '';
     scan.markets?.forEach((m,i)=>Object.assign(fields,{[`scanMarket${i}`]:m.symbol,[`scanError${i}`]:m.error || ''}));
   }

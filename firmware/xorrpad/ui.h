@@ -601,10 +601,17 @@ static void drawCooldown(const PadState &pad, const PadState &p) {
 
 static void drawScan(const PadState &pad, const xorr::Scan &s) {
   header(pad);
-  const int y = ghostHero(&xp_ghost_scan, s.top.empty() ? String(s.checkedCount ? "No setup found" : "Markets unavailable") : "Top: " + fit(fold(s.top), &xp_inter_20, 230), XP_TEXT, BAR + 4);
+  const int y = ghostHero(&xp_ghost_scan, s.top.empty() ? String(s.loadingCount ? "Reading markets" : s.checkedCount ? "No setup found" : "Markets unavailable") : fit("Top: " + fold(s.topTrade()), &xp_inter_20, W - 2 * M), XP_TEXT, BAR + 4);
   rows(y + 6, {{"Checked", String(s.checkedCount), XP_TEXT}, {"Setups", s.setupCount >= 0 ? String(s.setupCount) : s.top.empty() ? String("0") : String("1+"), XP_TEXT}});
-  if (s.unavailableCount) chipAt(String(s.unavailableCount) + " unavailable", H - 38);
-  else caption("Knob: full scan", H - 20);
+  if (s.unavailableCount) {
+    String note;
+    if (s.loadingCount) note = String(s.loadingCount) + " loading";
+    if (s.unavailableCount > s.loadingCount) {
+      if (note.length()) note += " · ";
+      note += String(s.unavailableCount - s.loadingCount) + " unavailable";
+    }
+    chipAt(note, H - 38);
+  } else caption("Knob: full scan", H - 20);
 }
 
 static void drawKeymap(const PadState &pad) {

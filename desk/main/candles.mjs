@@ -50,7 +50,7 @@ export async function marketCandles(symbol, { hours = 300, budgetMs } = {}) {
   const job = new History().get({ symbol, from: to - hours * 3600, to, resolution: "60" });
   let timer;
   const h = !budgetMs ? await job : await Promise.race([job, new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${symbol} pool history did not answer within ${budgetMs / 1000}s`)), budgetMs);
+    timer = setTimeout(() => reject(Object.assign(new Error(`${symbol} pool history did not answer within ${budgetMs / 1000}s`), {code:"SCAN_BUDGET"})), budgetMs);
     timer.unref?.();
   })]).finally(() => clearTimeout(timer));
   job.catch(() => {});

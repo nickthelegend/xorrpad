@@ -674,22 +674,28 @@
       "anim": "scan",
       "earcon": "scan",
       "frame": 1358,
-      "at": "2026-12-03T11:01:56.813Z",
+      "at": "2026-12-03T11:44:09.586Z",
       "ok": true,
-      "answer": "SCAN · no setup on 4 of 18 markets — BTC $53,167 is below its 200-day mean $71,368 — dip buying is switched off",
+      "answer": "BUY GLDx $0 REJECT",
       "still": "26-scan.png",
       "labels": [
         "Scalper · Spot",
-        "06:02 NY",
-        "No setup found",
+        "06:44 NY",
+        "Top: BUY GLDx",
         "Checked",
-        "4",
+        "16",
         "Setups",
-        "0",
-        "14 unavailable"
+        "1",
+        "2 unavailable"
       ],
       "view": "scan",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T11:44:11.389Z",
+      "fork": {
+        "genesis": "AjCj4Q4FndihEsvqoA1UeGYzCkYATeo7djRDqFAx1WTg",
+        "snapshotSlot": 476958335,
+        "snapshotAt": "2026-12-03T11:43:30.917Z"
+      }
     },
     {
       "n": 27,
@@ -2325,19 +2331,19 @@
       "anim": "scan",
       "earcon": null,
       "frame": 15,
-      "at": "2026-12-03T11:05:52.267Z",
+      "at": "2026-12-03T11:44:41.506Z",
       "ok": true,
-      "answer": "SCAN · no setup on 3 of 18 markets — BTC $53,176 is below its 200-day mean $71,368 — dip buying is switched off",
+      "answer": "SCAN · no setup on 3 of 18 markets — BTC $53,008 is below its 200-day mean $71,368 — dip buying is switched off",
       "still": "86-scan-cold.png",
       "labels": [
         "Scalper · Spot",
-        "06:06 NY",
-        "No setup found",
+        "06:45 NY",
+        "Reading markets",
         "Checked",
         "3",
         "Setups",
         "0",
-        "15 unavailable"
+        "15 loading"
       ],
       "view": "scan",
       "marketCounts": {
@@ -2346,11 +2352,11 @@
         "unavailable": 15
       },
       "part": "scan-cold",
-      "capturedAt": "2026-12-03T11:06:33.216Z",
+      "capturedAt": "2026-12-03T11:45:22.430Z",
       "fork": {
-        "genesis": "65GQNU2QT7niXY2jRkNTQjnxCwPjwmz5LdNGmdqKz6PG",
-        "snapshotSlot": 476947815,
-        "snapshotAt": "2026-12-03T11:05:37.068Z"
+        "genesis": "C1oA82xT2RdViXsc3Yvbgmy6CGYCoZ1UQ7o5tR5sKYXa",
+        "snapshotSlot": 476958604,
+        "snapshotAt": "2026-12-03T11:44:28.516Z"
       }
     },
     {

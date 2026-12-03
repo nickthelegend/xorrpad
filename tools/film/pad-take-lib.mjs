@@ -211,7 +211,12 @@ export async function padTaker({ pad, inbox, latest, root }) {
         // A new rehearsal desk has an empty history cache. Load actual completed candles at the
         // provider's normal pace before starting the same 40-second scan the hardware requests.
         const {warmScanHistory} = await import("../../desk/main/scan.mjs");
+        // A sweep crossing an hourly candle boundary has warmed two different
+        // windows. Finish the new window before taking the interactive still.
+        const hour = () => Math.floor(Date.now() / 3600000);
+        const started = hour();
         await warmScanHistory();
+        if (hour() !== started) await warmScanHistory();
         await press("scan", { anim: "scan", label: "SCAN", earconKind: "scan", send: () => pad.key("base"), frames: 75, stillAt: 30 });
         t += 8200;
         if (awaiting()) await press("scan-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
