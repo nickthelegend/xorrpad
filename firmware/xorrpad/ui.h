@@ -1011,7 +1011,7 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
     xp_text_at(S, &xp_inter_28, XP_ACCENT, pad.pairCode.c_str(), M, BAR + 44);
     label(S, &xp_inter_14, XP_MUTED, "Same as the", M, BAR + 86);
     label(S, &xp_inter_14, XP_MUTED, "BLE passkey", M, BAR + 104);
-    if (!pad.ok) xp_badge_at(S, "Offline", 2, M, BAR + 132);
+    if (!pad.ok) xp_badge_at(S, "Offline", 3, M, BAR + 132);
     drawQr(S, pad.pairQr, W - M - 168, BAR + 6, 168);
     caption("Scan with the XOR app", H - 20);
     return false;

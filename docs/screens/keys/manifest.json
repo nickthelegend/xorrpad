@@ -896,20 +896,20 @@
       "labels": [
         "Scalper · Spot",
         "Pair",
-        "478564",
+        "639567",
         "Same as the",
         "BLE passkey",
         "Offline",
         "Scan with the XOR app"
       ],
       "view": "pairing",
-      "qrHash": "65992178df04171ee5605bbae6a38558816d0584fc6611fd6d00babad21aea65",
+      "qrHash": "9dc6ff718900455c57f5fb61f3ffa1cffc7c1a5434bbf1d3a3b56a6b7fa38de4",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:12:24.161Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "8ZAd8UYhtx4B1U3UsMncjooCKFRDamHCWu2Xhw1CdEiE",
+        "snapshotSlot": 476966312,
+        "snapshotAt": "2026-12-03T12:12:01.235Z"
       }
     },
     {
