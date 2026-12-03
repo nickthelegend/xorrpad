@@ -692,13 +692,22 @@ static void drawReply(const PadState &pad) {
 }
 
 /** An agent key's answer: the ghost, the key's name, the desk's headline, and what the key does next. */
+static const lv_image_dsc_t *agentGhost(const String &name) {
+  if (name == "RISK") return &xp_ghost_alerts;
+  if (name == "YIELD") return &xp_ghost_fund;
+  if (name == "REBALANCE") return &xp_ghost_fixing;
+  if (name == "GRID") return &xp_ghost_scan;
+  if (name == "DCA") return &xp_ghost_pair;
+  if (name == "MOMENTUM") return &xp_ghost_boton;
+  return &xp_ghost_agent;
+}
 static void drawAnswer(const PadState &pad, uint32_t now) {
   using xorr::KeyAnim;
   header(pad);
   const auto &a = pad.keyAnim;
   const bool anim = a.active(now), answered = (int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length() && int32_t(pad.labelAt - a.start) >= -200;
   const lv_image_dsc_t *g = a.kind == KeyAnim::BotToggle ? (a.value < 0 ? &xp_ghost_think : a.value ? &xp_ghost_boton : &xp_ghost_paused)
-                          : anim || !answered ? &xp_ghost_think : &xp_ghost_agent;
+                          : anim || !answered ? &xp_ghost_think : agentGhost(upper(pad.animLabel));
   const int gx = M + 4, gy = BAR + 24;
   xp_image(S, g, gx, gy);
   if (anim && a.kind == KeyAnim::Select) xp_ring(S, gx + 30, gy + 30, 74, 3, xorr::easeOut(a.progress(now)), XP_ACCENT);
@@ -710,7 +719,7 @@ static void drawAnswer(const PadState &pad, uint32_t now) {
   const String h = answered ? (pad.lastKeyHeadline.length() ? fold(pad.lastKeyHeadline) : answerHeadline(pad, 2 * tw - 40)) : String("Asking the desk\xE2\x80\xA6");
   lv_obj_t *hl = xp_wrap(xp_text_at(S, &xp_inter_20, XP_TEXT, h.c_str(), tx, BAR + 50), tw);
   lv_label_set_long_mode(hl, LV_LABEL_LONG_DOT); lv_obj_set_height(hl, 2 * lv_font_get_line_height(&xp_inter_20));
-  if (answered && fold(pad.lastKeyLabel) != fold(pad.lastKeyHeadline)) label(S, &xp_inter_12, XP_DIM, "Knob: full answer", tx, BAR + 106);
+  if (answered && fold(pad.lastKeyLabel) != fold(pad.lastKeyHeadline)) xp_badge_at(S, "Knob: full answer", 3, tx, BAR + 106);
   const bool on = a.kind == KeyAnim::BotToggle && a.value == 1;
   pills("Ask again", on ? "Hold: bot off" : "Hold: bot on");
 }

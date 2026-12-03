@@ -263,13 +263,14 @@
       "key": "risk",
       "anim": "select",
       "earcon": "select",
-      "frame": 857,
-      "at": "2026-12-01T12:18:57.492Z",
+      "frame": 856,
+      "at": "2026-12-03T10:22:22.791Z",
       "ok": true,
       "answer": "RISK · no remembered position is past its 8% stop",
       "still": "19-risk.png",
       "view": "positions",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:22:25.828Z"
     },
     {
       "n": 20,
@@ -286,26 +287,28 @@
       "key": "yield",
       "anim": "select",
       "earcon": "select",
-      "frame": 930,
-      "at": "2026-12-01T12:19:00.893Z",
+      "frame": 929,
+      "at": "2026-12-03T10:22:23.660Z",
       "ok": true,
       "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
       "still": "21-yield.png",
       "view": "positions",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:22:25.828Z"
     },
     {
       "n": 22,
       "key": "rebalance",
       "anim": "select",
       "earcon": "select",
-      "frame": 1054,
-      "at": "2026-12-01T12:19:04.439Z",
+      "frame": 1053,
+      "at": "2026-12-03T10:22:24.799Z",
       "ok": true,
       "answer": "REBALANCE · BUY SPYx $0 REJECT",
       "still": "22-rebalance.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T10:22:25.828Z"
     },
     {
       "n": 23,
