@@ -28,3 +28,11 @@ test("home renders the exact funded desk spend including cents", async t => {
   assert.ok(home.spentUsd > 0 && !Number.isInteger(home.spentUsd));
   assert.equal(home.renderedSpentUsd,home.spentUsd);
 });
+
+test("ambient shows its clock and UTC once on the idle screen", async () => {
+  const {steps}=JSON.parse(await readFile(new URL("../../docs/screens/keys/manifest.json",import.meta.url)));
+  const labels=steps.find(step=>step.resting==="ambient")?.labels;
+  assert.ok(labels?.includes("Ambient") && labels.includes("Any key wakes"));
+  assert.equal(labels.filter(label=>label.includes("UTC")).length,1);
+  assert.ok(labels.some(label=>/^\d{2}:\d{2}$/.test(label)));
+});

@@ -1105,17 +1105,19 @@
       "frame": 250,
       "still": "44-ambient.png",
       "labels": [
-        "10:57",
-        "SOL $65.31 · UTC",
+        "Ambient",
+        "UTC",
+        "12:15",
+        "SOL $64.18",
         "Any key wakes"
       ],
       "view": "ambient",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:15:14.791Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "7jA8dzydyWBHnJw1nxmS5BHET8qxy8dut1Nfb6tHRFyE",
+        "snapshotSlot": 476967096,
+        "snapshotAt": "2026-12-03T12:14:51.061Z"
       }
     },
     {

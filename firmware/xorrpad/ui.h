@@ -582,14 +582,15 @@ inline void drawJournal(const PadState &pad, const xorr::Journal &j) {
 }
 inline void drawAmbient(const PadState &pad, const xorr::Ambient &a) {
   (void)pad;
+  xp_status_bar("Ambient", "UTC", XP_MUTED);
   const bool fresh = a.fresh(millis());
-  lv_obj_t *g = xp_image(S, &xp_ghost_idle, 0, 14); lv_obj_align(g, LV_ALIGN_TOP_MID, 0, 14);
+  lv_obj_t *g = xp_image(S, &xp_ghost_idle, 0, BAR + 4); lv_obj_align(g, LV_ALIGN_TOP_MID, 0, BAR + 4);
   const uint64_t now = a.epoch + uint32_t(millis() - a.receivedAt) / 1000;
   char clock[12]; snprintf(clock, sizeof clock, "%02u:%02u", unsigned(now / 3600 % 24), unsigned(now / 60 % 60));
-  lv_obj_t *c = xp_text(S, &xp_inter_44, fresh ? XP_TEXT : XP_DIM, fresh ? clock : "--:--"); lv_obj_align(c, LV_ALIGN_TOP_MID, 0, 96);
+  lv_obj_t *c = xp_text(S, &xp_inter_44, fresh ? XP_TEXT : XP_DIM, fresh ? clock : "--:--"); lv_obj_align(c, LV_ALIGN_TOP_MID, 0, 106);
   String line = fresh && std::isfinite(a.price) ? "SOL " + price(a.price) : String("SOL --");
   if (fresh && std::isfinite(a.pnl)) line += " \xC2\xB7 P&L " + money(a.pnl);
-  caption(line + " \xC2\xB7 UTC", 156);
+  caption(line, 164);
   caption("Any key wakes", H - 22);
 }
 static void drawCooldown(const PadState &pad, const PadState &p) {
