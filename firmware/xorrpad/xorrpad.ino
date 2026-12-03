@@ -267,7 +267,7 @@ void onPadMessage(JsonVariantConst d) {
     }
   } else if(type=="status") {
     pad.ok=true;pad.armed=!killSwitch.killed && (d["armed"] | false);pad.autoAccept=!killSwitch.killed && (d["autoAccept"] | false);
-    pad.market=d["market"].as<String>();pad.agent=d["agent"].as<String>();pad.venue=d["venue"].as<String>();pad.link=padlink.name();
+    selectMarket(pad, d["market"].as<String>());pad.agent=d["agent"].as<String>();pad.venue=d["venue"].as<String>();pad.link=padlink.name();
     if(d["remembers"].is<bool>())pad.remembers=d["remembers"];
   } else if(type=="signal") {
     if(killSwitch.killed)return;
@@ -277,7 +277,7 @@ void onPadMessage(JsonVariantConst d) {
     pad.holdRequired=decisionConfirm.needsHold();
     pad.signalId=d["signalId"].as<String>();pad.signalState="awaiting";
     pad.signalDeadline=millis()+min((uint32_t)86400000,d["remainingMs"].as<uint32_t>());
-    pad.pending=d["remainingMs"].as<uint32_t>()>0;pad.market=d["market"].as<String>();
+    pad.pending=d["remainingMs"].as<uint32_t>()>0;selectMarket(pad, d["market"].as<String>());
     pad.verdict=d["side"].as<String>()+" $"+String(d["sizeUsd"].as<float>(),2)+" "+d["why"].as<String>();
     pad.venue=d["venue"].as<String>();pad.receiptUntil=0;
   } else if(type=="signal_state") {
@@ -935,7 +935,7 @@ void loop() {
   if(pad.detailVisible && (event==Knob::Click || (int32_t)(millis()-pad.detailAt)>30000 || pad.pending)){
     if(event==Knob::Click)event=Knob::None;
     pad.detailVisible=false;screenDirty=true;
-  } else if(event==Knob::Click && !pad.pending && !clearSigning.active && !pad.journal.visible) {
+  } else if(event==Knob::Click && !pad.pending && !clearSigning.active && !pad.journal.visible && !knobSheetVisible(pad,millis())) {
     String detail=ui::detailText(pad,millis());
     if(detail.length()){pad.detailText=detail;pad.detailVisible=true;pad.detailAt=millis();event=Knob::None;screenDirty=true;}
   }
@@ -943,7 +943,7 @@ void loop() {
     if(event==Knob::Turn)pad.journal.scroll(knob.delta);
     else if(event==Knob::Click)pad.journal.visible=false;
     event=Knob::None;screenDirty=true;
-  } else if(event==Knob::Click && presentationHome(pad)){
+  } else if(event==Knob::Click && presentationHome(pad) && !knobSheetVisible(pad,millis())){
     pad.journal.visible=true;pad.journal.selected=0;pad.labelUntil=0;event=Knob::None;screenDirty=true;
   }
   if(event==Knob::TalkStart)startRecording();

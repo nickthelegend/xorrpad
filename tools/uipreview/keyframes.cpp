@@ -27,9 +27,11 @@
 #include "lvhost.h"
 #include "../../firmware/xorrpad/presentation.h"
 #include "png.h"
+#include "../../firmware/xorrpad/logic/knob.h"
 #include <iostream>
 #include <string>
 
+static xorr::KnobControl knob;
 static PadState pad; static ChartState chart;
 
 static xorr::KeyAnim animNamed(const char *n) {
@@ -42,13 +44,13 @@ static void sketchMessage(JsonVariantConst d) {
   String type = d["type"] | "";
   if (type == "status") {
     pad.ok = true; pad.armed = !pad.killed && (d["armed"] | false); pad.autoAccept = !pad.killed && (d["autoAccept"] | false);
-    pad.market = d["market"].as<String>(); pad.agent = d["agent"].as<String>(); pad.venue = d["venue"].as<String>();
+    selectMarket(pad, d["market"].as<String>()); pad.agent = d["agent"].as<String>(); pad.venue = d["venue"].as<String>();
     if (d["remembers"].is<bool>()) pad.remembers = d["remembers"];
   } else if (type == "signal") {
     if (pad.killed) return;
     pad.signalId = d["signalId"].as<String>(); pad.signalState = "awaiting";
     pad.signalDeadline = millis() + std::min((uint32_t)86400000, d["remainingMs"].as<uint32_t>());
-    pad.pending = d["remainingMs"].as<uint32_t>() > 0; pad.market = d["market"].as<String>();
+    pad.pending = d["remainingMs"].as<uint32_t>() > 0; selectMarket(pad, d["market"].as<String>());
     pad.verdict = d["side"].as<String>() + " $" + String(d["sizeUsd"].as<float>()) + " " + d["why"].as<String>();
     pad.venue = d["venue"].as<String>(); pad.receiptUntil = 0;
   } else if (type == "signal_state") {
@@ -97,6 +99,14 @@ int main() {
     else if (cmd == "anim") {
       pad.keyAnim.begin(animNamed(d["kind"] | ""), d["start"] | 0u, d["tint"] | 0, d["value"] | 0);
       pad.animLabel = d["label"] | "";
+      if (pad.keyAnim.kind == xorr::KeyAnim::Knob) {
+        if (!pad.keyAnim.value) knob.cycle();
+        else if (d["setting"].is<double>()) knob.values[knob.mode] = d["setting"];
+        else knob.turn(pad.keyAnim.value, millis());
+        pad.knobMode = knob.name();
+        pad.knobValue = knob.values[knob.mode];
+        pad.labelUntil = millis() + 1800;
+      }
     }
     else if (cmd == "hold") { pad.killHold = d["kill"] | 0.f; pad.agentHold = d["agent"] | 0.f; }
     else if (cmd == "listening") pad.listening = d["on"] | false;

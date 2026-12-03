@@ -622,12 +622,13 @@ export class PadLink extends EventEmitter {
           hours:`NY ${hours.nyTime} / ${hours.state}`,crew:`Crew: ${(this.crewStatus?.() || []).length} review round(s)`,observedAt:new Date().toISOString()};
         this.send(p,p.ambient);
       }
+      if (this.getStatus(p).market !== pad.market) return;
       this.send(p, {
         type: "pulse",
         market: pad.market,
         price: pad.price,
-        change24h: chart.change24h,
-        closes: chart.closes?.slice(-48) || [],
+        change24h: chart.symbol === pad.market ? chart.change24h : null,
+        closes: chart.symbol === pad.market ? chart.closes?.slice(-48) || [] : [],
         unrealised: pad.unrealised,
         positions: pad.positions,
         positionDetails: pad.positionDetails,

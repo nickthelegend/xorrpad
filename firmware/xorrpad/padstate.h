@@ -107,6 +107,19 @@ inline bool padScanVisible(const PadState &p,uint32_t now) {
   !p.alertsOnly && !p.pairCode.length() && !p.abilityReview && !p.tiltBlocked && !p.listening && !p.liqGuard.fresh(now);
 }
 
+inline bool knobSheetVisible(const PadState &p, uint32_t now) {
+  return p.keyAnim.kind == xorr::KeyAnim::Knob &&
+    (p.keyAnim.active(now) || (int32_t)(p.labelUntil - now) > 0);
+}
+
+inline void selectMarket(PadState &p, const String &symbol) {
+  if (p.market != symbol) {
+    p.price = 0;
+    p.hoursState = "";
+    p.market = symbol;
+  }
+}
+
 inline bool padDeskAvailable(const PadState &p,uint32_t now) {
  return p.ok && !p.pending && !p.killed && !p.updating && !p.factory && !p.listening &&
    !p.tiltBlocked && !p.abilityReview && !p.alertsOnly && !p.errorCode.length() && !p.pairCode.length() &&

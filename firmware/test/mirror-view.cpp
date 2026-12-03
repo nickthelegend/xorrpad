@@ -11,6 +11,12 @@ int main(){
  p.deskPage="market_tools";view("market_tools");p.pending=true;view("decision");p.pending=false;
  p.deskPage="prediction";view("prediction");p.pending=true;view("decision");p.pending=false;
  p.deskPage="autopilot";view("autopilot");p.pending=true;view("decision");p.pending=false;p.killed=true;view("killed");p.killed=false;p.deskPage="";
+ selectMarket(p,"SOL");p.price=74;p.hoursState="CRYPTO";
+ selectMarket(p,"SPYx");assert(p.price==0 && !p.hoursState.length());
+ p.price=600;selectMarket(p,"SPYx");assert(p.price==600);
+ p.keyAnim.begin(xorr::KeyAnim::Knob,800);assert(knobSheetVisible(p,1000));
+ p.labelUntil=2500;assert(knobSheetVisible(p,1800));assert(!knobSheetVisible(p,2600));
+ p.keyAnim.clear();assert(!knobSheetVisible(p,1800));checks+=6;
  view("home");p.fund.visible=true;view("fund");p.fund.visible=false;
  p.portfolio.visible=true;view("portfolio");p.portfolio.visible=false;
  p.predict.positionsVisible=true;view("outcomes");p.predict.positionsVisible=false;

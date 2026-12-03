@@ -263,6 +263,8 @@ void drawHome(const PadState &pad, const ChartState &ch) {
   xp_money(S, grouped(price(px)).c_str(), M - 2, BAR + 40, px > 0 ? XP_TEXT : XP_DIM);
   if (fresh && ch.hasChange) xp_change(S, ch.change24h, nullptr, W - M, BAR + 66);
 
+  if (knobSheetVisible(pad, millis())) return;
+
   const bool meter = pad.dayLimit > 0 || !pad.remembers;
   const int Y0 = BAR + 100, Y1 = meter ? H - 34 : H - 10;
   if (fresh && ch.n >= 2 && ch.hi > ch.lo) {
@@ -705,8 +707,8 @@ static lv_obj_t *glyph(lv_obj_t *p, const char *g, int cx, int cy, float t, uint
 static String knobValue(const PadState &pad) {
   char b[32];
   if (pad.knobMode == "size") snprintf(b, sizeof b, "$%.0f", pad.knobValue);
-  else if (pad.knobMode == "leverage") snprintf(b, sizeof b, "%.0fx", pad.knobValue);
-  else if (pad.knobMode == "slippage") snprintf(b, sizeof b, "%.0f bps", pad.knobValue);
+  else if (pad.knobMode == "leverage") snprintf(b, sizeof b, "%.0f×", pad.knobValue);
+  else if (pad.knobMode == "slippage") snprintf(b, sizeof b, "%.3g%%", pad.knobValue / 100.0);
   else return fold(pad.market);
   return b;
 }
@@ -807,7 +809,7 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
   // the answer belongs to this key only when it came after the key's press (an older one is not shown under it)
   const bool answer = sheetHost && (int32_t)(pad.labelUntil - now) > 0 && pad.lastKeyLabel.length() &&
                       (a.kind == KeyAnim::None || int32_t(pad.labelAt - a.start) >= -250);
-  if (a.active(now) || answer) keySheet(pad, now, answer);
+  if (a.active(now) || answer || (sheetHost && knobSheetVisible(pad, now))) keySheet(pad, now, answer);
 }
 
 /**
@@ -1000,6 +1002,7 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
   if (pad.journal.visible) { drawJournal(pad, pad.journal); return false; }
   if (pad.ambient.visible) { drawAmbient(pad, pad.ambient); return false; }
   if (pad.predict.enabled && (int32_t)(pad.keymapUntil - now) <= 0) { drawPredict(pad); return false; }
+  if (knobSheetVisible(pad, now)) { drawHome(pad, ch); return true; }
   if (pad.positionsVisible || (pad.positionCount >= 0 && (now / 6000) % 2 == 1)) { drawPositions(pad, now); return true; }
   if (pad.pending) { drawConfirm(pad, ch); return false; }
   if ((int32_t)(pad.keymapUntil - now) > 0) { drawKeymap(pad); return true; }

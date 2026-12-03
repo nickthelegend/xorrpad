@@ -125,7 +125,11 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.signalPrice = trusted["price"] | "";
     pad.signalFee = trusted["fee"] | "";
   } else if (type == "pulse" && !pad.pending) {
-    if (d["market"].is<const char*>()) pad.market = d["market"].as<String>();
+    if (d["market"].is<const char*>()) {
+      const String symbol = d["market"].as<String>();
+      if (pad.market.length() && pad.market != symbol) return;  // pulse finished after a market change
+      selectMarket(pad, symbol);
+    }
     pad.price = d["price"] | 0.f;
     pad.hasPnl = d["unrealised"].is<float>() && std::isfinite(d["unrealised"].as<float>());
     pad.unrealised = pad.hasPnl ? d["unrealised"].as<float>() : 0;

@@ -41,6 +41,17 @@ const take = async (part, out, extra = {}) => {
 
 const info = await fetch(CTL + "/info").then(r => r.json()).catch(() => null);
 if (!info) { console.error("Setup required: start tools/localfork/start.sh and tools/film/rig.mjs first"); process.exit(1); }
+// A focused recapture follows the same live key sequence through the requested still.
+if (args.includes("--part")) {
+  if (!args.includes("--out")) throw Error("A focused capture needs its own --out directory");
+  const part = args[args.indexOf("--part") + 1];
+  if (!["fork-keys", "mic", "kill"].includes(part)) throw Error("Unknown fork capture part");
+  const arg = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
+  const through = arg("--through");
+  const manifest = await take(part, outDir, { through, speech: arg("--speech") });
+  if (through && !manifest.steps.some(s => s.key === through)) throw Error("Missing requested still: " + through);
+  process.exit(0);
+}
 // The parts' raw takes stay in the (gitignored) build folder, so a failed run can be looked at.
 await mkdir(path.join(root, "firmware/build"), { recursive: true });
 const work = await mkdtemp(path.join(root, "firmware/build/keys-fork-"));

@@ -763,12 +763,13 @@ export function createServer(mem) {
       // time the Solana service hiccups is worse than no light at all, so this route
       // must not be able to 503.
       if (url.pathname === "/pad" && req.method === "GET") {
+        const symbol = state.market;
         const brief = await mem.recallBrief().catch(() => null);
-        const px = await feedPrices([...new Set([state.market,...Object.keys(brief?.positions || {})])]).catch(() => ({}));
+        const px = await feedPrices([...new Set([symbol,...Object.keys(brief?.positions || {})])]).catch(() => ({}));
         // NYSE hours describe the market behind a tokenized SHARE. A token has no
         // listing and no closing bell, and telling the operator it is "shut on
         // the NYSE" would be describing an exchange this asset was never on.
-        const equity = CHAIN.isEquity(state.market);
+        const equity = CHAIN.isEquity(symbol);
         const hrs = equity ? marketHours() : {
           state: "CRYPTO", open: true, why: "crypto has no exchange hours",
           nyTime: marketHours().nyTime,
@@ -781,7 +782,7 @@ export function createServer(mem) {
         // same chain.
         const [chainOk, livePrice] = await Promise.all([
           CHAIN.info().then(() => true).catch(() => false),
-          chainPrice(state.market),
+          chainPrice(symbol),
         ]);
 
         // Unrealised P&L against the entry prices the store remembers. With no
@@ -815,7 +816,7 @@ export function createServer(mem) {
           mode: CHAIN.id === "solana" ? "solana" : CHAIN.id,
           armed: state.armed,
           agent: state.agent,
-          market: state.market,
+          market: symbol,
           sizeUsd: state.sizeUsd,
           pending: !!state.pending,
           verdict: state.pending?.verdict?.action || null,
@@ -828,7 +829,7 @@ export function createServer(mem) {
           dayLimit: brief?.limits?.max_day_usd ?? null,
           unrealised,
           unpriced: held - priced,   // why `unrealised` is null, when it is
-          price: livePrice ?? px[state.market] ?? null,
+          price: livePrice ?? px[symbol] ?? null,
 
           // Which venue is in hand, and — the part the display leads on —
           // whether the exchange behind the asset is even open. A tokenized

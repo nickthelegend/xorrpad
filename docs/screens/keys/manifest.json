@@ -40,83 +40,90 @@
       "key": "knob-click-market",
       "anim": "knob",
       "earcon": null,
-      "frame": 17,
-      "at": "2026-12-01T12:17:57.537Z",
+      "frame": 336,
+      "at": "2026-12-03T08:09:49.256Z",
       "still": "02-knob-click-market.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 3,
       "key": "knob-market-next",
       "anim": "knob",
       "earcon": "tick",
-      "frame": 29,
-      "at": "2026-12-01T12:17:57.787Z",
+      "frame": 348,
+      "at": "2026-12-03T08:09:49.348Z",
       "ok": true,
       "answer": "MARKET SPYx",
       "still": "03-knob-market-next.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 4,
       "key": "knob-market-previous",
       "anim": "knob",
       "earcon": "tick",
-      "frame": 51,
-      "at": "2026-12-01T12:17:59.331Z",
+      "frame": 370,
+      "at": "2026-12-03T08:09:49.811Z",
       "ok": true,
       "answer": "MARKET SOL",
       "still": "04-knob-market-previous.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 5,
       "key": "knob-click-leverage",
       "anim": "knob",
       "earcon": null,
-      "frame": 73,
-      "at": "2026-12-01T12:18:01.352Z",
+      "frame": 392,
+      "at": "2026-12-03T08:09:50.303Z",
       "still": "05-knob-click-leverage.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 6,
       "key": "knob-click-slippage",
       "anim": "knob",
       "earcon": null,
-      "frame": 81,
-      "at": "2026-12-01T12:18:01.556Z",
+      "frame": 400,
+      "at": "2026-12-03T08:09:50.374Z",
       "still": "06-knob-click-slippage.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 7,
       "key": "knob-click-size",
       "anim": "knob",
       "earcon": null,
-      "frame": 89,
-      "at": "2026-12-01T12:18:01.700Z",
+      "frame": 408,
+      "at": "2026-12-03T08:09:50.459Z",
       "still": "07-knob-click-size.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 8,
       "key": "knob-size",
       "anim": "knob",
       "earcon": "tick",
-      "frame": 97,
-      "at": "2026-12-01T12:18:01.925Z",
+      "frame": 416,
+      "at": "2026-12-03T08:09:50.528Z",
       "ok": true,
       "answer": "ok",
       "still": "08-knob-size.png",
       "view": "home",
-      "part": "fork-keys"
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T08:09:51.007Z"
     },
     {
       "n": 9,

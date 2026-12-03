@@ -24,7 +24,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
   const table = parseEarcons(await readFile(path.join(root, "firmware/xorrpad/logic/earcons-table.h"), "utf8"));
   const keyframesBin = path.join(root, "tools/uipreview/keyframes");
 
-  async function padTake({ part, out, speech, oneX = false }) {
+  async function padTake({ part, out, speech, oneX = false, through }) {
     await mkdir(out, { recursive: true });
     const kf = spawn(keyframesBin, [], { stdio: ["pipe", "pipe", "inherit"] }), answers = [];
     createInterface({ input: kf.stdout }).on("line", l => answers.shift()?.(JSON.parse(l)));
@@ -32,6 +32,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
     let t = 1000, frames = 0, errorShown = null, seen = 0;
     const steps = [], sounds = [], speechChunks = [];
     let replyText = null;
+    const takeComplete = Symbol("last requested still");
     // Prime the screen with the desk's latest status and pulse, then everything the desk sends from now on.
     inbox.length = 0;
     for (const m of latest.values()) if (m.type !== "session_state") await call({ cmd: "record", record: m });
@@ -47,12 +48,12 @@ export async function padTaker({ pad, inbox, latest, root }) {
     async function render(n, still) {
       for (let i = 0; i < n; i++) {
         t += FRAME_MS;
+        await call({ cmd: "clock", millis: t });
         for (const record of inbox.splice(0)) {
           if (record.type === "tts") continue;
           if (record.type === "receipt") earcon("fill");   // the firmware plays `fill` on a receipt
           await call({ cmd: "record", record });
         }
-        await call({ cmd: "clock", millis: t });
         const r = await call({ cmd: "render", out: frameFile, scale: 2 });
         if (!r.ok) throw Error("keyframes: " + r.error);
         errorShown = r.error ?? null;
@@ -90,10 +91,10 @@ export async function padTaker({ pad, inbox, latest, root }) {
       await call({ cmd: "detail_close" }); await render(4);
     }
     const earcon = kind => sounds.push({ frame: frames, kind });
-    async function press(name, { anim, tint = 0, value = -1, label, earconKind, send, frames: count = 30, stillAt = 8, settle = 300 }) {
+    async function press(name, { anim, tint = 0, value = -1, setting, label, earconKind, send, frames: count = 30, stillAt = 8, settle = 300 }) {
       let dismissed = null;
       if (errorShown && name !== "kill") { dismissed = errorShown; await call({ cmd: "wake" }); await render(8); }
-      await call({ cmd: "anim", kind: anim, start: t + FRAME_MS, tint, value, label });
+      await call({ cmd: "anim", kind: anim, start: t + FRAME_MS, tint, value, setting, label });
       if (earconKind) earcon(earconKind);
       const step = { n: steps.length + 1, key: name, anim, earcon: earconKind ?? null, frame: frames, at: new Date().toISOString(), ...(dismissed ? { dismissedFirst: dismissed } : {}) };
       if (send) {
@@ -107,6 +108,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
       await render(count, still);
       steps.push({ ...step, still: still.file, view: still.view });
       console.log(`  pad ${still.file.padEnd(26)} ${step.ok === false ? "refused: " : ""}${step.answer ?? ""}`);
+      if (name === through) throw takeComplete;
     }
     async function hold(kind, ms, value) {
       const n = Math.round(ms / FRAME_MS);
@@ -122,7 +124,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("knob-market-next", { anim: "knob", value: 1, label: "MARKET", earconKind: "tick", send: () => pad.knob("market", { delta: 1, sizeUsd: 5 }) });
         await press("knob-market-previous", { anim: "knob", value: -1, label: "MARKET", earconKind: "tick", send: () => pad.knob("market", { delta: -1, sizeUsd: 5 }) });
         for (const mode of ["LEVERAGE", "SLIPPAGE", "SIZE"]) await press(`knob-click-${mode.toLowerCase()}`, { anim: "knob", value: 0, label: mode, frames: 10, stillAt: 4 });
-        await press("knob-size", { anim: "knob", value: 1, label: "SIZE 5", earconKind: "tick", send: () => pad.knob("size", { value: 5, sizeUsd: 5 }) });
+        await press("knob-size", { anim: "knob", value: 1, setting: 5, label: "SIZE 5", earconKind: "tick", send: () => pad.knob("size", { value: 5, sizeUsd: 5 }) });
         for (const agent of AGENT_KEYS) {
           await press(agent, { anim: "select", tint: rgb565(TINT[agent]), label: agent.toUpperCase(), earconKind: "select", send: () => pad.key(agent), frames: 40, stillAt: 9 });
           if (awaiting()) await press(`${agent}-refuse`, { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no") });
@@ -151,7 +153,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("knob-market-next", { anim: "knob", value: 1, label: "MARKET", earconKind: "tick", send: () => pad.knob("market", { delta: 1, sizeUsd: 5 }), frames: 22 });
         await press("knob-market-previous", { anim: "knob", value: -1, label: "MARKET", earconKind: "tick", send: () => pad.knob("market", { delta: -1, sizeUsd: 5 }), frames: 22 });
         for (const mode of ["LEVERAGE", "SLIPPAGE", "SIZE"]) await press(`knob-click-${mode.toLowerCase()}`, { anim: "knob", value: 0, label: mode, frames: 8, stillAt: 4 });
-        await press("knob-size", { anim: "knob", value: 1, label: "SIZE 5", earconKind: "tick", send: () => pad.knob("size", { value: 5, sizeUsd: 5 }), frames: 22 });
+        await press("knob-size", { anim: "knob", value: 1, setting: 5, label: "SIZE 5", earconKind: "tick", send: () => pad.knob("size", { value: 5, sizeUsd: 5 }), frames: 22 });
         await press("buy", { anim: "buy", label: "BUY", earconKind: "buy", send: () => pad.key("buy"), frames: 60, stillAt: 35 });
         if (awaiting()) await press("yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 70, stillAt: 45, settle: 3000 });
         await press("portfolio", { anim: "portfolio", label: "PORTFOLIO", earconKind: "ledger", send: () => pad.key("portfolio"), frames: 75, stillAt: 40, settle: 1500 });
@@ -206,6 +208,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await detail("kill-detail");
       }
       await render(20);
+    } catch (error) {
+      if (error !== takeComplete) throw error;
     } finally {
       pad.off("message", onMsg);
       kf.stdin.end(); ff.stdin.end(); if (ff.exitCode == null && ff.signalCode == null) await new Promise(r => ff.once("close", r));
