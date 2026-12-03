@@ -517,3 +517,9 @@ studio rig, bounds-based framing and [timestamped SOL snapshot](desk/app/public/
 keep the CAD renders and desktop consistent. `offline.png` is the explicit offline
 asset; the hero and turntable show the firmware's real home screen. Teaser media
 was copied in a separate local `xorrpad-teaser` commit; nothing was pushed.
+
+## Hardware desk
+
+Hold the knob and tap PORTFOLIO to see Autopilot on the pad. Turn and click to
+pause the scheduler or run its rules now. The paired desk supplies its state
+and confirmed trade history. See [the key guide](docs/KEYS.md#hardware-desk).

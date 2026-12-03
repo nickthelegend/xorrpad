@@ -1489,6 +1489,16 @@ export class PadLink extends EventEmitter {
     });
     let summary, headline, botRunning;
     if (m.type === "key") {
+      if (String(m.action).startsWith("desk:")) {
+        if (!p.secure || !p.verified || this.preferred(p.device) !== p || m.edge !== "down" || this.killed.has(p.device))
+          throw Error("Paired pad required");
+        if (p.hardwareBusy) throw Error("Desk action pending");
+        p.hardwareBusy = true;
+        try { this.send(p, await this.hardwareAction(m, p)); }
+        catch (e) { this.send(p, {type:"hardware", page:"error", headline:"Desk action unavailable", detail:e.message}); }
+        finally { p.hardwareBusy = false; }
+        return;
+      }
       if(['flatten:yes','flatten:no'].includes(m.action)) {
         if(!p.secure || !p.verified || m.edge!=='down' || this.preferred(p.device)!==p)throw Error('Verified physical flatten answer required');
         const result=await this.flatten.answer(p.device,m);this.send(p,{type:'result',id:m.id,...result});return;

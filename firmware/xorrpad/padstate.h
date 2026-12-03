@@ -29,6 +29,10 @@ struct PadPosition {
 };
 
 struct PadState {
+  String deskPage, deskState, deskHeadline, deskDetail, deskTrades[2];
+  double deskSpent=0, deskCap=0;
+  int deskChoice=0;
+  bool deskOpen=false, deskRunning=false;
   xorr::Ambient ambient;
   xorr::Scan scan;
   xorr::Journal journal;
@@ -94,6 +98,12 @@ inline bool padScanVisible(const PadState &p,uint32_t now) {
   !p.alertsOnly && !p.pairCode.length() && !p.abilityReview && !p.tiltBlocked && !p.listening && !p.liqGuard.fresh(now);
 }
 
+inline bool padDeskAvailable(const PadState &p,uint32_t now) {
+ return p.ok && !p.pending && !p.killed && !p.updating && !p.factory && !p.listening &&
+   !p.tiltBlocked && !p.abilityReview && !p.alertsOnly && !p.errorCode.length() && !p.pairCode.length() &&
+   !p.detailVisible && !p.liqGuard.fresh(now) && !padScanVisible(p,now);
+}
+
 // The mirror uses the same visibility priority and pad uptime, including automatic pages.
 inline const char *padMirrorView(const PadState &p,uint32_t now) {
  if(p.killed)return p.flatten.visible() && !p.rearmRequested?"flatten":"killed";
@@ -101,6 +111,7 @@ inline const char *padMirrorView(const PadState &p,uint32_t now) {
  if(padScanVisible(p,now))return "scan";
  if(p.pending && p.ok)return "decision";
  if(p.ok && !p.listening && p.liqGuard.fresh(now))return "liq_guard";
+ if(p.deskPage.length() && padDeskAvailable(p,now))return p.deskPage.c_str();
  if(p.fund.visible)return "fund";
  if(p.portfolio.visible)return "portfolio";
  if(p.predict.positionsVisible)return "outcomes";

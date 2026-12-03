@@ -2871,3 +2871,10 @@ compare code are unchanged; the drawn fee is now rounded like the drawn price.
 
 The capture's fills are local-fork transactions. MIC's spoken answer needed Chatterbox, which was not running
 (`Needs setup`). Nothing was flashed. Logs: `firmware/build/v5-*.log`.
+
+## Hardware desk
+
+Autopilot passed `node --test desk/test/pad-hardware.test.mjs` and the existing
+padlink suite (one unfunded devnet skip). Native firmware passed 327 cases,
+6,545 assertions and 25 view checks. Unsigned ESP32-S3 Pro used 2,494,302
+bytes (79%) and Core used 2,263,455 bytes (71%).

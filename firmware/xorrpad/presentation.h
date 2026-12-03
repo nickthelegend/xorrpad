@@ -45,7 +45,14 @@ inline bool presentationHome(const PadState &p) {
 // Thin wire-to-screen adapter. Only desk-supplied values become market data.
 inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &chart) {
   String type = d["type"] | "";
-  if(type=="scan") {
+  if(type=="hardware") {
+    pad.deskPage=d["page"] | ""; pad.deskHeadline=d["headline"] | "";
+    pad.deskDetail=d["detail"] | ""; pad.deskState=d["state"] | "";
+    pad.deskOpen=d["open"] | false; pad.deskRunning=d["running"] | false;
+    pad.deskSpent=d["spent"] | 0.; pad.deskCap=d["cap"] | 0.;
+    for(int i=0;i<2;i++)pad.deskTrades[i]=d["trades"][i] | "";
+    pad.deskChoice=0;pad.reply="";pad.keyAnim=xorr::KeyAnimation();
+  } else if(type=="scan") {
     if(xorr::parseScan(d,pad.scan,millis())) {
       pad.ambient.visible=pad.journal.visible=pad.fund.visible=pad.portfolio.visible=false;
       pad.predict.positionsVisible=false;pad.reply="";pad.labelUntil=pad.receiptUntil=0;

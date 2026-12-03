@@ -32,6 +32,7 @@ import { LLM } from './llm.mjs';
 import { Agent } from './agent.mjs';
 import { Chats } from './chats.mjs';
 import { assemblePrompt, proposalSpeech } from './persona.mjs';
+import { hardwareAction } from "./pad-hardware.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
 import {verifyManifestSignature,verifyManifest} from "./pad-v2.mjs";
@@ -1191,6 +1192,7 @@ export function createServer(mem) {
     agent:state.agent,venue:state.pending?.sig?.venue || '',autoAccept:Object.values(permissions.read().autoAccept).some(group => Object.values(group).some(Boolean))})});
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
   agentDesk.padlink=srv.padlink;
+  srv.padlink.hardwareAction = (m, peer) => hardwareAction(m.action, agentDesk, grants(), peer, m);
   srv.padlink.flatten=flatten;
   executor.setPadLink(srv.padlink);
   signals.on('event',e=>{

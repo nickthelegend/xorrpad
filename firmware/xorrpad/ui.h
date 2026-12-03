@@ -802,6 +802,24 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * outranks everything, and an unreachable desk outranks a stale price. (The order is padMirrorView's, padstate.h.)
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
+static void drawHardware(const PadState &p) {
+  xp_status_bar("Autopilot", "", XP_MUTED);
+  lv_obj_t *hero=xp_hero(S,M,30,W-2*M,80);
+  xp_image(hero,p.deskOpen ? &xp_ghost_agent : &xp_ghost_paused,8,10);
+  label(hero,&xp_inter_14,XP_ACCENT,p.deskState,78,12);
+  label(hero,&xp_inter_20,XP_TEXT,fit(p.deskHeadline,&xp_inter_20,208),78,35);
+  if(p.deskPage=="autopilot"){
+    label(S,&xp_inter_14,XP_TEXT,"Today $"+String(p.deskSpent,2)+" of $"+String(p.deskCap,2),M,115);
+    xp_meter(S,M,138,W-2*M,3,p.deskCap>0 ? p.deskSpent/p.deskCap : 0,XP_ACCENT);
+    for(int i=0;i<2;i++)label(S,&xp_inter_14,XP_MUTED,fit(p.deskTrades[i],&xp_inter_14,288),M+4,148+21*i);
+    const char *names[]={p.deskOpen && !p.deskRunning?"Resume":"Pause","Trade now","Limits"};
+    for(int i=0;i<3;i++)xp_button(S,M+i*100,198,96,36,names[i],p.deskChoice==i,i==2 || p.deskOpen || (i==0 && p.deskRunning));
+  } else {
+    xp_button(S,M,198,144,36,"Back",p.deskChoice==0,true);
+    xp_button(S,M+152,198,144,36,"Detail",p.deskChoice==1,true);
+  }
+}
+
 static bool drawScreen(const PadState &pad, const ChartState &ch) {
   highContrastTheme = pad.highContrast;
   const uint32_t now = millis();
@@ -860,6 +878,7 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
   if (pad.ok && !pad.listening && pad.liqGuard.fresh(now)) { drawLiqGuard(pad, pad.liqGuard); return false; }
   if (pad.listening) { drawListening(pad); return false; }
   if (!pad.ok) { drawOffline(pad); return true; }
+  if (pad.deskPage.length() && padDeskAvailable(pad,now)) { drawHardware(pad); return false; }
   if (pad.receiptSignature.length() && (int32_t)(pad.receiptUntil - now) > 0) { drawReceipt(pad); return false; }
   if (pad.fund.visible) { drawFund(pad, pad.fund); return false; }
   if (pad.portfolio.visible) { drawPortfolio(pad, pad.portfolio); return false; }

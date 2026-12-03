@@ -127,3 +127,10 @@ PORTFOLIO, MIC and KILL are unverified, and SELL has a cold joint that has never
 fired (its cell is a guess). Speaker playback, the TFT frame rate during an
 animation (LVGL draws each frame whole into PSRAM, then one SPI blit) and the encoder
 on real detents are untested on the device.
+
+## Hardware desk
+
+Hold the knob and tap PORTFOLIO before push-to-talk starts to open Autopilot.
+Release the knob, turn to select a pill and click to use it. A matrix key closes
+the page. KILL retains its latch. Trade now runs one scheduler pass against
+the current alerts, rules and bots. Pause stops the scheduler.

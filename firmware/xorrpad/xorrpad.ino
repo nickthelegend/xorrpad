@@ -197,6 +197,7 @@ void onPadMessage(JsonVariantConst d) {
     return;
   }
   std::string priorGuard=pad.liqGuard.id;bool hadGuard=pad.liqGuard.fresh(millis());
+  if(debugType=="hardware" && !padlink.secureReady())return;
   presentationMessage(d,pad,chartNow);
   if(d["type"]=="flatten") {
     flattenConfirm.offer(padlink.connectionEpoch());pad.holdProgress=0;pad.ok=true;
@@ -441,6 +442,11 @@ void walletKeyAction(xorr::PortfolioKey::Action action) {
   }
   screenDirty=true;
 }
+bool deskChord=false;
+void deskRequest(const char *action) {
+  JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
+  padlink.send(d);
+}
 void onKey(uint8_t r, uint8_t c, bool pressed) {
   if (factory.active) { factory.key(r,c,pressed); return; }
   if (factoryReset.active) return;
@@ -451,6 +457,13 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   const KeyBind &kb=accessibility.key(r,c);
   const uint16_t bit=uint16_t(1)<<(r*4+c);
   if(!pressed && (dismissedKeys&bit)){dismissedKeys&=~bit;return;}
+  if(pressed && kb.role!=ROLE_KILL && padDeskAvailable(pad,millis()) && padlink.secureReady()) {
+    if(knob.down() && !recording && kb.id && String(kb.id)=="portfolio") {
+      deskChord=true;dismissedKeys|=bit;deskRequest("desk:autopilot");return;
+    }
+    if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
+  }
+  if(pressed && kb.role==ROLE_KILL)pad.deskPage="";
   if(pressed && padScanVisible(pad,millis()) && pad.scan.dismiss(millis())){if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && pad.journal.visible){pad.journal.visible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
   if(pressed && pad.detailVisible){pad.detailVisible=false;if(kb.role!=ROLE_KILL){dismissedKeys|=bit;return;}}
@@ -826,6 +839,11 @@ void loop() {
   pad.highContrast=accessibility.highContrast();
   screen.brightness(accessibility.brightness(millis()));
   auto event=knob.tick();
+  if(deskChord){
+    if(event==Knob::Click || event==Knob::TalkEnd)deskChord=false;
+    event=Knob::None;
+  }
+  if(!padlink.secureReady())pad.deskPage="";
   bool ambientKnob=accessibility.ambientWake.knob(knob.down(),event!=Knob::None,event==Knob::Click || event==Knob::TalkEnd,pad.ambient.visible);
   if(ambientKnob){pad.ambient.visible=false;accessibility.idle.wake(millis());event=Knob::None;screenDirty=true;}
   bool wakeKnob=event!=Knob::None && accessibility.idle.blank(millis());
@@ -837,6 +855,19 @@ void loop() {
     unsigned pages=std::max(size_t(1),(pad.flatten.rows.size()+3)/4);
     pad.flatten.page=(pad.flatten.page+pages+knob.delta%int(pages))%pages;event=Knob::None;
     flattenConfirm.offer(padlink.connectionEpoch());
+  }
+  if(pad.deskPage.length() && padDeskAvailable(pad,millis())){
+    const bool home=pad.deskPage=="autopilot";
+    const int count=home?3:2;
+    if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta+count)%count;event=Knob::None;}
+    if(event==Knob::Click){
+      if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailAt=millis();}
+      else if(!home)deskRequest("desk:autopilot");
+      else if(pad.deskChoice==2)deskRequest("desk:limits");
+      else if(pad.deskOpen || (pad.deskRunning && pad.deskChoice==0))
+        deskRequest(pad.deskChoice==1?"desk:trade":pad.deskRunning?"desk:pause":"desk:resume");
+      event=Knob::None;
+    }
   }
   // The detail page: a knob click opens the full text behind the main screen (ui::detailText) and closes it again;
   // it also closes by itself after 30 s. A decision on the table always outranks it.
