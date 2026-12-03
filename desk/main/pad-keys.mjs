@@ -153,6 +153,8 @@ export async function agentCall(ctx, mem, signals, source = "agent-call") {
     if (!sig || sig.symbol === "USDC") continue;
     const proposal = await propose({ ...sig, manualConfirmation: true, source }, brief, { price: market.prices[sig.symbol] });
     if (proposal.verdict.action !== "EXECUTE") { skipped.push({ agent, side: sig.side, why: proposal.verdict.why }); continue; }
+    // The gate trims an oversized idea down to the limit; an agent call never pitches a trimmed idea.
+    if (proposal.verdict.sizeUsd < sig.sizeUsd - 1e-9) { skipped.push({ agent, side: sig.side, why: [`over the limits: the gate would cut $${sig.sizeUsd} to $${proposal.verdict.sizeUsd}`, ...(proposal.verdict.why || [])] }); continue; }
     const queued = await signals.create(proposal);
     if (signals.get(queued.id)?.state !== "awaiting") { skipped.push({ agent, side: sig.side, why: [`the gate answered ${signals.get(queued.id)?.state}`] }); continue; }
     state.pending = pendingSignal(signals, queued, proposal, { market });

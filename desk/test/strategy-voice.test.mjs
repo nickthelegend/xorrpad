@@ -51,6 +51,9 @@ test("the market is read in plain words, hires are found by author and capped, a
     assert.deepEqual(speechProblems(l.speech).filter(p => p !== "over 25 words"), [], l.speech);
     assert.ok(l.speech.split(/\s+/).length <= 45, l.speech);
 
+    d.publishListing({ author: "Momo (another agent)", wallet: Keypair.generate().publicKey.toBase58(), strategy: "level:below:1000000", asset: "SOL", priceUsd: 0.05, title: "SOL accumulate" });
+    assert.match(listStrategies(d).speech, /^Four strategies on the market\. Momo's SOL accumulate on SOL, five cents a signal, no signals sold yet\./, "a listing's own title is what is read out");
+    d.state.listings.shift();
     const missing = await hireByName(d, "nobody");
     assert.equal(missing.ok, false);
     assert.equal(missing.speech, "I don't see a strategy from nobody on the market.");
