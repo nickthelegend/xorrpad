@@ -1,7 +1,7 @@
 {
   "network": "local fork",
-  "genesis": "5XPjK9Q3iDRNd1yoF5kqfP3FYqCoqJnVqF3sHccUEzXU",
-  "at": "2026-12-03T12:27:42.502Z",
+  "genesis": "qLoYXkHFiANSPsV34GsyYVdgtFFL4j1mcjZ9A3mExYp",
+  "at": "2026-12-03T12:39:28.510Z",
   "status": {
     "type": "status",
     "armed": true,
@@ -39,14 +39,14 @@
     "link": "usb"
   },
   "created": {
-    "market": "J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
-    "signature": "4JP6wKYQbMgLZm6CQgFna8TXPb5MWVWebSWATUPcqF3ixKBGKB6N8NiSftoTqkUbRjNXfewim2Z19MwyAZF5vZk8",
+    "market": "3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
+    "signature": "531FDMs6kZCr8rFSFzShqFqoNZweWPrm7wXNxkzs93F8omuZcNaqLzoKLBLWUpjiB9AgnPWNYBSFoCfgkq7sjTik",
     "oracle": false
   },
   "limits": {
     "allow": [
-      "pmamm:J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG:yes",
-      "pmamm:J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG:no"
+      "pmamm:3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k:yes",
+      "pmamm:3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k:no"
     ],
     "max_trade_usd": 5,
     "max_day_usd": 10
@@ -55,7 +55,7 @@
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "b5761a98-8f97-4f97-b635-bb4cde49e629",
+      "id": "f9eebd64-bf8a-4b85-9f1a-fae87f3fcb2f",
       "venue": "XORR Markets",
       "network": "Local fork",
       "headline": "Markets unavailable",
@@ -84,7 +84,7 @@
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "d276dda6-495c-4a92-a5ed-150f6d0c25fc",
+      "id": "c057c0e1-cbc4-43a8-bce9-4d93069b442e",
       "venue": "XORR Markets",
       "network": "Local fork",
       "headline": "No positions",
@@ -99,23 +99,23 @@
           "detail"
         ]
       ],
-      "detail": "Pad venue owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+      "detail": "Pad venue owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
       "refresh": false
     },
     {
       "type": "hardware",
       "page": "prediction",
       "network": "Local fork",
-      "id": "188b90d8-a537-430e-be75-c4cf58f414fb",
+      "id": "a6126a3f-8d11-41f7-b097-20424192fb8e",
       "venue": "XORR Markets",
-      "creator": "HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
-      "market": "J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+      "creator": "5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
+      "market": "3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
       "headline": "Fork market, no oracle",
       "detail": "XORR fork trade-path test, no oracle",
-      "expires": "2026-12-03T12:33:06.000Z",
+      "expires": "2026-12-03T12:44:51.000Z",
       "index": 1,
       "total": 1,
-      "window": "Closes 12:33 UTC",
+      "window": "Closes 12:44 UTC",
       "yesCents": 50,
       "noCents": 50,
       "refresh": false
@@ -124,16 +124,16 @@
       "type": "hardware",
       "page": "prediction",
       "network": "Local fork",
-      "id": "c5906285-245d-44b5-8acf-db71f998c3fd",
+      "id": "051ec474-1180-4c96-9edf-0aa589ff4785",
       "venue": "XORR Markets",
-      "creator": "HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
-      "market": "J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+      "creator": "5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
+      "market": "3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
       "headline": "Fork market, no oracle",
       "detail": "XORR fork trade-path test, no oracle",
-      "expires": "2026-12-03T12:33:06.000Z",
+      "expires": "2026-12-03T12:44:51.000Z",
       "index": 1,
       "total": 1,
-      "window": "Closes 12:33 UTC",
+      "window": "Closes 12:44 UTC",
       "yesCents": 53,
       "noCents": 47,
       "refresh": false
@@ -147,14 +147,14 @@
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "de9ec513-0f2c-413b-9f26-d2c07eda0ce5",
+      "id": "495c0e9c-434a-4500-9cf8-14ab38ed5de0",
       "venue": "XORR Markets",
       "network": "Local fork",
       "headline": "Fork market, no oracle",
       "rows": [
         [
           "Closes UTC",
-          "12:33:06"
+          "12:44:51"
         ]
       ],
       "actions": [
@@ -189,10 +189,10 @@
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "7d7c4a90-052f-4e5b-b8c6-458946d7a188",
+      "id": "4a3d8525-94e4-4d3b-b686-d589d7e6035a",
       "venue": "XORR Markets",
       "network": "Local fork",
-      "headline": "YES · 9.5101 shares",
+      "headline": "YES · 9.5096 shares",
       "rows": [
         [
           "Average",
@@ -204,7 +204,7 @@
         ],
         [
           "PnL",
-          "-$0.2631"
+          "-$0.2633"
         ]
       ],
       "actions": [
@@ -221,16 +221,16 @@
           "detail"
         ]
       ],
-      "detail": "XORR fork trade-path test, no oracle · J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG · Open",
+      "detail": "XORR fork trade-path test, no oracle · 3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k · Open",
       "refresh": false
     },
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "0a4554f0-b92f-41c1-ad50-371a328bc2c8",
+      "id": "7e8a1426-7504-4489-9a54-a33f3f2b766b",
       "venue": "XORR Markets",
       "network": "Local fork",
-      "headline": "NO · 10.0884 shares",
+      "headline": "NO · 10.0888 shares",
       "rows": [
         [
           "Average",
@@ -242,7 +242,7 @@
         ],
         [
           "PnL",
-          "$0.0634"
+          "$0.0637"
         ]
       ],
       "actions": [
@@ -259,7 +259,7 @@
           "detail"
         ]
       ],
-      "detail": "XORR fork trade-path test, no oracle · J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG · Open",
+      "detail": "XORR fork trade-path test, no oracle · 3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k · Open",
       "refresh": false
     }
   ],
@@ -305,84 +305,84 @@
         "Desk quote: XORR Markets",
         "Desk quote: YES",
         "Desk quote: Buy 5 mUSDC",
-        "Desk quote: Minimum 9.41454 shares",
+        "Desk quote: Minimum 9.414123 shares",
         "Desk quote: Fee 0.1 mUSDC",
         "Solana legacy",
-        "payer 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "payer 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "signatures 1",
-        "blockhash 5LUxkTyjXSUxyuq7DGXxaYxxtX4tUfwNZvKv7GpUPhM6",
+        "blockhash 2fkeS69tXh9gDM2V9ceN2x12y1Xe2GxCgyMTQsVV7BjU",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1400000",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to BZJHwgbjvERk8UqgMQZBUYSQe62D3BE6j5FvsKaA6uBs",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to HrjdRyBjXnLEe9EUC864NS2HSLHZi1AThepktr59k1dp",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
-        "owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to Gr2cyp5yDus7cZfcncrRtcFyPQ8vhKzRXC6uQ7a2CPfm",
-        "input mint 3N5jGp4mZkMU3LCEVBMhXcJUMEoGe3aEgNvCPp1tMroc",
-        "owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to CATyphnQa1XcEAqSW5yF2zB53nDPuPMWFrCBZh5YSo6T",
+        "input mint 5mVD4RNTGQAnMbd9Cmci8XLPeEYaknSimNBGzFb24rbS",
+        "owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to 4SXavs8PMa4NtaFGxv2BheeSNto3aToLeLdoizrzhPar",
-        "input mint 5cNW5Ruq5YLkGWo2tc7Lpi8SNfqdUpppUFfVJ8GuqLCh",
-        "owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to DCAywp9BkJjxtx73WqK7bD9XFYRSWmTZUStimk6dvaLy",
+        "input mint 53x4Q4wm6zZDNqgfVWUYkHHwZERE5cxmXgMVUauaXVxX",
+        "owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "to 8b3zL2mXyVC33xuobCRcDhSGxzFHm61HJvZWDEyYm7Dp",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
         "owner 4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to HruozkjYvnVx65yEoFHCJKsGS1Q4rPXw5dSoGc9Ydrm9",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to HfRQSDf9TSaT2J68sMhuscznPuhut1U4cbA8KFRhq43e",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
-        "owner HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
+        "owner 5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
         "pm-AMM swap",
         "program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
         "USDC -> YES",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "market J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "market 3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
-        "output mint 3N5jGp4mZkMU3LCEVBMhXcJUMEoGe3aEgNvCPp1tMroc",
+        "output mint 5mVD4RNTGQAnMbd9Cmci8XLPeEYaknSimNBGzFb24rbS",
         "amount raw 5000000",
         "decimals 6",
-        "minimum out raw 9414540",
-        "Account 0 signer write 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "Account 1 write 3N5jGp4mZkMU3LCEVBMhXcJUMEoGe3aEgNvCPp1tMroc",
-        "Account 2 write 4SXavs8PMa4NtaFGxv2BheeSNto3aToLeLdoizrzhPar",
-        "Account 3 write 5cNW5Ruq5YLkGWo2tc7Lpi8SNfqdUpppUFfVJ8GuqLCh",
+        "minimum out raw 9414123",
+        "Account 0 signer write 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "Account 1 write 3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
+        "Account 2 write 53x4Q4wm6zZDNqgfVWUYkHHwZERE5cxmXgMVUauaXVxX",
+        "Account 3 write 5mVD4RNTGQAnMbd9Cmci8XLPeEYaknSimNBGzFb24rbS",
         "Account 4 write 8b3zL2mXyVC33xuobCRcDhSGxzFHm61HJvZWDEyYm7Dp",
-        "Account 5 write BZJHwgbjvERk8UqgMQZBUYSQe62D3BE6j5FvsKaA6uBs",
-        "Account 6 write DJjJMtngArumE2UaCSDQTpMBET3XjM6TZSaZP3DUJ5Mg",
-        "Account 7 write Gr2cyp5yDus7cZfcncrRtcFyPQ8vhKzRXC6uQ7a2CPfm",
-        "Account 8 write HruozkjYvnVx65yEoFHCJKsGS1Q4rPXw5dSoGc9Ydrm9",
-        "Account 9 write J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+        "Account 5 write 9Kx2c6NjnL7gJbhN8X3JwHXK71rxB7ckXbzPyXYfjJPP",
+        "Account 6 write CATyphnQa1XcEAqSW5yF2zB53nDPuPMWFrCBZh5YSo6T",
+        "Account 7 write DCAywp9BkJjxtx73WqK7bD9XFYRSWmTZUStimk6dvaLy",
+        "Account 8 write HfRQSDf9TSaT2J68sMhuscznPuhut1U4cbA8KFRhq43e",
+        "Account 9 write HrjdRyBjXnLEe9EUC864NS2HSLHZi1AThepktr59k1dp",
         "Account 10 read 11111111111111111111111111111111",
         "Account 11 read 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
         "Account 12 read 4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
-        "Account 13 read ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "Account 14 read ComputeBudget111111111111111111111111111111",
-        "Account 15 read GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
-        "Account 16 read HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
+        "Account 13 read 5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
+        "Account 14 read ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "Account 15 read ComputeBudget111111111111111111111111111111",
+        "Account 16 read GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
         "Account 17 read TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-        "Ix 1 program 14 accounts",
-        "Ix 2 program 13 accounts 0 5 0 11 10 17",
-        "Ix 3 program 13 accounts 0 7 0 1 10 17",
-        "Ix 4 program 13 accounts 0 2 0 3 10 17",
-        "Ix 5 program 13 accounts 0 4 12 11 10 17",
-        "Ix 6 program 13 accounts 0 8 16 11 10 17",
-        "Ix 7 program 15 accounts 0 9 11 1 3 6 5 7 2 4 8 17"
+        "Ix 1 program 15 accounts",
+        "Ix 2 program 14 accounts 0 9 0 11 10 17",
+        "Ix 3 program 14 accounts 0 6 0 3 10 17",
+        "Ix 4 program 14 accounts 0 7 0 2 10 17",
+        "Ix 5 program 14 accounts 0 4 12 11 10 17",
+        "Ix 6 program 14 accounts 0 8 13 11 10 17",
+        "Ix 7 program 16 accounts 0 1 11 3 2 5 9 6 7 4 8 17"
       ],
       "selected": 1,
-      "remainingMs": 59935,
-      "fingerprint": "FRBBcB"
+      "remainingMs": 59933,
+      "fingerprint": "9NHLaj"
     },
     {
       "name": "prediction_no_review",
@@ -391,112 +391,112 @@
         "Desk quote: XORR Markets",
         "Desk quote: NO",
         "Desk quote: Buy 5 mUSDC",
-        "Desk quote: Minimum 9.987483 shares",
+        "Desk quote: Minimum 9.987891 shares",
         "Desk quote: Fee 0.1 mUSDC",
         "Solana legacy",
-        "payer 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "payer 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "signatures 1",
-        "blockhash CdmG34osizE1rQcFFsQnh2bqLn41x5AxFkKdMsjBYy3P",
+        "blockhash vAwcs5J6vvB1vZzAQ5BJ8dJvDoWp1zvrnhyomcBUw1c",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1400000",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to BZJHwgbjvERk8UqgMQZBUYSQe62D3BE6j5FvsKaA6uBs",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to HrjdRyBjXnLEe9EUC864NS2HSLHZi1AThepktr59k1dp",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
-        "owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to Gr2cyp5yDus7cZfcncrRtcFyPQ8vhKzRXC6uQ7a2CPfm",
-        "input mint 3N5jGp4mZkMU3LCEVBMhXcJUMEoGe3aEgNvCPp1tMroc",
-        "owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to CATyphnQa1XcEAqSW5yF2zB53nDPuPMWFrCBZh5YSo6T",
+        "input mint 5mVD4RNTGQAnMbd9Cmci8XLPeEYaknSimNBGzFb24rbS",
+        "owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to 4SXavs8PMa4NtaFGxv2BheeSNto3aToLeLdoizrzhPar",
-        "input mint 5cNW5Ruq5YLkGWo2tc7Lpi8SNfqdUpppUFfVJ8GuqLCh",
-        "owner 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to DCAywp9BkJjxtx73WqK7bD9XFYRSWmTZUStimk6dvaLy",
+        "input mint 53x4Q4wm6zZDNqgfVWUYkHHwZERE5cxmXgMVUauaXVxX",
+        "owner 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
         "to 8b3zL2mXyVC33xuobCRcDhSGxzFHm61HJvZWDEyYm7Dp",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
         "owner 4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
         "Create token account",
         "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "to HruozkjYvnVx65yEoFHCJKsGS1Q4rPXw5dSoGc9Ydrm9",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "to HfRQSDf9TSaT2J68sMhuscznPuhut1U4cbA8KFRhq43e",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
-        "owner HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
+        "owner 5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
         "pm-AMM swap",
         "program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
         "USDC -> NO",
-        "from 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "market J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+        "from 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "market 3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
         "input mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
-        "output mint 5cNW5Ruq5YLkGWo2tc7Lpi8SNfqdUpppUFfVJ8GuqLCh",
+        "output mint 53x4Q4wm6zZDNqgfVWUYkHHwZERE5cxmXgMVUauaXVxX",
         "amount raw 5000000",
         "decimals 6",
-        "minimum out raw 9987483",
-        "Account 0 signer write 5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
-        "Account 1 write 3N5jGp4mZkMU3LCEVBMhXcJUMEoGe3aEgNvCPp1tMroc",
-        "Account 2 write 4SXavs8PMa4NtaFGxv2BheeSNto3aToLeLdoizrzhPar",
-        "Account 3 write 5cNW5Ruq5YLkGWo2tc7Lpi8SNfqdUpppUFfVJ8GuqLCh",
+        "minimum out raw 9987891",
+        "Account 0 signer write 9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
+        "Account 1 write 3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
+        "Account 2 write 53x4Q4wm6zZDNqgfVWUYkHHwZERE5cxmXgMVUauaXVxX",
+        "Account 3 write 5mVD4RNTGQAnMbd9Cmci8XLPeEYaknSimNBGzFb24rbS",
         "Account 4 write 8b3zL2mXyVC33xuobCRcDhSGxzFHm61HJvZWDEyYm7Dp",
-        "Account 5 write BZJHwgbjvERk8UqgMQZBUYSQe62D3BE6j5FvsKaA6uBs",
-        "Account 6 write DJjJMtngArumE2UaCSDQTpMBET3XjM6TZSaZP3DUJ5Mg",
-        "Account 7 write Gr2cyp5yDus7cZfcncrRtcFyPQ8vhKzRXC6uQ7a2CPfm",
-        "Account 8 write HruozkjYvnVx65yEoFHCJKsGS1Q4rPXw5dSoGc9Ydrm9",
-        "Account 9 write J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+        "Account 5 write 9Kx2c6NjnL7gJbhN8X3JwHXK71rxB7ckXbzPyXYfjJPP",
+        "Account 6 write CATyphnQa1XcEAqSW5yF2zB53nDPuPMWFrCBZh5YSo6T",
+        "Account 7 write DCAywp9BkJjxtx73WqK7bD9XFYRSWmTZUStimk6dvaLy",
+        "Account 8 write HfRQSDf9TSaT2J68sMhuscznPuhut1U4cbA8KFRhq43e",
+        "Account 9 write HrjdRyBjXnLEe9EUC864NS2HSLHZi1AThepktr59k1dp",
         "Account 10 read 11111111111111111111111111111111",
         "Account 11 read 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
         "Account 12 read 4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
-        "Account 13 read ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-        "Account 14 read ComputeBudget111111111111111111111111111111",
-        "Account 15 read GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
-        "Account 16 read HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
+        "Account 13 read 5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
+        "Account 14 read ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "Account 15 read ComputeBudget111111111111111111111111111111",
+        "Account 16 read GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
         "Account 17 read TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-        "Ix 1 program 14 accounts",
-        "Ix 2 program 13 accounts 0 5 0 11 10 17",
-        "Ix 3 program 13 accounts 0 7 0 1 10 17",
-        "Ix 4 program 13 accounts 0 2 0 3 10 17",
-        "Ix 5 program 13 accounts 0 4 12 11 10 17",
-        "Ix 6 program 13 accounts 0 8 16 11 10 17",
-        "Ix 7 program 15 accounts 0 9 11 1 3 6 5 7 2 4 8 17"
+        "Ix 1 program 15 accounts",
+        "Ix 2 program 14 accounts 0 9 0 11 10 17",
+        "Ix 3 program 14 accounts 0 6 0 3 10 17",
+        "Ix 4 program 14 accounts 0 7 0 2 10 17",
+        "Ix 5 program 14 accounts 0 4 12 11 10 17",
+        "Ix 6 program 14 accounts 0 8 13 11 10 17",
+        "Ix 7 program 16 accounts 0 1 11 3 2 5 9 6 7 4 8 17"
       ],
       "selected": 1,
-      "remainingMs": 59936,
-      "fingerprint": "CB2y3K"
+      "remainingMs": 59932,
+      "fingerprint": "AszUX1"
     }
   ],
   "steps": [
     {
       "side": "yes",
-      "market": "J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
+      "market": "3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
       "yesPrice": 0.5000000010000096,
-      "mint": "3N5jGp4mZkMU3LCEVBMhXcJUMEoGe3aEgNvCPp1tMroc",
-      "owner": "5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+      "mint": "5mVD4RNTGQAnMbd9Cmci8XLPeEYaknSimNBGzFb24rbS",
+      "owner": "9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
       "beforeRaw": "0",
-      "afterRaw": "9510058",
-      "signature": "2GyDjiMaqhNeuNTQPCiAcxbuTg5z85rwPd3vqWfc9zeXfC3dpf9QZjE7QNEgmZzKjrKUxRkEaT6eGvriyRWzKhgH",
-      "slot": 35,
+      "afterRaw": "9509638",
+      "signature": "24z3Ly1yHLk2X8eLxUoZi1HpoEJzBNsHR8ZDxto2MFqRV8sw3fyNHMZpTNsLH2oJs44wYwQTR7JrWUb8PgV57kjG",
+      "slot": 32,
       "sizeUsd": 5,
-      "ownerMessageHash": "d63511f83b6fd6cab9e984bd765aac9d1656f05f1631a14e90a9f187308ae40a"
+      "ownerMessageHash": "7c512a57aa1173134b642c6acd12d5f81280e8e4d42484a308125fc8c3be501c"
     },
     {
       "side": "no",
-      "market": "J1S91aRY6vFTUaDxSBh98PnxF4sy4CtPC4B5nrF54LsG",
-      "yesPrice": 0.5304730912702322,
-      "mint": "5cNW5Ruq5YLkGWo2tc7Lpi8SNfqdUpppUFfVJ8GuqLCh",
-      "owner": "5C6ouBYSHxRnLjYjvaTMEFXaPfH2McESSqfabddrP2EJ",
+      "market": "3WBZUZYjBNY1Mo1f13X6qYLW9HwpBQjNek6DZw4QZc7k",
+      "yesPrice": 0.5305185012012317,
+      "mint": "53x4Q4wm6zZDNqgfVWUYkHHwZERE5cxmXgMVUauaXVxX",
+      "owner": "9mmpfvdvbgFDMhhe6Uf9kYg7KKQX6msE4hURddnXGmGV",
       "beforeRaw": "0",
-      "afterRaw": "10088368",
-      "signature": "2FVCiiao8VfD3gum3wbrihj1qacBmCka8mdvbmesMcF3c48nGWGBZy5cWgEaqjuRKf6fJRJp5tqqfx7u3P8C4Yu",
-      "slot": 36,
+      "afterRaw": "10088780",
+      "signature": "3QEFLeKhXXvSsjzAFvUv5zn1PFcGPe9Cs78JSkSQuztDXNg8rzDPjMzeFhs74hmuhoKatqrz24EpC6UbJtw5ewsF",
+      "slot": 33,
       "sizeUsd": 5,
-      "ownerMessageHash": "a6029664c4f41d9cb0a3b82c4e0356c0dee0ea4d3e31d021f95c8a7d3f598225"
+      "ownerMessageHash": "0287e20706f90b64ec2bdc8e5d5b34b611e98852892f5e9040de00432ea17c0d"
     }
   ],
   "resolution": {
@@ -511,18 +511,18 @@
     "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
     "steps": [
       {
-        "at": "2026-12-03T11:33:16.390Z",
+        "at": "2026-12-03T13:18:48.333Z",
         "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
-        "round": "POLY-1494681",
+        "round": "POLY-1495186",
         "side": "yes",
-        "quote": "BTC Up / Down · Buy Up · Deposit 5 USDC · Limit $0.39 · Fee $0.2397 · Market POLY-7529984-0",
-        "messageHash": "12473015fbeadeb1b657bde3a6655be3f9d4c3c203e7825b415bac436f85ca03",
+        "quote": "ETH Up / Down · Buy Up · Deposit 5 USDC · Limit $0.038 · Fee $0.1435 · Market POLY-7532539-0",
+        "messageHash": "fd949a72837a11a312a6c0d1e8b909af3a26af55bfa99b38631d26a3519c258d",
         "signed": false,
         "sent": false,
         "method": "simulateTransaction",
         "sigVerify": false,
-        "slot": 476955508,
-        "unitsConsumed": 93475
+        "slot": 476985018,
+        "unitsConsumed": 85957
       }
     ],
     "status": {
@@ -566,31 +566,31 @@
         "type": "hardware",
         "page": "prediction",
         "network": "Mainnet sim",
-        "id": "1929dbe7-35eb-4c4d-aedb-481b7d321a39",
+        "id": "40f31ff5-fdad-4d72-b048-47d5a8eda165",
         "venue": "Jupiter Prediction",
-        "market": "POLY-1494690",
-        "headline": "ETH Up / Down",
-        "detail": "Ethereum Up or Down - December 3, 6:30AM-6:35AM ET",
-        "expires": "2026-12-03T11:35:00.000Z",
+        "market": "POLY-1495178",
+        "headline": "BTC Up / Down",
+        "detail": "Bitcoin Up or Down - December 3, 8:15AM-8:20AM ET",
+        "expires": "2026-12-03T13:20:00.000Z",
         "index": 1,
         "total": 4,
         "minutes": 5,
-        "window": "5m / Closes 11:35 UTC",
-        "yesCents": 16,
-        "noCents": 85,
+        "window": "5m / Closes 13:20 UTC",
+        "yesCents": 2,
+        "noCents": 99,
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "8554336d-edd1-4235-8bc5-2f4b1f862b7a",
+        "id": "a46a806d-e8dc-4e0e-bf1c-2a5142a6e3ae",
         "venue": "Jupiter Prediction",
         "network": "Mainnet sim",
-        "headline": "ETH Up / Down",
+        "headline": "BTC Up / Down",
         "rows": [
           [
             "Closes UTC",
-            "11:35:00"
+            "13:20:00"
           ]
         ],
         "actions": [
@@ -619,34 +619,34 @@
             "detail"
           ]
         ],
-        "detail": "Ethereum Up or Down - December 3, 6:30AM-6:35AM ET",
+        "detail": "Bitcoin Up or Down - December 3, 8:15AM-8:20AM ET",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "prediction",
         "network": "Mainnet sim",
-        "id": "0187f9e7-b835-4e47-a0e7-023ca9cc9d78",
+        "id": "389b0c18-0787-4f97-8c31-30707750d089",
         "venue": "Jupiter Prediction",
-        "market": "POLY-1494681",
-        "headline": "BTC Up / Down",
-        "detail": "Bitcoin Up or Down - December 3, 6:30AM-6:35AM ET",
-        "expires": "2026-12-03T11:35:00.000Z",
+        "market": "POLY-1495186",
+        "headline": "ETH Up / Down",
+        "detail": "Ethereum Up or Down - December 3, 8:15AM-8:20AM ET",
+        "expires": "2026-12-03T13:20:00.000Z",
         "index": 2,
         "total": 4,
         "minutes": 5,
-        "window": "5m / Closes 11:35 UTC",
-        "yesCents": 35,
-        "noCents": 68,
+        "window": "5m / Closes 13:20 UTC",
+        "yesCents": 4,
+        "noCents": 97,
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "e62aa066-cbaa-4130-b584-faa0a99dadff",
+        "id": "fa6bfe25-5228-4cc8-8508-e1605c635cb9",
         "venue": "Jupiter Prediction",
         "network": "Mainnet sim",
-        "headline": "BTC Up / Down",
+        "headline": "ETH Up / Down",
         "rows": [
           [
             "Action",
@@ -667,24 +667,24 @@
             "back"
           ]
         ],
-        "detail": "BTC Up / Down · Buy Up · Deposit 5 USDC · Limit $0.39 · Fee $0.2397 · Market POLY-7529984-0",
+        "detail": "ETH Up / Down · Buy Up · Deposit 5 USDC · Limit $0.038 · Fee $0.1435 · Market POLY-7532539-0",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "a1e40ebe-428c-4973-8512-24a32682bc44",
+        "id": "1494db05-3707-4a3c-a9bb-274eacbf304a",
         "venue": "Jupiter Prediction",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Slot",
-            "476955508"
+            "476985018"
           ],
           [
             "Compute units",
-            "93475"
+            "85957"
           ]
         ],
         "actions": [
@@ -728,16 +728,16 @@
         "name": "jupiter_prediction_review",
         "rows": [
           "Desk quote: Simulation only",
-          "Desk quote: BTC Up / Down",
+          "Desk quote: ETH Up / Down",
           "Desk quote: Buy Up",
           "Desk quote: Deposit 5 USDC",
-          "Desk quote: Limit $0.39",
-          "Desk quote: Fee $0.2397",
-          "Desk quote: Market POLY-7529984-0",
+          "Desk quote: Limit $0.038",
+          "Desk quote: Fee $0.1435",
+          "Desk quote: Market POLY-7532539-0",
           "Solana v0",
           "payer AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
           "signatures 2",
-          "blockhash 9FMyzvw1n6xddy7LgfDSjna78CW1XJENUVRRvNK2MJDF",
+          "blockhash Ev7MinxnoJUKWn1K83HiYhw4fygbnnct8b4Wdji1Sa4p",
           "lookup table: 9 accounts 5zhR4AWyy4pj9G11kaMr2zkCQv2wkujQPonpvEWdH6Sb",
           "lookup table: 3 accounts 6awx2Pq4uxeHsBcmutEqErz79C4TUg4EQEiBX5T5BVfX",
           "ComputeBudget",
@@ -759,36 +759,36 @@
           "input mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
           "output mint JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
           "amount raw 5000000",
-          "minimum out raw 4996915",
+          "minimum out raw 4997001",
           "Route 116 10000 bps 0 -> 1",
           "Slip 10 fee 0 positive 0 bps",
           "Jupiter Prediction order",
           "program 3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp",
           "Buy YES",
           "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
-          "to DULBHL5x5HvRiNNC32RRmyRycCCwF8YGifmNEu8BYCv4",
-          "market a60b150b06d2262241b389ff5e2f29f6",
+          "to FPxkvJy7JAMrpv8Amdx9JFhmvE4jEV8M6od4JswtyUxD",
+          "market 3a19fccc5159a3d59baa471e8034d822",
           "input mint JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
-          "amount raw 4996915",
+          "amount raw 4997001",
           "decimals 6",
-          "Order 711e75ecacdf42729a9d62063327bb96",
-          "Contracts (micro) 12170000",
-          "Limit $0.39",
-          "Deposit $4.996915"
+          "Order e39712b226cd435497cd642e947653b5",
+          "Contracts (micro) 127410000",
+          "Limit $0.038037",
+          "Deposit $4.997001"
         ],
         "selected": 2,
-        "remainingMs": 84588,
-        "fingerprint": "2EMJFb"
+        "remainingMs": 72580,
+        "fingerprint": "J4saEk"
       }
     ]
   },
   "xorrV2Cycle": {
     "title": "XORR Markets lifecycle on a local fork, through the server devnet builder",
-    "startedAt": "2026-12-03T12:27:57.875Z",
+    "startedAt": "2026-12-03T12:39:45.624Z",
     "network": {
       "kind": "solana-test-validator local fork (pm-AMM program cloned from devnet, mUSDC mint with a local mint authority)",
       "rpc": "http://127.0.0.1:8930",
-      "genesis": "5XPjK9Q3iDRNd1yoF5kqfP3FYqCoqJnVqF3sHccUEzXU",
+      "genesis": "qLoYXkHFiANSPsV34GsyYVdgtFFL4j1mcjZ9A3mExYp",
       "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
       "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
       "solanaCoreVersion": "3.1.11"
@@ -797,14 +797,14 @@
     "steps": [
       {
         "step": "fund",
-        "at": "2026-12-03T12:28:00.980Z",
+        "at": "2026-12-03T12:39:48.732Z",
         "signatures": {
-          "keeperAirdrop": "4kys9RrPpm7DqBhhk7xR5BvjLdEumG2eVirzELTV1K4VzdGHKKJfDaJ9Jr2rX83TfM75hDwzpTpo4jbU27PqDPFZ",
-          "keeperMint": "2VMzkKP5Z9URXditwrJnyaSNsQjM9B1eFmLF49z9xP8adDV29n3cw77CppZRqwAn1w6HbbuDhaE5Bg2dhFS69mvk",
-          "traderAirdrop": "2twH6tjgDa3eD9U23JsaC2roaxjG473qHWcAdKCFtBuRNkytFUao5LdMd99yfKSqk7ZzNtGVyZTvcc7hBuqfxbrr",
-          "traderMint": "4PY7ygu2gVo5gvk8esVjZRwdHMqccBW7dB3riaLEPXLsxjhbFB1bftKzfd5KyTRh6vqTB5NRxv4UR2Np8zM1wdUh",
-          "lpAirdrop": "3iNMJ4gxc3F3jzdxayU4FgBWkNz2ErTSBYxk5LsJDdyw5C5ye1YagsCLdu6a2dLdeyKWmaHPFR2WGth4yeypqV2r",
-          "lpMint": "3L1tsahLopsYvScXja2QD1yeRm3BaswZQrgTrxTEB2HdA74UruCbKSD8ZpivYLQxTRbmxpVFtza5AoKyL91arC2H"
+          "keeperAirdrop": "4EgMbqJtpQaRXRFBfzvxcoatE5Qm26hjUeYFbVuUbq5BuGqVSqiFcDUFsdUVuHsX4JG2oBUYY3bqny4aEQEopzG3",
+          "keeperMint": "5ea5vzygwxJoc9SLZeG95gAzijMGXUcHSXH5WqDeRPAhCPs7k9AeVH9i6B3vcdtWqYrLzzfxVRb4tSXmaN7F1zH5",
+          "traderAirdrop": "gU6rrSSgVyhyTjvkRmFTiAPF333McsT6je7srVA9cZvkzAS6EiGrY2pUWd45RYw2xxRoCrnPvt5bxA4d7VpGtoa",
+          "traderMint": "2Tnm22gYca2dRfCw6DL7yKwteU5YxHHzJ2TYVsMFobEPjrMHdk4L3QvKws92eaZSymed9PyFaixVzsCd3dQPCBUG",
+          "lpAirdrop": "4D8xPc2u9rAicWrr9TmtRa3jSVH8UoiNhzbypSEw6p75h661GMagJEVf1yGQhJX76vkcJGdigLDRnd22oRHrBssG",
+          "lpMint": "4PEHrGvoWsCvG9SLjAXTGZf3LnRVBJXWU3LrULHEJwsakaPDTMYqLar3FvLnxrYi9VLH2eRyDuWZ7nEyuF6EqcEs"
         },
         "keeperFunding": {
           "lamports": 3958927080,
@@ -813,39 +813,39 @@
       },
       {
         "step": "create",
-        "at": "2026-12-03T12:28:06.009Z",
-        "signature": "65XvymAwSNobBNSdxbm6Ycs2wvtUoNFMf27PaUk6RvEY1cLUtEX8ejEnynWVnLyHSvoEkS614uXwdqpe2Bkb77Aw",
-        "market": "FRA529tz1uuKFq4cRpNPQoKmgdUqWLpEvAqdFY8xcNQx",
+        "at": "2026-12-03T12:39:53.764Z",
+        "signature": "5NZPFq9pprgCwGunTVKHEFGCETw99rEKbcxQZxvw9TZj4yUFguYcwuPAt52iKVn5wUEwSWtyAo3cfYffRN11Sear",
+        "market": "6EJGKBMf63zUcJdByPaTfkQNWf3mWoHp3NpJ4d8zwjzN",
         "question": "XORR fork trade-path test, no oracle",
-        "endTs": 1796301210,
+        "endTs": 1796301918,
         "oracleMarket": false,
         "depositRaw": "50000000",
-        "authority": "HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
+        "authority": "5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
         "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"
       },
       {
         "step": "trade-yes",
-        "at": "2026-12-03T12:28:06.202Z",
-        "signature": "4AX3PQCfY1e9ebuDLZfEB6hkLephMh3n5pCnxpCmbXdW4WoDvgbS9ia8n2p6ZX8ouBbTQ6Hr4QrB2FHfR4nobZ7S",
-        "slot": 83,
-        "timeToLandedMs": 147,
+        "at": "2026-12-03T12:39:54.170Z",
+        "signature": "kZV3CSX5QxMzYz1AwdpS9boUnUr726n1BF2xTReWA6sG1nLpx9QcW1AWrAZx7qqoe8ncUsGSCk5UcFcp8Zrmm8F",
+        "slot": 81,
+        "timeToLandedMs": 360,
         "transport": "rpc",
         "priorityFeeLamports": 0,
         "computeUnits": 1400000,
         "quote": {
           "venue": "pmamm",
           "cluster": "devnet",
-          "market": "FRA529tz1uuKFq4cRpNPQoKmgdUqWLpEvAqdFY8xcNQx",
+          "market": "6EJGKBMf63zUcJdByPaTfkQNWf3mWoHp3NpJ4d8zwjzN",
           "side": "yes",
           "action": "buy",
           "direction": "usdcToYes",
           "amountInRaw": "10000000",
-          "amountOutRaw": "18502299",
+          "amountOutRaw": "18502326",
           "feeRaw": "200000",
           "feeMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
           "inputUnit": "micro-mUSDC",
           "outputUnit": "micro-shares",
-          "price": 0.54047337576806,
+          "price": 0.5404725870682421,
           "platformFee": {
             "label": "XORR fee",
             "bps": 0,
@@ -854,9 +854,9 @@
             "mint": null,
             "reason": "not_applied"
           },
-          "observedAt": "2026-12-03T12:28:06.023Z"
+          "observedAt": "2026-12-03T12:39:53.777Z"
         },
-        "minOutputRaw": "18317276",
+        "minOutputRaw": "18317302",
         "cluster": "devnet",
         "name": "buy YES 10 mUSDC",
         "balanceBefore": {
@@ -868,33 +868,33 @@
         "balanceAfter": {
           "sol": 1.99591644,
           "musdcRaw": "90000000",
-          "yesRaw": "18503805",
+          "yesRaw": "18502327",
           "noRaw": "0"
         }
       },
       {
         "step": "trade-no",
-        "at": "2026-12-03T12:28:06.730Z",
-        "signature": "3UuiLLmczaPkreNQuQokxdJfoRGkTmceoeFheHkGmDomKnb6dLo5DEpCJgdmKmrEqdNyBYa89QvEAfioaBB3suGY",
-        "slot": 84,
-        "timeToLandedMs": 497,
+        "at": "2026-12-03T12:39:54.718Z",
+        "signature": "5R21HYVPgZrV7cNEbswgLu52FMpqHPqArUyL3Qnd8Jic91rzbaspVZY1NY1kvPsPVqdc8Az3qxpFcbvTcw88FsPA",
+        "slot": 82,
+        "timeToLandedMs": 516,
         "transport": "rpc",
         "priorityFeeLamports": 0,
         "computeUnits": 1400000,
         "quote": {
           "venue": "pmamm",
           "cluster": "devnet",
-          "market": "FRA529tz1uuKFq4cRpNPQoKmgdUqWLpEvAqdFY8xcNQx",
+          "market": "6EJGKBMf63zUcJdByPaTfkQNWf3mWoHp3NpJ4d8zwjzN",
           "side": "no",
           "action": "buy",
           "direction": "usdcToNo",
           "amountInRaw": "2000000",
-          "amountOutRaw": "4376646",
+          "amountOutRaw": "4377356",
           "feeRaw": "40000",
           "feeMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
           "inputUnit": "micro-mUSDC",
           "outputUnit": "micro-shares",
-          "price": 0.4569709316220686,
+          "price": 0.4568968116826687,
           "platformFee": {
             "label": "XORR fee",
             "bps": 0,
@@ -903,38 +903,38 @@
             "mint": null,
             "reason": "not_applied"
           },
-          "observedAt": "2026-12-03T12:28:06.207Z"
+          "observedAt": "2026-12-03T12:39:54.176Z"
         },
-        "minOutputRaw": "4332879",
+        "minOutputRaw": "4333582",
         "cluster": "devnet",
         "name": "buy NO 2 mUSDC",
         "balanceBefore": {
           "sol": 1.99591644,
           "musdcRaw": "90000000",
-          "yesRaw": "18503805",
+          "yesRaw": "18502327",
           "noRaw": "0"
         },
         "balanceAfter": {
           "sol": 1.99591144,
           "musdcRaw": "88000000",
-          "yesRaw": "18503805",
-          "noRaw": "4376750"
+          "yesRaw": "18502327",
+          "noRaw": "4377461"
         }
       },
       {
         "step": "holdings",
-        "at": "2026-12-03T12:28:06.736Z",
-        "market": "FRA529tz1uuKFq4cRpNPQoKmgdUqWLpEvAqdFY8xcNQx",
-        "owner": "7nBz24JQc9mTiaHnLu9Nwta4EK4Qrcx4XqVHad42iQBc",
-        "yesRaw": "18503805",
-        "noRaw": "4376750",
+        "at": "2026-12-03T12:39:54.725Z",
+        "market": "6EJGKBMf63zUcJdByPaTfkQNWf3mWoHp3NpJ4d8zwjzN",
+        "owner": "D5dd6qPsrhvf96PyhFEWxNXBw4SnvcwXD5MBWV8Yey5U",
+        "yesRaw": "18502327",
+        "noRaw": "4377461",
         "claimableUsdcRaw": "0"
       },
       {
         "step": "lp-deposit",
-        "at": "2026-12-03T12:28:07.261Z",
-        "signature": "4foqApbNGoDVtoXpdmn8XHFiDJuPWXZ8mmTjkPFTfHrLVd489m38rTfzraYVSLnmMg48b82QCHx5KN2rtXxpCccb",
-        "sharesRaw": "4945510542051020143660",
+        "at": "2026-12-03T12:39:55.197Z",
+        "signature": "2t1zE7DnknqCXgHUuzDkSGzX1xUfS2DCncRqV3edMSzGoNA9ebY8jPo19bJi88dVS9jYAiVWzpiizKcNt5o6kNWu",
+        "sharesRaw": "4952088796616442989452",
         "balanceBefore": {
           "sol": 2,
           "musdcRaw": "50000000",
@@ -950,9 +950,9 @@
       },
       {
         "step": "lp-withdraw",
-        "at": "2026-12-03T12:28:07.773Z",
-        "signature": "4mAjMqZpGRq2xLMfbPkCaBLH9qWtT7A9kuqaAhGYVJrpzSGrLJ4NEGe2sfr5m2zve3oviqnbWedSgBf1mKdYDDCC",
-        "sharesBurnedRaw": "4945510542051020143660",
+        "at": "2026-12-03T12:39:55.712Z",
+        "signature": "44GNq9X9n9QoTiztUtzZdeYvk3265B54gVW7tsJ6duGsiHDjwzcduEeWqHKuQyzEnN96tycHomDk4jBfmeQu1iV5",
+        "sharesBurnedRaw": "4952088796616442989452",
         "sharesLeftRaw": "0",
         "balanceBefore": {
           "sol": 1.99401636,
@@ -970,8 +970,8 @@
       },
       {
         "step": "lp-redeem-pair",
-        "at": "2026-12-03T12:28:08.205Z",
-        "signature": "2MyVVgRjkaLgxSHtTEqaiE4bSWMAhN1cVEvaHh1CQmqdCcpbiX45eqdMz9R6Ujwr7gBz5ZigYdyREtBhTB38zG94",
+        "at": "2026-12-03T12:39:56.194Z",
+        "signature": "45n98zy65XpiK6Cdj5bvo53xE5LGM7Gf9aCB9egrpqPRdGgdEg4Abow3AMhAo8k1YYA6eYBSRqE7HZPRrWJRge4h",
         "pairsRaw": "19999999",
         "balanceBefore": {
           "sol": 1.99591144,
@@ -989,17 +989,17 @@
       },
       {
         "step": "refuse-foreign",
-        "at": "2026-12-03T12:28:08.721Z",
-        "signature": "4DG2G5ypJxhz68J4Fvx373M9o4jY2zBmsaeHiq9pVFUJd6WpkAAfmQSJ5BEvSCpixPo6zDNfHKB25Zxqv3vynAPY",
-        "market": "3efwQuqCw9dxr35f98Av9dx9uTWZqefDs9y7PwGRNLBP",
-        "authority": "QQ392GaqEUCCZDhAawV38kmKTj1m9pLdDtLgbQ7fBnZ",
+        "at": "2026-12-03T12:39:57.215Z",
+        "signature": "VSovFdPAxneNGaChwMqPdEEae23bJW1xrAELCASvbNAVsLLQPLcLaarXxd3KmRrpsLkfJkU3m2WetQi2iMxBVXD",
+        "market": "CgQoPMHYn4TMYsD3W24nzupoGXsRfN6B1Cw3ByJ1HNZb",
+        "authority": "H1Lyi7WNbPXUWKp9usLJfqqBoPYHV7e52SSyAjbRXLFn",
         "refusal": "Devnet trading is limited to XORR Markets"
       },
       {
         "step": "reads",
-        "at": "2026-12-03T12:28:08.758Z",
+        "at": "2026-12-03T12:39:57.251Z",
         "ours": {
-          "creator": "HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
+          "creator": "5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
           "markets": []
         },
         "stats": {
@@ -1019,7 +1019,7 @@
           "creatorFeesUsdc": "0.120000",
           "perMarket": [
             {
-              "market": "FRA529tz1uuKFq4cRpNPQoKmgdUqWLpEvAqdFY8xcNQx",
+              "market": "6EJGKBMf63zUcJdByPaTfkQNWf3mWoHp3NpJ4d8zwjzN",
               "uniqueTraderWallets": 1,
               "swaps": 2,
               "volumeUsdc": "12.000000",
@@ -1031,7 +1031,7 @@
         "marketState": {
           "resolved": false,
           "winningSide": 0,
-          "endTs": 1796301210
+          "endTs": 1796301918
         }
       }
     ],
@@ -1040,12 +1040,12 @@
       "Resolution and claim: Setup required: PYTH_API_KEY (keeper resolveOne needs the exact-time signed Hermes update)."
     ],
     "wallets": {
-      "keeperCreator": "HQceBDMj7GSKe6BLkC6WmjFnW6DjkFVbAVF2n45rQxoR",
-      "trader": "7nBz24JQc9mTiaHnLu9Nwta4EK4Qrcx4XqVHad42iQBc",
-      "lp": "QQ392GaqEUCCZDhAawV38kmKTj1m9pLdDtLgbQ7fBnZ",
+      "keeperCreator": "5r7Y29Q7KsibbfEaLL5ayazjLiYYkZj1DNwTxg93cC4i",
+      "trader": "D5dd6qPsrhvf96PyhFEWxNXBw4SnvcwXD5MBWV8Yey5U",
+      "lp": "H1Lyi7WNbPXUWKp9usLJfqqBoPYHV7e52SSyAjbRXLFn",
       "note": "Trader and LP are throwaway keys held only in this process; the keeper key stays in XORR_LOCALFORK_DIR."
     },
     "result": "partial: see blocked",
-    "finishedAt": "2026-12-03T12:28:08.758Z"
+    "finishedAt": "2026-12-03T12:39:57.251Z"
   }
 }

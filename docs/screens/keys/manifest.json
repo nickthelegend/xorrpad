@@ -4,16 +4,16 @@
   "pad": "the rig's SessionPadSimulator over the encrypted serial link",
   "provenance": "Every answer, quote, fee, fill, position and KILL summary is the live desk's on the local fork at capture time (mainnet reads only). Fills are fork transactions, not mainnet trades.",
   "poolSnapshot": {
-    "slot": 476945610,
-    "at": "2026-12-03T10:57:40.845Z",
-    "runStartedAt": "2026-12-03T10:57:29Z"
+    "slot": 476971067,
+    "at": "2026-12-03T12:29:02.867Z",
+    "runStartedAt": "2026-12-03T12:28:48Z"
   },
-  "genesis": "wrrDCG6qAZJchkCNqzJjn7B2uBzntQAegb1RVMT9zpo",
-  "capturedAt": "2026-12-03T11:04:31.774Z",
+  "genesis": "6iUs3NVZgE8XcCNqQUT4qoPyEfaQJppcQSGaxG1dzNCX",
+  "capturedAt": "2026-12-03T12:34:49.918Z",
   "rule": {
     "id": "r2",
     "mode": "dip",
-    "market": "4RdnWSiqjcMmLWKB7qQesE7VkPTHiPrPf6QHef3ohHMH",
+    "market": "kuyqh6LGEQL1kZU3cFT8iZ7vmENW7fZWtCMPhZ2rzrq",
     "pct": 50
   },
   "video": "keys-tour.mp4",
@@ -24,7 +24,7 @@
     },
     {
       "part": "mic",
-      "frames": 782
+      "frames": 507
     },
     {
       "part": "kill",
@@ -40,24 +40,18 @@
       "still": "01-market-pulse.png",
       "labels": [
         "Scalper · Spot",
-        "06:51 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".50",
-        "-10.61%",
-        "$64.50",
+        "$63",
+        ".21",
+        "-11.41%",
+        "$64.18",
         "Today $0 of $300"
       ],
       "view": "home",
-      "marketPrice": 64.50021,
-      "part": "fork-keys",
-      "capturedAt": "2026-12-03T11:51:10.535Z",
-      "fork": {
-        "genesis": "5QtuebsKP9qnWDxK7rSoyj7h6KT8H3Jp91dqigjfCBqh",
-        "snapshotSlot": 476960419,
-        "snapshotAt": "2026-12-03T11:50:57.357Z"
-      }
+      "marketPrice": 63.20855,
+      "part": "fork-keys"
     },
     {
       "n": 2,
@@ -65,16 +59,16 @@
       "anim": "knob",
       "earcon": null,
       "frame": 17,
-      "at": "2026-12-03T10:57:54.980Z",
+      "at": "2026-12-03T12:29:18.203Z",
       "still": "02-knob-click-market.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".52",
-        "-9.61%",
+        "$63",
+        ".21",
+        "-11.41%",
         "Size",
         "Market",
         "Leverage",
@@ -90,13 +84,13 @@
       "anim": "knob",
       "earcon": "tick",
       "frame": 29,
-      "at": "2026-12-03T10:57:55.086Z",
+      "at": "2026-12-03T12:29:18.307Z",
       "ok": true,
       "answer": "MARKET SPYx",
       "still": "03-knob-market-next.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SPYx",
         "Armed",
         "$--",
@@ -116,18 +110,18 @@
       "anim": "knob",
       "earcon": "tick",
       "frame": 51,
-      "at": "2026-12-03T10:57:55.565Z",
+      "at": "2026-12-03T12:29:18.790Z",
       "ok": true,
       "answer": "MARKET SOL",
       "still": "04-knob-market-previous.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".52",
-        "-9.61%",
+        "$63",
+        ".21",
+        "-11.41%",
         "Size",
         "Market",
         "Leverage",
@@ -144,16 +138,16 @@
       "anim": "knob",
       "earcon": null,
       "frame": 73,
-      "at": "2026-12-03T10:57:56.043Z",
+      "at": "2026-12-03T12:29:19.265Z",
       "still": "05-knob-click-leverage.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".52",
-        "-9.61%",
+        "$63",
+        ".21",
+        "-11.41%",
         "Size",
         "Market",
         "Leverage",
@@ -169,16 +163,16 @@
       "anim": "knob",
       "earcon": null,
       "frame": 81,
-      "at": "2026-12-03T10:57:56.121Z",
+      "at": "2026-12-03T12:29:19.344Z",
       "still": "06-knob-click-slippage.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".52",
-        "-9.61%",
+        "$63",
+        ".21",
+        "-11.41%",
         "Size",
         "Market",
         "Leverage",
@@ -194,16 +188,16 @@
       "anim": "knob",
       "earcon": null,
       "frame": 89,
-      "at": "2026-12-03T10:57:56.197Z",
+      "at": "2026-12-03T12:29:19.427Z",
       "still": "07-knob-click-size.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".52",
-        "-9.61%",
+        "$63",
+        ".21",
+        "-11.41%",
         "Size",
         "Market",
         "Leverage",
@@ -219,18 +213,18 @@
       "anim": "knob",
       "earcon": "tick",
       "frame": 97,
-      "at": "2026-12-03T10:57:56.282Z",
+      "at": "2026-12-03T12:29:19.503Z",
       "ok": true,
       "answer": "ok",
       "still": "08-knob-size.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "SOL",
         "Armed",
-        "$64",
-        ".52",
-        "-9.61%",
+        "$63",
+        ".21",
+        "-11.41%",
         "Size",
         "Market",
         "Leverage",
@@ -247,14 +241,14 @@
       "anim": "buy",
       "earcon": "buy",
       "frame": 119,
-      "at": "2026-12-03T10:57:56.758Z",
+      "at": "2026-12-03T12:29:19.981Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.55521284053795",
-        "fee": "0.001879"
+        "price": "63.25436843524025",
+        "fee": "0.004626"
       },
       "still": "09-buy.png",
       "labels": [
@@ -265,11 +259,11 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.56",
+        "$63.25",
         "Fee",
-        "$0.001879",
+        "$0.004626",
         "Compare code",
-        "3YtiMR",
+        "6tjczN",
         "No",
         "Yes"
       ],
@@ -282,15 +276,15 @@
       "anim": "confirm",
       "earcon": "accept",
       "frame": 179,
-      "at": "2026-12-03T10:57:57.774Z",
+      "at": "2026-12-03T12:29:20.992Z",
       "ok": true,
       "answer": "ok",
       "still": "10-yes.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:29 NY",
         "Bought $5 SOL",
-        "4FWR…t4v3",
+        "4K6h…WbPQ",
         "local fork",
         "Done"
       ],
@@ -303,19 +297,19 @@
       "anim": "portfolio",
       "earcon": "ledger",
       "frame": 249,
-      "at": "2026-12-03T10:58:01.814Z",
+      "at": "2026-12-03T12:29:24.936Z",
       "ok": true,
       "answer": "PORTFOLIO · value: fork, no USD feed",
       "still": "11-portfolio.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "USDC balance",
         "fork · no USD feed",
         "20",
         ".00",
         "SOL",
-        "2.07745",
+        "2.07904",
         "USDC",
         "20",
         "M",
@@ -333,25 +327,19 @@
       "still": "12-positions.png",
       "labels": [
         "Scalper · Spot",
-        "07:20 NY",
+        "07:29 NY",
         "Book P&L",
         "$0",
         ".00",
         "1 open",
         "SOL",
-        "0.07866",
+        "0.07905",
         "$0.00",
         "1 venue needs setup"
       ],
       "view": "positions",
-      "marketPrice": 63.53048,
-      "part": "fork-keys",
-      "capturedAt": "2026-12-03T12:20:11.878Z",
-      "fork": {
-        "genesis": "Aq7hVdq9bJMzoXkUhgPpN76NuX2kcfsXw1iCXeQT4hZz",
-        "snapshotSlot": 476968477,
-        "snapshotAt": "2026-12-03T12:19:45.860Z"
-      }
+      "marketPrice": 63.19563,
+      "part": "fork-keys"
     },
     {
       "n": 13,
@@ -359,29 +347,29 @@
       "anim": "select",
       "earcon": "select",
       "frame": 518,
-      "at": "2026-12-03T10:58:05.138Z",
+      "at": "2026-12-03T12:29:28.311Z",
       "ok": true,
       "answer": "MOMENTUM · SELL SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "sell",
-        "price": "64.50133505990124",
-        "fee": "0.001876343836892527"
+        "price": "63.19998232925963",
+        "fee": "0.001813523492938105"
       },
       "still": "13-momentum.png",
       "labels": [
         "Scalper · Spot",
-        "59s",
+        "60s",
         "Sell",
         " SOL · $5",
         "Venue",
         "meteora",
         "Price",
-        "$64.50",
+        "$63.20",
         "Fee",
-        "$0.001876",
+        "$0.001814",
         "Compare code",
-        "8c1rhP",
+        "GFPgwh",
         "No",
         "Yes"
       ],
@@ -394,13 +382,13 @@
       "anim": "refuse",
       "earcon": "refuse",
       "frame": 619,
-      "at": "2026-12-03T10:58:06.230Z",
+      "at": "2026-12-03T12:29:29.409Z",
       "ok": true,
       "answer": "You declined sell SOL",
       "still": "14-momentum-refuse.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "Refused",
         "You declined sell SOL",
         "OK"
@@ -414,13 +402,13 @@
       "anim": "select",
       "earcon": "select",
       "frame": 643,
-      "at": "2026-12-03T10:58:06.714Z",
+      "at": "2026-12-03T12:29:29.900Z",
       "ok": true,
-      "answer": "GRID · SOL is within 3% of the remembered entry 64.56",
+      "answer": "GRID · SOL is within 3% of the remembered entry 63.25",
       "still": "15-grid.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "GRID",
         "SOL inside its grid",
         "Knob: full answer",
@@ -436,14 +424,14 @@
       "anim": "select",
       "earcon": "select",
       "frame": 787,
-      "at": "2026-12-03T10:58:09.331Z",
+      "at": "2026-12-03T12:29:31.406Z",
       "ok": true,
       "answer": "DCA · BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.55437270856991",
-        "fee": "0.00182"
+        "price": "63.25305129556797",
+        "fee": "0.004532"
       },
       "still": "16-dca.png",
       "labels": [
@@ -454,11 +442,11 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.55",
+        "$63.25",
         "Fee",
-        "$0.00182",
+        "$0.004532",
         "Compare code",
-        "E87pzp",
+        "7CnsKF",
         "No",
         "Yes"
       ],
@@ -471,13 +459,13 @@
       "anim": "refuse",
       "earcon": "refuse",
       "frame": 868,
-      "at": "2026-12-03T10:58:10.350Z",
+      "at": "2026-12-03T12:29:32.430Z",
       "ok": true,
       "answer": "You declined buy SOL",
       "still": "17-dca-refuse.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
@@ -491,13 +479,13 @@
       "anim": "select",
       "earcon": "select",
       "frame": 892,
-      "at": "2026-12-03T10:58:10.836Z",
+      "at": "2026-12-03T12:29:32.918Z",
       "ok": true,
       "answer": "RISK · no remembered position is past its 8% stop",
       "still": "18-risk.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "RISK",
         "No position past its stop",
         "Knob: full answer",
@@ -515,20 +503,14 @@
       "still": "19-risk-detail.png",
       "labels": [
         "Scalper · Spot",
-        "07:04 NY",
+        "07:29 NY",
         "RISK",
         "no remembered position is past its",
         "8% stop",
         "Knob or any key closes"
       ],
       "view": "detail",
-      "part": "fork-keys",
-      "capturedAt": "2026-12-03T12:04:40.597Z",
-      "fork": {
-        "genesis": "HfsVRr4EK6eTPqt3uAF84VGZEYVYSLpX7EF4yCddXdNx",
-        "snapshotSlot": 476964114,
-        "snapshotAt": "2026-12-03T12:04:08.394Z"
-      }
+      "part": "fork-keys"
     },
     {
       "n": 20,
@@ -536,13 +518,13 @@
       "anim": "select",
       "earcon": "select",
       "frame": 965,
-      "at": "2026-12-03T10:58:11.777Z",
+      "at": "2026-12-03T12:29:33.883Z",
       "ok": true,
       "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
       "still": "20-yield.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "YIELD",
         "Idle USDC under buffer",
         "Knob: full answer",
@@ -558,13 +540,13 @@
       "anim": "select",
       "earcon": "select",
       "frame": 1089,
-      "at": "2026-12-03T10:58:13.010Z",
+      "at": "2026-12-03T12:29:35.218Z",
       "ok": true,
       "answer": "REBALANCE · BUY SPYx $0 REJECT",
       "still": "21-rebalance.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "REBALANCE",
         "Buy SPYx refused",
         "Knob: full answer",
@@ -580,14 +562,14 @@
       "anim": "bot_toggle",
       "earcon": "select",
       "frame": 1173,
-      "at": "2026-12-03T10:58:14.147Z",
+      "at": "2026-12-03T12:29:36.425Z",
       "ok": true,
-      "answer": "MOMENTUM BOT ON · -9.6% over 24h",
+      "answer": "MOMENTUM BOT ON · -11.4% over 24h",
       "quote": {
         "market": "SOL",
         "side": "sell",
-        "price": "64.50217427766817",
-        "fee": "0.0018180582841903553"
+        "price": "63.19998232925963",
+        "fee": "0.001813523492938105"
       },
       "still": "22-momentum-hold-on.png",
       "labels": [
@@ -598,11 +580,11 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.50",
+        "$63.20",
         "Fee",
-        "$0.001818",
+        "$0.001814",
         "Compare code",
-        "7oNgSn",
+        "FC3nPN",
         "No",
         "Yes",
         "BOT ON"
@@ -616,13 +598,13 @@
       "anim": "refuse",
       "earcon": "refuse",
       "frame": 1209,
-      "at": "2026-12-03T10:58:14.861Z",
+      "at": "2026-12-03T12:29:37.102Z",
       "ok": true,
       "answer": "You declined sell SOL",
       "still": "23-momentum-bot-refuse.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "Refused",
         "You declined sell SOL",
         "OK"
@@ -636,14 +618,14 @@
       "anim": "sell",
       "earcon": "sell",
       "frame": 1233,
-      "at": "2026-12-03T10:58:15.351Z",
+      "at": "2026-12-03T12:29:37.599Z",
       "ok": true,
       "answer": "SELL SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "sell",
-        "price": "64.50217427766817",
-        "fee": "0.0018180582841903553"
+        "price": "63.19998232925963",
+        "fee": "0.001813523492938105"
       },
       "still": "24-sell.png",
       "labels": [
@@ -654,11 +636,11 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.50",
+        "$63.20",
         "Fee",
-        "$0.001818",
+        "$0.001814",
         "Compare code",
-        "G1HE1j",
+        "8GhDe3",
         "No",
         "Yes"
       ],
@@ -671,15 +653,15 @@
       "anim": "confirm",
       "earcon": "accept",
       "frame": 1288,
-      "at": "2026-12-03T10:58:16.142Z",
+      "at": "2026-12-03T12:29:38.441Z",
       "ok": true,
       "answer": "ok",
       "still": "25-sell-yes.png",
       "labels": [
         "Scalper · Spot",
-        "05:58 NY",
+        "07:29 NY",
         "Sold $5 SOL",
-        "55iZ…FeJw",
+        "3REr…QYYm",
         "local fork",
         "Done"
       ],
@@ -692,14 +674,14 @@
       "anim": "scan",
       "earcon": "scan",
       "frame": 1358,
-      "at": "2026-12-03T11:44:09.586Z",
+      "at": "2026-12-03T12:33:21.038Z",
       "ok": true,
-      "answer": "BUY GLDx $0 REJECT",
+      "answer": "BUY MSTRx $0 REJECT",
       "still": "26-scan.png",
       "labels": [
         "Scalper · Spot",
-        "06:44 NY",
-        "Top: BUY GLDx",
+        "07:33 NY",
+        "Top: BUY MSTRx",
         "Checked",
         "16",
         "Setups",
@@ -707,13 +689,7 @@
         "2 unavailable"
       ],
       "view": "scan",
-      "part": "fork-keys",
-      "capturedAt": "2026-12-03T11:44:11.389Z",
-      "fork": {
-        "genesis": "AjCj4Q4FndihEsvqoA1UeGYzCkYATeo7djRDqFAx1WTg",
-        "snapshotSlot": 476958335,
-        "snapshotAt": "2026-12-03T11:43:30.917Z"
-      }
+      "part": "fork-keys"
     },
     {
       "n": 27,
@@ -721,22 +697,16 @@
       "anim": "mic_open",
       "earcon": "mic_open",
       "frame": 15,
-      "at": "2026-12-03T11:38:30.511Z",
+      "at": "2026-12-03T12:33:27.916Z",
       "still": "27-mic-open.png",
       "labels": [
         "Scalper · Spot",
-        "06:38 NY",
+        "07:33 NY",
         "Listening…",
         "Release to send"
       ],
       "view": "home",
-      "part": "mic",
-      "capturedAt": "2026-12-03T11:39:58.601Z",
-      "fork": {
-        "genesis": "4KQduPQW7tYkWoewuXx4fZyiSM1MJpnhu4eESHT3fowy",
-        "snapshotSlot": 476956884,
-        "snapshotAt": "2026-12-03T11:38:15.847Z"
-      }
+      "part": "mic"
     },
     {
       "n": 28,
@@ -744,25 +714,19 @@
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-03T11:38:30.990Z",
+      "at": "2026-12-03T12:33:28.296Z",
       "ok": true,
       "answer": "ok",
       "still": "28-mic-close.png",
       "labels": [
         "Scalper · Spot",
-        "06:39 NY",
+        "07:34 NY",
         "AGENT",
-        "you've got no open SOL position",
+        "No open SOL position",
         "Knob: full answer"
       ],
       "view": "home",
-      "part": "mic",
-      "capturedAt": "2026-12-03T11:39:58.601Z",
-      "fork": {
-        "genesis": "4KQduPQW7tYkWoewuXx4fZyiSM1MJpnhu4eESHT3fowy",
-        "snapshotSlot": 476956884,
-        "snapshotAt": "2026-12-03T11:38:15.847Z"
-      }
+      "part": "mic"
     },
     {
       "n": 29,
@@ -772,39 +736,31 @@
       "still": "29-mic-detail.png",
       "labels": [
         "Scalper · Spot",
-        "06:39 NY",
+        "07:34 NY",
         "AGENT REPLY",
-        "Ser, you've got no open SOL",
-        "position. Open positions: none. SOL",
-        "is sitting at $64.07 on Jupiter, and",
-        "the baton shows a momentum agent",
-        "at $5 size, but nothing's on the",
-        "books, so nothing's live.",
+        "Ser, no open SOL position right now.",
+        "Memory shows it closed at $63.2000",
+        "after holding 0.079 at $63.2544, and",
+        "the desk has SOL at $63.36.",
         "Knob or any key closes"
       ],
       "view": "detail",
       "speechAtFrame": 130,
-      "replyText": "Ser, you've got no open SOL position. Open positions: none. SOL is sitting at $64.07 on Jupiter, and the baton shows a momentum agent at $5 size, but nothing's on the books, so nothing's live.",
+      "replyText": "Ser, no open SOL position right now. Memory shows it closed at $63.2000 after holding 0.079 at $63.2544, and the desk has SOL at $63.36.",
       "brain": "haiku",
       "voiceOff": "",
       "waitFrames": 58,
-      "part": "mic",
-      "capturedAt": "2026-12-03T11:39:58.601Z",
-      "fork": {
-        "genesis": "4KQduPQW7tYkWoewuXx4fZyiSM1MJpnhu4eESHT3fowy",
-        "snapshotSlot": 476956884,
-        "snapshotAt": "2026-12-03T11:38:15.847Z"
-      }
+      "part": "mic"
     },
     {
-      "n": 31,
+      "n": 30,
       "key": "kill-hold",
       "progress": 0.7049180327868853,
       "frame": 58,
-      "still": "31-kill-hold.png",
+      "still": "30-kill-hold.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
+        "07:34 NY",
         "Hold to stop",
         "0.6 s remaining"
       ],
@@ -812,18 +768,18 @@
       "part": "kill"
     },
     {
-      "n": 32,
+      "n": 31,
       "key": "kill",
       "anim": "kill_done",
       "earcon": "kill",
       "frame": 76,
-      "at": "2026-12-03T11:04:24.125Z",
+      "at": "2026-12-03T12:34:42.661Z",
       "ok": true,
       "answer": "ok",
-      "still": "32-kill.png",
+      "still": "31-kill.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
+        "07:34 NY",
         "Stopped",
         "1 bot · 1 rule · 0 hires",
         "1 venue needs setup · knob",
@@ -835,32 +791,32 @@
       "part": "kill"
     },
     {
-      "n": 33,
+      "n": 32,
       "key": null,
       "resting": "kill-plan",
       "frame": 348,
-      "still": "33-kill-plan.png",
+      "still": "32-kill-plan.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
+        "07:34 NY",
         "Stopped",
         "1 bot · 1 rule · 0 hires",
         "1 venue needs setup · knob",
         "Latch on"
       ],
       "view": "flatten",
-      "marketPrice": 64.45398,
+      "marketPrice": 63.28696,
       "part": "kill"
     },
     {
-      "n": 34,
+      "n": 33,
       "key": "knob",
       "detail": "kill-detail",
       "frame": 372,
-      "still": "34-kill-detail.png",
+      "still": "33-kill-detail.png",
       "labels": [
         "Scalper · Spot",
-        "06:04 NY",
+        "07:34 NY",
         "FLATTEN ALL",
         "Phoenix: Setup required:",
         "PHOENIX_AUTHORITY (registered,",
@@ -871,11 +827,11 @@
       "part": "kill"
     },
     {
-      "n": 35,
+      "n": 34,
       "key": null,
       "resting": "boot",
       "frame": 16,
-      "still": "35-boot.png",
+      "still": "34-boot.png",
       "labels": [
         "ORR",
         "firmware 4.0.0",
@@ -886,143 +842,145 @@
       ],
       "view": "boot",
       "part": "states",
-      "capturedAt": "2026-12-03T12:01:16.365Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "Guo1Xk6cQYdMqmEHe3Ezgn8hqfAo7kyGYU75Djhi5Ug7",
-        "snapshotSlot": 476963195,
-        "snapshotAt": "2026-12-03T12:00:54.448Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 36,
+      "n": 35,
       "key": null,
       "resting": "pairing",
       "frame": 17,
-      "still": "36-pairing.png",
+      "still": "35-pairing.png",
       "labels": [
         "Scalper · Spot",
         "Pair",
-        "639567",
+        "598536",
         "Same as the",
         "BLE passkey",
         "Offline",
         "Scan with the XOR app"
       ],
       "view": "pairing",
-      "qrHash": "9dc6ff718900455c57f5fb61f3ffa1cffc7c1a5434bbf1d3a3b56a6b7fa38de4",
+      "qrHash": "f3d9f3c6d7549ef217d89e3d5fc756f5d5b4f262eb5be4ae82bace8ad8862c1d",
       "part": "states",
-      "capturedAt": "2026-12-03T12:12:24.161Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "8ZAd8UYhtx4B1U3UsMncjooCKFRDamHCWu2Xhw1CdEiE",
-        "snapshotSlot": 476966312,
-        "snapshotAt": "2026-12-03T12:12:01.235Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 37,
+      "n": 36,
       "key": null,
       "resting": "portfolio-setup",
       "frame": 18,
-      "still": "37-portfolio-setup.png",
+      "still": "36-portfolio-setup.png",
       "labels": [
         "Scalper · Spot",
+        "07:35 NY",
         "No agent wallet yet",
         "Create it in XOR Desktop"
       ],
       "view": "portfolio",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
+      }
+    },
+    {
+      "n": 37,
+      "key": null,
+      "resting": "journal-empty",
+      "frame": 19,
+      "still": "37-journal-empty.png",
+      "labels": [
+        "Scalper · Spot",
+        "07:35 NY",
+        "No decisions yet"
+      ],
+      "view": "journal",
+      "part": "states",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
+      "fork": {
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
       "n": 38,
       "key": null,
-      "resting": "journal-empty",
-      "frame": 19,
-      "still": "38-journal-empty.png",
+      "resting": "positions-empty",
+      "frame": 154,
+      "still": "38-positions-empty.png",
       "labels": [
         "Scalper · Spot",
-        "No decisions yet"
+        "07:35 NY",
+        "No positions"
       ],
-      "view": "journal",
+      "view": "positions",
+      "marketPrice": 63.16603,
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
       "n": 39,
-      "key": null,
-      "resting": "positions-empty",
-      "frame": 154,
-      "still": "39-positions-empty.png",
-      "labels": [
-        "Scalper · Spot",
-        "05:57 NY",
-        "No positions"
-      ],
-      "view": "positions",
-      "marketPrice": 64.47014,
-      "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
-      "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
-      }
-    },
-    {
-      "n": 40,
       "key": "fund",
       "anim": "portfolio",
       "earcon": null,
       "frame": 154,
-      "at": "2026-12-03T11:35:25.470Z",
+      "at": "2026-12-03T12:35:21.133Z",
       "ok": true,
       "answer": "FUND · scan the QR",
-      "still": "40-fund.png",
+      "still": "39-fund.png",
       "labels": [
         "Scalper · Spot",
-        "06:35 NY",
+        "07:35 NY",
         "Fund",
         "Local fork",
         "SOL or USDC",
-        "6Nqp…mH8S",
+        "DLrL…2NvU",
         "Any key closes"
       ],
       "view": "fund",
-      "qrHash": "6610c32d16f2e65228eef1a76a664e8f9ea801fcc403acc2fdaa1504f63038e0",
+      "qrHash": "6580a25f8a3118e9cdb31b49388b63c8e01d6486df1b13d2aafc1b8dd71a1df9",
       "part": "states",
-      "capturedAt": "2026-12-03T11:35:32.604Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "D59poJimvUxunWNPtXwPNoRYRqhpt3wJzMbNQDC1G8YR",
-        "snapshotSlot": 476956028,
-        "snapshotAt": "2026-12-03T11:35:10.106Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 41,
+      "n": 40,
       "key": "journal-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 186,
-      "at": "2026-12-03T10:57:22.604Z",
+      "at": "2026-12-03T12:35:21.720Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.50023450995263",
-        "fee": "0.001988"
+        "price": "63.25164539351486",
+        "fee": "0.001862"
       },
-      "still": "41-journal-buy.png",
+      "still": "40-journal-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -1031,59 +989,59 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.50",
+        "$63.25",
         "Fee",
-        "$0.001988",
+        "$0.001862",
         "Compare code",
-        "3pBSgZ",
+        "F94wKq",
         "No",
         "Yes",
         "BUY"
       ],
       "view": "decision",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 42,
+      "n": 41,
       "key": "journal-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 216,
-      "at": "2026-12-03T10:57:23.396Z",
+      "at": "2026-12-03T12:35:22.505Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "42-journal-decline.png",
+      "still": "41-journal-decline.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:35 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "positions",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 43,
+      "n": 42,
       "key": null,
       "resting": "journal",
       "frame": 248,
-      "still": "43-journal.png",
+      "still": "42-journal.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:35 NY",
         "Buy",
         " SOL",
         "1 / 1",
@@ -1093,55 +1051,55 @@
         "meteora",
         "Result",
         "Refused",
-        "2026-12-03 10:57 UTC · turn knob"
+        "2026-12-03 12:35 UTC · turn knob"
       ],
       "view": "journal",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 44,
+      "n": 43,
       "key": null,
       "resting": "ambient",
       "frame": 250,
-      "still": "44-ambient.png",
+      "still": "43-ambient.png",
       "labels": [
         "Ambient",
         "UTC",
-        "12:15",
+        "12:35",
         "SOL $64.18",
         "Any key wakes"
       ],
       "view": "ambient",
       "part": "states",
-      "capturedAt": "2026-12-03T12:15:14.791Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "7jA8dzydyWBHnJw1nxmS5BHET8qxy8dut1Nfb6tHRFyE",
-        "snapshotSlot": 476967096,
-        "snapshotAt": "2026-12-03T12:14:51.061Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 45,
+      "n": 44,
       "key": "budget-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 250,
-      "at": "2026-12-03T10:57:24.018Z",
+      "at": "2026-12-03T12:35:23.191Z",
       "ok": true,
       "answer": "BUY SOL $4.25 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.49932249152839",
-        "fee": "0.001687"
+        "price": "63.25164817052049",
+        "fee": "0.001583"
       },
-      "still": "45-budget-buy.png",
+      "still": "44-budget-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -1150,89 +1108,89 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.50",
+        "$63.25",
         "Fee",
-        "$0.001687",
+        "$0.001583",
         "Compare code",
-        "BtnXTb",
+        "5VwFkP",
         "No",
         "Yes"
       ],
       "view": "decision",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 46,
+      "n": 45,
       "key": "budget-fill",
       "anim": "confirm",
       "earcon": null,
       "frame": 280,
-      "at": "2026-12-03T10:57:24.618Z",
+      "at": "2026-12-03T12:35:23.867Z",
       "ok": true,
       "answer": "ok",
-      "still": "46-budget-fill.png",
+      "still": "45-budget-fill.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:35 NY",
         "Bought $4.25 SOL",
-        "eA9B…aw41",
+        "5UcS…8KC2",
         "local fork",
         "Done"
       ],
       "view": "positions",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
+      }
+    },
+    {
+      "n": 46,
+      "key": null,
+      "resting": "home-spent",
+      "frame": 313,
+      "still": "46-home-spent.png",
+      "labels": [
+        "Scalper · Spot",
+        "07:35 NY",
+        "SOL",
+        "Armed",
+        "$63",
+        ".09",
+        "-11.41%",
+        "$64.18",
+        "Today $4.25 of $300"
+      ],
+      "view": "home",
+      "marketPrice": 63.08789,
+      "spentUsd": 4.25,
+      "limitUsd": 300,
+      "renderedSpentUsd": 4.25,
+      "part": "states",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
+      "fork": {
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
       "n": 47,
       "key": null,
-      "resting": "home-spent",
-      "frame": 313,
-      "still": "47-home-spent.png",
-      "labels": [
-        "Scalper · Spot",
-        "06:50 NY",
-        "SOL",
-        "Armed",
-        "$64",
-        ".54",
-        "-10.61%",
-        "$64.50",
-        "Today $4.25 of $300"
-      ],
-      "view": "home",
-      "marketPrice": 64.54105,
-      "spentUsd": 4.25,
-      "limitUsd": 300,
-      "renderedSpentUsd": 4.25,
-      "part": "states",
-      "capturedAt": "2026-12-03T11:50:39.167Z",
-      "fork": {
-        "genesis": "88WKHSDqpePTg4Gn21ZUcp9QeCyKf4gEJH2bpgFsZjKM",
-        "snapshotSlot": 476960231,
-        "snapshotAt": "2026-12-03T11:50:16.158Z"
-      }
-    },
-    {
-      "n": 48,
-      "key": null,
       "resting": "journal-filled",
       "frame": 314,
-      "still": "48-journal-filled.png",
+      "still": "47-journal-filled.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "07:35 NY",
         "Buy",
         " SOL",
         "1 / 2",
@@ -1242,23 +1200,23 @@
         "meteora",
         "Result",
         "Filled",
-        "2026-12-03 10:57 UTC · turn knob"
+        "2026-12-03 12:35 UTC · turn knob"
       ],
       "view": "journal",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 49,
+      "n": 48,
       "key": null,
       "resting": "desk-error",
       "frame": 315,
-      "still": "49-desk-error.png",
+      "still": "48-desk-error.png",
       "labels": [
         "Hardware desk",
         "No grant to revoke",
@@ -1267,19 +1225,19 @@
       ],
       "view": "error",
       "part": "states",
-      "capturedAt": "2026-12-03T12:17:57.440Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "5ZCxw6xkfYsbKW46CWLzMTQ3ZGVTf8CRj3Ni3yf6D12F",
-        "snapshotSlot": 476967860,
-        "snapshotAt": "2026-12-03T12:17:34.455Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 50,
+      "n": 49,
       "key": null,
       "resting": "offline",
       "frame": 316,
-      "still": "50-offline.png",
+      "still": "49-offline.png",
       "labels": [
         "Scalper · Spot",
         "Desk offline",
@@ -1287,26 +1245,26 @@
       ],
       "view": "offline",
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T12:35:28.830Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "61sQn6QpdevZwPrwnsCnxcUanVpk2NsgBtX4otH2HBCc",
+        "snapshotSlot": 476972748,
+        "snapshotAt": "2026-12-03T12:35:05.702Z"
       }
     },
     {
-      "n": 51,
+      "n": 50,
       "key": "momentum-bot-on",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 37,
-      "at": "2026-12-03T12:23:15.646Z",
+      "at": "2026-12-03T12:35:56.221Z",
       "ok": true,
       "answer": "MOMENTUM BOT ON · SPYx -0.35% over 24h is inside the ±2% trigger",
-      "still": "51-momentum-bot-on.png",
+      "still": "50-momentum-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "MOMENTUM",
         "Bot on",
         "Knob: full answer",
@@ -1315,26 +1273,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 52,
+      "n": 51,
       "key": "momentum-bot-off",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 93,
-      "at": "2026-12-03T12:23:17.407Z",
+      "at": "2026-12-03T12:35:57.048Z",
       "ok": true,
       "answer": "MOMENTUM BOT OFF",
-      "still": "52-momentum-bot-off.png",
+      "still": "51-momentum-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "MOMENTUM",
         "Bot off",
         "Ask again",
@@ -1342,26 +1300,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 53,
+      "n": 52,
       "key": "grid-bot-on",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 149,
-      "at": "2026-12-03T12:23:18.127Z",
+      "at": "2026-12-03T12:35:57.796Z",
       "ok": true,
       "answer": "GRID BOT ON · no remembered entry for SPYx: grid needs one to ladder from",
-      "still": "53-grid-bot-on.png",
+      "still": "52-grid-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "GRID",
         "Bot on",
         "Knob: full answer",
@@ -1370,26 +1328,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 54,
+      "n": 53,
       "key": "grid-bot-off",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 205,
-      "at": "2026-12-03T12:23:18.903Z",
+      "at": "2026-12-03T12:35:58.626Z",
       "ok": true,
       "answer": "GRID BOT OFF",
-      "still": "54-grid-bot-off.png",
+      "still": "53-grid-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "GRID",
         "Bot off",
         "Ask again",
@@ -1397,26 +1355,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 55,
+      "n": 54,
       "key": "dca-bot-on",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 261,
-      "at": "2026-12-03T12:23:19.635Z",
+      "at": "2026-12-03T12:35:59.389Z",
       "ok": true,
       "answer": "DCA BOT ON · recurring buy every 24h",
-      "still": "55-dca-bot-on.png",
+      "still": "54-dca-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "DCA",
         "Bot on",
         "Knob: full answer",
@@ -1425,26 +1383,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 56,
+      "n": 55,
       "key": "dca-bot-off",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 317,
-      "at": "2026-12-03T12:23:20.576Z",
+      "at": "2026-12-03T12:36:00.379Z",
       "ok": true,
       "answer": "DCA BOT OFF",
-      "still": "56-dca-bot-off.png",
+      "still": "55-dca-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "DCA",
         "Bot off",
         "Ask again",
@@ -1452,26 +1410,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 57,
+      "n": 56,
       "key": "risk-bot-on",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 373,
-      "at": "2026-12-03T12:23:21.316Z",
+      "at": "2026-12-03T12:36:01.072Z",
       "ok": true,
       "answer": "RISK BOT ON · no remembered position is past its 8% stop",
-      "still": "57-risk-bot-on.png",
+      "still": "56-risk-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "RISK",
         "Bot on",
         "Knob: full answer",
@@ -1480,26 +1438,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 58,
+      "n": 57,
       "key": "risk-bot-off",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 429,
-      "at": "2026-12-03T12:23:22.089Z",
+      "at": "2026-12-03T12:36:01.932Z",
       "ok": true,
       "answer": "RISK BOT OFF",
-      "still": "58-risk-bot-off.png",
+      "still": "57-risk-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "RISK",
         "Bot off",
         "Ask again",
@@ -1507,26 +1465,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 59,
+      "n": 58,
       "key": "yield-bot-on",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 485,
-      "at": "2026-12-03T12:23:22.765Z",
+      "at": "2026-12-03T12:36:02.625Z",
       "ok": true,
       "answer": "YIELD BOT ON · idle USDC 0 is not above the 100 buffer",
-      "still": "59-yield-bot-on.png",
+      "still": "58-yield-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "YIELD",
         "Bot on",
         "Knob: full answer",
@@ -1535,26 +1493,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 60,
+      "n": 59,
       "key": "yield-bot-off",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 541,
-      "at": "2026-12-03T12:23:23.655Z",
+      "at": "2026-12-03T12:36:03.377Z",
       "ok": true,
       "answer": "YIELD BOT OFF",
-      "still": "60-yield-bot-off.png",
+      "still": "59-yield-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:35 NY",
         "YIELD",
         "Bot off",
         "Ask again",
@@ -1562,26 +1520,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 61,
+      "n": 60,
       "key": "rebalance-bot-on",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 597,
-      "at": "2026-12-03T12:23:24.344Z",
+      "at": "2026-12-03T12:36:04.079Z",
       "ok": true,
       "answer": "REBALANCE BOT ON · no remembered positions to rebalance",
-      "still": "61-rebalance-bot-on.png",
+      "still": "60-rebalance-bot-on.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:36 NY",
         "REBALANCE",
         "Bot on",
         "Knob: full answer",
@@ -1590,26 +1548,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 62,
+      "n": 61,
       "key": "rebalance-bot-off",
       "anim": "bot_toggle",
       "earcon": null,
       "frame": 653,
-      "at": "2026-12-03T12:23:25.182Z",
+      "at": "2026-12-03T12:36:04.975Z",
       "ok": true,
       "answer": "REBALANCE BOT OFF",
-      "still": "62-rebalance-bot-off.png",
+      "still": "61-rebalance-bot-off.png",
       "labels": [
         "Scalper · Spot",
-        "07:23 NY",
+        "07:36 NY",
         "REBALANCE",
         "Bot off",
         "Ask again",
@@ -1617,54 +1575,54 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T12:23:41.456Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "Cu5ciFGdJ6BxyefBVUWrcADJdk32udePrGTpWxE8ra2a",
-        "snapshotSlot": 476969383,
-        "snapshotAt": "2026-12-03T12:23:00.850Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 63,
+      "n": 62,
       "key": "momentum-alternate-answer",
       "anim": "select",
       "earcon": null,
       "frame": 687,
-      "at": "2026-12-03T11:05:10.463Z",
+      "at": "2026-12-03T12:36:05.557Z",
       "ok": true,
-      "answer": "MOMENTUM · SPYx +0.2% over 24h is inside the ±2% trigger",
-      "still": "63-momentum-alternate-answer.png",
+      "answer": "MOMENTUM · SPYx -0.35% over 24h is inside the ±2% trigger",
+      "still": "62-momentum-alternate-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "MOMENTUM",
-        "SPYx +0.2% · no trigger",
+        "SPYx -0.3% · no trigger",
         "Knob: full answer",
         "Ask again",
         "Hold: bot on"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 64,
+      "n": 63,
       "key": "grid-alternate-answer",
       "anim": "select",
       "earcon": null,
       "frame": 727,
-      "at": "2026-12-03T11:05:11.118Z",
+      "at": "2026-12-03T12:36:06.283Z",
       "ok": true,
       "answer": "GRID · no remembered entry for SPYx: grid needs one to ladder from",
-      "still": "64-grid-alternate-answer.png",
+      "still": "63-grid-alternate-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "GRID",
         "No entry to ladder from",
         "Knob: full answer",
@@ -1673,26 +1631,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 65,
+      "n": 64,
       "key": "dca-alternate-answer",
       "anim": "select",
       "earcon": null,
       "frame": 767,
-      "at": "2026-12-03T11:05:11.843Z",
+      "at": "2026-12-03T12:36:06.978Z",
       "ok": true,
       "answer": "DCA · BUY SPYx $0 REJECT",
-      "still": "65-dca-alternate-answer.png",
+      "still": "64-dca-alternate-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "DCA",
         "Buy SPYx refused",
         "Knob: full answer",
@@ -1701,26 +1659,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 66,
+      "n": 65,
       "key": "risk-alternate-answer",
       "anim": "select",
       "earcon": null,
       "frame": 807,
-      "at": "2026-12-03T11:05:12.504Z",
+      "at": "2026-12-03T12:36:07.764Z",
       "ok": true,
       "answer": "RISK · no remembered position is past its 8% stop",
-      "still": "66-risk-alternate-answer.png",
+      "still": "65-risk-alternate-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "RISK",
         "No position past its stop",
         "Knob: full answer",
@@ -1729,26 +1687,26 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 67,
+      "n": 66,
       "key": "yield-alternate-answer",
       "anim": "select",
       "earcon": null,
       "frame": 847,
-      "at": "2026-12-03T11:05:13.206Z",
+      "at": "2026-12-03T12:36:08.426Z",
       "ok": true,
       "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
-      "still": "67-yield-alternate-answer.png",
+      "still": "66-yield-alternate-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "YIELD",
         "Idle USDC under buffer",
         "Knob: full answer",
@@ -1757,26 +1715,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 68,
+      "n": 67,
       "key": "rebalance-alternate-answer",
       "anim": "select",
       "earcon": null,
       "frame": 887,
-      "at": "2026-12-03T11:05:13.872Z",
+      "at": "2026-12-03T12:36:09.166Z",
       "ok": true,
       "answer": "REBALANCE · no remembered positions to rebalance",
-      "still": "68-rebalance-alternate-answer.png",
+      "still": "67-rebalance-alternate-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "REBALANCE",
         "No positions to rebalance",
         "Knob: full answer",
@@ -1785,26 +1743,26 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 69,
+      "n": 68,
       "key": "momentum-answer",
       "anim": "select",
       "earcon": null,
       "frame": 927,
-      "at": "2026-12-03T11:05:14.569Z",
+      "at": "2026-12-03T12:36:09.900Z",
       "ok": true,
       "answer": "MOMENTUM · SELL SOL $0 REJECT",
-      "still": "69-momentum-answer.png",
+      "still": "68-momentum-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "MOMENTUM",
         "Sell SOL refused",
         "Knob: full answer",
@@ -1813,29 +1771,29 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 70,
+      "n": 69,
       "key": "momentum-manual-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 967,
-      "at": "2026-12-03T11:05:15.260Z",
+      "at": "2026-12-03T12:36:10.582Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.52906482001346",
-        "fee": "0.001855"
+        "price": "63.12621600818974",
+        "fee": "0.001927"
       },
-      "still": "70-momentum-manual-buy.png",
+      "still": "69-momentum-manual-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -1844,63 +1802,63 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.53",
+        "$63.13",
         "Fee",
-        "$0.001855",
+        "$0.001927",
         "Compare code",
-        "CHPuMW",
+        "64a5Wr",
         "No",
         "Yes",
         "BUY"
       ],
       "view": "decision",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 71,
+      "n": 70,
       "key": "momentum-manual-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 997,
-      "at": "2026-12-03T11:05:16.091Z",
+      "at": "2026-12-03T12:36:11.708Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "71-momentum-manual-decline.png",
+      "still": "70-momentum-manual-decline.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 72,
+      "n": 71,
       "key": "grid-answer",
       "anim": "select",
       "earcon": null,
       "frame": 1027,
-      "at": "2026-12-03T11:05:16.608Z",
+      "at": "2026-12-03T12:36:12.250Z",
       "ok": true,
       "answer": "GRID · no remembered entry for SOL: grid needs one to ladder from",
-      "still": "72-grid-answer.png",
+      "still": "71-grid-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "GRID",
         "No entry to ladder from",
         "Knob: full answer",
@@ -1909,29 +1867,29 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 73,
+      "n": 72,
       "key": "grid-manual-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 1067,
-      "at": "2026-12-03T11:05:17.301Z",
+      "at": "2026-12-03T12:36:12.947Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.52906482001346",
-        "fee": "0.001855"
+        "price": "63.12621600818974",
+        "fee": "0.001927"
       },
-      "still": "73-grid-manual-buy.png",
+      "still": "72-grid-manual-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -1940,66 +1898,66 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.53",
+        "$63.13",
         "Fee",
-        "$0.001855",
+        "$0.001927",
         "Compare code",
-        "dUY64F",
+        "2F3Jbg",
         "No",
         "Yes",
         "BUY"
       ],
       "view": "decision",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 74,
+      "n": 73,
       "key": "grid-manual-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 1097,
-      "at": "2026-12-03T11:05:17.971Z",
+      "at": "2026-12-03T12:36:13.597Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "74-grid-manual-decline.png",
+      "still": "73-grid-manual-decline.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 75,
+      "n": 74,
       "key": "dca-answer",
       "anim": "select",
       "earcon": null,
       "frame": 1127,
-      "at": "2026-12-03T11:05:18.486Z",
+      "at": "2026-12-03T12:36:14.159Z",
       "ok": true,
       "answer": "DCA · BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.52906482001346",
-        "fee": "0.001855"
+        "price": "63.12621600818974",
+        "fee": "0.001927"
       },
-      "still": "75-dca-answer.png",
+      "still": "74-dca-answer.png",
       "labels": [
         "Scalper · Spot",
         "59s",
@@ -2008,62 +1966,62 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.53",
+        "$63.13",
         "Fee",
-        "$0.001855",
+        "$0.001927",
         "Compare code",
-        "DNC34A",
+        "96wFvF",
         "No",
         "Yes"
       ],
       "view": "decision",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 76,
+      "n": 75,
       "key": "dca-answer-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 1167,
-      "at": "2026-12-03T11:05:19.214Z",
+      "at": "2026-12-03T12:36:14.905Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "76-dca-answer-decline.png",
+      "still": "75-dca-answer-decline.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 77,
+      "n": 76,
       "key": "risk-answer",
       "anim": "select",
       "earcon": null,
       "frame": 1197,
-      "at": "2026-12-03T11:05:19.760Z",
+      "at": "2026-12-03T12:36:15.438Z",
       "ok": true,
       "answer": "RISK · no remembered position is past its 8% stop",
-      "still": "77-risk-answer.png",
+      "still": "76-risk-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "RISK",
         "No position past its stop",
         "Knob: full answer",
@@ -2072,29 +2030,29 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 78,
+      "n": 77,
       "key": "risk-manual-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 1237,
-      "at": "2026-12-03T11:05:20.452Z",
+      "at": "2026-12-03T12:36:16.178Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.52906482001346",
-        "fee": "0.001855"
+        "price": "63.12621600818974",
+        "fee": "0.001927"
       },
-      "still": "78-risk-manual-buy.png",
+      "still": "77-risk-manual-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -2103,63 +2061,63 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.53",
+        "$63.13",
         "Fee",
-        "$0.001855",
+        "$0.001927",
         "Compare code",
-        "EYBDp3",
+        "5WgLMj",
         "No",
         "Yes",
         "BUY"
       ],
       "view": "decision",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 79,
+      "n": 78,
       "key": "risk-manual-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 1267,
-      "at": "2026-12-03T11:05:21.097Z",
+      "at": "2026-12-03T12:36:16.797Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "79-risk-manual-decline.png",
+      "still": "78-risk-manual-decline.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 80,
+      "n": 79,
       "key": "yield-answer",
       "anim": "select",
       "earcon": null,
       "frame": 1297,
-      "at": "2026-12-03T11:05:21.637Z",
+      "at": "2026-12-03T12:36:17.341Z",
       "ok": true,
       "answer": "YIELD · idle USDC 0 is not above the 100 buffer",
-      "still": "80-yield-answer.png",
+      "still": "79-yield-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "YIELD",
         "Idle USDC under buffer",
         "Knob: full answer",
@@ -2168,29 +2126,29 @@
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 81,
+      "n": 80,
       "key": "yield-manual-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 1337,
-      "at": "2026-12-03T11:05:22.355Z",
+      "at": "2026-12-03T12:36:18.086Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.52906482001346",
-        "fee": "0.001855"
+        "price": "63.12621600818974",
+        "fee": "0.001927"
       },
-      "still": "81-yield-manual-buy.png",
+      "still": "80-yield-manual-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -2199,63 +2157,63 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.53",
+        "$63.13",
         "Fee",
-        "$0.001855",
+        "$0.001927",
         "Compare code",
-        "q4mkaZ",
+        "2LMD9A",
         "No",
         "Yes",
         "BUY"
       ],
       "view": "decision",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 82,
+      "n": 81,
       "key": "yield-manual-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 1367,
-      "at": "2026-12-03T11:05:22.984Z",
+      "at": "2026-12-03T12:36:18.805Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "82-yield-manual-decline.png",
+      "still": "81-yield-manual-decline.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "positions",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 83,
+      "n": 82,
       "key": "rebalance-answer",
       "anim": "select",
       "earcon": null,
       "frame": 1397,
-      "at": "2026-12-03T11:05:23.527Z",
+      "at": "2026-12-03T12:36:19.375Z",
       "ok": true,
       "answer": "REBALANCE · no remembered positions to rebalance",
-      "still": "83-rebalance-answer.png",
+      "still": "82-rebalance-answer.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "REBALANCE",
         "No positions to rebalance",
         "Knob: full answer",
@@ -2264,29 +2222,29 @@
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 84,
+      "n": 83,
       "key": "rebalance-manual-buy",
       "anim": "buy",
       "earcon": null,
       "frame": 1437,
-      "at": "2026-12-03T11:05:24.206Z",
+      "at": "2026-12-03T12:36:20.114Z",
       "ok": true,
       "answer": "BUY SOL $5 EXECUTE · press ✓",
       "quote": {
         "market": "SOL",
         "side": "buy",
-        "price": "64.52906482001346",
-        "fee": "0.001855"
+        "price": "63.12621600818974",
+        "fee": "0.001927"
       },
-      "still": "84-rebalance-manual-buy.png",
+      "still": "83-rebalance-manual-buy.png",
       "labels": [
         "Scalper · Spot",
         "60s",
@@ -2295,63 +2253,63 @@
         "Venue",
         "meteora",
         "Price",
-        "$64.53",
+        "$63.13",
         "Fee",
-        "$0.001855",
+        "$0.001927",
         "Compare code",
-        "BCEJKE",
+        "GnCta9",
         "No",
         "Yes",
         "BUY"
       ],
       "view": "decision",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 85,
+      "n": 84,
       "key": "rebalance-manual-decline",
       "anim": "refuse",
       "earcon": null,
       "frame": 1467,
-      "at": "2026-12-03T11:05:24.821Z",
+      "at": "2026-12-03T12:36:20.729Z",
       "ok": true,
       "answer": "You declined buy SOL",
-      "still": "85-rebalance-manual-decline.png",
+      "still": "84-rebalance-manual-decline.png",
       "labels": [
         "Scalper · Spot",
-        "06:05 NY",
+        "07:36 NY",
         "Refused",
         "You declined buy SOL",
         "OK"
       ],
       "view": "home",
       "part": "bots",
-      "capturedAt": "2026-12-03T11:05:25.495Z",
+      "capturedAt": "2026-12-03T12:36:21.439Z",
       "fork": {
-        "genesis": "3qf6qNUGVHYtFaKnSaELqf22dqrXy7qGodPHpjsCjgqo",
-        "snapshotSlot": 476947588,
-        "snapshotAt": "2026-12-03T11:04:47.429Z"
+        "genesis": "26RxW8HhaphGHTSSxhSZbX7SKTUeefZKctboWTgxwY3e",
+        "snapshotSlot": 476972908,
+        "snapshotAt": "2026-12-03T12:35:40.473Z"
       }
     },
     {
-      "n": 86,
+      "n": 85,
       "key": "scan-cold",
       "anim": "scan",
       "earcon": null,
       "frame": 15,
-      "at": "2026-12-03T11:44:41.506Z",
+      "at": "2026-12-03T12:36:46.801Z",
       "ok": true,
-      "answer": "SCAN · no setup on 3 of 18 markets — BTC $53,008 is below its 200-day mean $71,368 — dip buying is switched off",
-      "still": "86-scan-cold.png",
+      "answer": "SCAN · no setup on 3 of 18 markets — BTC $51,976 is below its 200-day mean $71,368 — dip buying is switched off",
+      "still": "85-scan-cold.png",
       "labels": [
         "Scalper · Spot",
-        "06:45 NY",
+        "07:37 NY",
         "Reading markets",
         "Checked",
         "3",
@@ -2366,69 +2324,92 @@
         "unavailable": 15
       },
       "part": "scan-cold",
-      "capturedAt": "2026-12-03T11:45:22.430Z",
+      "capturedAt": "2026-12-03T12:37:27.762Z",
       "fork": {
-        "genesis": "C1oA82xT2RdViXsc3Yvbgmy6CGYCoZ1UQ7o5tR5sKYXa",
-        "snapshotSlot": 476958604,
-        "snapshotAt": "2026-12-03T11:44:28.516Z"
+        "genesis": "W5fRjRRvgXbbjjCnzUPFi15N77xoJqApN9e3SJBATqy",
+        "snapshotSlot": 476973154,
+        "snapshotAt": "2026-12-03T12:36:32.687Z"
       }
     },
     {
-      "n": 87,
+      "n": 86,
       "key": "mic-close",
       "anim": "mic_close",
       "earcon": "mic_close",
       "frame": 72,
-      "at": "2026-12-03T11:40:24.452Z",
+      "at": "2026-12-03T12:37:53.065Z",
       "ok": true,
       "answer": "ok",
-      "still": "87-mic-close-voice-off.png",
+      "still": "86-mic-close-voice-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:40 NY",
+        "07:37 NY",
         "AGENT",
-        "No open SOL position",
+        "no open positions on the…",
         "Voice off",
         "Knob: full answer"
       ],
       "view": "home",
       "part": "mic",
-      "capturedAt": "2026-12-03T11:40:29.190Z",
+      "capturedAt": "2026-12-03T12:37:57.030Z",
       "fork": {
-        "genesis": "4NoB8mJRmKPH4wzjBr6JzusEMtceMu4nCLSdoMcYk7TG",
-        "snapshotSlot": 476957410,
-        "snapshotAt": "2026-12-03T11:40:11.013Z"
+        "genesis": "6pdFzgphTF8WUiCLDSgqa954XtZEmvvmmRR8qwdzpMip",
+        "snapshotSlot": 476973457,
+        "snapshotAt": "2026-12-03T12:37:38.553Z"
+      }
+    },
+    {
+      "n": 87,
+      "key": "knob",
+      "detail": "mic-detail",
+      "frame": 126,
+      "still": "87-mic-detail-voice-off.png",
+      "labels": [
+        "Scalper · Spot",
+        "07:37 NY",
+        "AGENT REPLY",
+        "Ser, no open positions on the desk",
+        "right now, so there's no SOL position",
+        "to grade. Last mark I have is SOL at",
+        "$63.09 from Jupiter, and the baton",
+        "shows a momentum baton on SOL at",
+        "$5 size, but that's not a live position.",
+        "Knob or any key closes"
+      ],
+      "view": "detail",
+      "speechAtFrame": 131,
+      "replyText": "Ser, no open positions on the desk right now, so there's no SOL position to grade. Last mark I have is SOL at $63.09 from Jupiter, and the baton shows a momentum baton on SOL at $5 size, but that's not a live position.",
+      "brain": "haiku",
+      "voiceOff": "Chatterbox not running",
+      "waitFrames": 59,
+      "part": "mic",
+      "capturedAt": "2026-12-03T12:37:57.030Z",
+      "fork": {
+        "genesis": "6pdFzgphTF8WUiCLDSgqa954XtZEmvvmmRR8qwdzpMip",
+        "snapshotSlot": 476973457,
+        "snapshotAt": "2026-12-03T12:37:38.553Z"
       }
     },
     {
       "n": 88,
-      "key": "knob",
-      "detail": "mic-detail",
-      "frame": 126,
-      "still": "88-mic-detail-voice-off.png",
+      "key": null,
+      "resting": "mic-detail-page-2",
+      "frame": 127,
+      "still": "88-mic-detail-page-2-voice-off.png",
       "labels": [
         "Scalper · Spot",
-        "06:40 NY",
+        "07:37 NY",
         "AGENT REPLY",
-        "No open SOL position on record, so",
-        "there's no P&L to report. SOL quotes",
-        "at $64.20 on Jupiter, but that's a",
-        "quote, not a fill.",
         "Voice off: Chatterbox not running",
         "Knob or any key closes"
       ],
       "view": "detail",
-      "speechAtFrame": 130,
-      "replyText": "No open SOL position on record, so there's no P&L to report. SOL quotes at $64.20 on Jupiter, but that's a quote, not a fill.",
-      "brain": "haiku",
-      "voiceOff": "Chatterbox not running",
-      "waitFrames": 58,
       "part": "mic",
-      "capturedAt": "2026-12-03T11:40:29.190Z",
+      "capturedAt": "2026-12-03T12:37:57.030Z",
       "fork": {
-        "genesis": "4NoB8mJRmKPH4wzjBr6JzusEMtceMu4nCLSdoMcYk7TG",
-        "snapshotSlot": 476957410,
-        "snapshotAt": "2026-12-03T11:40:11.013Z"
+        "genesis": "6pdFzgphTF8WUiCLDSgqa954XtZEmvvmmRR8qwdzpMip",
+        "snapshotSlot": 476973457,
+        "snapshotAt": "2026-12-03T12:37:38.553Z"
       }
     }
   ]

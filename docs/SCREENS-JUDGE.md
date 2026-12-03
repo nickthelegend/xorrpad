@@ -228,3 +228,177 @@ Each link opens the frame used for this score. I compared the native 320×240 re
 | [jupiter prediction sim](screens/judging/round-2/hw/jupiter_prediction_sim.png) | 9.5 | The real quote and simulation slot each fit in two rows. | Keep. |
 | [jupiter prediction review](screens/judging/round-2/hw/jupiter_prediction_review.png) | 9.5 | The outcome is readable beneath the network, timer and fingerprint. | Keep. |
 | XORR oracle settlement and winnings claim | Unscored | This ledger has no signed strike or expiry observation. The keeper reports PYTH_API_KEY absent. | Capture after the keeper can obtain the signed prices. |
+
+## Round 3
+
+I compared the fresh native renders with the five reference images after the Round 2 changes. The ledger, pool snapshots, spoken and silent answers, pairing session and venue rehearsals are new. The comparison exposed a historical price labelled like spot, a clipped error and a spoken verdict shortened at an article.
+
+For the unsigned public simulations I checked that the selected BTC position and take-profit request were still open. The owner and slot for each simulated operation are recorded in the venue proof. [Jupiter position accounts](https://developers.jup.ag/docs/perps/position-account.md)
+
+| Screen | Score | Problems | Fix |
+|---|---:|---|---|
+| [market pulse](screens/judging/round-3/market-pulse.png) | 9 | The live SOL price, hourly candles and zero-spend meter read separately. | Keep. |
+| [knob click market](screens/judging/round-3/knob-click-market.png) | 9.5 | The selected Market tab matches the symbol. SPYx clears the SOL price while loading. | Keep. |
+| [knob market next](screens/judging/round-3/knob-market-next.png) | 9.5 | The selected Market tab matches the symbol. SPYx clears the SOL price while loading. | Keep. |
+| [knob market previous](screens/judging/round-3/knob-market-previous.png) | 9.5 | The selected Market tab matches the symbol. SPYx clears the SOL price while loading. | Keep. |
+| [knob click leverage](screens/judging/round-3/knob-click-leverage.png) | 9.5 | The highlighted parameter matches its unit and value. The sheet covers the chart cleanly. | Keep. |
+| [knob click slippage](screens/judging/round-3/knob-click-slippage.png) | 9.5 | The highlighted parameter matches its unit and value. The sheet covers the chart cleanly. | Keep. |
+| [knob click size](screens/judging/round-3/knob-click-size.png) | 9.5 | The highlighted parameter matches its unit and value. The sheet covers the chart cleanly. | Keep. |
+| [knob size](screens/judging/round-3/knob-size.png) | 9.5 | The highlighted parameter matches its unit and value. The sheet covers the chart cleanly. | Keep. |
+| [buy](screens/judging/round-3/buy.png) | 9.5 | The quote, fee, venue and comparison code fit. The active bot badge clears the code. | Keep. |
+| [yes](screens/judging/round-3/yes.png) | 9.5 | The filled side, abbreviated receipt and Done pill are clear. | Keep. |
+| [portfolio](screens/judging/round-3/portfolio.png) | 9.5 | The USDC hero has a separate valuation note and three distinct asset balances. | Keep. |
+| [positions](screens/judging/round-3/positions.png) | 9.5 | Hero and position badge both show a neutral $0.00. The venue note sits under the row. | Keep. |
+| [momentum](screens/judging/round-3/momentum.png) | 9.5 | The quote, fee, venue and comparison code fit. The active bot badge clears the code. | Keep. |
+| [momentum refuse](screens/judging/round-3/momentum-refuse.png) | 9.5 | The declined side and market are explicit, with one action to dismiss. | Keep. |
+| [grid](screens/judging/round-3/grid.png) | 9 | Each agent’s portrait and answer stand apart, with the detail gesture below. | Keep. |
+| [dca](screens/judging/round-3/dca.png) | 9.5 | The quote, fee, venue and comparison code fit. The active bot badge clears the code. | Keep. |
+| [dca refuse](screens/judging/round-3/dca-refuse.png) | 9.5 | The declined side and market are explicit, with one action to dismiss. | Keep. |
+| [risk](screens/judging/round-3/risk.png) | 9 | Each agent’s portrait and answer stand apart, with the detail gesture below. | Keep. |
+| [risk detail](screens/judging/round-3/risk-detail.png) | 9.5 | RISK appears once. The full answer wraps at the actual 8% stop. | Keep. |
+| [yield](screens/judging/round-3/yield.png) | 9 | Each agent’s portrait and answer stand apart, with the detail gesture below. | Keep. |
+| [rebalance](screens/judging/round-3/rebalance.png) | 9 | Each agent’s portrait and answer stand apart, with the detail gesture below. | Keep. |
+| [momentum hold on](screens/judging/round-3/momentum-hold-on.png) | 9.5 | The quote, fee, venue and comparison code fit. The active bot badge clears the code. | Keep. |
+| [momentum bot refuse](screens/judging/round-3/momentum-bot-refuse.png) | 9.5 | The declined side and market are explicit, with one action to dismiss. | Keep. |
+| [sell](screens/judging/round-3/sell.png) | 9.5 | The quote, fee, venue and comparison code fit. The active bot badge clears the code. | Keep. |
+| [sell yes](screens/judging/round-3/sell-yes.png) | 9.5 | The filled side, abbreviated receipt and Done pill are clear. | Keep. |
+| [scan](screens/judging/round-3/scan.png) | 9.5 | BUY MSTRx fits in full. The desk reports 16 checked, one setup and two unavailable. | Keep. |
+| [mic open](screens/judging/round-3/mic-open.png) | 9.5 | The listening ghost and release instruction stand alone. | Keep. |
+| [mic close](screens/judging/round-3/mic-close.png) | 9.5 | The spoken answer names SOL and reports the actual closed position on one line. | Keep. |
+| [mic detail](screens/judging/round-3/mic-detail.png) | 9.5 | The unabridged reply fits four body lines and preserves both prices. | Keep. |
+| [kill hold](screens/judging/round-3/kill-hold.png) | 9.5 | The hold ring surrounds the shield and leaves the countdown clear. | Keep. |
+| [kill](screens/judging/round-3/kill.png) | 9.5 | The stop acknowledgement and settled plan each show the actual stopped counts and latch. | Keep. |
+| [kill plan](screens/judging/round-3/kill-plan.png) | 9.5 | The stop acknowledgement and settled plan each show the actual stopped counts and latch. | Keep. |
+| [kill detail](screens/judging/round-3/kill-detail.png) | 9 | The Phoenix requirement wraps at the available boundaries above one close hint. | Keep. |
+| [boot](screens/judging/round-3/boot.png) | 9 | One rotation hint and a quiet calibration strip leave the arrow dominant. | Keep. |
+| [pairing](screens/judging/round-3/pairing.png) | 9.5 | The neutral Offline badge, six-digit passkey and QR fit without competing. | Keep. |
+| [portfolio setup](screens/judging/round-3/portfolio-setup.png) | 9 | One ghost and a distinct, short headline identify each empty state. | Keep. |
+| [journal empty](screens/judging/round-3/journal-empty.png) | 9 | One ghost and a distinct, short headline identify each empty state. | Keep. |
+| [positions empty](screens/judging/round-3/positions-empty.png) | 9 | One ghost and a distinct, short headline identify each empty state. | Keep. |
+| [fund](screens/judging/round-3/fund.png) | 9.5 | The local-fork QR has a clear quiet zone beside the abbreviated public address. | Keep. |
+| [journal buy](screens/judging/round-3/journal-buy.png) | 9.5 | Whole and fractional order sizes fit with the venue, fee and comparison code. | Keep. |
+| [journal decline](screens/judging/round-3/journal-decline.png) | 9.5 | The declined side and asset remain visible above OK. | Keep. |
+| [journal](screens/judging/round-3/journal.png) | 9.5 | Size, venue and outcome fit and the UTC timestamp clears the rows. | Keep. |
+| [ambient](screens/judging/round-3/ambient.png) | 8.5 | The clock and UTC header fit. SOL $64.18 looks like spot, but it is the last completed hourly close. | Label the existing hourly close explicitly. |
+| [budget buy](screens/judging/round-3/budget-buy.png) | 9.5 | Whole and fractional order sizes fit with the venue, fee and comparison code. | Keep. |
+| [budget fill](screens/judging/round-3/budget-fill.png) | 9.5 | The receipt shows the actual $4.25 fill, a short signature and Done. | Keep. |
+| [home spent](screens/judging/round-3/home-spent.png) | 9.5 | The $4.25 ledger spend is readable beside the small proportional fill. | Keep. |
+| [journal filled](screens/judging/round-3/journal-filled.png) | 9.5 | Size, venue and outcome fit and the UTC timestamp clears the rows. | Keep. |
+| [desk error](screens/judging/round-3/desk-error.png) | 9.5 | No grant to revoke appears in full, with separate Back and Detail actions. | Keep. |
+| [offline](screens/judging/round-3/offline.png) | 9.5 | One portrait and a short message explain the disconnected desk. | Keep. |
+| [momentum bot on](screens/judging/round-3/momentum-bot-on.png) | 9.5 | Each agent has one on-state label and an explicit gesture to turn it off. | Keep. |
+| [momentum bot off](screens/judging/round-3/momentum-bot-off.png) | 9.5 | The sleeping ghost, off state and available switch action stand on their own. | Keep. |
+| [grid bot on](screens/judging/round-3/grid-bot-on.png) | 9.5 | Each agent has one on-state label and an explicit gesture to turn it off. | Keep. |
+| [grid bot off](screens/judging/round-3/grid-bot-off.png) | 9.5 | The sleeping ghost, off state and available switch action stand on their own. | Keep. |
+| [dca bot on](screens/judging/round-3/dca-bot-on.png) | 9.5 | Each agent has one on-state label and an explicit gesture to turn it off. | Keep. |
+| [dca bot off](screens/judging/round-3/dca-bot-off.png) | 9.5 | The sleeping ghost, off state and available switch action stand on their own. | Keep. |
+| [risk bot on](screens/judging/round-3/risk-bot-on.png) | 9.5 | Each agent has one on-state label and an explicit gesture to turn it off. | Keep. |
+| [risk bot off](screens/judging/round-3/risk-bot-off.png) | 9.5 | The sleeping ghost, off state and available switch action stand on their own. | Keep. |
+| [yield bot on](screens/judging/round-3/yield-bot-on.png) | 9.5 | Each agent has one on-state label and an explicit gesture to turn it off. | Keep. |
+| [yield bot off](screens/judging/round-3/yield-bot-off.png) | 9.5 | The sleeping ghost, off state and available switch action stand on their own. | Keep. |
+| [rebalance bot on](screens/judging/round-3/rebalance-bot-on.png) | 9.5 | Each agent has one on-state label and an explicit gesture to turn it off. | Keep. |
+| [rebalance bot off](screens/judging/round-3/rebalance-bot-off.png) | 9.5 | The sleeping ghost, off state and available switch action stand on their own. | Keep. |
+| [momentum alternate answer](screens/judging/round-3/momentum-alternate-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [grid alternate answer](screens/judging/round-3/grid-alternate-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [dca alternate answer](screens/judging/round-3/dca-alternate-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [risk alternate answer](screens/judging/round-3/risk-alternate-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [yield alternate answer](screens/judging/round-3/yield-alternate-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [rebalance alternate answer](screens/judging/round-3/rebalance-alternate-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [momentum answer](screens/judging/round-3/momentum-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [momentum manual buy](screens/judging/round-3/momentum-manual-buy.png) | 9.5 | The review shows the actual quote and code for the operator or DCA proposal. | Keep. |
+| [momentum manual decline](screens/judging/round-3/momentum-manual-decline.png) | 9.5 | The declined venue action has a concise explanation and one dismissal. | Keep. |
+| [grid answer](screens/judging/round-3/grid-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [grid manual buy](screens/judging/round-3/grid-manual-buy.png) | 9.5 | The review shows the actual quote and code for the operator or DCA proposal. | Keep. |
+| [grid manual decline](screens/judging/round-3/grid-manual-decline.png) | 9.5 | The declined venue action has a concise explanation and one dismissal. | Keep. |
+| [dca answer](screens/judging/round-3/dca-answer.png) | 9.5 | The review shows the actual quote and code for the operator or DCA proposal. | Keep. |
+| [dca answer decline](screens/judging/round-3/dca-answer-decline.png) | 9.5 | The declined venue action has a concise explanation and one dismissal. | Keep. |
+| [risk answer](screens/judging/round-3/risk-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [risk manual buy](screens/judging/round-3/risk-manual-buy.png) | 9.5 | The review shows the actual quote and code for the operator or DCA proposal. | Keep. |
+| [risk manual decline](screens/judging/round-3/risk-manual-decline.png) | 9.5 | The declined venue action has a concise explanation and one dismissal. | Keep. |
+| [yield answer](screens/judging/round-3/yield-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [yield manual buy](screens/judging/round-3/yield-manual-buy.png) | 9.5 | The review shows the actual quote and code for the operator or DCA proposal. | Keep. |
+| [yield manual decline](screens/judging/round-3/yield-manual-decline.png) | 9.5 | The declined venue action has a concise explanation and one dismissal. | Keep. |
+| [rebalance answer](screens/judging/round-3/rebalance-answer.png) | 9 | The selected agent, distinct portrait and live answer fit the hero. | Keep. |
+| [rebalance manual buy](screens/judging/round-3/rebalance-manual-buy.png) | 9.5 | The review shows the actual quote and code for the operator or DCA proposal. | Keep. |
+| [rebalance manual decline](screens/judging/round-3/rebalance-manual-decline.png) | 9.5 | The declined venue action has a concise explanation and one dismissal. | Keep. |
+| [scan cold](screens/judging/round-3/scan-cold.png) | 9.5 | Three completed reads and fifteen loading are clear without implying a provider failure. | Keep. |
+| [mic close voice off](screens/judging/round-3/mic-close-voice-off.png) | 8 | The reply is available, but the headline trails off at “no open positions on the…”. | Extract the complete first verdict before its explanatory clause. |
+| [mic detail voice off](screens/judging/round-3/mic-detail-voice-off.png) | 9 | The paged answer preserves the actual SOL statement and speech status. | Keep. |
+| [mic detail page 2 voice off](screens/judging/round-3/mic-detail-page-2-voice-off.png) | 9 | The paged answer preserves the actual SOL statement and speech status. | Keep. |
+| [alert](screens/judging/round-3/hw/alert.png) | 9.5 | The SOL threshold is readable above Buy and Dismiss. | Keep. |
+| [autopilot asleep](screens/judging/round-3/hw/autopilot_asleep.png) | 9 | The state, zero spend and enabled controls agree with the grant and scheduler. | Keep. |
+| [limits new](screens/judging/round-3/hw/limits_new.png) | 9.5 | The three limits and their applicable set, update or revoke controls fit. | Keep. |
+| [autopilot paused](screens/judging/round-3/hw/autopilot_paused.png) | 9 | The state, zero spend and enabled controls agree with the grant and scheduler. | Keep. |
+| [autopilot](screens/judging/round-3/hw/autopilot.png) | 9.5 | Bought NO $1 is the confirmed latest fill. The YES fill appears once below the budget. | Keep. |
+| [limits](screens/judging/round-3/hw/limits.png) | 9.5 | The three limits and their applicable set, update or revoke controls fit. | Keep. |
+| [grant set](screens/judging/round-3/hw/grant_set.png) | 9.5 | The decoded row and comparison code fit, including the complete sweep destination. | Keep. |
+| [grant set hold](screens/judging/round-3/hw/grant_set_hold.png) | 9.5 | The code matches its review, and the final page clearly offers Hold to sign. | Keep. |
+| [grant update](screens/judging/round-3/hw/grant_update.png) | 9.5 | The decoded row and comparison code fit, including the complete sweep destination. | Keep. |
+| [grant update hold](screens/judging/round-3/hw/grant_update_hold.png) | 9.5 | The code matches its review, and the final page clearly offers Hold to sign. | Keep. |
+| [grant revoke](screens/judging/round-3/hw/grant_revoke.png) | 9.5 | The decoded row and comparison code fit, including the complete sweep destination. | Keep. |
+| [grant revoke hold](screens/judging/round-3/hw/grant_revoke_hold.png) | 9.5 | The code matches its review, and the final page clearly offers Hold to sign. | Keep. |
+| [perp short](screens/judging/round-3/hw/perp_short.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp](screens/judging/round-3/hw/perp.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp fill](screens/judging/round-3/hw/perp_fill.png) | 9.5 | The confirmed fill has one status and two clear actions. | Keep. |
+| [perp review](screens/judging/round-3/hw/perp_review.png) | 9.5 | The venue, remaining time, quote and comparison code are legible. | Keep. |
+| [prediction](screens/judging/round-3/hw/prediction.png) | 9.5 | Quoted cents, the UTC close and the selected side remain readable. | Keep. |
+| [prediction no](screens/judging/round-3/hw/prediction_no.png) | 9.5 | Quoted cents, the UTC close and the selected side remain readable. | Keep. |
+| [desk error](screens/judging/round-3/hw/desk_error.png) | 8 | The hero clips the expired-ticket recovery to “Refresh prediction…”. | Use “Refresh ticket” and retain the full reason in Detail. |
+| [perp position](screens/judging/round-3/hw/perp_position.png) | 9.5 | Entry and mark clear the label, and the PnL sign comes first. | Keep. |
+| [perp deposit ticket](screens/judging/round-3/hw/perp_deposit_ticket.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp withdraw ticket](screens/judging/round-3/hw/perp_withdraw_ticket.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp half ticket](screens/judging/round-3/hw/perp_half_ticket.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp full ticket](screens/judging/round-3/hw/perp_full_ticket.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp position empty](screens/judging/round-3/hw/perp_position_empty.png) | 9 | The closed position has distinct Market, Trade and Detail choices. | Keep. |
+| [perp short ticket](screens/judging/round-3/hw/perp_short_ticket.png) | 9 | The operation, collateral or size, and liquidation outcome fit the three rows. | Keep. |
+| [perp deposit review](screens/judging/round-3/hw/perp_deposit_review.png) | 9.5 | The venue, remaining time, quote and comparison code are legible. | Keep. |
+| [perp withdraw review](screens/judging/round-3/hw/perp_withdraw_review.png) | 9.5 | The venue, remaining time, quote and comparison code are legible. | Keep. |
+| [perp half review](screens/judging/round-3/hw/perp_half_review.png) | 9.5 | The venue, remaining time, quote and comparison code are legible. | Keep. |
+| [perp full review](screens/judging/round-3/hw/perp_full_review.png) | 9.5 | The venue, remaining time, quote and comparison code are legible. | Keep. |
+| [perp short review](screens/judging/round-3/hw/perp_short_review.png) | 9.5 | The venue, remaining time, quote and comparison code are legible. | Keep. |
+| [jupiter position](screens/judging/round-3/hw/jupiter_position.png) | 9.5 | Both five-digit BTC prices fit beside Entry / mark, and the four-digit loss retains its sign. | Keep. |
+| [perp markets](screens/judging/round-3/hw/perp_markets.png) | 9 | The live trigger and all three market choices fit their controls. | Keep. |
+| [jupiter long](screens/judging/round-3/hw/jupiter_long.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter long sim](screens/judging/round-3/hw/jupiter_long_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter short](screens/judging/round-3/hw/jupiter_short.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter short sim](screens/judging/round-3/hw/jupiter_short_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter deposit](screens/judging/round-3/hw/jupiter_deposit.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter deposit sim](screens/judging/round-3/hw/jupiter_deposit_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter withdraw](screens/judging/round-3/hw/jupiter_withdraw.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter withdraw sim](screens/judging/round-3/hw/jupiter_withdraw_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter tp](screens/judging/round-3/hw/jupiter_tp.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter tp sim](screens/judging/round-3/hw/jupiter_tp_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter sl](screens/judging/round-3/hw/jupiter_sl.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter sl sim](screens/judging/round-3/hw/jupiter_sl_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter half](screens/judging/round-3/hw/jupiter_half.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter half sim](screens/judging/round-3/hw/jupiter_half_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter full](screens/judging/round-3/hw/jupiter_full.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter full sim](screens/judging/round-3/hw/jupiter_full_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter triggers](screens/judging/round-3/hw/jupiter_triggers.png) | 9 | The live trigger and all three market choices fit their controls. | Keep. |
+| [jupiter update tp](screens/judging/round-3/hw/jupiter_update_tp.png) | 9 | Each ticket distinguishes the amount or trigger from its liquidation estimate. | Keep. |
+| [jupiter update tp sim](screens/judging/round-3/hw/jupiter_update_tp_sim.png) | 9.5 | Each receipt identifies its simulated result, slot, compute units and transport in three rows. | Keep. |
+| [jupiter long review](screens/judging/round-3/hw/jupiter_long_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter short review](screens/judging/round-3/hw/jupiter_short_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter deposit review](screens/judging/round-3/hw/jupiter_deposit_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter withdraw review](screens/judging/round-3/hw/jupiter_withdraw_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter tp review](screens/judging/round-3/hw/jupiter_tp_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter sl review](screens/judging/round-3/hw/jupiter_sl_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter half review](screens/judging/round-3/hw/jupiter_half_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter full review](screens/judging/round-3/hw/jupiter_full_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [jupiter update tp review](screens/judging/round-3/hw/jupiter_update_tp_review.png) | 9.5 | The decoded action wraps beneath the comparison code and mainnet simulation timer. | Keep. |
+| [prediction no market](screens/judging/round-3/hw/prediction_no_market.png) | 9 | The empty market source is explicit and the other routes are visible. | Keep. |
+| [prediction positions empty](screens/judging/round-3/hw/prediction_positions_empty.png) | 9.5 | The empty book offers Markets and Detail as its two available actions. | Keep. |
+| [prediction browse](screens/judging/round-3/hw/prediction_browse.png) | 9.5 | Quoted cents, the UTC close and the selected side remain readable. | Keep. |
+| [prediction position yes](screens/judging/round-3/hw/prediction_position_yes.png) | 9.5 | The shares, average, mark and signed PnL fit with four-place precision. | Keep. |
+| [prediction position no](screens/judging/round-3/hw/prediction_position_no.png) | 9.5 | The shares, average, mark and signed PnL fit with four-place precision. | Keep. |
+| [prediction yes review](screens/judging/round-3/hw/prediction_yes_review.png) | 9.5 | The fork, countdown, code and full quote fit above the disabled signing action. | Keep. |
+| [prediction no review](screens/judging/round-3/hw/prediction_no_review.png) | 9.5 | The fork, countdown, code and full quote fit above the disabled signing action. | Keep. |
+| [jupiter prediction](screens/judging/round-3/hw/jupiter_prediction.png) | 9.5 | The asset, price and closing time distinguish the two live rounds. | Keep. |
+| [jupiter prediction browse](screens/judging/round-3/hw/jupiter_prediction_browse.png) | 9.5 | The asset, price and closing time distinguish the two live rounds. | Keep. |
+| [jupiter prediction next](screens/judging/round-3/hw/jupiter_prediction_next.png) | 9.5 | The asset, price and closing time distinguish the two live rounds. | Keep. |
+| [jupiter outcome quote](screens/judging/round-3/hw/jupiter_outcome_quote.png) | 9.5 | The selected Up outcome, review action and unsigned simulation status remain clear. | Keep. |
+| [jupiter prediction sim](screens/judging/round-3/hw/jupiter_prediction_sim.png) | 9.5 | The selected Up outcome, review action and unsigned simulation status remain clear. | Keep. |
+| [jupiter prediction review](screens/judging/round-3/hw/jupiter_prediction_review.png) | 9.5 | The selected Up outcome, review action and unsigned simulation status remain clear. | Keep. |
+| XORR winning position after settlement | Unscored | The keeper could not obtain signed strike and expiry prices without PYTH_API_KEY, so neither funded position became claimable. | Capture a keeper-resolved position. |
+| XORR winnings claim review | Unscored | The funded wallet has no claimable shares to review. | Capture the decoded claim after settlement. |
+| XORR winnings claim receipt | Unscored | No winning-share claim could be confirmed on this ledger. | Capture the confirmed receipt after the real claim. |

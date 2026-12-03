@@ -1,7 +1,7 @@
 {
   "network": "local fork",
-  "genesis": "7yokpXmRiigs4KN2GHhVNwon4Be6VhV2k4sjYQtknwfh",
-  "at": "2026-12-03T11:41:26.171Z",
+  "genesis": "6B6KJ53qkiPRqLCNZwX1S5uasLi2uUzPBFUumzU9PHwN",
+  "at": "2026-12-03T12:38:55.796Z",
   "status": {
     "type": "status",
     "armed": true,
@@ -45,7 +45,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "0d9dad41-a6a7-47c2-b04c-3e15af19d6a5",
+      "id": "b2864c72-5af5-4c7f-ab9e-727a8f2695fa",
       "operation": "open",
       "headline": "Open",
       "side": "short",
@@ -69,7 +69,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "18c2e823-3770-4689-aa0d-41f775183a63",
+      "id": "a8770408-d0a0-4823-8a27-03741d5171cc",
       "operation": "open",
       "headline": "Open",
       "side": "long",
@@ -94,9 +94,9 @@
       "state": "Local fork",
       "network": "Local fork",
       "venue": "Phoenix",
-      "detail": "Phoenix slot 13 · Ec5goq…moyA",
-      "signature": "Ec5goqhgUDi4T3WE5Lxkva3kyBTycNKRgi4DAFz2wa9Si5qATPVzRbWxZKkCWbh6QHg72jQ1ym2Xm6UXdSvmoyA",
-      "slot": 13,
+      "detail": "Phoenix slot 17 · 2rEzmn…poHn",
+      "signature": "2rEzmnXEYybHbAx8FKai9ssCmWnbmgrEY2tYQ7m6h5fjWQjLsf5oyYTKY9w4oWEJN5yHFQxVx6UGVAAiw8mcpoHn",
+      "slot": 17,
       "liquidation": 36.35210204081633,
       "inputs": {
         "positionSize": 1.25,
@@ -106,13 +106,13 @@
         "upnlRiskFactorBps": 10000,
         "collateralUsd": 44.968675
       },
-      "messageHash": "3cbeab069ff3131ca4c9689a679780bfef2aea981b8327e74e7853802ba0143c",
+      "messageHash": "d89f324ecd0acc2adf8bd91bec185422d9fa631ec5a5c86309bba2977410e590",
       "refresh": false
     },
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "b9c1132a-7e3b-4dac-ae66-3bb051229c7b",
+      "id": "df491a78-e5a8-4692-8d56-b45c6c58a6ee",
       "venue": "Phoenix",
       "network": "Local fork",
       "headline": "SOL long",
@@ -169,7 +169,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "d1dce44a-83a5-4ab4-98f9-dbc13f5881ae",
+      "id": "d00aa15f-58c5-45cf-82b6-9ec7bb323afd",
       "operation": "deposit",
       "headline": "Add collateral",
       "side": "long",
@@ -193,7 +193,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "aaa4a08b-d0e7-4f43-affb-e42f111dacdf",
+      "id": "f53193b3-e85a-40f5-8042-a1eef4916313",
       "operation": "withdraw",
       "headline": "Remove collateral",
       "side": "long",
@@ -217,7 +217,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "d8d9ce38-f665-4154-a401-3101fa3d386f",
+      "id": "2422804d-cd62-4efb-9fbb-781af849e4d1",
       "operation": "half",
       "headline": "Close half",
       "side": "short",
@@ -241,7 +241,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "7c20d2da-46fe-4126-9165-43115a57afdf",
+      "id": "4133fba5-602e-42c4-9324-9d0fe467ac8a",
       "operation": "full",
       "headline": "Close all",
       "side": "short",
@@ -262,7 +262,7 @@
     {
       "type": "hardware",
       "page": "market_tools",
-      "id": "b96ec1d6-0e54-4f48-ae7f-476db5aa39de",
+      "id": "9418b41c-8b40-4ae3-b7d9-d894be51c91b",
       "venue": "Phoenix",
       "network": "Local fork",
       "headline": "No open position",
@@ -298,7 +298,7 @@
       "network": "Local fork",
       "venue": "Phoenix",
       "symbol": "SOL",
-      "id": "0e29bbf0-4f18-46a6-a9f4-6e5d0195906e",
+      "id": "b320fb2b-be64-4c3f-9198-2af0cbeb167e",
       "operation": "open",
       "headline": "Open",
       "side": "short",
@@ -362,7 +362,7 @@
         "Solana v0",
         "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
         "signatures 1",
-        "blockhash AgyUg5Xvz6Lq4YpSxBsaZH4RQy3X648YK5SpyUP8EXWP",
+        "blockhash 3w82UKt5sWj6rJvgYbPLCcVw3eQyzFTw9JWPxNu4gRUe",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1000000",
@@ -388,8 +388,8 @@
         "CREW APPROVAL / device signs message hash only"
       ],
       "selected": 0,
-      "remainingMs": 54977,
-      "fingerprint": "5686Cf"
+      "remainingMs": 54975,
+      "fingerprint": "Fabrhg"
     },
     {
       "name": "perp_deposit_review",
@@ -403,7 +403,7 @@
         "Solana v0",
         "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
         "signatures 1",
-        "blockhash 5cgqzLeNQFMcTC6ia4LcmzSi7tfFg5Z1CZ7ANNaTJAcP",
+        "blockhash HPUtueo7kYrAiiJL8hFMR4nTXQVGgtBTFSP1C2tdD9gP",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1000000",
@@ -431,8 +431,8 @@
         "CREW APPROVAL / device signs message hash only"
       ],
       "selected": 0,
-      "remainingMs": 54973,
-      "fingerprint": "6MaJNg"
+      "remainingMs": 54976,
+      "fingerprint": "B9RR8v"
     },
     {
       "name": "perp_withdraw_review",
@@ -446,7 +446,7 @@
         "Solana v0",
         "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
         "signatures 1",
-        "blockhash 5MzmpwQf8feGKz2fC5LjRjt3w7MgYCntajjAnu6VY5ja",
+        "blockhash 36JoTZsfo1q9j1rEQbyagpQQvQfmSSgZxDQXhvvb8Y8G",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1000000",
@@ -486,8 +486,8 @@
         "CREW APPROVAL / device signs message hash only"
       ],
       "selected": 0,
-      "remainingMs": 54976,
-      "fingerprint": "3yGv7f"
+      "remainingMs": 54974,
+      "fingerprint": "5AyGJu"
     },
     {
       "name": "perp_half_review",
@@ -501,7 +501,7 @@
         "Solana v0",
         "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
         "signatures 1",
-        "blockhash GVDQZdfDuQgezuLvjshMs5XEztVdZTE5WPBPb7xAnBoW",
+        "blockhash 3D9PWFCa9ZGiHMsDvMUWRTtzAqrXxC7dsSVGhNAFKmtD",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1000000",
@@ -527,8 +527,8 @@
         "CREW APPROVAL / device signs message hash only"
       ],
       "selected": 0,
-      "remainingMs": 54975,
-      "fingerprint": "D1aEg5"
+      "remainingMs": 54977,
+      "fingerprint": "GAYmTc"
     },
     {
       "name": "perp_full_review",
@@ -542,7 +542,7 @@
         "Solana v0",
         "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
         "signatures 1",
-        "blockhash 4KpwX6SB8Maf9jAUUkW6MAMZ7tWbykJTTPVsjPsrQmV7",
+        "blockhash BvRRLBgnA5uTYBk4UbGVe41hS8bP17LRA3QmnEJHDKo9",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1000000",
@@ -568,8 +568,8 @@
         "CREW APPROVAL / device signs message hash only"
       ],
       "selected": 0,
-      "remainingMs": 54973,
-      "fingerprint": "3NH5hy"
+      "remainingMs": 54975,
+      "fingerprint": "vfgZrH"
     },
     {
       "name": "perp_short_review",
@@ -583,7 +583,7 @@
         "Solana v0",
         "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
         "signatures 1",
-        "blockhash DteizM6TEH7vZpYyWXeU9ipvQdGRBfzgD47Y2g38rX8M",
+        "blockhash GmJBNqEYMuTJXz6rsqK5jdAeaNPMQ8hgmQLaRGWSfgw3",
         "ComputeBudget",
         "program ComputeBudget111111111111111111111111111111",
         "unit limit 1000000",
@@ -610,59 +610,59 @@
       ],
       "selected": 0,
       "remainingMs": 54974,
-      "fingerprint": "3Uaj1a"
+      "fingerprint": "GVKHpm"
     }
   ],
   "steps": [
     {
       "action": "open long",
-      "signature": "Ec5goqhgUDi4T3WE5Lxkva3kyBTycNKRgi4DAFz2wa9Si5qATPVzRbWxZKkCWbh6QHg72jQ1ym2Xm6UXdSvmoyA",
-      "slot": 13,
+      "signature": "2rEzmnXEYybHbAx8FKai9ssCmWnbmgrEY2tYQ7m6h5fjWQjLsf5oyYTKY9w4oWEJN5yHFQxVx6UGVAAiw8mcpoHn",
+      "slot": 17,
       "baseLots": "125",
-      "messageHash": "3cbeab069ff3131ca4c9689a679780bfef2aea981b8327e74e7853802ba0143c"
+      "messageHash": "d89f324ecd0acc2adf8bd91bec185422d9fa631ec5a5c86309bba2977410e590"
     },
     {
       "action": "deposit",
-      "signature": "2ktZvEJmwnntR2gAQi177e2dKjU3E64u4ogh8M8BwsmdnwYQAMnCUERLupXf9P5xUnL5zBvwApkczimPSrYTBC1r",
-      "slot": 14,
+      "signature": "5StJKRgYATmMKjto8gCzDZdtSXfeB8RZ4NeSktuWhHG6sscV26u46YNuwc8E4yVduD3bUQq46okPVa4e8AsLugYz",
+      "slot": 18,
       "baseLots": "125",
       "collateralUsd": 49.968675,
-      "messageHash": "4f8fb3e67a3c8658f7c1c0c1be643ed7314460cbd337626563feefe5f9b55e49"
+      "messageHash": "96bd1f879d2f739dc369b3079052d416b56161312ab04aee0eb85eff23af45e7"
     },
     {
       "action": "withdraw",
-      "signature": "5go9pZxRtQCQwRhqj2sWjWaDXMRP1ddbxHTktUb3yY7WvJSy5yKFeLpmVVbiM3PttGXKGw4TxWq7yM1842izT71m",
-      "slot": 15,
+      "signature": "48qjAFcNYaPaJhtVsuL7CVHcRURzsnzc9ighAVPrWeeggQvMroq5Edqm2wAnvvoXAVxpEXxZPjpRZBK4i3QTu5ZQ",
+      "slot": 19,
       "baseLots": "125",
       "collateralUsd": 44.968675,
-      "messageHash": "2c21e52aae33d6698930237a65f23038595cd80aefb54e0ca62c11ee3fb8fc62"
+      "messageHash": "3dfc97c39b5f0ad8bf02e907f049e9daef1146ad18f44a3e081ef7bbdff39dd5"
     },
     {
       "action": "half",
-      "signature": "2RuWYUhm1NjcvKdiLb62X9kWBCSPFFtS28UcQTHh1pjb6MR4EQUQWqfxLE6RFQCrhVemzRPV9v43nf8qXr4i6tZY",
-      "slot": 16,
+      "signature": "2S4AZ9AM3cE1w7ETyntovQBD93kursDy5564WjVmqqFr67ZTzV1dxdWTm2QUY1CyC2bzXMqh5zFoN6DjSLH53kmn",
+      "slot": 20,
       "baseLots": "63",
       "collateralUsd": 44.946939,
-      "messageHash": "b271d2a9ae6e7dad343f71a0d6778ee7c88e3456716a0c700ea2e25e29809b13"
+      "messageHash": "e15173203cfdd8b4ab09fce657b02ff5875cd4dd3652ab3b83398f7bf25c7a82"
     },
     {
       "action": "full",
-      "signature": "k7CNcvfbBW7CuCwDQf9wXLH1k6c68c1uYaFiv79EuJoHm7mPRWRtwkdbVG6XiNDoBrUeVdz5e6fXLnP4JzQtjL3",
-      "slot": 17,
+      "signature": "2Mt6SorUZimEL19MwyDCsAiZFzAuyrch4ZgAWG89VnMn4jAM768VMtosmyYyKPBZSfGAomfErj68qpHhyJY1WHGv",
+      "slot": 21,
       "baseLots": "0",
       "collateralUsd": 44.924853,
-      "messageHash": "232ac0fc968c8d2bf37a12a73fae2c3fc8b1d9c03461ba8ba4ebcf4e4901caed"
+      "messageHash": "0dbf855da3666240201ec438e43e48abed0a4b63cf9f57593f2afe0ad2141b4b"
     },
     {
       "action": "short",
-      "signature": "45C3WKg5NG1cDzC44AnZKr989wntdVMcFaeRHEBFS2tecqR6nDVafFoWRvsL3A3Ji7hH4A1KBvPk7Bserr7PzPhP",
-      "slot": 18,
+      "signature": "2XGYGyR59cG2FgMAgSKhCA7RfLq41Ep9LsPUhsxrqY2nnKpFGW3naJCQGcKUUEGvkNab8evWFdcRvCb7FoE1YECy",
+      "slot": 22,
       "baseLots": "-97",
       "collateralUsd": 44.900548,
-      "messageHash": "24c8301a25daa32aac10a7f502282a180d51bd4a6af3276e2aaf531eafe9b11d"
+      "messageHash": "e6203f47c7618a900934126a13de9322ad412798f3a8cfd18a4715d71dca0f85"
     }
   ],
-  "devicePublicKey": "401a94f3f8237d6964b83c99e92e94eb39784e038b1f87390f6516b946f8ea97",
+  "devicePublicKey": "e9a537c7426a7ac45d7fbbadb120858c9f0b59aa3625b82c090ee65ac3ee850c",
   "signing": "Pad reviews and signs the message hash. Registered Phoenix fork trader signs the exact transaction.",
   "math": "Phoenix Rise liquidation on the simulated trader. Mark-to-market in integer quote lots.",
   "mainnet": {
@@ -673,7 +673,7 @@
       {
         "operation": "open",
         "side": "long",
-        "at": "2026-12-03T11:41:46.196Z",
+        "at": "2026-12-03T13:18:10.922Z",
         "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
         "symbol": "SOL",
         "size": 15,
@@ -684,13 +684,13 @@
           "Jupiter Perps SOL / Open",
           "long",
           "$15 x 2",
-          "Liq $32.3425",
+          "Liq $32.0932",
           "Venue fee $0.0209",
-          "Network 23551 lamports"
+          "Network 24899 lamports"
         ],
-        "unitsConsumed": 230087,
-        "slot": 476957845,
-        "messageHash": "61b023c8a4de6ff9276b9d5332378549ad51dea5e4146fd10894f3a5abcbb1c1",
+        "unitsConsumed": 230016,
+        "slot": 476984842,
+        "messageHash": "e66ec403b783ed3b8d9fde9febedf968345d2c70f0f6bfc9d4d5dacbcb6c5ad4",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -698,7 +698,7 @@
       {
         "operation": "open",
         "side": "short",
-        "at": "2026-12-03T11:41:47.862Z",
+        "at": "2026-12-03T13:18:12.625Z",
         "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
         "symbol": "SOL",
         "size": 15,
@@ -709,13 +709,13 @@
           "Jupiter Perps SOL / Open",
           "short",
           "$15 x 2",
-          "Liq $96.3493",
+          "Liq $95.5762",
           "Venue fee $0.021",
-          "Network 23399 lamports"
+          "Network 23170 lamports"
         ],
-        "unitsConsumed": 137853,
-        "slot": 476957854,
-        "messageHash": "d9a2d05f4c6d0edebc0a9dad39abb94eb260c3b013d24d175a80794aef5782a6",
+        "unitsConsumed": 136051,
+        "slot": 476984849,
+        "messageHash": "00d3fb6f1c53a63072fedfa7dd071c089788f05a6e1f36ea60396f89340a0e8c",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -723,8 +723,8 @@
       {
         "operation": "deposit",
         "side": "long",
-        "at": "2026-12-03T11:41:49.505Z",
-        "owner": "5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "at": "2026-12-03T13:18:14.407Z",
+        "owner": "A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "symbol": "BTC",
         "size": 5,
         "leverage": 2,
@@ -734,13 +734,13 @@
           "Jupiter Perps BTC / Add margin",
           "long",
           "Collateral $5",
-          "Liq $51860.4039",
-          "Venue fee $0.0194",
-          "Network 22912 lamports"
+          "Liq $46758.4045",
+          "Venue fee $0.1686",
+          "Network 25098 lamports"
         ],
-        "unitsConsumed": 220427,
-        "slot": 476957860,
-        "messageHash": "a79aa5693915283f786880d0f0f1738d4c8c3c61061c35e0790afefa140d5fd7",
+        "unitsConsumed": 210292,
+        "slot": 476984856,
+        "messageHash": "2bae2e5d027701da53219371f0b108f744ef79e2293db8b442bb5ba950918ff5",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -748,8 +748,8 @@
       {
         "operation": "withdraw",
         "side": "long",
-        "at": "2026-12-03T11:41:51.227Z",
-        "owner": "5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "at": "2026-12-03T13:18:16.044Z",
+        "owner": "A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "symbol": "BTC",
         "size": 5,
         "leverage": 2,
@@ -759,13 +759,13 @@
           "Jupiter Perps BTC / Remove margin",
           "long",
           "Collateral $5",
-          "Liq $52033.8683",
-          "Venue fee $0.0194",
-          "Network 27796 lamports"
+          "Liq $46945.9613",
+          "Venue fee $0.1686",
+          "Network 33199 lamports"
         ],
-        "unitsConsumed": 260277,
-        "slot": 476957870,
-        "messageHash": "a4b801ba461c8564cf9f23c839ef740ceceea797de8a2e55b75ee0d8b94ffe52",
+        "unitsConsumed": 271423,
+        "slot": 476984863,
+        "messageHash": "b8167b3828bce5e4135c0aa63aa403fbce9b6f25f91eb5fd2ff12e9922bc0a84",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -773,24 +773,24 @@
       {
         "operation": "tp",
         "side": "long",
-        "at": "2026-12-03T11:41:52.949Z",
-        "owner": "5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "at": "2026-12-03T13:18:17.892Z",
+        "owner": "A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "symbol": "BTC",
-        "size": 54933,
+        "size": 54073,
         "leverage": 2,
         "method": "simulateTransaction",
         "sigVerify": false,
         "quote": [
           "Jupiter Perps BTC / Take profit",
           "long",
-          "Trigger $54933",
-          "Liq $51946.8467",
+          "Trigger $54073",
+          "Liq $46850.438",
           "Venue fee unavailable",
-          "Network 22416 lamports"
+          "Network 23188 lamports"
         ],
-        "unitsConsumed": 130781,
-        "slot": 476957878,
-        "messageHash": "47a7a1afe79a687ebb184ccaef6a229d7dd025bfa3815d3c1a52dee79683df0a",
+        "unitsConsumed": 129281,
+        "slot": 476984870,
+        "messageHash": "8af871dcd6236ce3092d8ddbb7826b7897ee66b5c7d79551fbeb11af861bedf4",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -798,24 +798,24 @@
       {
         "operation": "sl",
         "side": "long",
-        "at": "2026-12-03T11:41:54.740Z",
-        "owner": "5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "at": "2026-12-03T13:18:19.665Z",
+        "owner": "A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "symbol": "BTC",
-        "size": 52384,
+        "size": 49422,
         "leverage": 2,
         "method": "simulateTransaction",
         "sigVerify": false,
         "quote": [
           "Jupiter Perps BTC / Stop loss",
           "long",
-          "Trigger $52384",
-          "Liq $51946.847",
+          "Trigger $49422",
+          "Liq $46850.4383",
           "Venue fee unavailable",
-          "Network 22655 lamports"
+          "Network 23443 lamports"
         ],
         "unitsConsumed": 139785,
-        "slot": 476957886,
-        "messageHash": "73c448df91c541cc5080dfee8bddb816a030a7c0ee942172d84745fbe6e557d5",
+        "slot": 476984881,
+        "messageHash": "88c7d2ffae2aaa29c735f3b1cec51388d277d8ff84b47cb7af6c120a1020b73b",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -823,8 +823,8 @@
       {
         "operation": "half",
         "side": "long",
-        "at": "2026-12-03T11:41:56.609Z",
-        "owner": "5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "at": "2026-12-03T13:18:21.372Z",
+        "owner": "A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "symbol": "BTC",
         "size": 5,
         "leverage": 2,
@@ -834,13 +834,13 @@
           "Jupiter Perps BTC / Close 50%",
           "long",
           "Close 50%",
-          "Liq $51946.656",
-          "Venue fee $1.0805",
-          "Network 30191 lamports"
+          "Liq $46821.0568",
+          "Venue fee $1.5379",
+          "Network 33081 lamports"
         ],
-        "unitsConsumed": 266553,
-        "slot": 476957895,
-        "messageHash": "6060226088c68592fb175cc156678f5446f2d6894ef2d5275af864daa949d5ca",
+        "unitsConsumed": 264070,
+        "slot": 476984889,
+        "messageHash": "8731ca0dbc88c3e654a54b74daf6f4cae3532c1be006df34e66e9aecf3fb3691",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -848,8 +848,8 @@
       {
         "operation": "full",
         "side": "long",
-        "at": "2026-12-03T11:41:58.260Z",
-        "owner": "5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "at": "2026-12-03T13:18:23.007Z",
+        "owner": "A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "symbol": "BTC",
         "size": 5,
         "leverage": 2,
@@ -860,37 +860,37 @@
           "long",
           "Close 100%",
           "Liq $0",
-          "Venue fee $2.1415",
-          "Network 30221 lamports"
+          "Venue fee $2.9072",
+          "Network 30720 lamports"
         ],
-        "unitsConsumed": 262778,
-        "slot": 476957903,
-        "messageHash": "28d7608d80409087bd0a76174a68a119c8a1a14c238bec93d86a954782941e5e",
+        "unitsConsumed": 265035,
+        "slot": 476984897,
+        "messageHash": "b76d005bd9f975b906b40ddb8c37d87c4ffec1dba30563ae8f584ae7b3990960",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
       },
       {
         "operation": "update_tp",
-        "side": "short",
-        "at": "2026-12-03T11:42:00.273Z",
-        "owner": "6AQZbwpFNkJ8pAq1SVAU4pccHS1GbErLQtWVb5TYJQbV",
-        "symbol": "ETH",
-        "size": 1495,
+        "side": "long",
+        "at": "2026-12-03T13:18:25.141Z",
+        "owner": "A2TUXDwqkayVBxiqgnhuu9zsjVigbpSDDoX63tx87FC6",
+        "symbol": "SOL",
+        "size": 65,
         "leverage": 2,
         "method": "simulateTransaction",
         "sigVerify": false,
         "quote": [
-          "Jupiter Perps ETH / Take profit",
-          "short",
-          "Trigger $1495",
-          "Liq $2097.2933",
+          "Jupiter Perps SOL / Take profit",
+          "long",
+          "Trigger $65",
+          "Liq $50.3352",
           "Venue fee unavailable",
-          "Network 23487 lamports"
+          "Network 23860 lamports"
         ],
-        "unitsConsumed": 181604,
-        "slot": 476957912,
-        "messageHash": "60b0a7a08fab7f548b4cce103cfc8f5a52b9bb734ecc22114d0b675f2c2fc683",
+        "unitsConsumed": 182885,
+        "slot": 476984907,
+        "messageHash": "d839035eec95c2a7f4ad722b012bde3b3edaf3328e774311d6a166b8219862c1",
         "transport": "jupiter-execute",
         "signed": false,
         "sent": false
@@ -936,22 +936,22 @@
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "a3146e49-c8f1-4b2b-b06c-ad4f2e2b52df",
+        "id": "e4a328cd-64ba-4b44-9b53-f59191a35ad9",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "BTC long",
         "rows": [
           [
             "Entry / mark",
-            "$52,761 / $52,832"
+            "$74,742 / $51,994"
           ],
           [
             "Liquidation",
-            "$51,947"
+            "$46,850"
           ],
           [
             "PnL",
-            "$0.3896"
+            "-$1,195.54"
           ]
         ],
         "actions": [
@@ -992,13 +992,13 @@
             "sl"
           ]
         ],
-        "detail": "Simulation owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+        "detail": "Simulation owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "170c9f6b-4564-4e34-a698-831ec52b035e",
+        "id": "fe7d04a2-40ae-4aa8-8c72-7fa140a075a4",
         "venue": "Perps",
         "network": "Markets",
         "headline": "Choose market",
@@ -1027,7 +1027,7 @@
       {
         "type": "hardware",
         "page": "perp",
-        "id": "8dccd173-3318-4ed3-b082-5a9a35fcec4c",
+        "id": "c01e7a37-8072-491c-9ba0-2f1a7f01ec8e",
         "venue": "Jupiter Perps",
         "symbol": "SOL",
         "operation": "open",
@@ -1036,33 +1036,33 @@
         "side": "long",
         "size": 15,
         "leverage": 2,
-        "liquidation": 32.342544,
+        "liquidation": 32.093224,
         "summary": [
           "Jupiter Perps SOL / Open",
           "long",
           "$15 x 2",
-          "Liq $32.3425",
+          "Liq $32.0932",
           "Venue fee $0.0209",
-          "Network 23551 lamports"
+          "Network 24899 lamports"
         ],
-        "detail": "Jupiter Perps SOL / Open · long · $15 x 2 · Liq $32.3425 · Venue fee $0.0209 · Network 23551 lamports",
+        "detail": "Jupiter Perps SOL / Open · long · $15 x 2 · Liq $32.0932 · Venue fee $0.0209 · Network 24899 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "cffedcb7-f8ab-4c79-b0d8-1dae9835ccc0",
+        "id": "3d62067d-2581-4820-9a26-fa9979d7d2ca",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "230087"
+            "230016"
           ],
           [
             "Slot",
-            "476957845"
+            "476984842"
           ],
           [
             "Transport",
@@ -1079,13 +1079,13 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps SOL / Open · long · $15 x 2 · Liq $32.3425 · Venue fee $0.0209 · Network 23551 lamports · null",
+        "detail": "Jupiter Perps SOL / Open · long · $15 x 2 · Liq $32.0932 · Venue fee $0.0209 · Network 24899 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "85623575-7bdc-4b94-b7ac-c13ff8993d6c",
+        "id": "cbf2a245-4ab8-429e-9297-044141586b74",
         "venue": "Jupiter Perps",
         "symbol": "SOL",
         "operation": "open",
@@ -1094,33 +1094,33 @@
         "side": "short",
         "size": 15,
         "leverage": 2,
-        "liquidation": 96.349344,
+        "liquidation": 95.576173,
         "summary": [
           "Jupiter Perps SOL / Open",
           "short",
           "$15 x 2",
-          "Liq $96.3493",
+          "Liq $95.5762",
           "Venue fee $0.021",
-          "Network 23399 lamports"
+          "Network 23170 lamports"
         ],
-        "detail": "Jupiter Perps SOL / Open · short · $15 x 2 · Liq $96.3493 · Venue fee $0.021 · Network 23399 lamports",
+        "detail": "Jupiter Perps SOL / Open · short · $15 x 2 · Liq $95.5762 · Venue fee $0.021 · Network 23170 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "995d9c3c-ba73-43e9-be94-98676283a8b7",
+        "id": "2cb9b4f0-1d39-40f0-bddb-83d80c60799b",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "137853"
+            "136051"
           ],
           [
             "Slot",
-            "476957854"
+            "476984849"
           ],
           [
             "Transport",
@@ -1137,13 +1137,13 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps SOL / Open · short · $15 x 2 · Liq $96.3493 · Venue fee $0.021 · Network 23399 lamports · null",
+        "detail": "Jupiter Perps SOL / Open · short · $15 x 2 · Liq $95.5762 · Venue fee $0.021 · Network 23170 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "2e4dde87-966e-4c59-868d-e2497d93db74",
+        "id": "f7990c75-e6b7-4e8c-8da2-22bc333bc973",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "deposit",
@@ -1152,33 +1152,33 @@
         "side": "long",
         "size": 5,
         "leverage": 2,
-        "liquidation": 51860.403869,
+        "liquidation": 46758.404461,
         "summary": [
           "Jupiter Perps BTC / Add margin",
           "long",
           "Collateral $5",
-          "Liq $51860.4039",
-          "Venue fee $0.0194",
-          "Network 22912 lamports"
+          "Liq $46758.4045",
+          "Venue fee $0.1686",
+          "Network 25098 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Add margin · long · Collateral $5 · Liq $51860.4039 · Venue fee $0.0194 · Network 22912 lamports",
+        "detail": "Jupiter Perps BTC / Add margin · long · Collateral $5 · Liq $46758.4045 · Venue fee $0.1686 · Network 25098 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "e70efdee-fc24-498c-ac98-dfcf2855acaa",
+        "id": "5ff166b3-d28d-41aa-8501-bd6e45a64560",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "220427"
+            "210292"
           ],
           [
             "Slot",
-            "476957860"
+            "476984856"
           ],
           [
             "Transport",
@@ -1195,13 +1195,13 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Add margin · long · Collateral $5 · Liq $51860.4039 · Venue fee $0.0194 · Network 22912 lamports · null",
+        "detail": "Jupiter Perps BTC / Add margin · long · Collateral $5 · Liq $46758.4045 · Venue fee $0.1686 · Network 25098 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "29ff7fc5-1753-4a7a-998e-191e94283b98",
+        "id": "6598b9fb-cb62-4751-8ab6-6b413900edae",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "withdraw",
@@ -1210,33 +1210,33 @@
         "side": "long",
         "size": 5,
         "leverage": 2,
-        "liquidation": 52033.868293,
+        "liquidation": 46945.961319,
         "summary": [
           "Jupiter Perps BTC / Remove margin",
           "long",
           "Collateral $5",
-          "Liq $52033.8683",
-          "Venue fee $0.0194",
-          "Network 27796 lamports"
+          "Liq $46945.9613",
+          "Venue fee $0.1686",
+          "Network 33199 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Remove margin · long · Collateral $5 · Liq $52033.8683 · Venue fee $0.0194 · Network 27796 lamports",
+        "detail": "Jupiter Perps BTC / Remove margin · long · Collateral $5 · Liq $46945.9613 · Venue fee $0.1686 · Network 33199 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "0eb55494-59e0-4ea1-80ee-7d27b7f4eab9",
+        "id": "7bf298e8-3676-456c-8c7a-3eb66431d976",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "260277"
+            "271423"
           ],
           [
             "Slot",
-            "476957870"
+            "476984863"
           ],
           [
             "Transport",
@@ -1253,48 +1253,48 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Remove margin · long · Collateral $5 · Liq $52033.8683 · Venue fee $0.0194 · Network 27796 lamports · null",
+        "detail": "Jupiter Perps BTC / Remove margin · long · Collateral $5 · Liq $46945.9613 · Venue fee $0.1686 · Network 33199 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "d148e945-ffd0-4f21-8279-a054c0bb888a",
+        "id": "a01c3662-4a49-4e39-bc8e-3c98e160c20c",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "tp",
         "headline": "Take profit",
         "network": "Mainnet sim",
         "side": "long",
-        "size": 54933,
+        "size": 54073,
         "leverage": 2,
-        "liquidation": 51946.846663,
+        "liquidation": 46850.438041,
         "summary": [
           "Jupiter Perps BTC / Take profit",
           "long",
-          "Trigger $54933",
-          "Liq $51946.8467",
+          "Trigger $54073",
+          "Liq $46850.438",
           "Venue fee unavailable",
-          "Network 22416 lamports"
+          "Network 23188 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Take profit · long · Trigger $54933 · Liq $51946.8467 · Venue fee unavailable · Network 22416 lamports",
+        "detail": "Jupiter Perps BTC / Take profit · long · Trigger $54073 · Liq $46850.438 · Venue fee unavailable · Network 23188 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "52d54b13-55d0-40fd-8514-ba005bd5b078",
+        "id": "63bcfaa1-dde3-4efc-a0c7-0c713c5db8f0",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "130781"
+            "129281"
           ],
           [
             "Slot",
-            "476957878"
+            "476984870"
           ],
           [
             "Transport",
@@ -1311,37 +1311,37 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Take profit · long · Trigger $54933 · Liq $51946.8467 · Venue fee unavailable · Network 22416 lamports · null",
+        "detail": "Jupiter Perps BTC / Take profit · long · Trigger $54073 · Liq $46850.438 · Venue fee unavailable · Network 23188 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "fa3e0ab4-2775-48eb-b4bf-5625af6b77b8",
+        "id": "197c66e7-5def-4fda-9c82-2aa92c898bcd",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "sl",
         "headline": "Stop loss",
         "network": "Mainnet sim",
         "side": "long",
-        "size": 52384,
+        "size": 49422,
         "leverage": 2,
-        "liquidation": 51946.847029,
+        "liquidation": 46850.438327,
         "summary": [
           "Jupiter Perps BTC / Stop loss",
           "long",
-          "Trigger $52384",
-          "Liq $51946.847",
+          "Trigger $49422",
+          "Liq $46850.4383",
           "Venue fee unavailable",
-          "Network 22655 lamports"
+          "Network 23443 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Stop loss · long · Trigger $52384 · Liq $51946.847 · Venue fee unavailable · Network 22655 lamports",
+        "detail": "Jupiter Perps BTC / Stop loss · long · Trigger $49422 · Liq $46850.4383 · Venue fee unavailable · Network 23443 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "fdc3a5af-b0ac-46aa-a5c4-925b8296a4f2",
+        "id": "ddf42d8a-5a06-4395-8185-d5f4055707c2",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
@@ -1352,7 +1352,7 @@
           ],
           [
             "Slot",
-            "476957886"
+            "476984881"
           ],
           [
             "Transport",
@@ -1369,13 +1369,13 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Stop loss · long · Trigger $52384 · Liq $51946.847 · Venue fee unavailable · Network 22655 lamports · null",
+        "detail": "Jupiter Perps BTC / Stop loss · long · Trigger $49422 · Liq $46850.4383 · Venue fee unavailable · Network 23443 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "6ce942a7-9891-47d1-972d-e4f85808752f",
+        "id": "4ae3758b-5893-4f29-a31c-2ed68b10988f",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "half",
@@ -1384,33 +1384,33 @@
         "side": "long",
         "size": 5,
         "leverage": 2,
-        "liquidation": 51946.655963,
+        "liquidation": 46821.056841,
         "summary": [
           "Jupiter Perps BTC / Close 50%",
           "long",
           "Close 50%",
-          "Liq $51946.656",
-          "Venue fee $1.0805",
-          "Network 30191 lamports"
+          "Liq $46821.0568",
+          "Venue fee $1.5379",
+          "Network 33081 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Close 50% · long · Close 50% · Liq $51946.656 · Venue fee $1.0805 · Network 30191 lamports",
+        "detail": "Jupiter Perps BTC / Close 50% · long · Close 50% · Liq $46821.0568 · Venue fee $1.5379 · Network 33081 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "8c22332f-45b2-48cc-82cf-a4da9ce93c47",
+        "id": "9c09cd44-1614-4d20-84fc-861a6a04fec2",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "266553"
+            "264070"
           ],
           [
             "Slot",
-            "476957895"
+            "476984889"
           ],
           [
             "Transport",
@@ -1427,13 +1427,13 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Close 50% · long · Close 50% · Liq $51946.656 · Venue fee $1.0805 · Network 30191 lamports · null",
+        "detail": "Jupiter Perps BTC / Close 50% · long · Close 50% · Liq $46821.0568 · Venue fee $1.5379 · Network 33081 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "perp",
-        "id": "515ca786-2921-4367-8fcf-087ff614e8d4",
+        "id": "b467448d-eb02-4df0-ac1d-e32165ad6292",
         "venue": "Jupiter Perps",
         "symbol": "BTC",
         "operation": "full",
@@ -1448,27 +1448,27 @@
           "long",
           "Close 100%",
           "Liq $0",
-          "Venue fee $2.1415",
-          "Network 30221 lamports"
+          "Venue fee $2.9072",
+          "Network 30720 lamports"
         ],
-        "detail": "Jupiter Perps BTC / Close 100% · long · Close 100% · Liq $0 · Venue fee $2.1415 · Network 30221 lamports",
+        "detail": "Jupiter Perps BTC / Close 100% · long · Close 100% · Liq $0 · Venue fee $2.9072 · Network 30720 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "9c3ba702-31c6-455c-a678-2ca1814fa5de",
+        "id": "d1965467-fd24-450d-aff2-85b0b10c003e",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "262778"
+            "265035"
           ],
           [
             "Slot",
-            "476957903"
+            "476984897"
           ],
           [
             "Transport",
@@ -1485,20 +1485,20 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps BTC / Close 100% · long · Close 100% · Liq $0 · Venue fee $2.1415 · Network 30221 lamports · null",
+        "detail": "Jupiter Perps BTC / Close 100% · long · Close 100% · Liq $0 · Venue fee $2.9072 · Network 30720 lamports · null",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "7a4d07f6-53da-43e6-93a2-f30128755ad1",
+        "id": "239c2b49-905f-44f6-8966-174372b6351e",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Choose TP",
         "rows": [
           [
             "Position",
-            "ETH short"
+            "SOL long"
           ],
           [
             "Trigger prices",
@@ -1507,7 +1507,7 @@
         ],
         "actions": [
           [
-            "$1482.5036",
+            "$200",
             "pick0"
           ],
           [
@@ -1521,42 +1521,42 @@
       {
         "type": "hardware",
         "page": "perp",
-        "id": "0a354696-b67c-49d9-9e21-cacb58c22573",
+        "id": "fe3c24d3-c9e8-445e-b90d-2083ba401a22",
         "venue": "Jupiter Perps",
-        "symbol": "ETH",
+        "symbol": "SOL",
         "operation": "tp",
         "headline": "Take profit",
         "network": "Mainnet sim",
-        "side": "short",
-        "size": 1495,
+        "side": "long",
+        "size": 65,
         "leverage": 2,
-        "liquidation": 2097.293312,
+        "liquidation": 50.335153,
         "summary": [
-          "Jupiter Perps ETH / Take profit",
-          "short",
-          "Trigger $1495",
-          "Liq $2097.2933",
+          "Jupiter Perps SOL / Take profit",
+          "long",
+          "Trigger $65",
+          "Liq $50.3352",
           "Venue fee unavailable",
-          "Network 23487 lamports"
+          "Network 23860 lamports"
         ],
-        "detail": "Jupiter Perps ETH / Take profit · short · Trigger $1495 · Liq $2097.2933 · Venue fee unavailable · Network 23487 lamports",
+        "detail": "Jupiter Perps SOL / Take profit · long · Trigger $65 · Liq $50.3352 · Venue fee unavailable · Network 23860 lamports",
         "refresh": false
       },
       {
         "type": "hardware",
         "page": "market_tools",
-        "id": "c5dc6d76-d095-4a1d-93b6-0bb69537baf2",
+        "id": "910e1716-7958-45d1-b497-1adb3f303f52",
         "venue": "Jupiter Perps",
         "network": "Mainnet sim",
         "headline": "Request simulated",
         "rows": [
           [
             "Compute units",
-            "181604"
+            "182885"
           ],
           [
             "Slot",
-            "476957912"
+            "476984907"
           ],
           [
             "Transport",
@@ -1573,7 +1573,7 @@
             "detail"
           ]
         ],
-        "detail": "Jupiter Perps ETH / Take profit · short · Trigger $1495 · Liq $2097.2933 · Venue fee unavailable · Network 23487 lamports · null",
+        "detail": "Jupiter Perps SOL / Take profit · long · Trigger $65 · Liq $50.3352 · Venue fee unavailable · Network 23860 lamports · null",
         "refresh": false
       }
     ],
@@ -1650,20 +1650,20 @@
           "Desk quote: Jupiter Perps SOL / Open",
           "Desk quote: long",
           "Desk quote: $15 x 2",
-          "Desk quote: Liq $32.3425",
+          "Desk quote: Liq $32.0932",
           "Desk quote: Venue fee $0.0209",
-          "Desk quote: Network 23551 lamports",
+          "Desk quote: Network 24899 lamports",
           "Solana v0",
           "payer AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
           "signatures 3",
-          "blockhash 4L1fVpgEacrCZ2pNscfp7bZB5zGz5A1wb48KQSQk4CBg",
+          "blockhash 6MMAab6jycEoA3nnxx8E9wjGpsbaRFMbd3KxMnbyFjzS",
           "lookup table: 12 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 275012",
+          "unit limit 268956",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 31090",
+          "micro-lamports/CU 36804",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
           "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
@@ -1673,14 +1673,14 @@
           "Jupiter token ledger",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
           "from DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
-          "to Ep7DTvC2adeJX9aUxGK4cqAwyvzGxeCXiEoWBZQwBqsM",
+          "to J3mcYkpWmTSMJhFKKrPWQwEMDppd5cTb1TAEqdGUBbhW",
           "amount raw 0",
           "Jupiter collateral swap",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
           "from 39dsxeUgsE6njFUoRqkjW5WgscNqum87TLPvTHb918Rx",
           "to DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
           "amount raw 15000000",
-          "minimum out raw 221106101",
+          "minimum out raw 222818120",
           "input custody G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
           "output custody 7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
           "Jupiter increase position",
@@ -1688,12 +1688,12 @@
           "Long",
           "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
           "market F8UTSN8taxsmLoz1TDFCvT9egwfXkgGsrFbrPvKgedor",
-          "amount raw 29906448",
+          "amount raw 29905686",
           "decimals 6",
           "Collateral from token ledger",
-          "Price limit $64.981172",
-          "Request time 1796298101",
-          "Notional $29.906448",
+          "Price limit $64.480252",
+          "Request time 1796303885",
+          "Notional $29.905686",
           "Close token account",
           "program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
           "from DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
@@ -1702,8 +1702,8 @@
           "return rent / remaining native SOL"
         ],
         "selected": 1,
-        "remainingMs": 84952,
-        "fingerprint": "7aLKtJ"
+        "remainingMs": 84949,
+        "fingerprint": "GWWjUB"
       },
       {
         "name": "jupiter_short_review",
@@ -1712,20 +1712,20 @@
           "Desk quote: Jupiter Perps SOL / Open",
           "Desk quote: short",
           "Desk quote: $15 x 2",
-          "Desk quote: Liq $96.3493",
+          "Desk quote: Liq $95.5762",
           "Desk quote: Venue fee $0.021",
-          "Desk quote: Network 23399 lamports",
+          "Desk quote: Network 23170 lamports",
           "Solana v0",
           "payer AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
           "signatures 3",
-          "blockhash D5nnAhFZ9U6Jga1y5bwrWqYFUihUhoXYZiSbQ1Tz2i8d",
+          "blockhash 25c4XBQkYDNGfe6aJUCkakDrbZYsTDRV9X3Ey1WH5978",
           "lookup table: 16 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 169360",
+          "unit limit 168269",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 20064",
+          "micro-lamports/CU 18836",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -1734,7 +1734,7 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 890165b337226d94934d1f0de32685b980c4f34c32c7369f6c1362b1e5acb53a",
+          "Oracle data SHA256 19f84fa208624566aac5622c3ed5d540036df41e1ed49e7bfb1d744a6eb8eebc",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "to FYq2BWQ1V5P1WFBqr3qB2Kb5yHVvSv7upzKodgQE5zXh",
@@ -1744,16 +1744,16 @@
           "Short",
           "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
           "market EuEm5wN3BiBsn9tnP7u56KNAu86jYpd9HywEopAxFKG",
-          "amount raw 29945376",
+          "amount raw 29944672",
           "decimals 6",
           "Collateral raw 15000000",
-          "Price limit $63.705192",
-          "Request time 1796298103",
-          "Notional $29.945376"
+          "Price limit $63.193982",
+          "Request time 1796303887",
+          "Notional $29.944672"
         ],
         "selected": 1,
-        "remainingMs": 84939,
-        "fingerprint": "FeZTuZ"
+        "remainingMs": 84957,
+        "fingerprint": "14EUjL"
       },
       {
         "name": "jupiter_deposit_review",
@@ -1762,54 +1762,54 @@
           "Desk quote: Jupiter Perps BTC / Add margin",
           "Desk quote: long",
           "Desk quote: Collateral $5",
-          "Desk quote: Liq $51860.4039",
-          "Desk quote: Venue fee $0.0194",
-          "Desk quote: Network 22912 lamports",
+          "Desk quote: Liq $46758.4045",
+          "Desk quote: Venue fee $0.1686",
+          "Desk quote: Network 25098 lamports",
           "Solana v0",
-          "payer 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "payer A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "signatures 3",
-          "blockhash GCKCYDQY2Fc2xGQVYvXbwqNXJBcx3J7zspngCMNkSusi",
+          "blockhash 7YBHg5yYJawyiz1khQPnUHyAiNLUbUacoYD196mf5cMo",
           "lookup table: 13 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 263490",
+          "unit limit 252348",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 30026",
+          "micro-lamports/CU 40014",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
           "input mint 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Jupiter token ledger",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to Ep7DTvC2adeJX9aUxGK4cqAwyvzGxeCXiEoWBZQwBqsM",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to 7dNie2R2n4VNnFL7jU1Vcv6NacDpapRUUFq22SS5JCDG",
           "amount raw 0",
           "Jupiter collateral swap",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
+          "from GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
           "amount raw 5000000",
-          "minimum out raw 8963",
+          "minimum out raw 9118",
           "input custody G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
           "output custody 5Pv3gM9JrFFH883SWAhvJC9RPYmo8UNxuFtv5bMMALkm",
           "Jupiter increase position",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
           "Long",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "market CUDkdJXfVQvg4XFqhKiFRQhiNcLUZZRrctGsCUXR8521",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "market 4JX9Ye4QPH1xSZ9TVCgN2XhLNL2uuh81PJuNMAQM9Kg6",
           "amount raw 0",
           "decimals 6",
           "Collateral from token ledger",
-          "Price limit $53374.951439",
-          "Request time 1796298104",
+          "Price limit $52465.890274",
+          "Request time 1796303890",
           "Notional $0.00"
         ],
         "selected": 1,
-        "remainingMs": 84925,
-        "fingerprint": "CHFrcQ"
+        "remainingMs": 84964,
+        "fingerprint": "3wWaWE"
       },
       {
         "name": "jupiter_withdraw_review",
@@ -1818,20 +1818,20 @@
           "Desk quote: Jupiter Perps BTC / Remove margin",
           "Desk quote: long",
           "Desk quote: Collateral $5",
-          "Desk quote: Liq $52033.8683",
-          "Desk quote: Venue fee $0.0194",
-          "Desk quote: Network 27796 lamports",
+          "Desk quote: Liq $46945.9613",
+          "Desk quote: Venue fee $0.1686",
+          "Desk quote: Network 33199 lamports",
           "Solana v0",
-          "payer 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "payer A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "signatures 3",
-          "blockhash 6oagWucSdyrESyH9TYERJh9j9TpBCVJuG1LsX6z7ZCA5",
+          "blockhash AP1REyjktZRjZc6jAx89VeMfXc74Y6bMU6YzoLXa7Qv7",
           "lookup table: 20 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 316337",
+          "unit limit 329729",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 24644",
+          "micro-lamports/CU 40028",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -1840,45 +1840,45 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 9b32bcc386af19444664a291f2ae77ce7d215eb956147704285e77f395621d67",
+          "Oracle data SHA256 eff32b5bb90e8370e48b66c65362a37bd9a63cab657c565c8d7903cf0d305d14",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "to hUqAT1KQ7eW1i6Csp9CXYtpPfSAvi835V7wKi5fRfmC",
           "amount raw 0",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
           "input mint 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
           "input mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Jupiter token ledger",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to 3dPM7dB3j5QkMGHqXYHXvR3dBudzztCbbQ5v7oTE1dVx",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to 7dNie2R2n4VNnFL7jU1Vcv6NacDpapRUUFq22SS5JCDG",
           "amount raw 0",
           "Jupiter decrease position",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "market CUDkdJXfVQvg4XFqhKiFRQhiNcLUZZRrctGsCUXR8521",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "market 4JX9Ye4QPH1xSZ9TVCgN2XhLNL2uuh81PJuNMAQM9Kg6",
           "amount raw 0",
           "decimals 6",
           "Collateral delta $5.00",
-          "Price limit $52313.548982",
+          "Price limit $51441.082462",
           "Partial decrease",
-          "Request time 1796298106",
-          "Counter 2399887058316959830",
+          "Request time 1796303891",
+          "Counter 11012063033189501614",
           "Notional $0.00",
           "Jupiter collateral swap",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
           "amount raw 0",
           "minimum out raw 0",
           "Input from token ledger",
@@ -1887,8 +1887,8 @@
           "Output custody G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa"
         ],
         "selected": 1,
-        "remainingMs": 84992,
-        "fingerprint": "C5zbjp"
+        "remainingMs": 84960,
+        "fingerprint": "DPbu9C"
       },
       {
         "name": "jupiter_tp_review",
@@ -1896,21 +1896,21 @@
           "Desk quote: Simulation only",
           "Desk quote: Jupiter Perps BTC / Take profit",
           "Desk quote: long",
-          "Desk quote: Trigger $54933",
-          "Desk quote: Liq $51946.8467",
+          "Desk quote: Trigger $54073",
+          "Desk quote: Liq $46850.438",
           "Desk quote: Venue fee unavailable",
-          "Desk quote: Network 22416 lamports",
+          "Desk quote: Network 23188 lamports",
           "Solana v0",
-          "payer 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "payer A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "signatures 3",
-          "blockhash 9cafF1gqFHkfNMQA6v2zhwzTTJqb24QqhsLmr13RNExR",
+          "blockhash EvTxquKPB5fFMuWW4dusxwQW2HAbFn4gADMMBmwc9x1r",
           "lookup table: 14 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 160959",
+          "unit limit 159159",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 15008",
+          "micro-lamports/CU 20028",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -1919,29 +1919,29 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 e975f500450b899b81ed6bdd8f4dfb7aa67b4989b7696f0c1023776c5bcd34b2",
+          "Oracle data SHA256 e9c6105fd994447a7c8c8e3fb1b242a647607b8576e10da727f06d32516e3564",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "to hUqAT1KQ7eW1i6Csp9CXYtpPfSAvi835V7wKi5fRfmC",
           "amount raw 0",
           "Jupiter create TP/SL",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to A9owo3vCNvYmHo9LDopLQ2sVeUeiZwwEH6g2bcm46NSi",
-          "market CUDkdJXfVQvg4XFqhKiFRQhiNcLUZZRrctGsCUXR8521",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to 6vCJHchPP4GbNVzaJ2AMnCejVQXyBPmFBi9V4HzAUrdh",
+          "market 4JX9Ye4QPH1xSZ9TVCgN2XhLNL2uuh81PJuNMAQM9Kg6",
           "amount raw 0",
           "decimals 6",
           "Collateral delta $0.00",
-          "Trigger $54933.00",
+          "Trigger $54073.00",
           "Trigger above",
           "Full position",
-          "Counter 862726120",
-          "Request time 1796298108",
+          "Counter 463614150",
+          "Request time 1796303893",
           "Notional $0.00"
         ],
         "selected": 1,
-        "remainingMs": 84924,
-        "fingerprint": "5piCeP"
+        "remainingMs": 84954,
+        "fingerprint": "AMUzK1"
       },
       {
         "name": "jupiter_sl_review",
@@ -1949,21 +1949,21 @@
           "Desk quote: Simulation only",
           "Desk quote: Jupiter Perps BTC / Stop loss",
           "Desk quote: long",
-          "Desk quote: Trigger $52384",
-          "Desk quote: Liq $51946.847",
+          "Desk quote: Trigger $49422",
+          "Desk quote: Liq $46850.4383",
           "Desk quote: Venue fee unavailable",
-          "Desk quote: Network 22655 lamports",
+          "Desk quote: Network 23443 lamports",
           "Solana v0",
-          "payer 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "payer A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "signatures 3",
-          "blockhash GnMK17GTckiPgS5dCA1CTu5s9QqWJ8GAjmwphHJYxTtR",
+          "blockhash ECsQqL5npBv6AoceUmvPq2LQfQw15ga8uR7FKGfGqUFP",
           "lookup table: 14 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
           "unit limit 171764",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 15456",
+          "micro-lamports/CU 20042",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -1972,29 +1972,29 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 a891d938eda088df8212ba18e57ceb71e78dc4d1e437078d8070507aac231e26",
+          "Oracle data SHA256 b04d39bbaf418bb4bf0a471397d0ad410272960ff15c6e92660138f425632fd8",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "to hUqAT1KQ7eW1i6Csp9CXYtpPfSAvi835V7wKi5fRfmC",
           "amount raw 0",
           "Jupiter create TP/SL",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4cqA9UJKf7TL5QCer8qc7Rz7A5RTgjbndnBCXfY2QNds",
-          "market CUDkdJXfVQvg4XFqhKiFRQhiNcLUZZRrctGsCUXR8521",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to 7SjsmATq5jGSpMPsfc4j14pVHjS4eCoUVmGrRkRKoquS",
+          "market 4JX9Ye4QPH1xSZ9TVCgN2XhLNL2uuh81PJuNMAQM9Kg6",
           "amount raw 0",
           "decimals 6",
           "Collateral delta $0.00",
-          "Trigger $52384.00",
+          "Trigger $49422.00",
           "Trigger below",
           "Full position",
-          "Counter 790472824",
-          "Request time 1796298109",
+          "Counter 883271317",
+          "Request time 1796303895",
           "Notional $0.00"
         ],
         "selected": 1,
-        "remainingMs": 84926,
-        "fingerprint": "8nuUs3"
+        "remainingMs": 84975,
+        "fingerprint": "ACwB16"
       },
       {
         "name": "jupiter_half_review",
@@ -2003,20 +2003,20 @@
           "Desk quote: Jupiter Perps BTC / Close 50%",
           "Desk quote: long",
           "Desk quote: Close 50%",
-          "Desk quote: Liq $51946.656",
-          "Desk quote: Venue fee $1.0805",
-          "Desk quote: Network 30191 lamports",
+          "Desk quote: Liq $46821.0568",
+          "Desk quote: Venue fee $1.5379",
+          "Desk quote: Network 33081 lamports",
           "Solana v0",
-          "payer 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "payer A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "signatures 3",
-          "blockhash 3DXCAE3ALL36j1NiTQ2ZfuvveV15zs9Kr2bqZUizhtWP",
+          "blockhash AdhphhjGpwqdG65NS8ctkwC5U84DYG17APCfgVtYD8R5",
           "lookup table: 20 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 320686",
+          "unit limit 326614",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 31776",
+          "micro-lamports/CU 40050",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -2025,45 +2025,45 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 0f951f6c41c6e5b992f45c9ae93bbd8bc5ec264a69387762a69e19519ad2425f",
+          "Oracle data SHA256 6f4c1a06463d8798a8645164ebf6ff9a7437e33ce6459559af7f9fb1d037c717",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "to hUqAT1KQ7eW1i6Csp9CXYtpPfSAvi835V7wKi5fRfmC",
           "amount raw 0",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
           "input mint 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
           "input mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Jupiter token ledger",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to J3mcYkpWmTSMJhFKKrPWQwEMDppd5cTb1TAEqdGUBbhW",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to Ep7DTvC2adeJX9aUxGK4cqAwyvzGxeCXiEoWBZQwBqsM",
           "amount raw 0",
           "Jupiter decrease position",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "market CUDkdJXfVQvg4XFqhKiFRQhiNcLUZZRrctGsCUXR8521",
-          "amount raw 1515745631",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "market 4JX9Ye4QPH1xSZ9TVCgN2XhLNL2uuh81PJuNMAQM9Kg6",
+          "amount raw 1956096853",
           "decimals 6",
-          "Collateral delta $27.495068",
-          "Price limit $52330.814228",
+          "Collateral delta $138.316164",
+          "Price limit $51440.197445",
           "Partial decrease",
-          "Request time 1796298111",
-          "Counter 15731980884008161510",
-          "Notional $1515.745631",
+          "Request time 1796303897",
+          "Counter 10246231733877093342",
+          "Notional $1956.096853",
           "Jupiter collateral swap",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
           "amount raw 0",
           "minimum out raw 0",
           "Input from token ledger",
@@ -2072,8 +2072,8 @@
           "Output custody G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa"
         ],
         "selected": 1,
-        "remainingMs": 84967,
-        "fingerprint": "7VDAKN"
+        "remainingMs": 84994,
+        "fingerprint": "A6k5Er"
       },
       {
         "name": "jupiter_full_review",
@@ -2083,19 +2083,19 @@
           "Desk quote: long",
           "Desk quote: Close 100%",
           "Desk quote: Liq $0",
-          "Desk quote: Venue fee $2.1415",
-          "Desk quote: Network 30221 lamports",
+          "Desk quote: Venue fee $2.9072",
+          "Desk quote: Network 30720 lamports",
           "Solana v0",
-          "payer 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "payer A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "signatures 3",
-          "blockhash Wd4YfnK2nWm7Dt8JeYNuuthueeKroVbnn7HB4Sc5bhJ",
+          "blockhash 4c8xugvnrRhq7n88UuUMfis2PgdazzSzPudoPUKENS8K",
           "lookup table: 20 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 319334",
+          "unit limit 322118",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 32006",
+          "micro-lamports/CU 33278",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -2104,45 +2104,45 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 b771c985f2ce5488465ddccffa0db07d432b7951dea949024555d76c3564d790",
+          "Oracle data SHA256 a8058edc1dd97c8591249e9d6e3eebcbf21faf1ec37dd54bd319a0a0c74c1f27",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "to hUqAT1KQ7eW1i6Csp9CXYtpPfSAvi835V7wKi5fRfmC",
           "amount raw 0",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
           "input mint 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Create token account",
           "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
           "input mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-          "owner 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
+          "owner A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
           "Jupiter token ledger",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to 7dNie2R2n4VNnFL7jU1Vcv6NacDpapRUUFq22SS5JCDG",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to Ep7DTvC2adeJX9aUxGK4cqAwyvzGxeCXiEoWBZQwBqsM",
           "amount raw 0",
           "Jupiter decrease position",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 5eYpGMaAt6LVeNAEnCmX6LJcZpskovMXD69K3BqeG9Lg",
-          "to 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "market CUDkdJXfVQvg4XFqhKiFRQhiNcLUZZRrctGsCUXR8521",
+          "from A2BjtPwSyUQZyXvjC8Rz7zEA5ZfDYEsHm6Z7EmVKSdob",
+          "to FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "market 4JX9Ye4QPH1xSZ9TVCgN2XhLNL2uuh81PJuNMAQM9Kg6",
           "amount raw 0",
           "decimals 6",
           "Collateral delta $0.00",
-          "Price limit $52331.624071",
+          "Price limit $51429.350925",
           "Close entire position",
-          "Request time 1796298113",
-          "Counter 15865612497786741449",
+          "Request time 1796303899",
+          "Counter 4428373832847261012",
           "Notional $0.00",
           "Jupiter collateral swap",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 4oidR4ZwmN1Gy19YEUbjStGzixhBLTMg2kUXQgEzzrgW",
-          "to 6EUio2AJ5RiuV3QQp1sZUqGM4GeSJHFgvXkbHfC64Vb",
+          "from FBVmCQHc3pjz2cuCVZBEsdBaLGPvKNxNyrWRtKxz3yxS",
+          "to GwGAVbqDx2SbgYsusxnXqBzkrkRjCxnvQyxreQNsA8RC",
           "amount raw 0",
           "minimum out raw 0",
           "Input from token ledger",
@@ -2151,30 +2151,30 @@
           "Output custody G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa"
         ],
         "selected": 1,
-        "remainingMs": 84984,
-        "fingerprint": "3kRnji"
+        "remainingMs": 84982,
+        "fingerprint": "DM21av"
       },
       {
         "name": "jupiter_update_tp_review",
         "rows": [
           "Desk quote: Simulation only",
-          "Desk quote: Jupiter Perps ETH / Take profit",
-          "Desk quote: short",
-          "Desk quote: Trigger $1495",
-          "Desk quote: Liq $2097.2933",
+          "Desk quote: Jupiter Perps SOL / Take profit",
+          "Desk quote: long",
+          "Desk quote: Trigger $65",
+          "Desk quote: Liq $50.3352",
           "Desk quote: Venue fee unavailable",
-          "Desk quote: Network 23487 lamports",
+          "Desk quote: Network 23860 lamports",
           "Solana v0",
-          "payer 6AQZbwpFNkJ8pAq1SVAU4pccHS1GbErLQtWVb5TYJQbV",
+          "payer A2TUXDwqkayVBxiqgnhuu9zsjVigbpSDDoX63tx87FC6",
           "signatures 3",
-          "blockhash Bmzy5KaPKJ1HM6ARSWxLSK3aDYUQSJpCj8D2JSaV76pR",
-          "lookup table: 15 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
+          "blockhash K3FhqohxFQa6ziVBNqimauZ8bd8uY5RRYA1dN3a8MvG",
+          "lookup table: 14 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "unit limit 218757",
+          "unit limit 223395",
           "ComputeBudget",
           "program ComputeBudget111111111111111111111111111111",
-          "micro-lamports/CU 15938",
+          "micro-lamports/CU 17278",
           "Verify oracle signature",
           "program Ed25519SigVerify111111111111111111111111111",
           "amount raw 0",
@@ -2183,37 +2183,37 @@
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
           "amount raw 0",
           "Verify ix 2 signature 0",
-          "Oracle data SHA256 c4de32f9d82f9fb09e702b8afd9fd11a24ef28ff0c4f09c9e6ff125df88e1ef4",
+          "Oracle data SHA256 0057f963eaf2bb2bdb78211cf02d86410f9699a5c32ecce69de87ed19d63f38b",
           "Doves aggregate price",
           "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
-          "to AFZnHPzy4mvVCffrVwhewHbFc93uTHvDSFrVH7GtfXF1",
+          "to FYq2BWQ1V5P1WFBqr3qB2Kb5yHVvSv7upzKodgQE5zXh",
           "amount raw 0",
           "Jupiter close trigger request",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 6AQZbwpFNkJ8pAq1SVAU4pccHS1GbErLQtWVb5TYJQbV",
-          "to UoXviz2uBer3iJGEowDLdCYygxtseHRAaj8vZ986qc4",
-          "market 89VuN8YQo3obxkG7F1UxkDpA3bpovMCPMiMxgR917RdL",
+          "from A2TUXDwqkayVBxiqgnhuu9zsjVigbpSDDoX63tx87FC6",
+          "to EJYr43wiXYAcViHdvcazHWTY2txu7XmERCUsJSHuaojT",
+          "market 5nGDMoL49Rwzt73PdcUkNzf7cQb5Q9psDc5mhKFekzzs",
           "amount raw 0",
-          "Return to AhGtUdruxZ5NmCkjRmDzxMWGnU16MjJztAiLAXQB8vqf",
+          "Return to Ho8Sb9vcwWy9spbcej6Bxiev8VrT8n3yBEyQirCLiiDJ",
           "Mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
           "Jupiter create TP/SL",
           "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
-          "from 6AQZbwpFNkJ8pAq1SVAU4pccHS1GbErLQtWVb5TYJQbV",
-          "to UoXviz2uBer3iJGEowDLdCYygxtseHRAaj8vZ986qc4",
-          "market 89VuN8YQo3obxkG7F1UxkDpA3bpovMCPMiMxgR917RdL",
-          "amount raw 0",
+          "from A2TUXDwqkayVBxiqgnhuu9zsjVigbpSDDoX63tx87FC6",
+          "to EJYr43wiXYAcViHdvcazHWTY2txu7XmERCUsJSHuaojT",
+          "market 5nGDMoL49Rwzt73PdcUkNzf7cQb5Q9psDc5mhKFekzzs",
+          "amount raw 1566132215",
           "decimals 6",
           "Collateral delta $0.00",
-          "Trigger $1495.00",
-          "Trigger below",
-          "Full position",
-          "Counter 1794415303353",
-          "Request time 1796298116",
-          "Notional $0.00"
+          "Trigger $65.00",
+          "Trigger above",
+          "Partial position",
+          "Counter 237223699",
+          "Request time 1796303900",
+          "Notional $1566.132215"
         ],
         "selected": 1,
-        "remainingMs": 84968,
-        "fingerprint": "7WSNf3"
+        "remainingMs": 84954,
+        "fingerprint": "FZ3VA4"
       }
     ]
   }
