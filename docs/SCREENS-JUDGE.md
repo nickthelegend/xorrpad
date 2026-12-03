@@ -41,3 +41,20 @@ screen signs or compares, use real data only, and commit one fix per screen.
 7. SCAN cause + rows (27)
 8. Fee format + receipt Done + positions chip + per-key ghost frames (09/17/23/25, 10/26, 12, 19/21/22)
 9. Fork pool snapshot refresh before capture (rig)
+
+## Round 1 fixes
+
+| Screen | Commit | What changed |
+|---|---|---|
+| Knob sheet | `34eac05` | The highlight and value follow each detent. Switching markets clears the old price. The chart closes while the sheet is open. |
+| Refusal | `abab4ad` | The worried ghost, declined proposal and OK pill fill a dedicated screen. |
+| MIC listening, answer and detail | `2ccf27b` | The live text survives a speech failure. Listening has one prompt. The spoken capture used local Chatterbox. |
+| Portfolio | `ba37c8b` | The wallet hero and three on-chain asset rows include the local fork and its valuation status. |
+| Knob detail | `b64f7b1` | Word and underscore boundaries control the six-line pages. The footer carries the close gesture. |
+| KILL hold and stopped | `8f94eac` | The hold ring surrounds the ghost. The capture includes the gesture, latched state and stopped plan. |
+| SCAN | `ba153af` | Cold reads finish after the interactive deadline. The desk sends the setup count and reports markets without candles in a chip. |
+| BUY and SELL checks | `dcff8bd` | The renderer trims fee zeros. The original wire values, comparison fingerprint and Ed25519 signature are covered by tests. |
+| Bought and sold receipts | `a348193` | A Done pill identifies the existing exit. The closing input is consumed. |
+| Positions | `c903f70` | The venue setup chip sits under the last position and aligns with the rows. |
+| Agent answers | `345177b` | Each of the six agent keys uses a different existing ghost portrait. Full answer sits in a chip. |
+| Funded-fork capture | `ab50757` | The rig refreshed 3 SOL/USDC pools. At snapshot slot 476936579, Home showed $65.43, BUY $65.47 and SELL $65.41. |
