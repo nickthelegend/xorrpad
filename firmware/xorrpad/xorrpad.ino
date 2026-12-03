@@ -198,6 +198,9 @@ void onPadMessage(JsonVariantConst d) {
   }
   std::string priorGuard=pad.liqGuard.id;bool hadGuard=pad.liqGuard.fresh(millis());
   if(debugType=="hardware" && !padlink.secureReady())return;
+  if(debugType=="hardware" && d["page"]=="alert" && pad.deskAlertId!=(d["id"] | "")){
+    accessibility.idle.wake(millis());screenHoldUntil=0;audio.chime(xorr::Chime::Error);
+  }
   presentationMessage(d,pad,chartNow);
   if(d["type"]=="flatten") {
     flattenConfirm.offer(padlink.connectionEpoch());pad.holdProgress=0;pad.ok=true;
@@ -447,6 +450,7 @@ uint32_t deskRefreshAt=0;
 void deskRequest(const char *action) {
   JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
   if(!strcmp(action,"desk:autopilot")){d["refresh"]=pad.deskPage=="autopilot";deskRefreshAt=millis();}
+  if(pad.deskPage=="alert")d["alert"]=pad.deskAlertId;
   if(!strcmp(action,"desk:set")){d["per"]=pad.deskPer;d["day"]=pad.deskDay;d["minutes"]=pad.deskMinutes;d["keepExpiry"]=pad.deskExpiry.length()>0;}
   padlink.send(d);
 }
@@ -872,7 +876,8 @@ void loop() {
     if(home && uint32_t(millis()-deskRefreshAt)>=15000)deskRequest("desk:autopilot");
     if(event==Knob::Turn){pad.deskChoice=(pad.deskChoice+knob.delta+count)%count;event=Knob::None;}
     if(event==Knob::Click){
-      if(limits){
+      if(pad.deskPage=="alert")deskRequest(pad.deskChoice==0?"desk:alert_buy":"desk:dismiss");
+      else if(limits){
         if(pad.deskChoice<3)pad.deskEditing=!pad.deskEditing;
         else if(pad.deskChoice==3 || pad.deskOpen)deskRequest(pad.deskChoice==3?"desk:set":"desk:revoke");
       }

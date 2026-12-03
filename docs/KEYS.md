@@ -140,3 +140,8 @@ Set limits or Update opens the actual transaction. Turn through every decoded
 row and hold YES for 3.8 seconds. Revoke uses the same review. The initial
 deposit and lifetime cap equal the proposed daily cap. An update preserves
 the lifetime cap and prior spending. The daily counter resets at midnight UTC.
+
+A price alert or trading rule opens Alert hit and plays the existing alert
+earcon. Turn to Buy $5 or Dismiss and click. Buy proposes the alerted asset
+at $5 even when the knob is set to another size or market. Compare the code
+on the decision screen and press YES to authorize it.

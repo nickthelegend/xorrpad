@@ -803,6 +803,16 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
 static void drawHardware(const PadState &p) {
+  if(p.deskPage=="alert"){
+    xp_status_bar("Price alert","",XP_MUTED);
+    lv_obj_t *hero=xp_hero(S,M,40,W-2*M,128);
+    xp_image(hero,&xp_ghost_alerts,10,28);
+    xp_eyebrow(hero,"ALERT HIT",88,36);
+    label(hero,&xp_inter_20,XP_TEXT,fit(p.deskHeadline,&xp_inter_20,200),88,58);
+    xp_button(S,M,198,144,36,"Buy $5",p.deskChoice==0,true);
+    xp_button(S,M+152,198,144,36,"Dismiss",p.deskChoice==1,true);
+    return;
+  }
   if(p.deskPage=="limits"){
     xp_status_bar("Limits","Local fork",XP_MUTED);
     label(S,&xp_inter_20,XP_TEXT,p.deskOpen?"Grant limits":"Proposed limits",M,32);

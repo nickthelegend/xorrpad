@@ -32,7 +32,7 @@ struct PadState {
   String deskPage, deskState, deskHeadline, deskDetail, deskTrades[2];
   double deskSpent=0, deskCap=0;
   int deskChoice=0,deskPer=1,deskDay=5,deskMinutes=60;
-  String deskExpiry;
+  String deskExpiry,deskAlertId;
   bool deskEditing=false;
   bool deskOpen=false, deskRunning=false;
   xorr::Ambient ambient;

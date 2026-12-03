@@ -95,7 +95,14 @@ export class AgentDesk {
     const note = { id: this.#id("n"), at: new Date().toISOString(), kind, text, ...extra };
     this.state.notes.unshift(note); this.state.notes.length = Math.min(this.state.notes.length, 60);
     this.publish({ type: "agent_note", note });
-    for (const p of this.padlink?.peers || []) if (p.device && p.secure && p.verified) this.padlink.send(p, { type: "reply", text: text.slice(0, 200) });
+    for (const p of this.padlink?.peers || []) if (p.device && p.secure && p.verified) {
+      if (extra.hit) {
+        const hit={...extra.hit,id:note.id,until:Date.now()+120000};
+        p.hardwareAlert=hit;
+        this.padlink.send(p,{type:"hardware",page:"alert",id:hit.id,headline:hit.headline,
+          detail:text,canBuy:true});
+      } else this.padlink.send(p,{type:"reply",text:text.slice(0,200)});
+    }
     Promise.resolve().then(() => this.speak(text)).catch(e => {
       note.voice = e.message;
       this.publish({ type: "agent_voice_error", noteId: note.id, error: e.message });
@@ -401,7 +408,8 @@ export class AgentDesk {
       if (!hit || !live()) continue;
       Object.assign(a, { status: "fired", firedAt: new Date().toISOString(), firedPrice: p.v ?? null });
       const text = p.e ? `${a.note ? a.note + ". " : ""}${a.asset} price unavailable: ${p.e}` : hit.text;
-      this.notify("alert", text, { alert: a.id });
+      this.notify("alert", text, { alert: a.id, ...(a.kind==="price"?{hit:{asset:a.asset,
+        headline:(a.asset.length>15?"Market":a.asset)+" "+a.direction+" $"+a.level}}:{}) });
     }
     for (const r of s.rules.filter(x => x.status === "active")) {
       if (!live()) return;
@@ -409,12 +417,15 @@ export class AgentDesk {
       if (p.e) { r.lastError = p.e; continue; }
       const hit = evalRule(r, p.v, Date.now());
       if (!hit) continue;
+      const threshold=r.level ?? r.ref*(1+(r.mode==="dip"?-1:1)*r.pct/100);
       const fire = { at: new Date().toISOString(), price: p.v, why: hit.why };
       r.fires.push(fire);
       Object.assign(fire, await this.#trade({ venue: r.venue, market: r.market, side: r.side, buy: r.mode === "dip", usd: r.usd, fraction: r.fraction,
         origin: "rule", reason: `rule ${r.id}: ${hit.why}` }));
       rearmRule(r, p.v);
-      this.notify("rule", `Rule ${r.id} ${r.mode === "dip" ? "bought the dip" : "sold the high"}: ${hit.why}. ${this.#said(fire)}`, { rule: r.id, signature: fire.signature || null });
+      this.notify("rule", `Rule ${r.id} ${r.mode === "dip" ? "bought the dip" : "sold the high"}: ${hit.why}. ${this.#said(fire)}`, { rule:r.id,signature:fire.signature || null,
+        hit:{asset:r.priceAsset,side:r.side,headline:(r.market.length>15?"Market":r.market)+" "+
+          (r.mode==="dip"?"below $":"above $")+Number(threshold.toPrecision(7))} });
       this.save();
     }
     // Hires deliver signals (each one paid), then bots run (a bot on a hire trades on that delivery).

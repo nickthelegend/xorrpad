@@ -1,0 +1,77 @@
+{
+  "network": "local fork",
+  "genesis": "9fBCCDHhmc5vgeFvuD7uUz8FqEt5RdXE5dQtmieddYLE",
+  "at": "2026-12-03T04:53:09.718Z",
+  "observed": {
+    "symbol": "SOL/USD",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "price": 70.63319971,
+    "conf": 0.02234264,
+    "publishTime": 1796273586,
+    "verification": "full",
+    "ageSec": 3,
+    "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "source": "Pyth on-chain (mainnet)"
+  },
+  "alert": {
+    "id": "a1",
+    "asset": "SOL",
+    "createdAt": "2026-12-03T04:53:08.941Z",
+    "status": "active",
+    "note": "",
+    "kind": "price",
+    "direction": "above",
+    "level": 69,
+    "price": 70.63319971
+  },
+  "records": [
+    {
+      "type": "hardware",
+      "page": "alert",
+      "id": "n2",
+      "headline": "SOL above $69",
+      "detail": "SOL rose above $69.000: now $70.633.",
+      "canBuy": true
+    }
+  ],
+  "status": {
+    "type": "status",
+    "armed": true,
+    "market": "SOL",
+    "sizeUsd": 50,
+    "remembers": false,
+    "agent": "momentum",
+    "venue": "",
+    "autoAccept": false,
+    "legacyV1": false,
+    "allowBlindSigning": false,
+    "holdThreshold": 100,
+    "liqGuardPct": 10,
+    "tiltGuard": {
+      "dailyLossUsd": 0,
+      "maxTradesHour": 0,
+      "losingCloses": 0,
+      "cooldownMinutes": 15
+    },
+    "sounds": {
+      "volume": 80,
+      "mute": false,
+      "knobTick": false,
+      "quietHours": null
+    },
+    "ambient": true,
+    "brightness": 220,
+    "night": false,
+    "highContrast": false,
+    "speakAmounts": false,
+    "leftHanded": false,
+    "usbDebug": false,
+    "killed": false,
+    "rearmRequested": false,
+    "link": "usb"
+  },
+  "compareCode": "BfvpH6",
+  "sizeUsd": 5,
+  "signature": "59ruG2LbvcX6VMcaaCxgUAK2FKmA8xY4ag2Rhqc7kb2WbFKndZY4FuR6PbzRzyKMWnsqqLw8nr2sbrvrvAwtFvtd",
+  "slot": 22
+}

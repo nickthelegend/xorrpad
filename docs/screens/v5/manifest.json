@@ -67,6 +67,23 @@
       }
     },
     {
+      "screen": "alert",
+      "from": "docs/proof/pad-alert-fork.json",
+      "what": "Encrypted local fork pad record",
+      "desk_answer": {
+        "type": "hardware",
+        "page": "alert",
+        "id": "n2",
+        "headline": "SOL above $69",
+        "detail": "SOL rose above $69.000: now $70.633.",
+        "canBuy": true
+      },
+      "sha256": {
+        "alert.png": "0ee359aea593ebf05019477a3e3aeba4befaaaff8dfd4ba36918e870426ddaca",
+        "alert@2x.png": "5b30883a28e284e6c32b286688456edebe7086acf12c0634ce9f8c3872894380"
+      }
+    },
+    {
       "screen": "autopilot",
       "from": "docs/proof/pad-grant-fork.json",
       "what": "Encrypted local fork pad record",

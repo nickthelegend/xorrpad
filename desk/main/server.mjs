@@ -1192,7 +1192,26 @@ export function createServer(mem) {
     agent:state.agent,venue:state.pending?.sig?.venue || '',autoAccept:Object.values(permissions.read().autoAccept).some(group => Object.values(group).some(Boolean))})});
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
   agentDesk.padlink=srv.padlink;
-  srv.padlink.hardwareAction = (m, peer) => hardwareAction(m.action, agentDesk, grants(), peer, m);
+  srv.padlink.hardwareAction = async (m, peer) => {
+    if (m.action==="desk:alert_buy" || m.action==="desk:dismiss") {
+      const hit=peer.hardwareAlert;
+      if (!hit || hit.id!==m.alert || hit.until<Date.now()) throw Error("Alert expired");
+      peer.hardwareAlert=null;
+      if (m.action==="desk:alert_buy") {
+        if (!state.armed || signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now())) throw Error("Desk busy or disarmed");
+        const prediction=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(hit.asset);
+        if(prediction){
+          const r=await srv.padlink.request("/signals",{kind:"predict",market:hit.asset,side:hit.side || "yes",size:5,source:"pad-predict"});
+          if(r.verdict.action==="REJECT")throw Error(r.verdict.why.join(" "));
+        }else{
+          const r=await onKey(mem,"buy",{market:hit.asset,alertBuy:true},signals,executor);
+          if(!r.ok || r.verdict.action==="REJECT")throw Error(r.error || r.verdict.why.join(" "));
+        }
+      }
+      return {type:"hardware",page:""};
+    }
+    return hardwareAction(m.action,agentDesk,grants(),peer,m);
+  };
   srv.padlink.flatten=flatten;
   executor.setPadLink(srv.padlink);
   signals.on('event',e=>{

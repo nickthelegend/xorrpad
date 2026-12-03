@@ -321,7 +321,7 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
     const market = ["long","short"].includes(id) ? {prices:{}} : await getMarket([selected]);
     const sig = { agent: state.agent, side: id.toUpperCase(), symbol: selected,
                   kind:["long","short"].includes(id)?"perp":"spot",leverage:Number(options.leverage ?? 1),slippageBps:Number(options.slippageBps ?? 50),
-                  sizeUsd: state.sizeUsd, reason: `${id} pressed on the pad`, confidence: 1 };
+                  sizeUsd: options.alertBuy===true?5:state.sizeUsd, ...(options.alertBuy===true?{manualConfirmation:true}:{}), reason: `${id} pressed on the pad`, confidence: 1 };
     if (id === "sell") {
       // A sell never asks for more than the signing wallet holds on chain: a sell sized past the balance
       // would only fail at the venue. Above the holdings it sells exactly the holdings (a full close).
@@ -347,7 +347,7 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
                  ...(verdict.vetoedBy ? { vetoedBy: verdict.vetoedBy } : {}) },
         forward: { why: verdict.why },
       });
-    note(`${id.toUpperCase()} ${selected} $${state.sizeUsd} -> ${verdict.action} $${verdict.sizeUsd}`);
+    note(`${id.toUpperCase()} ${selected} $${sig.sizeUsd} -> ${verdict.action} $${verdict.sizeUsd}`);
     return { ok: true, signal: proposal.signal, verdict, routing:proposal.routing, awaiting: state.pending ? "yes/no" : null };
   }
 

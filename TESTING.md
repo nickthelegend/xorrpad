@@ -2886,3 +2886,10 @@ in `docs/proof/pad-grant-fork.json`. Run `bash tools/padsim/hardware-fork-check.
 after building xorr-grant and the native drivers. Native firmware passed 328
 cases, 6,554 assertions and 25 view checks. Pro used 2,496,786 bytes (79%)
 and Core used 2,265,967 bytes (72%).
+
+The Alert hit test fired a real Pyth SOL threshold and checked that the pad
+received a $5 BUY decision and compare code before YES. The confirmed Meteora
+fill landed at slot 22 on the local fork. See `docs/proof/pad-alert-fork.json`
+and run `bash tools/padsim/hardware-fork-check.sh alert`. Fourteen focused
+desk tests passed. Native firmware passed 328 cases, 6,554 assertions and 27
+view checks. Pro used 2,498,382 bytes (79%) and Core used 2,267,519 bytes (72%).
