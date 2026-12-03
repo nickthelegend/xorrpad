@@ -280,10 +280,15 @@ void drawHome(const PadState &pad, const ChartState &ch) {
   }
   if (!pad.remembers) chipAt("Memory wiped \xC2\xB7 fallback limits", H - 24, 2);
   else if (pad.dayLimit > 0) {
-    const int spent = std::max(0, pad.spentToday);
-    char b[48]; snprintf(b, sizeof b, "Today $%d of $%d", spent, pad.dayLimit);
-    label(S, &xp_inter_12, XP_MUTED, b, M, H - 26);
-    xp_meter(S, M + 116, H - 20, W - 2 * M - 116, 4, double(spent) / pad.dayLimit, XP_ACCENT);
+    if (pad.spentToday < 0 || !std::isfinite(pad.spentToday)) {
+      label(S, &xp_inter_12, XP_MUTED, "Daily spend unavailable", M, H - 26);
+    } else {
+      const String budget = String("Today $") + xorr::budgetAmount(pad.spentToday).c_str() + " of $" + xorr::budgetAmount(pad.dayLimit).c_str();
+      const int textWidth = xp_text_width(&xp_inter_12, budget.c_str(), 0);
+      const int start = M + std::clamp(textWidth + 10, 116, W - 2 * M - 24);
+      label(S, &xp_inter_12, XP_MUTED, fit(budget, &xp_inter_12, start - M - 6), M, H - 26);
+      xp_meter(S, start, H - 20, W - M - start, 4, pad.spentToday / pad.dayLimit, XP_ACCENT);
+    }
   }
 }
 

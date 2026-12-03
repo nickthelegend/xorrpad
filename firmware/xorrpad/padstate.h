@@ -95,7 +95,7 @@ struct PadState {
   float  price      = 0;
   float  unrealised = 0;      // NaN-free: `hasPnl` says whether it means anything
   bool   hasPnl     = false;
-  int    spentToday = -1, dayLimit = -1;
+  double spentToday = -1, dayLimit = -1;
   // The venue in hand, and whether the exchange behind the asset is open.
   // A tokenized share trades around the clock; the company's listing does not.
   String chain, venue, hoursState, hoursNote, nyTime;

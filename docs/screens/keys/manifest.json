@@ -40,18 +40,24 @@
       "still": "01-market-pulse.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "06:51 NY",
         "SOL",
         "Armed",
         "$64",
-        ".52",
-        "-9.61%",
-        "$65.31",
+        ".50",
+        "-10.61%",
+        "$64.50",
         "Today $0 of $300"
       ],
       "view": "home",
-      "marketPrice": 64.52374,
-      "part": "fork-keys"
+      "marketPrice": 64.50021,
+      "part": "fork-keys",
+      "capturedAt": "2026-12-03T11:51:10.535Z",
+      "fork": {
+        "genesis": "5QtuebsKP9qnWDxK7rSoyj7h6KT8H3Jp91dqigjfCBqh",
+        "snapshotSlot": 476960419,
+        "snapshotAt": "2026-12-03T11:50:57.357Z"
+      }
     },
     {
       "n": 2,
@@ -1182,26 +1188,26 @@
       "still": "47-home-spent.png",
       "labels": [
         "Scalper · Spot",
-        "05:57 NY",
+        "06:50 NY",
         "SOL",
         "Armed",
         "$64",
-        ".51",
-        "-9.61%",
-        "$65.31",
-        "Today $0 of $300"
+        ".54",
+        "-10.61%",
+        "$64.50",
+        "Today $4.25 of $300"
       ],
       "view": "home",
-      "marketPrice": 64.50755,
+      "marketPrice": 64.54105,
       "spentUsd": 4.25,
       "limitUsd": 300,
-      "renderedSpentUsd": -1,
+      "renderedSpentUsd": 4.25,
       "part": "states",
-      "capturedAt": "2026-12-03T10:57:29.305Z",
+      "capturedAt": "2026-12-03T11:50:39.167Z",
       "fork": {
-        "genesis": "G27RTnhUG2hb7PiHhRHfey4jMjr5uVY1PCqxsM6ZGXsH",
-        "snapshotSlot": 476945448,
-        "snapshotAt": "2026-12-03T10:57:06.793Z"
+        "genesis": "88WKHSDqpePTg4Gn21ZUcp9QeCyKf4gEJH2bpgFsZjKM",
+        "snapshotSlot": 476960231,
+        "snapshotAt": "2026-12-03T11:50:16.158Z"
       }
     },
     {

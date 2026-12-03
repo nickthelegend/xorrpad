@@ -76,6 +76,13 @@ inline std::vector<std::string> detailLines(const std::string &body, int width, 
   if (!line.empty()) lines.push_back(line);
   return lines;
 }
+inline std::string budgetAmount(double usd) {
+  if (!std::isfinite(usd) || usd < 0) return "--";
+  char amount[48];
+  snprintf(amount, sizeof amount, std::floor(usd) == usd ? "%.0f" : "%.2f", usd);
+  return amount;
+}
+
 /** A price as the pad shows it: two decimals from $1 up, four significant figures below. The desk sends the
  * feed's own decimal string (70.1535792335079) inside the trusted fields the fingerprint covers; only the
  * drawn copy is rounded, and anything that is not a positive finite number is shown as sent. */

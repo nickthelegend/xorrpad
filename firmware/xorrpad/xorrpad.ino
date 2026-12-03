@@ -633,7 +633,7 @@ void onTelnetCommand(const String &line) {
   } else if (cmd == "pad") {
     PadState st;
     if (!net.pad(st)) { telnet.println("backend did not answer"); }
-    else telnet.logf("armed=%d pending=%d chain=%d remembers=%d agent=%s market=%s price=%.4f spent=%d/%d\n",
+    else telnet.logf("armed=%d pending=%d chain=%d remembers=%d agent=%s market=%s price=%.4f spent=%.2f/%.2f\n",
                      st.armed, st.pending, st.chainOk, st.remembers,
                      st.agent.c_str(), st.market.c_str(), st.price, st.spentToday, st.dayLimit);
   } else if (cmd.startsWith("key ")) {

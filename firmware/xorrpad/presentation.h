@@ -147,7 +147,7 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
       position.pnl = position.hasPnl ? row["pnl"].as<float>() : 0;
     }
     pad.chainOk = d["chainOk"] | false;
-    pad.spentToday = d["spentToday"] | -1; pad.dayLimit = d["dayLimit"] | -1;
+    pad.spentToday = d["spentToday"] | -1.0; pad.dayLimit = d["dayLimit"] | -1.0;
     pad.hoursState = d["hoursState"] | ""; pad.hoursNote = d["hoursNote"] | "";
     pad.nyTime = d["nyTime"] | ""; pad.marketOpen = d["marketOpen"] | false;
     chart.symbol = pad.market; chart.price = pad.price;

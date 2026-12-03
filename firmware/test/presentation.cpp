@@ -71,6 +71,12 @@ TEST_CASE("detail lines wrap words and only split oversized identifiers at under
   CHECK(lines[2]=="verylongword");CHECK(lines[3]=="end");
 }
 
+TEST_CASE("home preserves cents when it labels the daily budget") {
+  CHECK(xorr::budgetAmount(4.25) == "4.25");
+  CHECK(xorr::budgetAmount(300) == "300");
+  CHECK(xorr::budgetAmount(0) == "0");
+  CHECK(xorr::budgetAmount(-1) == "--");
+}
 TEST_CASE("reply starts on its first page at arrival and survives the clock wrapping") {
   CHECK(xorr::replyPage(1000000,1000000,24)==0);
   CHECK(xorr::replyPage(3999,UINT32_MAX-2000,24)==1);

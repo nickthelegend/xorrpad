@@ -19,3 +19,12 @@ test("the funded screen tour refreshed its real pool before the first trade", as
     assert.ok(Number(decision.quote.price) > 0);
   }
 });
+
+test("home renders the exact funded desk spend including cents", async t => {
+  const url = new URL("../../docs/screens/keys/manifest.json", import.meta.url);
+  const {steps} = JSON.parse(await readFile(url,"utf8"));
+  const home = steps.find(s => s.resting === "home-spent");
+  if (!home) return t.skip("Capture the funded home budget state");
+  assert.ok(home.spentUsd > 0 && !Number.isInteger(home.spentUsd));
+  assert.equal(home.renderedSpentUsd,home.spentUsd);
+});
