@@ -29,11 +29,17 @@ export function declinedHeadline(answer) {
   return side ? `You declined ${String(side).toLowerCase()} ${market}` : "You declined this order";
 }
 /** An agent's spoken answer in six words: its first sentence when that is short, else its first clause. */
-export function replyHeadline(text) {
+export function replyHeadline(text, action) {
   // A spoken greeting can be its own clause. Use the answer that follows it.
   const t = String(text || "").replace(/\s+/g, " ").trim()
     .replace(/^(?:ser|sir|hey(?: ser)?|hello|sure|okay|ok)[,!:.—–]\s+(?=\S)/i, "")
     .replace(/^(?:short answer|quick answer|quick take):\s+(?=\S)/i, "");
+  if (action === "REJECT") {
+    const trade = /^(buy|sell) ([A-Z0-9][A-Z0-9.-]{0,15})[.!?](?:\s|$)/i.exec(t);
+    if (!trade) return "Trade refused";
+    const side = trade[1].toLowerCase() === "buy" ? "Buy" : "Sell";
+    return side + " " + trade[2] + " refused";
+  }
   if (!t) return "";
   const sentence = t.split(/(?<=[.!?])\s/)[0].replace(/[.!?]+$/, "");
   const lead = sentence.split(/[,;:—–]\s|\s-\s/)[0];

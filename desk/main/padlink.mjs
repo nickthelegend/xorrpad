@@ -1161,6 +1161,7 @@ export class PadLink extends EventEmitter {
       text: decodeURIComponent(response.headers.get("x-reply") || ""),
       voiceOff: response.headers.get("x-voice-off") || "",
       brain: response.headers.get("x-brain") || "",
+      action: response.headers.get("x-action") || "",
     };
     const result = await response.json();
     if (!response.ok || result.ok === false || result.execution?.ok === false)
@@ -1719,7 +1720,7 @@ export class PadLink extends EventEmitter {
           p.streams.delete(m.stream);
           const answer = await this.request("/voice", Buffer.concat(s.chunks), true);
           if (answer.text) this.send(p, {type: "reply", text: answer.text.slice(0, 2000),
-            headline: replyHeadline(answer.text).slice(0, 48), voiceOff: answer.voiceOff, brain: answer.brain});
+            headline: replyHeadline(answer.text, answer.action).slice(0, 48), voiceOff: answer.voiceOff, brain: answer.brain, action: answer.action});
           if (answer.pcm.length) this.audio(p, answer.pcm);
         }
       }

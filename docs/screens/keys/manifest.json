@@ -2409,6 +2409,93 @@
         "snapshotSlot": 476990456,
         "snapshotAt": "2026-12-03T13:38:17.497Z"
       }
+    },
+    {
+      "n": 88,
+      "key": "mic-close",
+      "anim": "mic_close",
+      "earcon": "mic_close",
+      "frame": 69,
+      "at": "2026-12-03T13:41:06.660Z",
+      "ok": true,
+      "answer": "ok",
+      "still": "88-mic-close-gate-refusal.png",
+      "labels": [
+        "Scalper · Spot",
+        "08:41 NY",
+        "AGENT",
+        "Sell SOL refused",
+        "Voice off",
+        "Knob: full answer"
+      ],
+      "view": "home",
+      "part": "mic",
+      "capturedAt": "2026-12-03T13:41:08.761Z",
+      "fork": {
+        "genesis": "2tZ9142cTTr5qaveXnfAJefuDsNg7irznYRbqUFFbfGb",
+        "snapshotSlot": 476991171,
+        "snapshotAt": "2026-12-03T13:40:51.525Z"
+      }
+    },
+    {
+      "n": 89,
+      "key": "knob",
+      "detail": "mic-detail",
+      "frame": 123,
+      "still": "89-mic-detail-gate-refusal.png",
+      "labels": [
+        "Scalper · Spot",
+        "08:41 NY",
+        "AGENT REPLY",
+        "Ser. SELL SOL. Venue unavailable.",
+        "Size 0 dollars. Price unavailable. Fees",
+        "unavailable dollars. Liquidation",
+        "unavailable. Risk: price moves and",
+        "slippage can lose money. Gate: limits",
+        "recalled from memory (max",
+        "Knob or any key closes"
+      ],
+      "view": "detail",
+      "speechAtFrame": 128,
+      "replyText": "Ser. SELL SOL. Venue unavailable. Size 0 dollars. Price unavailable. Fees unavailable dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $100/trade); refusing to sell SOL — no remembered position. No confirmed execution without a signature. That's a fade. The gate refused it.",
+      "brain": null,
+      "replyAction": "REJECT",
+      "voiceOff": "Chatterbox not running",
+      "waitFrames": 59,
+      "part": "mic",
+      "capturedAt": "2026-12-03T13:41:08.761Z",
+      "fork": {
+        "genesis": "2tZ9142cTTr5qaveXnfAJefuDsNg7irznYRbqUFFbfGb",
+        "snapshotSlot": 476991171,
+        "snapshotAt": "2026-12-03T13:40:51.525Z"
+      }
+    },
+    {
+      "n": 90,
+      "key": null,
+      "resting": "mic-detail-page-2",
+      "frame": 124,
+      "still": "90-mic-detail-page-2-gate-refusal.png",
+      "labels": [
+        "Scalper · Spot",
+        "08:41 NY",
+        "AGENT REPLY",
+        "$100/trade); refusing to sell SOL —",
+        "no remembered position. No",
+        "confirmed execution without a",
+        "signature. That's a fade. The gate",
+        "refused it.",
+        "Voice off: Chatterbox not running",
+        "Knob or any key closes"
+      ],
+      "view": "detail",
+      "part": "mic",
+      "capturedAt": "2026-12-03T13:41:08.761Z",
+      "fork": {
+        "genesis": "2tZ9142cTTr5qaveXnfAJefuDsNg7irznYRbqUFFbfGb",
+        "snapshotSlot": 476991171,
+        "snapshotAt": "2026-12-03T13:40:51.525Z"
+      }
     }
   ]
 }

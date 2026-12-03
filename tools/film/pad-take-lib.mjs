@@ -48,13 +48,13 @@ export async function padTaker({ pad, inbox, latest, root }) {
     });
     let t = 1000, frames = 0, errorShown = null, seen = 0;
     const steps = [], sounds = [], speechChunks = [];
-    let replyText = null, replyBrain = null, voiceOff = "";
+    let replyText = null, replyBrain = null, replyAction = null, voiceOff = "";
     const takeComplete = Symbol("last requested still");
     // Prime the screen with the desk's latest status and pulse, then everything the desk sends from now on.
     inbox.length = 0;
     for (const [type,m] of latest) if (type !== "walletSetup" && m.type !== "session_state") await call({ cmd: "record", record: m });
     let flattenState = null;
-    const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") { replyText = m.text; replyBrain = m.brain || null; voiceOff = m.voiceOff || ""; } if (m.type === "flatten") flattenState = m.state; };
+    const onMsg = m => { if (m.type === "tts") speechChunks.push(m); if (m.type === "reply") { replyText = m.text; replyBrain = m.brain || null; replyAction = m.action || null; voiceOff = m.voiceOff || ""; } if (m.type === "flatten") flattenState = m.state; };
     pad.on("message", onMsg);
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "14", path.join(out, "screen.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
     // A killed encoder (the memory watchdog stops ffmpeg under pressure) must fail this take, not the desk process.
@@ -342,6 +342,7 @@ export async function padTaker({ pad, inbox, latest, root }) {
         detailStep.speechAtFrame = frames;
         detailStep.replyText = replyText;
         detailStep.brain = replyBrain;
+        detailStep.replyAction = replyAction;
         detailStep.voiceOff = voiceOff;
         const answer = speechChunks.filter(c => c.stream === speechChunks[0]?.stream);
         speechChunks.splice(0, speechChunks.length, ...answer);

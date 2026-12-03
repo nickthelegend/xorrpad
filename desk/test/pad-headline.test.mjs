@@ -81,3 +81,11 @@ test("hardware errors put known recovery on screen and keep raw diagnostics in d
     assert.equal(hardwareErrorHeadline(reason),"Refresh ticket");
   assert.equal(hardwareErrorHeadline("request failed at https://provider.invalid/data"),"Action unavailable");
 });
+
+test("a refused voice trade shows its actual gate result in the headline", () => {
+  const spoken = "Ser. SELL SOL. Venue unavailable. The gate refused it.";
+  assert.equal(replyHeadline(spoken, "REJECT"), "Sell SOL refused");
+  assert.equal(replyHeadline("Ser. BUY SPYx. Venue unavailable.", "REJECT"), "Buy SPYx refused");
+  assert.equal(replyHeadline("Limits prevent this trade.", "REJECT"), "Trade refused");
+  assert.equal(replyHeadline(spoken, "EXECUTE"), "SELL SOL");
+});

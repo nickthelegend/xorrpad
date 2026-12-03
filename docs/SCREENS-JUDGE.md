@@ -402,3 +402,9 @@ For the unsigned public simulations I checked that the selected BTC position and
 | XORR winning position after settlement | Unscored | The keeper could not obtain signed strike and expiry prices without PYTH_API_KEY, so neither funded position became claimable. | Capture a keeper-resolved position. |
 | XORR winnings claim review | Unscored | The funded wallet has no claimable shares to review. | Capture the decoded claim after settlement. |
 | XORR winnings claim receipt | Unscored | No winning-share claim could be confirmed on this ledger. | Capture the confirmed receipt after the real claim. |
+
+### Further MIC check during verification
+
+| Screen | Score | Problems | Fix |
+|---|---:|---|---|
+| [MIC gate refusal](screens/judging/round-3/mic-gate-refusal.png) | 6 | The desk refused a sell, but the main screen said only “SELL SOL”. The full reply recorded the refusal. | Show the existing gate verdict beside the spoken side and symbol. |
