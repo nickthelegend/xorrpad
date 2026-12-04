@@ -1,0 +1,179 @@
+{
+  "what": "Agent calls, spoken phrasing and strategies by voice on the local mainnet fork",
+  "at": "2026-12-04T03:46:23.257Z",
+  "rpc": "http://127.0.0.1:8930",
+  "snapshotSlot": 475540315,
+  "owner": "Ek6WSBACLuiiW3vTPowspC5YNnXjoUX8PGhziwfnXYcM",
+  "agentWallet": "6oLFYdUkkAcgGm9XJ1EbG9DGQgcRBncKXsXH8v7f94nh",
+  "listing": "s1",
+  "steps": [
+    {
+      "name": "call 1",
+      "at": "2026-12-04T03:46:24.108Z",
+      "raised": true,
+      "agent": "dca",
+      "id": "df99cefc-97e5-4813-b28e-650715b867e1",
+      "speech": "Take this trade: buy five dollars of SOL on Meteora. It's time for your recurring buy. Hold YES on the pad.",
+      "text": "Take this trade: BUY SOL $5 on Meteora · dca: recurring buy every 24h. Hold YES on the pad.",
+      "headline": "Buy $5 SOL · dca",
+      "side": "BUY",
+      "symbol": "SOL",
+      "usd": 5,
+      "venue": "meteora",
+      "inputs": {
+        "market": "SOL",
+        "price": 68.45657799257931,
+        "change24hPct": -4.58,
+        "source": "jupiter",
+        "candles": "GeckoTerminal · SOL / USDC · Orca",
+        "failed": {},
+        "at": "2026-12-04T03:46:23.842Z"
+      },
+      "skipped": [
+        {
+          "agent": "momentum",
+          "side": "SELL",
+          "why": [
+            "limits recalled from memory (max $100/trade)",
+            "refusing to sell SOL — no remembered position"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "call 1: ✓ on the pad",
+      "at": "2026-12-04T03:46:24.398Z",
+      "ok": true,
+      "error": null,
+      "execution": null
+    },
+    {
+      "name": "call 1: outcome",
+      "at": "2026-12-04T03:46:24.400Z",
+      "state": "filled",
+      "signature": "57YX8FJvCdL2JNaMW2Rha8u8qjgFLRFuZtHR2cCZKeTJsSm6s1LVUGpm5BzzL9VdDt1vpYoiA1wZ1ucF5y2gyM7B"
+    },
+    {
+      "name": "call inside the window",
+      "at": "2026-12-04T03:46:24.402Z",
+      "raised": false,
+      "why": "next call in 6 s"
+    },
+    {
+      "name": "knob asked $1000",
+      "at": "2026-12-04T03:46:30.910Z",
+      "sizeUsd": 100,
+      "note": null
+    },
+    {
+      "name": "call 2",
+      "at": "2026-12-04T03:46:31.021Z",
+      "raised": true,
+      "agent": "momentum",
+      "id": "462b1483-ec50-4641-95b6-1b33511d3eb9",
+      "speech": "Take this trade: sell one hundred dollars of SOL on Meteora. Momentum: SOL is down four point six percent today. Hold YES on the pad.",
+      "text": "Take this trade: SELL SOL $100 on Meteora · momentum: -4.6% over 24h. Hold YES on the pad.",
+      "headline": "Sell $100 SOL · momentum",
+      "side": "SELL",
+      "symbol": "SOL",
+      "usd": 100,
+      "venue": "meteora",
+      "inputs": {
+        "market": "SOL",
+        "price": 68.47293756756011,
+        "change24hPct": -4.58,
+        "source": "jupiter",
+        "candles": "GeckoTerminal · SOL / USDC · Orca",
+        "failed": {},
+        "at": "2026-12-04T03:46:30.986Z"
+      },
+      "skipped": []
+    },
+    {
+      "name": "call 2: ✗ on the pad",
+      "at": "2026-12-04T03:46:31.026Z",
+      "ok": true,
+      "state": null
+    },
+    {
+      "name": "call 2: outcome",
+      "at": "2026-12-04T03:46:31.028Z",
+      "state": "declined"
+    },
+    {
+      "name": "MIC: What strategies are there?",
+      "at": "2026-12-04T03:46:31.038Z",
+      "reply": "One strategy on the market. Momo's SOL accumulate on SOL, five cents a signal, no signals sold yet.",
+      "detail": "1 on the market: Momo · SOL accumulate on SOL · $0.05/signal · no signals sold yet.",
+      "strategy": "list",
+      "error": null
+    },
+    {
+      "name": "MIC: Hire Momo",
+      "at": "2026-12-04T03:46:31.046Z",
+      "reply": "Hired Momo's SOL accumulate on SOL. Five cents a signal, up to five dollars.",
+      "detail": "Hired Momo · SOL accumulate on SOL · $0.05/signal · up to $5.",
+      "strategy": "hire",
+      "error": null
+    },
+    {
+      "name": "MIC: Which strategies am I running?",
+      "at": "2026-12-04T03:46:31.049Z",
+      "reply": "You're running Momo's SOL accumulate on SOL.",
+      "detail": "Running: Momo · SOL accumulate on SOL ($0 of $5).",
+      "strategy": "mine",
+      "error": null
+    },
+    {
+      "name": "hire after one pass",
+      "at": "2026-12-04T03:46:31.976Z",
+      "id": "h6",
+      "author": "Momo (another agent)",
+      "spentUsd": 0.05,
+      "maxSpendUsd": 5,
+      "uses": [
+        {
+          "n": 1,
+          "signal": "buy",
+          "usd": 0.05,
+          "ok": true,
+          "signature": "4fK7ZV1wvSCSN1LsPm6nAKtEwabYyq6JHwXE1wdz9okK9UTuie2sJ6sr9dewmKWuxPK6XPzECYks7xWpG9rVbbYH"
+        }
+      ]
+    }
+  ],
+  "speech": [
+    {
+      "kind": "call",
+      "text": "Take this trade: BUY SOL $5 on Meteora · dca: recurring buy every 24h. Hold YES on the pad.",
+      "speech": "Take this trade: buy five dollars of SOL on Meteora. It's time for your recurring buy. Hold YES on the pad.",
+      "problems": []
+    },
+    {
+      "kind": "call",
+      "text": "Filled: BUY SOL $5.",
+      "speech": "Filled. Bought five dollars of SOL.",
+      "problems": []
+    },
+    {
+      "kind": "call",
+      "text": "Take this trade: SELL SOL $100 on Meteora · momentum: -4.6% over 24h. Hold YES on the pad.",
+      "speech": "Take this trade: sell one hundred dollars of SOL on Meteora. Momentum: SOL is down four point six percent today. Hold YES on the pad.",
+      "problems": []
+    },
+    {
+      "kind": "call",
+      "text": "Declined on the pad: SELL SOL $100. Journaled.",
+      "speech": "Declined. No sell of SOL.",
+      "problems": []
+    },
+    {
+      "kind": "hire",
+      "text": "Signal from Momo (another agent): BUY SOL at $68.484. Paid $0.05 USDC · 4fK7ZV1w.",
+      "speech": "Momo's strategy says buy SOL. Paid five cents.",
+      "problems": []
+    }
+  ],
+  "speechClean": true,
+  "micSpeechClean": true
+}
