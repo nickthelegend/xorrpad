@@ -55,7 +55,7 @@ passed on every survivor in a falling market, which is also in the repo.
 |---|---|
 | GitHub (public) | `https://github.com/nickthelegend/xorrpad` |
 | Live app / demo URL | **https://xorrpad-longtail.vercel.app**: the read-only live scan. It shows the latest CoinGecko scan, the rule counts, every deep-read check, XOR's call (or pass) with its reason, and the Jupiter route and price impact. No wallet. API: `https://xorrpad-longtail-api.201-18-198-162.sslip.io/api/scan`, rescanned at most hourly to stay within the CoinGecko Demo budget. The full desk with the pad runs locally (README → Run it) |
-| Video (≤ 3 min, YouTube/Loom/X) | [`docs/film/xorrpad-longtail.mp4`](../film/xorrpad-longtail.mp4) (1:07, one live take on the official CoinGecko endpoints; [shot notes](../film/LONGTAIL.md)). **Nick uploads it** unlisted and pastes the link |
+| Video (≤ 3 min, YouTube/Loom/X) | [`docs/film/xorrpad-longtail.mp4`](../film/xorrpad-longtail.mp4): 1:52, one live take on the official CoinGecko endpoints, in XOR's own live voice ([shot notes](../film/LONGTAIL.md)). XOR passes on the one survivor; the owner takes it anyway on the pad; it fills on the fork. It ends on the live demo page. **Nick uploads it** unlisted and pastes the link |
 | Setup | README → Run it (from a clean clone); `.env.example` lists `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `XORR_MAINNET_READ_RPC`, `XORR_LONGTAIL_USD`, `XORR_LONGTAIL_SLIPPAGE_BPS` |
 
 ## Screenshots (2–4)
@@ -65,7 +65,7 @@ passed on every survivor in a falling market, which is also in the repo.
 2. `docs/screens/longtail/02-call-filled-on-fork.jpg`: the call filled, with its fork signature.
 3. `docs/screens/longtail/03-deep-reads.jpg`: deep-read cards with CoinGecko sparklines and every check's value and
    threshold. Attributed "Data by CoinGecko".
-4. `docs/film/longtail-stills/pad-decision.png`: the pad's decision screen (Buy MIHAO · $3 · jupiter), rendered by the firmware UI.
+4. `docs/film/longtail-stills/pad-decision.png` and `pad-tail-passed.png`: the pad's decision screen (Buy QBTC · $3 · jupiter) and its "Tail: passed" answer, rendered by the firmware UI.
 
 ## How CoinGecko data is used
 

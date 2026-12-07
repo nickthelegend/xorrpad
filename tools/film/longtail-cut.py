@@ -51,7 +51,11 @@ segs, shotlist = [], []
 for i, (name, src, a, b, n, off) in enumerate(SHOTS):
     dur = b - a
     seg = out / f"{name}.mp4"
-    if src == "card":
+    if src.startswith("still:"):
+        # A frame the take itself rendered (e.g. the pad's decision screen), held: listed as a hold in the shot list.
+        img = take / src[6:]
+        run("ffmpeg", "-v", "error", "-y", "-loop", "1", "-t", str(dur), "-i", str(img), "-vf", f"scale=-2:{H}:flags=neighbor,pad={W}:{H}:(ow-iw)/2:0:black,fps={FPS}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(seg))
+    elif src == "card":
         png = out / "end-card.png"; end_card(png)
         run("ffmpeg", "-v", "error", "-y", "-loop", "1", "-t", str(dur), "-i", str(png), "-r", str(FPS), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(seg))
     else:

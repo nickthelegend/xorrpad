@@ -123,7 +123,7 @@ PAD_TOKEN=xorr-film node tools/localfork/longtail-proof.mjs              # the s
 
 Tests: `node --test desk/test/longtail.test.mjs` covers CoinGecko normalisation, the screen, candles and plan selection.
 
-**Film:** [docs/film/xorrpad-longtail.mp4](docs/film/xorrpad-longtail.mp4) (1:07) is one live take on the official CoinGecko endpoints: XOR calls MIHAO, YES is held on the pad, and it fills through Jupiter v6 on the fork ([shot notes](docs/film/LONGTAIL.md)).
+**Film:** [docs/film/xorrpad-longtail.mp4](docs/film/xorrpad-longtail.mp4) (1:52) is one live take on the official CoinGecko endpoints, in XOR's own voice. XOR passes on the one survivor, the owner takes it anyway on the pad, and it fills through Jupiter v6 on the fork. The film ends on the live demo ([shot notes](docs/film/LONGTAIL.md)).
 
 **Proofs:**
 - [docs/proof/longtail-call-fork.json](docs/proof/longtail-call-fork.json): XOR's own call. It read 40 pools, called QBTC,

@@ -1,5 +1,5 @@
 {
- "total_seconds": 67.3,
+ "total_seconds": 112.05,
  "shots": [
   {
    "shot": "01-tail-pressed",
@@ -10,52 +10,107 @@
    "narration": "n1"
   },
   {
-   "shot": "02-results-land",
+   "shot": "02-forty-pools-read",
    "source": "desk",
-   "from": 37.5,
-   "to": 49.0,
-   "seconds": 11.5,
-   "narration": "n2"
+   "from": 31.5,
+   "to": 44.0,
+   "seconds": 12.5,
+   "narration": "nA"
   },
   {
-   "shot": "03-pick-and-deep-reads",
+   "shot": "03-xor-passes-live-voice",
    "source": "desk",
-   "from": 49.0,
-   "to": 62.5,
-   "seconds": 13.5,
-   "narration": "n3"
+   "from": 44.0,
+   "to": 57.0,
+   "seconds": 13.0,
+   "narration": null
   },
   {
-   "shot": "04-pad-decision-yes",
+   "shot": "04-pad-tail-passed",
    "source": "pad",
-   "from": 0.0,
-   "to": 7.3,
-   "seconds": 7.3,
-   "narration": "n4"
+   "from": 0.8,
+   "to": 4.0,
+   "seconds": 3.2,
+   "narration": null
   },
   {
-   "shot": "05-call-filled",
+   "shot": "05-owner-takes-it",
    "source": "desk",
-   "from": 61.0,
-   "to": 66.5,
-   "seconds": 5.5,
-   "narration": "n5"
+   "from": 57.0,
+   "to": 64.0,
+   "seconds": 7.0,
+   "narration": "nB"
   },
   {
-   "shot": "06-explorer",
+   "shot": "06-pad-decision-held",
+   "source": "still:pad/03-tail-decision.png",
+   "from": 0.0,
+   "to": 3.5,
+   "seconds": 3.5,
+   "narration": null
+  },
+  {
+   "shot": "07-pad-yes-bought",
+   "source": "pad",
+   "from": 7.95,
+   "to": 11.0,
+   "seconds": 3.05,
+   "narration": null
+  },
+  {
+   "shot": "08-call-filled",
+   "source": "desk",
+   "from": 64.0,
+   "to": 72.0,
+   "seconds": 8.0,
+   "narration": null
+  },
+  {
+   "shot": "09-explorer",
    "source": "explorer",
-   "from": 2.0,
-   "to": 12.5,
-   "seconds": 10.5,
+   "from": 1.0,
+   "to": 19.0,
+   "seconds": 18.0,
    "narration": "n6"
   },
   {
-   "shot": "07-end-card",
+   "shot": "10-live-demo-page",
+   "source": "demo",
+   "from": 0.5,
+   "to": 14.5,
+   "seconds": 14.0,
+   "narration": "n8"
+  },
+  {
+   "shot": "11-why-rule-counts",
+   "source": "desk",
+   "from": 32.5,
+   "to": 43.3,
+   "seconds": 10.8,
+   "narration": "n9"
+  },
+  {
+   "shot": "12-end-card",
    "source": "card",
    "from": 0.0,
    "to": 7.5,
    "seconds": 7.5,
    "narration": "n7"
+  },
+  {
+   "live_audio": "XOR's live voice: the pass (the desk spoke it at 13:42:38Z)",
+   "at_seconds": 24.0,
+   "wav": "2026-12-07T13-42-38-400Z.wav"
+  },
+  {
+   "live_audio": "XOR's live voice: the owner's call (the desk spoke it at 13:43:15Z)",
+   "at_seconds": 47.2,
+   "wav": "2026-12-07T13-43-15-285Z.wav"
+  },
+  {
+   "live_audio": "XOR's live voice: filled (the desk spoke it at 13:43:15Z)",
+   "at_seconds": 62.05,
+   "wav": "2026-12-07T13-43-15-442Z.wav"
   }
  ]
 }

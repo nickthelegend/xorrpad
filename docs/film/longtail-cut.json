@@ -1,0 +1,19 @@
+{ "shots": [
+  ["01-tail-pressed", "desk", 0.0, 11.5, "n1", 0.3],
+  ["02-forty-pools-read", "desk", 31.5, 44.0, "nA", 0.3],
+  ["03-xor-passes-live-voice", "desk", 44.0, 57.0, null, 0],
+  ["04-pad-tail-passed", "pad", 0.8, 4.0, null, 0],
+  ["05-owner-takes-it", "desk", 57.0, 64.0, "nB", 0.3],
+  ["06-pad-decision-held", "still:pad/03-tail-decision.png", 0.0, 3.5, null, 0],
+  ["07-pad-yes-bought", "pad", 7.95, 11.0, null, 0],
+  ["08-call-filled", "desk", 64.0, 72.0, null, 0],
+  ["09-explorer", "explorer", 1.0, 19.0, "n6", 3.4],
+  ["10-live-demo-page", "demo", 0.5, 14.5, "n8", 0.5],
+  ["11-why-rule-counts", "desk", 32.5, 43.3, "n9", 0.4],
+  ["12-end-card", "card", 0.0, 7.5, "n7", 0.4]
+],
+  "live": [
+    {"wav": "live/2026-12-07T13-42-38-400Z.wav", "shot": "03-xor-passes-live-voice", "offset": 0.0, "label": "XOR's live voice: the pass (the desk spoke it at 13:42:38Z)"},
+    {"wav": "live/2026-12-07T13-43-15-285Z.wav", "shot": "06-pad-decision-held", "offset": 0.0, "label": "XOR's live voice: the owner's call (the desk spoke it at 13:43:15Z)"},
+    {"wav": "live/2026-12-07T13-43-15-442Z.wav", "shot": "09-explorer", "offset": 0.3, "label": "XOR's live voice: filled (the desk spoke it at 13:43:15Z)"}
+  ] }
