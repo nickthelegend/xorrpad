@@ -54,7 +54,7 @@ passed on every survivor in a falling market, which is also in the repo.
 | Field | Value |
 |---|---|
 | GitHub (public) | `https://github.com/nickthelegend/xorrpad` |
-| Live app / demo URL | **Nick decides.** Options are `https://xorr.finance/pad` (landing) or a hosted desk with a guest link (the XOR demo, `#guest`). The desk itself runs locally against a mainnet fork; see "Run it" in the README. |
+| Live app / demo URL | **https://xorrpad-longtail.vercel.app**: the read-only live scan. It shows the latest CoinGecko scan, the rule counts, every deep-read check, XOR's call (or pass) with its reason, and the Jupiter route and price impact. No wallet. API: `https://xorrpad-longtail-api.201-18-198-162.sslip.io/api/scan`, rescanned at most hourly to stay within the CoinGecko Demo budget. The full desk with the pad runs locally (README → Run it) |
 | Video (≤ 3 min, YouTube/Loom/X) | [`docs/film/xorrpad-longtail.mp4`](../film/xorrpad-longtail.mp4) (1:07, one live take on the official CoinGecko endpoints; [shot notes](../film/LONGTAIL.md)). **Nick uploads it** unlisted and pastes the link |
 | Setup | README → Run it (from a clean clone); `.env.example` lists `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `XORR_MAINNET_READ_RPC`, `XORR_LONGTAIL_USD`, `XORR_LONGTAIL_SLIPPAGE_BPS` |
 
@@ -96,12 +96,12 @@ tab, on every deep-read card and in each spoken call ("Long-tail call from CoinG
 - **With the Analyst key** (`COINGECKO_PLAN=pro`), the same calls go to `pro-api.coingecko.com` and top holders are added.
 - **Fills are fork fills.** They are real transactions run by real programs, but no mainnet money moved and there is no
   traction yet.
-- **The desk is local.** A public demo URL needs hosting, which is Nick's decision.
+- **The public demo is read-only.** Calls are shown, not filled. Filling needs the pad's YES on a desk; the repo's fills are on the fork.
 
 ## Nick's checklist
 
 1. Claim the Analyst key by Dec 12 and put `COINGECKO_API_KEY` (+ `COINGECKO_PLAN=pro`) in `xorrpad/.env`.
 2. Upload the film unlisted and paste the link.
-3. Pick the demo URL.
+3. The demo URL is live: https://xorrpad-longtail.vercel.app.
 4. Add the team's X handles.
 5. Submit on Superteam Earn under **AI Agents** before 2026-12-15 23:59 UTC.

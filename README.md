@@ -19,7 +19,8 @@ HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 ## New since Dec 1: XOR reads the long tail (CoinGecko × Solana)
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** This feature is new, built from Dec 7, 2026 and
-> separate from the v1 pad below. It lives in [`desk/main/longtail/`](desk/main/longtail) and the desk's **Long tail** tab,
+> separate from the v1 pad below. **Live demo (read-only): https://xorrpad-longtail.vercel.app**.
+> It lives in [`desk/main/longtail/`](desk/main/longtail) and the desk's **Long tail** tab,
 > and the pad's **TAIL** key triggers it. Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 Every hour, hundreds of new Solana pools appear, and almost all of them are traps. XOR, the pad's agent, reads them
@@ -89,6 +90,8 @@ source label says so. Calls are paced and cached, and a 429 is retried. The key 
 - **On mainnet** the same path signs only with `XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS`. This entry uses no mainnet money.
 
 ### Run it (from a clean clone)
+
+**Live, no install:** https://xorrpad-longtail.vercel.app shows the latest scan, rescanned at most hourly, and XOR's call. Its server is [`apps/longtail-demo`](apps/longtail-demo): the same modules, no wallet, with the keys kept server-side.
 
 **Quick run (no fork, nothing signs). About 2 minutes.**
 
