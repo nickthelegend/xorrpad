@@ -24,7 +24,12 @@ SHOTS = [
     ("06-explorer", "explorer", 2.0, 12.5, "n6", 0.3),
     ("07-end-card", "card", 0.0, 7.5, "n7", 0.4),
 ]
-SRC = {"desk": take / "desk.webm", "pad": take / "pad" / "screen.mp4", "explorer": take / "page-1.webm"}
+SRC = {"desk": take / "desk.webm", "pad": take / "pad" / "screen.mp4", "explorer": take / "page-1.webm", "demo": take / "demo" / "demo.webm"}
+# A take may carry its own cut (cut.json): {"shots": [[name, source, start, end, narration|null, offset], ...],
+# "live": [{"wav": path, "shot": name, "offset": s, "label": "..."}]}: live audio from the take (the desk's own speech).
+CUT = json.loads((take / "cut.json").read_text()) if (take / "cut.json").exists() else {}
+if CUT.get("shots"): SHOTS = [tuple(x) for x in CUT["shots"]]
+LIVE = CUT.get("live", [])
 
 def run(*a): subprocess.run(a, check=True)
 
@@ -38,6 +43,7 @@ def end_card(path):
     d.text((160, 450), "XOR reads the long tail.", font=mid, fill=lav)
     d.text((160, 530), "Data by CoinGecko  ·  Jupiter v6 on Solana  ·  open source (MIT)", font=mid, fill=ink)
     d.text((160, 610), "github.com/nickthelegend/xorrpad", font=mid, fill=muted)
+    d.text((160, 680), "Live demo: xorrpad-longtail.vercel.app", font=mid, fill=muted)
     d.text((160, 900), "Recorded live on a local fork of Solana mainnet running the real Jupiter and Pump.fun programs. No mainnet funds moved.", font=small, fill=muted)
     im.save(path)
 
@@ -62,16 +68,25 @@ video = out / "video.mp4"
 run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(video))
 
 # Narration at each shot's start (+ offset), the pad's own earcons under the pad shot.
-t, inputs, filters = 0.0, [], []
+t, inputs, filters, starts = 0.0, [], [], {}
+labels_live = []
 for i, (name, src, a, b, n, off) in enumerate(SHOTS):
-    inputs += ["-i", str(vo / f"{n}.wav")]
-    filters.append(f"[{len(inputs)//2 - 1}:a]aresample=48000,adelay={int((t + off) * 1000)}|{int((t + off) * 1000)}[a{i}]")
+    starts[name] = t
+    if n:
+        inputs += ["-i", str(vo / f"{n}.wav")]
+        filters.append(f"[{len(inputs)//2 - 1}:a]aresample=48000,adelay={int((t + off) * 1000)}|{int((t + off) * 1000)}[a{i}]")
     if src == "pad":
         inputs += ["-i", str(take / "pad" / "earcons.wav")]
         filters.append(f"[{len(inputs)//2 - 1}:a]aresample=48000,volume=0.5,adelay={int(t * 1000)}|{int(t * 1000)}[e{i}]")
     t += b - a
-labels = "".join(f"[a{i}]" for i in range(len(SHOTS))) + "".join(f"[e{i}]" for i, s in enumerate(SHOTS) if s[1] == "pad")
-count = len(SHOTS) + sum(1 for s in SHOTS if s[1] == "pad")
+for j, l in enumerate(LIVE):
+    at = starts[l["shot"]] + l["offset"]
+    inputs += ["-i", l["wav"]]
+    filters.append(f"[{len(inputs)//2 - 1}:a]aresample=48000,volume=1.15,adelay={int(at * 1000)}|{int(at * 1000)}[l{j}]")
+    labels_live.append(f"[l{j}]")
+    shotlist.append({"live_audio": l.get("label", "live"), "at_seconds": round(at, 2), "wav": Path(l["wav"]).name})
+labels = "".join(f"[a{i}]" for i, s in enumerate(SHOTS) if s[4]) + "".join(f"[e{i}]" for i, s in enumerate(SHOTS) if s[1] == "pad") + "".join(labels_live)
+count = sum(1 for s in SHOTS if s[4]) + sum(1 for s in SHOTS if s[1] == "pad") + len(LIVE)
 filters.append(f"{labels}amix=inputs={count}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
 audio = out / "audio.wav"
 run("ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "[aout]", "-t", str(t), "-ar", "48000", str(audio))
