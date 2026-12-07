@@ -181,8 +181,13 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(
-  <Provider>
-    <App />
-  </Provider>,
-);
+// The XOR demo (#guest?g=<pass>) renders on its own: no desk navigation, no pad token.
+if (location.hash.startsWith("#guest")) {
+  import("./screens/Guest.jsx").then(({ Guest }) => createRoot(document.getElementById("root")).render(<Guest />));
+} else {
+  createRoot(document.getElementById("root")).render(
+    <Provider>
+      <App />
+    </Provider>,
+  );
+}

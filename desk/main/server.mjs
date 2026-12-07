@@ -78,6 +78,8 @@ import { route as liveRoute, LIVE_ROUTES } from './markets-live.mjs';
 import { route as venueRoute, ROUTES as VENUE_ROUTES } from './venue-routes.mjs';
 import { route as agentRoute, ROUTES as AGENT_ROUTES, bindAgentDesk } from './agent-routes.mjs';
 import { route as bookRoute, ROUTES as BOOK_ROUTES } from './books/routes.mjs';
+import { GuestPasses } from './guest.mjs';
+import { guestDesk, GUEST_ROUTES } from './guest-routes.mjs';
 import { AgentDesk } from './agent-desk.mjs';
 
 /** Solana venues share the same read-only interface. */
@@ -231,6 +233,11 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     const answered=await signals.accept(id,fingerprint,confirmedOnPad);
     return answered.state === 'accepted' ? {...answered,execution:await executor.execute(id)} : answered;
   }
+  // The XOR demo: guest passes talk to this desk's agent inside the pass's caps and the desk's own gate (guest.mjs).
+  const guestRoute = guestDesk({ passes:new GuestPasses({dir:executor.dir}), state, signals, acceptTrade,
+    onKey:(id,options) => onKey(mem,id,options,signals,executor),
+    transcribe:async pcm => { if(!Buffer.isBuffer(pcm)||!pcm.length||pcm.length%2)throw Object.assign(new Error('send 16 kHz mono 16-bit PCM'),{status:400}); return sttProvider()==='deepgram' ? deepgram.transcribe(pcm) : stt(pcmToWav(pcm)); },
+    speak:text => padSpeech(text) });
   let speechTail=Promise.resolve();
   // The first 512-byte PCM chunk also carries the text reply.
   const speakReply = raw => {
@@ -314,6 +321,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       || url.pathname === "/favicon.ico"
       || url.pathname.startsWith("/fonts/")
       || url.pathname.startsWith("/api/actions/") || url.pathname === "/actions.json"
+      || url.pathname.startsWith("/guest/api/") // guest pass token, checked by guest-routes.mjs
       || /^\/(?:pm|perps|wallet)\/request\/[a-f0-9]{48}$/.test(url.pathname);
     if (!open && TOKEN) {
       const auth = req.headers.authorization || "";
@@ -348,6 +356,11 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       });
     }
 
+    if (url.pathname === "/guest/api/voice" && req.method === "POST") {
+      const chunks=[];let bytes=0;
+      for await (const c of req) {bytes+=c.length;if(bytes>384000)return send(413,{error:'voice message exceeds 12 seconds'});chunks.push(c);}
+      return guestRoute(url,req,send,Buffer.concat(chunks),req.headers['x-guest-token']);
+    }
     if (url.pathname === "/voice" && req.method === "POST") {
       const chunks = [];
       let bytes=0;
@@ -462,6 +475,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     }
     // Venue router: Phoenix, Jupiter spot + Prediction, Pacifica (venue-routes.mjs); agent alerts, rules, bots and the
     // strategy market (agent-routes.mjs). Each owns exactly the paths in its ROUTES table.
+    if (Object.hasOwn(GUEST_ROUTES, url.pathname) && await guestRoute(url, req, send, body, req.headers['x-guest-token'])) return;
     for (const [table, handler] of [[VENUE_ROUTES, venueRoute], [AGENT_ROUTES, agentRoute], [BOOK_ROUTES, bookRoute]]) {
       if (!Object.hasOwn(table, url.pathname)) continue;
       try { if (await handler(url, send, body)) return; }
@@ -1411,7 +1425,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
-  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES,
+  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES, ...GUEST_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 

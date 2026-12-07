@@ -467,13 +467,15 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
     if (sig?.needsMarket) return { ok: false, error: `heard ${sig.side.toLowerCase()} but not which market: "${sig.heard}" is not one this desk trades` };
     if (sig) {
       if (!state.armed) return { ok: false, error: "Killed: re-arm on the pad to trade", armed: false };
-      const proposal = await propose(sig, brief, { price: market.prices[sig.symbol] });
+      // A guest (guest.mjs) never auto-accepts: its call waits for Confirm or ✓ on the pad.
+      const proposal = await propose(options.guest ? { ...sig, manualConfirmation: true, source: "guest" } : sig, brief, { price: market.prices[sig.symbol] });
       state.pending = pendingSignal(signals, await signals.create(proposal), proposal, { market });
       await mem.journal({ evaluated: { heard: text }, acted: { action: "PROPOSED", executed: false }, forward: { verdict: proposal.verdict.action } });
       note(`mic "${text.slice(0, 40)}" -> ${proposal.verdict.action}`);
       return { ok: true, heard: text, signal: proposal.signal, verdict: proposal.verdict, routing: proposal.routing, awaiting: state.pending ? "yes/no" : null };
     }
-    const answer = await think(text, brief, market, mem);
+    // A guest hears about markets, not the owner's book: no positions, journal or remembered history.
+    const answer = options.guest ? await think(text, { limits: brief.limits }, market, null) : await think(text, brief, market, mem);
     await mem.journal({ evaluated: { heard: text }, acted: { action: "ANSWERED", executed: false }, forward: { reply: answer.text } });
     note(`mic "${text.slice(0, 40)}" -> ${answer.brain}`);
     return { ok: true, heard: text, reply: answer.text, brain: answer.brain };

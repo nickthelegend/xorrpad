@@ -5,6 +5,7 @@ import { Icon } from "../brand/Icon";
 import { BlurWords } from "../brand/BlurWords";
 import { PadSession } from "../components/PadSession";
 import { AgentWallet } from "../components/AgentWallet";
+import { GuestShare } from "../components/GuestShare";
 const providers = [
   {
     id: "ollama",
@@ -86,6 +87,7 @@ export function Agent() {
         <span className="badge">Bring your own intelligence</span>
       </div>
       <State state={settings} />
+      <GuestShare />
       <Card className="surface">
         <h2>Tilt guard</h2>
         {pads.data?.devices?.length ? pads.data.devices.map(p=>{

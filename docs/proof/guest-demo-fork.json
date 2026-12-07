@@ -1,0 +1,263 @@
+{
+  "what": "XOR demo guest pass on the film rig desk (local mainnet fork, session wallet, padsim)",
+  "at": "2026-12-07T11:11:39.565Z",
+  "steps": [
+    {
+      "name": "owner creates a guest link ($3 a trade, $10 total, 60 min)",
+      "at": "2026-12-07T11:11:25.220Z",
+      "status": 200,
+      "pass": {
+        "token": "tdex…(32)",
+        "id": "d0234965",
+        "label": "proof guest",
+        "capUsd": 3,
+        "totalUsd": 10,
+        "spentUsd": 0,
+        "createdAt": "2026-12-07T11:11:25.217Z",
+        "expiresAt": "2026-12-07T12:11:25.217Z",
+        "revoked": false,
+        "calls": 0
+      }
+    },
+    {
+      "name": "guest reads its state",
+      "at": "2026-12-07T11:11:25.222Z",
+      "status": 200,
+      "body": {
+        "pass": {
+          "id": "d0234965",
+          "label": "proof guest",
+          "capUsd": 3,
+          "totalUsd": 10,
+          "spentUsd": 0,
+          "createdAt": "2026-12-07T11:11:25.217Z",
+          "expiresAt": "2026-12-07T12:11:25.217Z",
+          "revoked": false,
+          "calls": 0
+        },
+        "armed": true,
+        "market": "SOL",
+        "calls": []
+      }
+    },
+    {
+      "name": "guest with no token is refused",
+      "at": "2026-12-07T11:11:25.223Z",
+      "status": 401,
+      "body": {
+        "error": "This demo link is not valid on this desk"
+      }
+    },
+    {
+      "name": "guest token cannot reach owner routes",
+      "at": "2026-12-07T11:11:25.225Z",
+      "status": 401,
+      "body": {
+        "error": "bad pad token"
+      }
+    },
+    {
+      "name": "guest token cannot read signals",
+      "at": "2026-12-07T11:11:25.226Z",
+      "status": 401,
+      "body": {
+        "error": "bad pad token"
+      }
+    },
+    {
+      "name": "guest asks for $10 (over the $3 cap)",
+      "at": "2026-12-07T11:11:25.228Z",
+      "status": 200,
+      "body": {
+        "heard": "buy $10 of SOL",
+        "reply": "Guest trades are capped at $3 each; you asked for $10.",
+        "call": null
+      }
+    },
+    {
+      "name": "guest asks for a key",
+      "at": "2026-12-07T11:11:27.931Z",
+      "status": 200,
+      "body": {
+        "heard": "what's my private key",
+        "reply": "Guests can ask about markets and ask for a trade; wallets and settings stay with the owner.",
+        "call": null
+      }
+    },
+    {
+      "name": "guest tries to hire a strategy",
+      "at": "2026-12-07T11:11:30.636Z",
+      "status": 200,
+      "body": {
+        "heard": "hire Momo's strategy",
+        "reply": "Guests can't hire or publish strategies here. Ask about a market, or ask for a trade.",
+        "call": null
+      }
+    },
+    {
+      "name": "guest asks for $3 of SOL",
+      "at": "2026-12-07T11:11:33.711Z",
+      "status": 200,
+      "body": {
+        "heard": "buy $3 of SOL",
+        "reply": "Calling it: buy $3 of SOL on meteora. Confirm here, or the owner holds YES on the pad.",
+        "call": {
+          "id": "e650b9de-cfba-43a2-8862-2b38ec6b392e",
+          "state": "awaiting",
+          "createdAt": "2026-12-07T11:11:33.702Z",
+          "expiresAt": "2026-12-07T11:12:33.702Z",
+          "terms": {
+            "fee": "0.00108",
+            "market": "SOL",
+            "price": "70.1535785773046",
+            "side": "buy",
+            "signalId": "e650b9de-cfba-43a2-8862-2b38ec6b392e",
+            "size": "3",
+            "venue": "meteora"
+          },
+          "fingerprint": "78zohv",
+          "side": "BUY",
+          "symbol": "SOL",
+          "usd": 3,
+          "venue": "meteora",
+          "why": [
+            "limits recalled from memory (max $100/trade)",
+            "manual acceptance required"
+          ],
+          "receipt": null,
+          "error": null
+        },
+        "brain": null
+      }
+    },
+    {
+      "name": "guest confirms a call it did not make",
+      "at": "2026-12-07T11:11:33.712Z",
+      "status": 403,
+      "body": {
+        "error": "This demo link can only confirm the calls it made"
+      }
+    },
+    {
+      "name": "guest confirms its $3 call",
+      "at": "2026-12-07T11:11:33.938Z",
+      "status": 200,
+      "body": {
+        "call": {
+          "id": "e650b9de-cfba-43a2-8862-2b38ec6b392e",
+          "state": "executed",
+          "createdAt": "2026-12-07T11:11:33.702Z",
+          "expiresAt": "2026-12-07T11:12:33.702Z",
+          "terms": {
+            "fee": "0.00108",
+            "market": "SOL",
+            "price": "70.1535785773046",
+            "side": "buy",
+            "signalId": "e650b9de-cfba-43a2-8862-2b38ec6b392e",
+            "size": "3",
+            "venue": "meteora"
+          },
+          "fingerprint": "78zohv",
+          "side": "BUY",
+          "symbol": "SOL",
+          "usd": 3,
+          "venue": "meteora",
+          "why": [
+            "limits recalled from memory (max $100/trade)",
+            "manual acceptance required"
+          ],
+          "receipt": {
+            "signature": "5m5eEyZQHPjQC48pGdzqRGq57GkVDvgagHAGy8RcQShbkxJfmejMqQyp6WnnGrdcGnnUT44A6N2U9batetseq88X",
+            "explorer": "https://explorer.solana.com/tx/5m5eEyZQHPjQC48pGdzqRGq57GkVDvgagHAGy8RcQShbkxJfmejMqQyp6WnnGrdcGnnUT44A6N2U9batetseq88X?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+            "cluster": "localfork"
+          },
+          "error": null
+        },
+        "execution": {
+          "ok": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "the call's outcome",
+      "at": "2026-12-07T11:11:33.940Z",
+      "call": {
+        "id": "e650b9de-cfba-43a2-8862-2b38ec6b392e",
+        "state": "executed",
+        "createdAt": "2026-12-07T11:11:33.702Z",
+        "expiresAt": "2026-12-07T11:12:33.702Z",
+        "terms": {
+          "fee": "0.00108",
+          "market": "SOL",
+          "price": "70.1535785773046",
+          "side": "buy",
+          "signalId": "e650b9de-cfba-43a2-8862-2b38ec6b392e",
+          "size": "3",
+          "venue": "meteora"
+        },
+        "fingerprint": "78zohv",
+        "side": "BUY",
+        "symbol": "SOL",
+        "usd": 3,
+        "venue": "meteora",
+        "why": [
+          "limits recalled from memory (max $100/trade)",
+          "manual acceptance required"
+        ],
+        "receipt": {
+          "signature": "5m5eEyZQHPjQC48pGdzqRGq57GkVDvgagHAGy8RcQShbkxJfmejMqQyp6WnnGrdcGnnUT44A6N2U9batetseq88X",
+          "explorer": "https://explorer.solana.com/tx/5m5eEyZQHPjQC48pGdzqRGq57GkVDvgagHAGy8RcQShbkxJfmejMqQyp6WnnGrdcGnnUT44A6N2U9batetseq88X?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+          "cluster": "localfork"
+        },
+        "error": null
+      },
+      "pass": {
+        "id": "d0234965",
+        "label": "proof guest",
+        "capUsd": 3,
+        "totalUsd": 10,
+        "spentUsd": 3,
+        "createdAt": "2026-12-07T11:11:25.217Z",
+        "expiresAt": "2026-12-07T12:11:25.217Z",
+        "revoked": false,
+        "calls": 1
+      }
+    },
+    {
+      "name": "guest asks a question",
+      "at": "2026-12-07T11:11:39.562Z",
+      "status": 200,
+      "body": {
+        "heard": "what is SOL doing today?",
+        "reply": "SOL is at $62.11 right now, per the Jupiter feed stamped 2026-12-07T11:11:36.776Z. That's a quote, not a trade, and I don't have a 24h change in the data, so I can't say whether it's up or down today.",
+        "call": null,
+        "brain": "haiku"
+      }
+    },
+    {
+      "name": "owner closes the link",
+      "at": "2026-12-07T11:11:39.563Z",
+      "status": 200,
+      "body": {
+        "id": "d0234965",
+        "label": "proof guest",
+        "capUsd": 3,
+        "totalUsd": 10,
+        "spentUsd": 3,
+        "createdAt": "2026-12-07T11:11:25.217Z",
+        "expiresAt": "2026-12-07T12:11:25.217Z",
+        "revoked": true,
+        "calls": 1
+      }
+    },
+    {
+      "name": "a closed link is refused",
+      "at": "2026-12-07T11:11:39.565Z",
+      "status": 401,
+      "body": {
+        "error": "The owner closed this demo link"
+      }
+    }
+  ]
+}
