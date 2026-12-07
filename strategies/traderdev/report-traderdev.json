@@ -1,0 +1,798 @@
+{
+  "at": "2026-12-07T12:10:01.064Z",
+  "gates": {
+    "minReturnPct": 0,
+    "minSharpe": 0.3,
+    "minTrades": 20,
+    "maxDdPct": 25
+  },
+  "costs": {
+    "feePerSide": 0.001,
+    "stressPerSide": 0.002
+  },
+  "isFraction": 0.7,
+  "rows": [
+    {
+      "id": "01M4ABBSKWE91JBVKZF4MZFZ35",
+      "name": "QR-T ConnorsV3 r<2 MA200 xMA5 vol>0.40 sl3.0",
+      "author": "a trader.dev user",
+      "symbol": "JTOUSDT",
+      "timeframe": "60m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M4ABBSEFJRNCK9YEJXAYS1PX",
+      "spec": "connors:2:2:200:5",
+      "asset": "JTO",
+      "logic": "Connors RSI(2) pullback: long when RSI(2) < 2 above the 200 SMA with ATR% > 0.4; exit on a close above the 5 SMA; 3 ATR stop.",
+      "changes": "Dropped the 3 ATR stop and the ATR% gate (the desk's rules are stateless on closed bars).",
+      "traderdev": {
+        "netProfitPct": 9.53,
+        "sharpe": 0.82,
+        "sortino": 0.16,
+        "maxDrawdownPct": 5.83,
+        "trades": 33,
+        "winRatePct": 60.6,
+        "from": "2026-01-01",
+        "to": "2026-10-01",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M4ABBSEFJRNCK9YEJXAYS1PX"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": 12.07,
+          "trades": 44,
+          "winRatePct": 72.7,
+          "sharpe": 0.812,
+          "maxDdPct": 6.12
+        },
+        "outOfSample": {
+          "returnPct": -3.58,
+          "trades": 20,
+          "winRatePct": 45,
+          "sharpe": -0.383,
+          "maxDdPct": 11.42
+        },
+        "doubleCost": {
+          "returnPct": -7.58,
+          "trades": 20,
+          "winRatePct": 45,
+          "sharpe": -0.808,
+          "maxDdPct": 12.52
+        },
+        "crossAsset": [
+          {
+            "asset": "SOL",
+            "returnPct": 3.06,
+            "trades": 17,
+            "winRatePct": 64.7,
+            "sharpe": 0.932,
+            "maxDdPct": 2.82
+          },
+          {
+            "asset": "BONK",
+            "returnPct": 0.81,
+            "trades": 14,
+            "winRatePct": 71.4,
+            "sharpe": 0.132,
+            "maxDdPct": 6.4
+          },
+          {
+            "asset": "WIF",
+            "returnPct": -7.47,
+            "trades": 17,
+            "winRatePct": 58.8,
+            "sharpe": -1.059,
+            "maxDdPct": 11.03
+          },
+          {
+            "asset": "JUP",
+            "returnPct": 12.61,
+            "trades": 21,
+            "winRatePct": 71.4,
+            "sharpe": 1.694,
+            "maxDdPct": 5.01
+          },
+          {
+            "asset": "RAY",
+            "returnPct": -11.2,
+            "trades": 29,
+            "winRatePct": 55.2,
+            "sharpe": -1.266,
+            "maxDdPct": 15.65
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": 7.14,
+            "trades": 18,
+            "winRatePct": 66.7,
+            "sharpe": 1.104,
+            "maxDdPct": 5.22
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS return -3.58%",
+        "OOS Sharpe -0.383",
+        "double cost -7.58%"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    {
+      "id": "01M3XXR1R3XZ6ZZ2VKJT1Y07FH",
+      "name": "Quant Master WIF 1H",
+      "author": "a trader.dev user",
+      "symbol": "WIFUSDT",
+      "timeframe": "60m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M3XXR1GFNWEGFC2M85Q96RRE",
+      "spec": "zrev:25:0.45:18",
+      "asset": "WIF",
+      "logic": "Mean reversion gated by a Hurst/OU regime: long when the close is 0.45 sd under VWMA(25) and RSI(2) ≤ 18; 0.25 ATR trailing stop.",
+      "changes": "Dropped the Hurst/OU regime gate and the trailing stop; exit at the VWMA mean instead.",
+      "traderdev": {
+        "netProfitPct": 99.88,
+        "sharpe": 6.86,
+        "sortino": 4.69,
+        "maxDrawdownPct": 11.86,
+        "trades": 457,
+        "winRatePct": 57.5,
+        "from": "2026-07-04",
+        "to": "2026-10-02",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M3XXR1GFNWEGFC2M85Q96RRE"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": -227.1,
+          "trades": 403,
+          "winRatePct": 68.2,
+          "sharpe": -1.93,
+          "maxDdPct": 229
+        },
+        "outOfSample": {
+          "returnPct": -24.18,
+          "trades": 197,
+          "winRatePct": 68,
+          "sharpe": -0.651,
+          "maxDdPct": 52.22
+        },
+        "doubleCost": {
+          "returnPct": -63.58,
+          "trades": 197,
+          "winRatePct": 66.5,
+          "sharpe": -1.71,
+          "maxDdPct": 75.23
+        },
+        "crossAsset": [
+          {
+            "asset": "SOL",
+            "returnPct": -61.86,
+            "trades": 168,
+            "winRatePct": 64.9,
+            "sharpe": -2.445,
+            "maxDdPct": 67.79
+          },
+          {
+            "asset": "BONK",
+            "returnPct": -93.04,
+            "trades": 189,
+            "winRatePct": 66.1,
+            "sharpe": -2.383,
+            "maxDdPct": 98.48
+          },
+          {
+            "asset": "JTO",
+            "returnPct": -85.29,
+            "trades": 172,
+            "winRatePct": 65.7,
+            "sharpe": -1.786,
+            "maxDdPct": 94.4
+          },
+          {
+            "asset": "JUP",
+            "returnPct": -14.52,
+            "trades": 180,
+            "winRatePct": 63.9,
+            "sharpe": -0.361,
+            "maxDdPct": 47.11
+          },
+          {
+            "asset": "RAY",
+            "returnPct": -29.51,
+            "trades": 172,
+            "winRatePct": 66.3,
+            "sharpe": -0.791,
+            "maxDdPct": 43.93
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": 17.49,
+            "trades": 193,
+            "winRatePct": 72,
+            "sharpe": 0.4,
+            "maxDdPct": 44.77
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS return -24.18%",
+        "OOS Sharpe -0.651",
+        "OOS drawdown 52.22%",
+        "double cost -63.58%"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    {
+      "id": "01M3Y95G8SMEVVK2KPDTHB499X",
+      "name": "Quant Master JUP Tuned",
+      "author": "a trader.dev user",
+      "symbol": "JUPUSDT",
+      "timeframe": "60m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M3Y95FVX0H7HBX0D0D80NGVD",
+      "spec": "zrev:25:0.6:14",
+      "asset": "JUP",
+      "logic": "Same engine as Quant Master WIF, tuned for JUP: 0.6 sd under VWMA(25), RSI(2) ≤ 14.",
+      "changes": "Dropped the regime gate and trailing stop; exit at the mean.",
+      "traderdev": {
+        "netProfitPct": 126.24,
+        "sharpe": 6.12,
+        "sortino": 4.95,
+        "maxDrawdownPct": 8.99,
+        "trades": 416,
+        "winRatePct": 51,
+        "from": "2026-07-04",
+        "to": "2026-10-02",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M3Y95FVX0H7HBX0D0D80NGVD"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": -179.9,
+          "trades": 348,
+          "winRatePct": 62.9,
+          "sharpe": -1.722,
+          "maxDdPct": 169.26
+        },
+        "outOfSample": {
+          "returnPct": -4.44,
+          "trades": 158,
+          "winRatePct": 62,
+          "sharpe": -0.113,
+          "maxDdPct": 39.57
+        },
+        "doubleCost": {
+          "returnPct": -36.04,
+          "trades": 158,
+          "winRatePct": 57.6,
+          "sharpe": -0.914,
+          "maxDdPct": 54.92
+        },
+        "crossAsset": [
+          {
+            "asset": "SOL",
+            "returnPct": -56.72,
+            "trades": 148,
+            "winRatePct": 63.5,
+            "sharpe": -2.286,
+            "maxDdPct": 63.11
+          },
+          {
+            "asset": "BONK",
+            "returnPct": -76.3,
+            "trades": 162,
+            "winRatePct": 66.7,
+            "sharpe": -2.022,
+            "maxDdPct": 82.75
+          },
+          {
+            "asset": "WIF",
+            "returnPct": -25.86,
+            "trades": 168,
+            "winRatePct": 66.7,
+            "sharpe": -0.715,
+            "maxDdPct": 52.57
+          },
+          {
+            "asset": "JTO",
+            "returnPct": -96.23,
+            "trades": 148,
+            "winRatePct": 60.8,
+            "sharpe": -2.06,
+            "maxDdPct": 99.85
+          },
+          {
+            "asset": "RAY",
+            "returnPct": -19.26,
+            "trades": 152,
+            "winRatePct": 66.4,
+            "sharpe": -0.529,
+            "maxDdPct": 40.82
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": 14.09,
+            "trades": 164,
+            "winRatePct": 68.9,
+            "sharpe": 0.33,
+            "maxDdPct": 42.44
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS return -4.44%",
+        "OOS Sharpe -0.113",
+        "OOS drawdown 39.57%",
+        "double cost -36.04%"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    {
+      "id": "01M8VR35EV6SQPV7HNV50RYWKH",
+      "name": "Meme OU-Connors v8 (probe)",
+      "author": "a trader.dev user",
+      "symbol": "1000BONKUSDT",
+      "timeframe": "60m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M8VR4BRSGDAEATQA4H72M59P",
+      "spec": "zrev:50:0.8:12",
+      "asset": "BONK",
+      "logic": "OU + Connors: long when 0.8 sd under VWMA(50), RSI(2) ≤ 12, above EMA 200, in an OU/Hurst mean-reverting regime; 0.1 ATR trail, 2 ATR stop.",
+      "changes": "Dropped the EMA 200, regime gate and stops; exit at the mean.",
+      "traderdev": {
+        "netProfitPct": 16.43,
+        "sharpe": 4.78,
+        "sortino": 1.18,
+        "maxDrawdownPct": 2.14,
+        "trades": 42,
+        "winRatePct": 59.5,
+        "from": "2026-09-03",
+        "to": "2026-12-02",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M8VR4BRSGDAEATQA4H72M59P"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": -124.67,
+          "trades": 189,
+          "winRatePct": 60.8,
+          "sharpe": -1.183,
+          "maxDdPct": 156.44
+        },
+        "outOfSample": {
+          "returnPct": -101.15,
+          "trades": 79,
+          "winRatePct": 62,
+          "sharpe": -2.684,
+          "maxDdPct": 108.3
+        },
+        "doubleCost": {
+          "returnPct": -116.95,
+          "trades": 79,
+          "winRatePct": 59.5,
+          "sharpe": -3.101,
+          "maxDdPct": 123.72
+        },
+        "crossAsset": [
+          {
+            "asset": "SOL",
+            "returnPct": -55.05,
+            "trades": 79,
+            "winRatePct": 63.3,
+            "sharpe": -2.198,
+            "maxDdPct": 64.24
+          },
+          {
+            "asset": "WIF",
+            "returnPct": 6.85,
+            "trades": 98,
+            "winRatePct": 71.4,
+            "sharpe": 0.188,
+            "maxDdPct": 37.71
+          },
+          {
+            "asset": "JTO",
+            "returnPct": -51.23,
+            "trades": 82,
+            "winRatePct": 58.5,
+            "sharpe": -1.091,
+            "maxDdPct": 74
+          },
+          {
+            "asset": "JUP",
+            "returnPct": 18.61,
+            "trades": 86,
+            "winRatePct": 73.3,
+            "sharpe": 0.489,
+            "maxDdPct": 37.53
+          },
+          {
+            "asset": "RAY",
+            "returnPct": -28.05,
+            "trades": 81,
+            "winRatePct": 64.2,
+            "sharpe": -0.808,
+            "maxDdPct": 47.41
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": 2.48,
+            "trades": 93,
+            "winRatePct": 73.1,
+            "sharpe": 0.061,
+            "maxDdPct": 47.16
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS return -101.15%",
+        "OOS Sharpe -2.684",
+        "OOS drawdown 108.3%",
+        "double cost -116.95%"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    {
+      "id": "01M2XGFFDS8W7QSG8MF0CWDA1Q",
+      "name": "EMA9+VWAP sens SMA120 ADX20 BONK 1h",
+      "author": "a trader.dev user",
+      "symbol": "1000BONKUSDT",
+      "timeframe": "60m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M2XGFF8SFFF3S5DCXT7TEV56",
+      "spec": "vwapx:9:120:20",
+      "asset": "BONK",
+      "logic": "EMA 9 crossing VWAP in the direction of SMA 120 with ADX > 20; 0.3 ATR trailing stop, 3 ATR hard stop.",
+      "changes": "Long only; VWAP anchored at the UTC day; exit on the cross back under VWAP instead of the trailing stop.",
+      "traderdev": {
+        "netProfitPct": 218.67,
+        "sharpe": 4.71,
+        "sortino": 2.39,
+        "maxDrawdownPct": 2.99,
+        "trades": 1008,
+        "winRatePct": 85.2,
+        "from": "2023-01-12",
+        "to": "2026-09-19",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M2XGFF8SFFF3S5DCXT7TEV56"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": -4.8,
+          "trades": 148,
+          "winRatePct": 40.5,
+          "sharpe": -0.073,
+          "maxDdPct": 34.96
+        },
+        "outOfSample": {
+          "returnPct": 4.73,
+          "trades": 57,
+          "winRatePct": 42.1,
+          "sharpe": 0.246,
+          "maxDdPct": 22.32
+        },
+        "doubleCost": {
+          "returnPct": -6.67,
+          "trades": 57,
+          "winRatePct": 35.1,
+          "sharpe": -0.329,
+          "maxDdPct": 27.3
+        },
+        "crossAsset": [
+          {
+            "asset": "SOL",
+            "returnPct": -24.08,
+            "trades": 78,
+            "winRatePct": 35.9,
+            "sharpe": -1.81,
+            "maxDdPct": 27.13
+          },
+          {
+            "asset": "WIF",
+            "returnPct": 18.53,
+            "trades": 55,
+            "winRatePct": 43.6,
+            "sharpe": 0.859,
+            "maxDdPct": 19.33
+          },
+          {
+            "asset": "JTO",
+            "returnPct": -13.42,
+            "trades": 91,
+            "winRatePct": 33,
+            "sharpe": -0.38,
+            "maxDdPct": 50.69
+          },
+          {
+            "asset": "JUP",
+            "returnPct": 29.96,
+            "trades": 77,
+            "winRatePct": 51.9,
+            "sharpe": 1.17,
+            "maxDdPct": 17.01
+          },
+          {
+            "asset": "RAY",
+            "returnPct": -53.73,
+            "trades": 89,
+            "winRatePct": 33.7,
+            "sharpe": -1.765,
+            "maxDdPct": 60.71
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": -43.47,
+            "trades": 94,
+            "winRatePct": 38.3,
+            "sharpe": -1.721,
+            "maxDdPct": 54.14
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS Sharpe 0.246",
+        "double cost -6.67%"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    {
+      "id": "01M3NRZPF60J8G5KQQ6D0JRNFK",
+      "name": "BRK",
+      "author": "a trader.dev user",
+      "symbol": "JTOUSDT",
+      "timeframe": "120m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M3NRZP8J3B8ZYJH8W0RVY6YW",
+      "spec": "brk:10:200:6",
+      "asset": "JTO",
+      "logic": "Volume breakout: long a close above the prior 10-bar high, above EMA 200, with volume; 2 ATR stop, 0.2 ATR trail, 6-bar time stop (2 h bars).",
+      "changes": "On 1 h bars; exit on a close under the prior 6-bar low instead of the trail and time stop; volume gate dropped.",
+      "traderdev": {
+        "netProfitPct": 66.3,
+        "sharpe": 6.51,
+        "sortino": 4.67,
+        "maxDrawdownPct": 1.77,
+        "trades": 189,
+        "winRatePct": 88.9,
+        "from": "2025-09-29",
+        "to": "2026-09-29",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M3NRZP8J3B8ZYJH8W0RVY6YW"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": -55.48,
+          "trades": 173,
+          "winRatePct": 34.1,
+          "sharpe": -0.599,
+          "maxDdPct": 89.96
+        },
+        "outOfSample": {
+          "returnPct": -40.35,
+          "trades": 84,
+          "winRatePct": 28.6,
+          "sharpe": -0.788,
+          "maxDdPct": 64.02
+        },
+        "doubleCost": {
+          "returnPct": -57.15,
+          "trades": 84,
+          "winRatePct": 26.2,
+          "sharpe": -1.116,
+          "maxDdPct": 73.5
+        },
+        "crossAsset": [
+          {
+            "asset": "SOL",
+            "returnPct": 4.5,
+            "trades": 74,
+            "winRatePct": 31.1,
+            "sharpe": 0.23,
+            "maxDdPct": 21.91
+          },
+          {
+            "asset": "BONK",
+            "returnPct": -2.29,
+            "trades": 54,
+            "winRatePct": 29.6,
+            "sharpe": -0.058,
+            "maxDdPct": 33.05
+          },
+          {
+            "asset": "WIF",
+            "returnPct": -35.86,
+            "trades": 72,
+            "winRatePct": 25,
+            "sharpe": -0.878,
+            "maxDdPct": 50.1
+          },
+          {
+            "asset": "JUP",
+            "returnPct": -19.22,
+            "trades": 93,
+            "winRatePct": 28,
+            "sharpe": -0.501,
+            "maxDdPct": 51.04
+          },
+          {
+            "asset": "RAY",
+            "returnPct": 5.06,
+            "trades": 87,
+            "winRatePct": 31,
+            "sharpe": 0.1,
+            "maxDdPct": 33.7
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": -55.67,
+            "trades": 83,
+            "winRatePct": 26.5,
+            "sharpe": -1.375,
+            "maxDdPct": 63.75
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS return -40.35%",
+        "OOS Sharpe -0.788",
+        "OOS drawdown 64.02%",
+        "double cost -57.15%"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    {
+      "id": "01M8TFEQ4GSV71ZQ4Q0HD0Q5TA",
+      "name": "audit SOL G87E mutually exclusive verification",
+      "author": "a trader.dev user",
+      "symbol": "SOLUSDT",
+      "timeframe": "60m",
+      "visibility": "public",
+      "forkedFrom": null,
+      "url": "https://mcp-api.trader.dev/backtest/01M8TFEPYYPEWYVSXQX03VJ86Q",
+      "spec": "mom:3:12:30",
+      "asset": "SOL",
+      "logic": "Long whenever the close is above its close 3, 12 or 30 bars ago (short otherwise), with a 0.5 ATR stop and 0.1 ATR trail, max 2 bars.",
+      "changes": "Long only; held while the momentum condition holds, exit when it fails. The original's 0.1 ATR trail is what drives its 25 Sharpe; a bar-close engine cannot reproduce intrabar trailing fills.",
+      "traderdev": {
+        "netProfitPct": 209.24,
+        "sharpe": 25.13,
+        "sortino": 41.73,
+        "maxDrawdownPct": 1.21,
+        "trades": 2010,
+        "winRatePct": 66,
+        "from": "2026-08-18",
+        "to": "2026-11-18",
+        "engine": "trader.dev parity engine (Bybit perp data)",
+        "viewUrl": "https://mcp-api.trader.dev/backtest/01M8TFEPYYPEWYVSXQX03VJ86Q"
+      },
+      "ours": {
+        "inSample": {
+          "returnPct": -213.07,
+          "trades": 929,
+          "winRatePct": 22.5,
+          "sharpe": -2.092,
+          "maxDdPct": 199.69
+        },
+        "outOfSample": {
+          "returnPct": -93.82,
+          "trades": 408,
+          "winRatePct": 18.1,
+          "sharpe": -3.011,
+          "maxDdPct": 105.12
+        },
+        "doubleCost": {
+          "returnPct": -175.42,
+          "trades": 408,
+          "winRatePct": 13.5,
+          "sharpe": -5.594,
+          "maxDdPct": 178.54
+        },
+        "crossAsset": [
+          {
+            "asset": "BONK",
+            "returnPct": -159.72,
+            "trades": 470,
+            "winRatePct": 23.6,
+            "sharpe": -2.956,
+            "maxDdPct": 164.73
+          },
+          {
+            "asset": "WIF",
+            "returnPct": -100.83,
+            "trades": 440,
+            "winRatePct": 23.4,
+            "sharpe": -1.862,
+            "maxDdPct": 122.27
+          },
+          {
+            "asset": "JTO",
+            "returnPct": -87.11,
+            "trades": 413,
+            "winRatePct": 22.3,
+            "sharpe": -1.131,
+            "maxDdPct": 94.11
+          },
+          {
+            "asset": "JUP",
+            "returnPct": -44.62,
+            "trades": 409,
+            "winRatePct": 20.3,
+            "sharpe": -0.766,
+            "maxDdPct": 78.67
+          },
+          {
+            "asset": "RAY",
+            "returnPct": -26.1,
+            "trades": 420,
+            "winRatePct": 23.3,
+            "sharpe": -0.386,
+            "maxDdPct": 77.96
+          },
+          {
+            "asset": "PYTH",
+            "returnPct": -112.36,
+            "trades": 452,
+            "winRatePct": 24.1,
+            "sharpe": -1.833,
+            "maxDdPct": 119.42
+          }
+        ]
+      },
+      "survived": false,
+      "failedOn": [
+        "OOS return -93.82%",
+        "OOS Sharpe -3.011",
+        "OOS drawdown 105.12%",
+        "double cost -175.42%",
+        "negative out of sample on every other asset"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    }
+  ]
+}

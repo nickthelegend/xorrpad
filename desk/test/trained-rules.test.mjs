@@ -32,3 +32,12 @@ test("every bundled strategy file verifies (hash, schema, attribution)", () => {
     for (const f of readdirSync(dir).filter(n => n.endsWith(".xorr-strategy.json"))) verifyStrategyFile(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
   }
 });
+test("ported families parse strictly and never read a later bar", () => {
+  for (const s of ["connors:2:2:200:5", "brk:10:200:6", "vwapx:9:120:20", "zrev:25:0.45:18", "mom:3:12:30"]) assert.ok(parseTrained(s), s);
+  for (const s of ["connors:2:60:200:5", "brk:1:200:6", "zrev:25:9:18", "mom:0:12:30"]) assert.equal(parseTrained(s), null, s);
+  const c = Array.from({ length: 320 }, (_, i) => ({ t: i * 3600000, open: 100 + Math.sin(i / 7) * 6, high: 101 + Math.sin(i / 7) * 6, low: 99 + Math.sin(i / 7) * 6, close: 100 + Math.sin((i + 1) / 7) * 6, volume: 500 + (i % 24) * 10 }));
+  for (const s of ["connors:2:5:200:5", "brk:10:200:6", "vwapx:9:120:20", "zrev:25:0.45:18", "mom:3:12:30"]) {
+    const full = signals(s, c);
+    for (const i of [250, 280, 310]) assert.equal(signals(s, c.slice(0, i + 1))[i], full[i], `${s} @${i}`);
+  }
+});
