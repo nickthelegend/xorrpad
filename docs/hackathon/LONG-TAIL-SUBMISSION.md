@@ -55,7 +55,7 @@ passed on every survivor in a falling market, which is also in the repo.
 |---|---|
 | GitHub (public) | `https://github.com/nickthelegend/xorrpad` |
 | Live app / demo URL | **Nick decides.** Options are `https://xorr.finance/pad` (landing) or a hosted desk with a guest link (the XOR demo, `#guest`). The desk itself runs locally against a mainnet fork; see "Run it" in the README. |
-| Video (≤ 3 min, YouTube/Loom/X) | `docs/film/xorrpad-longtail.mp4`. **Nick uploads it** unlisted and pastes the link |
+| Video (≤ 3 min, YouTube/Loom/X) | [`docs/film/xorrpad-longtail.mp4`](../film/xorrpad-longtail.mp4) (1:07, one live take on the official CoinGecko endpoints; [shot notes](../film/LONGTAIL.md)). **Nick uploads it** unlisted and pastes the link |
 | Setup | README → Run it (from a clean clone); `.env.example` lists `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `XORR_MAINNET_READ_RPC`, `XORR_LONGTAIL_USD`, `XORR_LONGTAIL_SLIPPAGE_BPS` |
 
 ## Screenshots (2–4)
@@ -65,7 +65,7 @@ passed on every survivor in a falling market, which is also in the repo.
 2. `docs/screens/longtail/02-call-filled-on-fork.jpg`: the call filled, with its fork signature.
 3. `docs/screens/longtail/03-deep-reads.jpg`: deep-read cards with CoinGecko sparklines and every check's value and
    threshold. Attributed "Data by CoinGecko".
-4. A still of the pad's decision screen from the film (`docs/film/stills/`).
+4. `docs/film/longtail-stills/pad-decision.png`: the pad's decision screen (Buy MIHAO · $3 · jupiter), rendered by the firmware UI.
 
 ## How CoinGecko data is used
 
@@ -90,8 +90,9 @@ tab, on every deep-read card and in each spoken call ("Long-tail call from CoinG
 
 ## Honest limits
 
-- **No CoinGecko key in the recorded runs.** Keyless CoinGecko refuses OHLCV and token info, so those came from
-  GeckoTerminal's public API: CoinGecko's own on-chain dataset, labelled as such.
+- **The film uses a CoinGecko Demo key on the official endpoints.** The two earlier proof files were recorded keyless:
+  there, OHLCV and token info came from GeckoTerminal's public API (CoinGecko's own on-chain dataset), labelled as such.
+- **Top holders is Analyst-only.** The Demo key refuses it (401).
 - **With the Analyst key** (`COINGECKO_PLAN=pro`), the same calls go to `pro-api.coingecko.com` and top holders are added.
 - **Fills are fork fills.** They are real transactions run by real programs, but no mainnet money moved and there is no
   traction yet.

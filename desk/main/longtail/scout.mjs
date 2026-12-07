@@ -19,7 +19,7 @@ const { Connection, PublicKey } = require("@solana/web3.js");
 export const DEFAULT_RULES = Object.freeze({
   minLiquidityUsd: 20_000, minVolume24hUsd: 25_000, maxFdvUsd: 50_000_000, minAgeHours: 2,
   minBuysH1: 10, minBuyerRatioH1: 1.0, maxChangeH1Pct: 60, maxChange24hPct: 300, minChangeM5Pct: -10,
-  maxTop10Pct: 45, maxImpactPct: 2.5, pullbackPct: 2, minHolders: 200, deepRead: 5,
+  maxTop10Pct: 45, maxImpactPct: 2.5, pullbackPct: 2, minHolders: 200, deepRead: 8,
 });
 /** Majors and stables are not the long tail. */
 export const MAJORS = new Set([jupiter.WSOL, jupiter.USDC, "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",

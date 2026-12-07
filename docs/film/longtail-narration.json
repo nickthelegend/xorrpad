@@ -1,0 +1,30 @@
+[
+ [
+  "n1",
+  "This is XOR, the agent on my trading pad. I just pressed the tail key. It's reading every new and trending Solana pool, straight from CoinGecko's on-chain API."
+ ],
+ [
+  "n2",
+  "Forty pools read. Each one is screened on CoinGecko's own numbers: liquidity, volume, age, buyers against sellers. Eight pass. Two survive the deep read."
+ ],
+ [
+  "n3",
+  "The deep read uses CoinGecko's hourly candles and holder data, the mint authority on Solana, and a Jupiter quote through that exact pool. Claude picks one, and every number it says is one it read."
+ ],
+ [
+  "n4",
+  "The call lands on the pad. Nothing fills until I hold yes."
+ ],
+ [
+  "n5",
+  "Held. Jupiter routes three dollars into the Pump dot fun pool."
+ ],
+ [
+  "n6",
+  "This is a local fork of Solana mainnet, running the real Jupiter and Pump dot fun programs. The swap is finalized, with its own signature."
+ ],
+ [
+  "n7",
+  "The XOR pad. XOR reads the long tail. Data by CoinGecko, trades on Solana."
+ ]
+]

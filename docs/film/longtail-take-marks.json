@@ -1,0 +1,96 @@
+{
+  "startedAt": "2026-12-07T11:59:02.287Z",
+  "marks": [
+    {
+      "t": 0.19,
+      "at": "2026-12-07T11:59:02.473Z",
+      "event": "desk: Long tail tab"
+    },
+    {
+      "t": 3.19,
+      "at": "2026-12-07T11:59:05.479Z",
+      "event": "pad: TAIL pressed"
+    },
+    {
+      "t": 40.45,
+      "at": "2026-12-07T11:59:42.734Z",
+      "event": "desk: look finished",
+      "discovered": 40,
+      "passed": 8,
+      "survivors": [
+        "MIHAO",
+        "QBTC"
+      ],
+      "pick": {
+        "pool": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+        "ticker": "MIHAO",
+        "reason": "Deep pool, 103 buyers versus 43 sellers last hour, mint revoked, 8.1% below recent high in uptrend.",
+        "reasonFrom": "model",
+        "modelReason": "Deep pool, 103 buyers versus 43 sellers last hour, mint revoked, 8.1% below recent high in uptrend.",
+        "conviction": 3,
+        "model": "claude-haiku-5-5"
+      }
+    },
+    {
+      "t": 49.07,
+      "at": "2026-12-07T11:59:51.354Z",
+      "event": "desk: XOR's pick"
+    },
+    {
+      "t": 49.76,
+      "at": "2026-12-07T11:59:52.046Z",
+      "event": "pad: take finished",
+      "steps": 5
+    },
+    {
+      "t": 54.68,
+      "at": "2026-12-07T11:59:56.970Z",
+      "event": "desk: deep reads"
+    },
+    {
+      "t": 61.3,
+      "at": "2026-12-07T12:00:03.590Z",
+      "event": "desk: call outcome",
+      "call": {
+        "id": "fea43d7c-6d8d-449c-98ba-957830d4fd50",
+        "at": "2026-12-07T11:59:42.360Z",
+        "ticker": "MIHAO",
+        "usd": 3,
+        "venue": "Pump.fun Amm",
+        "pool": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+        "page": "https://www.geckoterminal.com/solana/pools/Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+        "reason": "Deep pool, 103 buyers versus 43 sellers last hour, mint revoked, 8.1% below recent high in uptrend.",
+        "origin": "agent",
+        "reasonFrom": "model",
+        "price": 0.0030333297142676515,
+        "impactPct": 1.1056466218108958,
+        "state": "filled",
+        "speech": "Long-tail call from CoinGecko data: buy three dollars of MIHAO on Pump.fun Amm, through Jupiter. Deep pool, 103 buyers versus 43 sellers last hour, mint revoked, 8.1% below recent high in uptrend. Hold YES on the pad.",
+        "text": "Long tail (data by CoinGecko): BUY MIHAO $3 on Pump.fun Amm via Jupiter · Deep pool, 103 buyers versus 43 sellers last hour, mint revoked, 8.1% below recent high in uptrend. Hold YES on the pad.",
+        "signature": "5sFLVbo3wTK7rjMwbn2MGuWx7uYWuq5DoC23N1LHhkCoHA1FL8DghkpWDVG1wDEDGVHsaaZiucpuqM2WfMoPVJhD",
+        "explorer": "https://explorer.solana.com/tx/5sFLVbo3wTK7rjMwbn2MGuWx7uYWuq5DoC23N1LHhkCoHA1FL8DghkpWDVG1wDEDGVHsaaZiucpuqM2WfMoPVJhD?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+        "cluster": "localfork"
+      }
+    },
+    {
+      "t": 67.46,
+      "at": "2026-12-07T12:00:09.745Z",
+      "event": "desk: open the fill on Solana Explorer"
+    },
+    {
+      "t": 77.04,
+      "at": "2026-12-07T12:00:19.323Z",
+      "event": "explorer: tx loaded"
+    },
+    {
+      "t": 89.04,
+      "at": "2026-12-07T12:00:31.328Z",
+      "event": "explorer: instructions"
+    },
+    {
+      "t": 91.38,
+      "at": "2026-12-07T12:00:33.667Z",
+      "event": "end"
+    }
+  ]
+}

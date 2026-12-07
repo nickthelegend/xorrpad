@@ -1,0 +1,61 @@
+{
+ "total_seconds": 67.3,
+ "shots": [
+  {
+   "shot": "01-tail-pressed",
+   "source": "desk",
+   "from": 0.0,
+   "to": 11.5,
+   "seconds": 11.5,
+   "narration": "n1"
+  },
+  {
+   "shot": "02-results-land",
+   "source": "desk",
+   "from": 37.5,
+   "to": 49.0,
+   "seconds": 11.5,
+   "narration": "n2"
+  },
+  {
+   "shot": "03-pick-and-deep-reads",
+   "source": "desk",
+   "from": 49.0,
+   "to": 62.5,
+   "seconds": 13.5,
+   "narration": "n3"
+  },
+  {
+   "shot": "04-pad-decision-yes",
+   "source": "pad",
+   "from": 0.0,
+   "to": 7.3,
+   "seconds": 7.3,
+   "narration": "n4"
+  },
+  {
+   "shot": "05-call-filled",
+   "source": "desk",
+   "from": 61.0,
+   "to": 66.5,
+   "seconds": 5.5,
+   "narration": "n5"
+  },
+  {
+   "shot": "06-explorer",
+   "source": "explorer",
+   "from": 2.0,
+   "to": 12.5,
+   "seconds": 10.5,
+   "narration": "n6"
+  },
+  {
+   "shot": "07-end-card",
+   "source": "card",
+   "from": 0.0,
+   "to": 7.5,
+   "seconds": 7.5,
+   "narration": "n7"
+  }
+ ]
+}

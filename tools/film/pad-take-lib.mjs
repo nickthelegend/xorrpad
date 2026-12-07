@@ -232,6 +232,8 @@ export async function padTaker({ pad, inbox, latest, root }) {
         // does, the decision is on the pad and ✓ fills it through Jupiter on the fork. A pass is filmed as it is.
         await resting("tail-ready", { view: "home", priced: true, ms: 3000 });
         await press("tail", { anim: "scan", label: "TAIL", earconKind: "scan", send: () => pad.key("tail"), frames: 90, stillAt: 45, settle: 1500 });
+        // XOR may pass; the owner can then take a survivor from the desk. Wait up to a minute for a decision to land.
+        for (let k = 0; k < 60 && !awaiting(); k++) { await render(6); await delay(1000); }
         if (awaiting()) {
           await state("tail-decision");
           await press("tail-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
