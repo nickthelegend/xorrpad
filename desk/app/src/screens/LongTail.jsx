@@ -8,7 +8,7 @@ import { BlurWords } from "../brand/BlurWords";
 import { Icon } from "../brand/Icon";
 
 const usd = (v) => (!Number.isFinite(v) ? "—" : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(0)}k` : `$${v.toFixed(0)}`);
-const PLAN = { keyless: "CoinGecko keyless (discovery only)", demo: "CoinGecko Demo key", pro: "CoinGecko Analyst key" };
+const PLAN = { keyless: "CoinGecko · keyless (GeckoTerminal public API)", demo: "CoinGecko · Demo key", pro: "CoinGecko · Analyst key" };
 
 function Spark({ values }) {
   if (!values?.length) return null;
@@ -84,7 +84,7 @@ export function LongTail() {
                     <ul>
                       {p.checks.map((c) => (
                         <li key={c.rule} className={c.ok === true ? "ok" : c.ok === false ? "no" : "un"}>
-                          <i aria-hidden="true">{c.ok === true ? "✓" : c.ok === false ? "✗" : "–"}</i><span>{c.rule}</span><small>{String(c.value ?? "—")}{c.ok !== null ? ` · ${c.need}` : ""}</small>
+                          <i aria-hidden="true">{c.ok === true ? "✓" : c.ok === false ? "✗" : "–"}</i><span>{c.rule}</span><small>{typeof c.value === "number" ? c.value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(c.value ?? "—")}{` · ${c.need}`}</small>
                         </li>
                       ))}
                     </ul>
