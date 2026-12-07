@@ -229,12 +229,12 @@ export function keyHeadline(id, r) {
   const sig = r.signal || r.evaluation?.signal;
   if (r.evaluation && !sig) return r.evaluation.headline || "No setup";
   if (sig && r.verdict) return r.verdict.action === "REJECT" ? `${side(sig.side)} ${sig.symbol} refused` : `${side(sig.side)} ${sig.symbol} ${usd(r.verdict.sizeUsd)} · check`;
+  if (r.tail) return r.tail.headline;   // TAIL answers carry the long-tail scan as `scan`, never a SCAN answer
   if (r.scan) {
     const top = r.scan.signals?.[0], n = (r.scan.markets || []).filter(m => !m.error).length;
     return top ? `Top: ${side(top.side)} ${top.symbol}` : `No setup in ${n} markets`;
   }
   if (r.book) { const b = r.book.rows.find(x => !x.error); return `${r.book.market} ${px((b.bid + b.ask) / 2)}${b.spreadBps != null ? ` · ${b.spreadBps} bps` : ""}`; }
-  if (r.tail) return r.tail.headline;
   if (r.market && r.class) return `Market ${r.market}`;
   if (r.rejected) return "Refused";
   if (r.armed === false) { const n = r.botsStopped?.length ?? 0; return `Killed · ${n} bot${n === 1 ? "" : "s"} stopped`; }
@@ -271,9 +271,9 @@ function keySummaryRaw(id, r) {
   if (r.heldBack && r.evaluation?.signal) return `${base.toUpperCase()} · ${r.evaluation.signal.side} ${r.evaluation.signal.symbol} held back: a decision is already waiting on ✓`.slice(0, 120);
   if (r.evaluation) return `${base.toUpperCase()} · ${r.signal ? `${r.signal.side} ${r.signal.symbol} $${r.verdict?.sizeUsd} ${r.verdict?.action}${r.awaiting ? " · press ✓" : ""}` : r.evaluation.why}`.slice(0, 120);
   if (r.verdict && r.signal) return `${r.signal.side} ${r.signal.symbol} $${r.verdict.sizeUsd} ${r.verdict.action}${r.awaiting ? " · press ✓" : ""}`.slice(0, 120);
+  if (r.tail) return `TAIL · ${r.tail.summary}`.slice(0, 120);
   if (r.scan) return `SCAN · ${r.scan.summary}`.slice(0, 120);
   if (r.book) return `BOOK ${r.book.market} · ${r.book.rows.map(b => b.error ? `${b.venue} unavailable` : `${b.venue === "imperial" ? "Imperial" : "Phoenix"} ${px(b.bid)} / ${px(b.ask)}${b.spreadBps != null ? ` (${b.spreadBps} bps)` : ""}`).join(" · ")}`.slice(0, 120);
-  if (r.tail) return `TAIL · ${r.tail.summary}`.slice(0, 120);
   if (r.market && r.class) return `MARKET ${r.market}`;
   if (r.rejected) return "Refused";
   if (r.armed === false) return `KILLED · ${r.botsStopped?.length ?? 0} bots stopped`;
