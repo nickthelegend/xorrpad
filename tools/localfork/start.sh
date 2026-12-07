@@ -21,7 +21,7 @@ if ! grep -q '"solPools"' accounts/mainnet/snapshot.json 2>/dev/null; then
 fi
 # The XORR agent grant program (programs/xorr-grant), built locally with `anchor build`.
 GRANT_SO="$HERE/../../target/deploy/xorr_grant.so"
-[ -f "$GRANT_SO" ] || (cd "$HERE/../.." && anchor build -p xorr_grant >/dev/null) || { echo "Setup required: anchor build (Anchor 0.32.1)"; exit 1; }
+[ "${XORR_FORK_NO_GRANT:-}" = 1 ] || [ -f "$GRANT_SO" ] || (cd "$HERE/../.." && anchor build -p xorr_grant >/dev/null) || { echo "Setup required: anchor build (Anchor 0.32.1), or XORR_FORK_NO_GRANT=1 to leave the grant program out"; exit 1; }
 [ -f accounts/mainnet/dlmm.so ] || solana program dump -u m LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so
 MAINNET=()
 for f in accounts/mainnet/*.json; do [ "${f:t}" = snapshot.json ] || MAINNET+=(--account "${${f:t}%.json}" "$f"); done

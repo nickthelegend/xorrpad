@@ -3041,3 +3041,4 @@ summary {
 .lt-steps code { font-size: 12px; } .lt-steps small { color: var(--muted); margin-left: 6px; }
 @media (max-width: 760px) { .lt-grid { grid-template-columns: 1fr; } .lt-counts dd { font-size: 18px; } }
 .sl-list .sl-oos { color: var(--ink-2); }
+.lt-optin { color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

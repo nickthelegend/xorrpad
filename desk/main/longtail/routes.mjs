@@ -4,17 +4,18 @@
  *   POST /longtail/look     scan + pick + raise one gated call now (the pad's TAIL key does the same)
  *   POST /longtail/take {pool}   the owner takes a survivor of the last scan (XOR passed): same gate, same ✓
  *   POST /longtail/enable {maxUsd}   remember the opt-in: LONGTAIL joins the allowlist with its own per-trade cap */
+import { DEFAULT_LIMITS } from "../memory.mjs";
 export const LONGTAIL_ROUTES = { "/longtail": ["GET"], "/longtail/look": ["POST"], "/longtail/take": ["POST"], "/longtail/enable": ["POST"] };
 export function longtailRoute({ longtail, mem, note = () => {} }) {
   return async function route(url, send, body) {
-    if (url.pathname === "/longtail") return send(200, longtail.status()), true;
+    if (url.pathname === "/longtail") { const l = (await mem.recallBrief()).limits; return send(200, { ...longtail.status(), enabled: !!l?.allow?.includes("LONGTAIL"), capUsd: l?.longtail_max_usd ?? null }), true; }
     if (url.pathname === "/longtail/look") return send(200, await longtail.look({ origin: "desk" })), true;
     if (url.pathname === "/longtail/take") return send(200, await longtail.take(String(body?.pool || ""))), true;
     if (url.pathname === "/longtail/enable") {
       const maxUsd = Number(body?.maxUsd ?? 5);
       if (!(maxUsd > 0 && maxUsd <= 25)) return send(400, { error: "maxUsd must be above 0 and at most 25" }), true;
-      const limits = (await mem.recallBrief()).limits;
-      if (!limits) return send(409, { error: "Setup required: teach the desk its limits first (POST /memory/seed)" }), true;
+      // A desk that remembers no limits starts from the normal operating envelope (memory.mjs DEFAULT_LIMITS).
+      const limits = (await mem.recallBrief()).limits || DEFAULT_LIMITS;
       const next = { ...limits, allow: [...new Set([...(limits.allow || []), "LONGTAIL"])], longtail_max_usd: maxUsd };
       await mem.setReference("risk/limits", next);
       note(`long-tail calls on: up to $${maxUsd} a trade`);

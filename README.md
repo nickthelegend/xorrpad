@@ -90,22 +90,43 @@ source label says so. Calls are paced and cached, and a 429 is retried. The key 
 
 ### Run it (from a clean clone)
 
+**Quick run (no fork, nothing signs). About 2 minutes.**
+
+You need Node ≥ 20, Python 3 and an Anthropic key. XOR reads live CoinGecko and Solana data and raises its call.
+Without a fork or a wallet the call can't fill: ✓ hands it to your phone wallet, and signing on mainnet stays refused.
+
 ```bash
-cp .env.example .env            # optional: COINGECKO_API_KEY (+ COINGECKO_PLAN=pro for the Analyst key), XORR_MAINNET_READ_RPC
-# Claude: put ANTHROPIC_API_KEY in the desk (Agent tab → keys) or ~/.config/grokbot/anthropic.env
-cd desk && npm ci && npm run build:app && cd ..
-zsh tools/localfork/start.sh    # first run: keys + mainnet snapshot; then stop it: kill $(cat ../xorrpad-localfork/validator.pid)
-node --env-file=.env tools/localfork/dump-longtail.mjs 6     # snapshot today's long-tail pools + Jupiter v6
-eval "$(zsh tools/localfork/start.sh | head -1)"             # the fork, with those pools
-PAD_TOKEN=xorr-film node --env-file=.env tools/film/rig.mjs  # desk on :8710 + a paired pad simulator, fork-funded wallets
-open "http://127.0.0.1:8710/?token=xorr-film#longtail"       # Read the long tail → ✓ on the pad (or TAIL on a real pad)
-PAD_TOKEN=xorr-film node tools/localfork/longtail-proof.mjs  # the same run, recorded to docs/proof/longtail-fork.json
+cp .env.example .env                       # optional: COINGECKO_API_KEY (+ COINGECKO_PLAN=pro for the Analyst key), XORR_MAINNET_READ_RPC
+python3 -m venv .venv && .venv/bin/pip install -r desk/memory/requirements.txt   # the desk's memory
+cd desk && npm ci && npm run build:app
+PAD_TOKEN=demo npm run backend             # Claude: ANTHROPIC_API_KEY in the environment, or the desk's Agent tab → keys
+open "http://127.0.0.1:8710/?token=demo#longtail"   # Turn them on · $5 cap → Read the long tail
+```
+
+**Full run: fills through Jupiter v6 on a local mainnet fork, with a paired pad simulator.**
+
+Extra tools: the Solana CLI (3.x) and, for the pad simulator's native signer, `arduino-cli` with the Crypto and
+ArduinoJson libraries (`bash firmware/test/run.sh` builds `firmware/build/session-driver`).
+
+```bash
+XORR_FORK_NO_GRANT=1 zsh tools/localfork/start.sh        # first run: keys + mainnet snapshot; then stop it:
+kill $(cat ../xorrpad-localfork/validator.pid)
+node --env-file=.env tools/localfork/dump-longtail.mjs 6 # snapshot today's long-tail pools + Jupiter v6 and their AMMs
+eval "$(XORR_FORK_NO_GRANT=1 zsh tools/localfork/start.sh | head -1)"   # the fork, with those pools
+PAD_TOKEN=xorr-film node --env-file=.env tools/film/rig.mjs              # desk on :8710 + a paired pad simulator, fork-funded wallets
+open "http://127.0.0.1:8710/?token=xorr-film#longtail"                   # Read the long tail → Accept (✓)
+PAD_TOKEN=xorr-film node tools/localfork/longtail-proof.mjs              # the same run, recorded to docs/proof/longtail-fork.json
 ```
 
 Tests: `node --test desk/test/longtail.test.mjs` covers CoinGecko normalisation, the screen, candles and plan selection.
 
-**Proof:** [docs/proof/longtail-fork.json](docs/proof/longtail-fork.json) is a recorded run. It contains what XOR read,
-every pool's checks, its pick or pass, the decision the pad showed, ✓, and the Jupiter fill's signature on the fork.
+**Proofs:**
+- [docs/proof/longtail-call-fork.json](docs/proof/longtail-call-fork.json): XOR's own call. It read 40 pools, called QBTC,
+  the call was accepted, and it filled on the fork (`nyYSNq86…`).
+- [docs/proof/longtail-fork.json](docs/proof/longtail-fork.json): XOR passed, the owner took the survivor, and ✓ filled
+  17,100 QBTC through `JUP6…` → `pAMM…` (`4CzuJuQv…`).
+
+Each proof records what XOR read, every pool's checks, the pick, the decision and the fill.
 
 ### Also new since Dec 1 (not part of the Long Tail entry)
 

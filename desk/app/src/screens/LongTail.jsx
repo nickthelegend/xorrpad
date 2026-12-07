@@ -38,6 +38,11 @@ export function LongTail() {
           <section className="surface lt-run">
             <div className="section-title"><h2>Look now</h2><Attribution /></div>
             <p>${d.usd} a call · {d.slippageBps / 100}% slippage · {d.fork ? "fills on the local mainnet fork" : "fills on Solana mainnet"} · the pad's TAIL key does the same.</p>
+            {!d.enabled && (
+              <p className="lt-optin">Long-tail calls are off on this desk.{" "}
+                <button type="button" onClick={() => run(async () => { await api("/longtail/enable", { maxUsd: 5 }); })}>Turn them on · $5 cap a call</button>
+              </p>
+            )}
             <button className="primary" disabled={busy || d.busy} onClick={() => run(async () => { setBusy(true); try { await api("/longtail/look", {}); } finally { setBusy(false); } })}>
               {busy || d.busy ? "Reading the long tail…" : "Read the long tail"}
             </button>
