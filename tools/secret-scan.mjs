@@ -26,6 +26,7 @@ const isKeypair = bytes => {
 const RULES = [
   ["anthropic-key", /sk-ant-[A-Za-z0-9_-]{20,}/g],
   ["openai-key", /\bsk-(?:proj-)?[A-Za-z0-9]{32,}/g],
+  ["coingecko-key", /\bCG-[A-Za-z0-9]{20,}\b/g],
   ["github-token", /\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{30,}/g],
   ["aws-access-key", /\bAKIA[0-9A-Z]{16}\b/g],
   ["private-key-block", /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
