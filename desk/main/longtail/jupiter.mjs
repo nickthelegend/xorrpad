@@ -91,7 +91,13 @@ export async function build(q, owner, { endpoint = process.env.SOLANA_RPC || "ht
     const made = createdBySetup(si, owner);
     const need = swapAccounts(si).filter(k => !made.has(k) && !BUILTIN.has(k));
     const infos = await connection.getMultipleAccountsInfo(need.map(k => new PublicKey(k)));
-    const missing = need.filter((_, i) => !infos[i]);
+    let missing = need.filter((_, i) => !infos[i]);
+    // An account absent on mainnet too is one the swap creates (a user PDA, an uninitialised oracle): not a gap.
+    if (missing.length) {
+      const main = new Connection(process.env.XORR_MAINNET_READ_RPC || process.env.XORR_MAINNET_RPC || "https://api.mainnet-beta.solana.com", "confirmed");
+      const there = await main.getMultipleAccountsInfo(missing.map(k => new PublicKey(k)));
+      missing = missing.filter((_, i) => there[i]);
+    }
     if (missing.length) throw new Error(`local fork: this pool is not in the fork's snapshot (${missing.length} accounts missing, e.g. ${missing[0].slice(0, 8)}…). Snapshot it with tools/localfork/dump-longtail.mjs and restart the fork.`);
   } else {
     tables = (await Promise.all((si.addressLookupTableAddresses || []).map(a => connection.getAddressLookupTable(new PublicKey(a)).then(r => r.value)))).filter(Boolean);
