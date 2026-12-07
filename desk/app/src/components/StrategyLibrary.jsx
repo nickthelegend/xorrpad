@@ -11,6 +11,14 @@ const download = (file) => {
   a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 const pct = (v) => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` : "—");
+const num = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : "null");
+/** The out-of-sample line a strategy was judged on (null stays null). */
+function oosLine(f) {
+  const s = f.stats; if (!s) return null;
+  const o = s.outOfSample || s.portfolio?.outOfSample; if (!o) return null;
+  const label = s.mode === "portfolio" ? `out of sample, ${s.universe?.length}-asset portfolio` : s.portfolio ? "out of sample, XORR portfolio" : "out of sample";
+  return `${label}: ${pct(o.returnPct)} · Sharpe ${num(o.sharpe)} · ${o.trades ?? "null"} trades · max DD ${num(o.maxDdPct ?? o.maxDdPct, 1)}%`;
+}
 
 export function StrategyLibrary() {
   const { api, run, notify } = useDesk();
@@ -44,7 +52,8 @@ export function StrategyLibrary() {
           <ul className="sl-list">
             {d.files.map((f) => (
               <li key={f.id}>
-                <span><b>{f.title}</b><small>{f.kind === "spec" ? `${f.spec} · ${f.asset} · $${f.usdPerTrade} a trade` : `Pine · ${f.asset || ""}`} · by {f.author} · <a href={f.source?.url} target="_blank" rel="noreferrer">{f.source?.name}</a></small>
+                <span><b>{f.title}</b><small>{f.kind === "spec" ? `${f.spec} · ${f.asset} · $${f.usdPerTrade} a trade` : f.kind === "reference" ? "XORR Python engine (not run here)" : `Pine · ${f.asset || ""}`} · by {f.author} · <a href={f.source?.url} target="_blank" rel="noreferrer">{f.source?.name}</a></small>
+                  {oosLine(f) && <small className="sl-oos">{oosLine(f)}</small>}
                   {ran[f.id] && <small className="sl-ran">{ran[f.id]}</small>}</span>
                 {f.runnable ? <button type="button" onClick={() => run(async () => {
                   const r = await api("/strategies/run", { id: f.id });

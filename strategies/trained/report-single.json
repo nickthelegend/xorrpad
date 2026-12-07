@@ -1,0 +1,499 @@
+{
+  "at": "2026-12-07T11:43:40.374Z",
+  "days": 730,
+  "assets": [
+    "SOL",
+    "BTC",
+    "ETH"
+  ],
+  "grid": {
+    "rsi": 60,
+    "ema": 30,
+    "donchian": 20
+  },
+  "costs": {
+    "feePerSide": 0.001,
+    "stressPerSide": 0.002
+  },
+  "gates": {
+    "minReturnPct": 0,
+    "minSharpe": 0.3,
+    "minTrades": 20,
+    "maxDdPct": 25
+  },
+  "isFraction": 0.7,
+  "data": {
+    "SOL": {
+      "source": "Binance spot klines (data-api.binance.vision), 1h",
+      "from": "2024-12-07T12:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "BTC": {
+      "source": "Binance spot klines (data-api.binance.vision), 1h",
+      "from": "2024-12-07T12:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "ETH": {
+      "source": "Binance spot klines (data-api.binance.vision), 1h",
+      "from": "2024-12-07T12:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    }
+  },
+  "results": [
+    {
+      "asset": "SOL",
+      "family": "rsi",
+      "spec": "rsi:7:20:70",
+      "inSample": {
+        "returnPct": 9.49,
+        "trades": 100,
+        "winRatePct": 65,
+        "sharpe": 0.147,
+        "maxDdPct": 41.29,
+        "avgTradePct": 0.095
+      },
+      "outOfSample": {
+        "returnPct": -16.9,
+        "trades": 39,
+        "winRatePct": 61.5,
+        "sharpe": -0.717,
+        "maxDdPct": 35.78,
+        "avgTradePct": -0.433
+      },
+      "doubleCost": {
+        "returnPct": -24.7,
+        "trades": 39,
+        "winRatePct": 59,
+        "sharpe": -1.047,
+        "maxDdPct": 39.28,
+        "avgTradePct": -0.633
+      },
+      "crossAsset": [
+        {
+          "asset": "BTC",
+          "returnPct": -16.96,
+          "trades": 46,
+          "winRatePct": 67.4,
+          "sharpe": -0.938,
+          "maxDdPct": 37.74,
+          "avgTradePct": -0.369
+        },
+        {
+          "asset": "ETH",
+          "returnPct": -31.59,
+          "trades": 42,
+          "winRatePct": 61.9,
+          "sharpe": -1.463,
+          "maxDdPct": 42.1,
+          "avgTradePct": -0.752
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS return -16.9%",
+        "OOS Sharpe -0.717",
+        "OOS drawdown 35.78%",
+        "double cost -24.7%",
+        "negative out of sample on every other asset"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    },
+    {
+      "asset": "SOL",
+      "family": "ema",
+      "spec": "ema:48:6",
+      "inSample": {
+        "returnPct": 26.97,
+        "trades": 38,
+        "winRatePct": 65.8,
+        "sharpe": 0.521,
+        "maxDdPct": 20.52,
+        "avgTradePct": 0.71
+      },
+      "outOfSample": {
+        "returnPct": 4.63,
+        "trades": 9,
+        "winRatePct": 66.7,
+        "sharpe": 0.262,
+        "maxDdPct": 19.44,
+        "avgTradePct": 0.514
+      },
+      "doubleCost": {
+        "returnPct": 2.83,
+        "trades": 9,
+        "winRatePct": 66.7,
+        "sharpe": 0.16,
+        "maxDdPct": 19.46,
+        "avgTradePct": 0.314
+      },
+      "crossAsset": [
+        {
+          "asset": "BTC",
+          "returnPct": -6.25,
+          "trades": 4,
+          "winRatePct": 50,
+          "sharpe": -0.492,
+          "maxDdPct": 23.04,
+          "avgTradePct": -1.562
+        },
+        {
+          "asset": "ETH",
+          "returnPct": 14.67,
+          "trades": 8,
+          "winRatePct": 87.5,
+          "sharpe": 0.988,
+          "maxDdPct": 19.24,
+          "avgTradePct": 1.834
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS Sharpe 0.262",
+        "OOS trades 9"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    },
+    {
+      "asset": "SOL",
+      "family": "donchian",
+      "spec": "donchian:168:12",
+      "inSample": {
+        "returnPct": 23.15,
+        "trades": 40,
+        "winRatePct": 45,
+        "sharpe": 0.525,
+        "maxDdPct": 20.17,
+        "avgTradePct": 0.579
+      },
+      "outOfSample": {
+        "returnPct": 19.69,
+        "trades": 15,
+        "winRatePct": 53.3,
+        "sharpe": 1.358,
+        "maxDdPct": 13.59,
+        "avgTradePct": 1.312
+      },
+      "doubleCost": {
+        "returnPct": 16.69,
+        "trades": 15,
+        "winRatePct": 53.3,
+        "sharpe": 1.149,
+        "maxDdPct": 14.84,
+        "avgTradePct": 1.112
+      },
+      "crossAsset": [
+        {
+          "asset": "BTC",
+          "returnPct": 6.22,
+          "trades": 16,
+          "winRatePct": 37.5,
+          "sharpe": 0.69,
+          "maxDdPct": 8.79,
+          "avgTradePct": 0.389
+        },
+        {
+          "asset": "ETH",
+          "returnPct": 11.85,
+          "trades": 13,
+          "winRatePct": 30.8,
+          "sharpe": 0.955,
+          "maxDdPct": 15.02,
+          "avgTradePct": 0.912
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS trades 15"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    },
+    {
+      "asset": "BTC",
+      "family": "rsi",
+      "spec": "rsi:21:35:70",
+      "inSample": {
+        "returnPct": 26.73,
+        "trades": 31,
+        "winRatePct": 71,
+        "sharpe": 0.509,
+        "maxDdPct": 32.77,
+        "avgTradePct": 0.862
+      },
+      "outOfSample": {
+        "returnPct": -36.31,
+        "trades": 12,
+        "winRatePct": 66.7,
+        "sharpe": -1.67,
+        "maxDdPct": 47.99,
+        "avgTradePct": -3.025
+      },
+      "doubleCost": {
+        "returnPct": -38.71,
+        "trades": 12,
+        "winRatePct": 58.3,
+        "sharpe": -1.777,
+        "maxDdPct": 50.19,
+        "avgTradePct": -3.225
+      },
+      "crossAsset": [
+        {
+          "asset": "SOL",
+          "returnPct": -36.22,
+          "trades": 9,
+          "winRatePct": 55.6,
+          "sharpe": -1.269,
+          "maxDdPct": 50.56,
+          "avgTradePct": -4.025
+        },
+        {
+          "asset": "ETH",
+          "returnPct": -30.41,
+          "trades": 12,
+          "winRatePct": 58.3,
+          "sharpe": -1.178,
+          "maxDdPct": 47.86,
+          "avgTradePct": -2.534
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS return -36.31%",
+        "OOS Sharpe -1.67",
+        "OOS trades 12",
+        "OOS drawdown 47.99%",
+        "double cost -38.71%",
+        "negative out of sample on every other asset"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    },
+    {
+      "asset": "BTC",
+      "family": "ema",
+      "spec": "ema:168:3",
+      "inSample": {
+        "returnPct": 29.08,
+        "trades": 40,
+        "winRatePct": 77.5,
+        "sharpe": 0.746,
+        "maxDdPct": 24.59,
+        "avgTradePct": 0.727
+      },
+      "outOfSample": {
+        "returnPct": -27.18,
+        "trades": 13,
+        "winRatePct": 69.2,
+        "sharpe": -1.504,
+        "maxDdPct": 41.62,
+        "avgTradePct": -2.091
+      },
+      "doubleCost": {
+        "returnPct": -29.78,
+        "trades": 13,
+        "winRatePct": 69.2,
+        "sharpe": -1.643,
+        "maxDdPct": 43.71,
+        "avgTradePct": -2.291
+      },
+      "crossAsset": [
+        {
+          "asset": "SOL",
+          "returnPct": -17,
+          "trades": 20,
+          "winRatePct": 75,
+          "sharpe": -0.696,
+          "maxDdPct": 38.92,
+          "avgTradePct": -0.85
+        },
+        {
+          "asset": "ETH",
+          "returnPct": -31.21,
+          "trades": 15,
+          "winRatePct": 60,
+          "sharpe": -1.383,
+          "maxDdPct": 46.05,
+          "avgTradePct": -2.081
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS return -27.18%",
+        "OOS Sharpe -1.504",
+        "OOS trades 13",
+        "OOS drawdown 41.62%",
+        "double cost -29.78%",
+        "negative out of sample on every other asset"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    },
+    {
+      "asset": "BTC",
+      "family": "donchian",
+      "survived": false,
+      "why": "no in-sample setting had ≥ 30 trades and a positive return"
+    },
+    {
+      "asset": "ETH",
+      "family": "rsi",
+      "survived": false,
+      "why": "no in-sample setting had ≥ 30 trades and a positive return"
+    },
+    {
+      "asset": "ETH",
+      "family": "ema",
+      "spec": "ema:48:4",
+      "inSample": {
+        "returnPct": 11.37,
+        "trades": 55,
+        "winRatePct": 63.6,
+        "sharpe": 0.218,
+        "maxDdPct": 28.09,
+        "avgTradePct": 0.207
+      },
+      "outOfSample": {
+        "returnPct": -12.33,
+        "trades": 13,
+        "winRatePct": 69.2,
+        "sharpe": -0.701,
+        "maxDdPct": 24.48,
+        "avgTradePct": -0.949
+      },
+      "doubleCost": {
+        "returnPct": -14.93,
+        "trades": 13,
+        "winRatePct": 61.5,
+        "sharpe": -0.848,
+        "maxDdPct": 26.7,
+        "avgTradePct": -1.149
+      },
+      "crossAsset": [
+        {
+          "asset": "SOL",
+          "returnPct": -8.36,
+          "trades": 17,
+          "winRatePct": 64.7,
+          "sharpe": -0.418,
+          "maxDdPct": 22.27,
+          "avgTradePct": -0.492
+        },
+        {
+          "asset": "BTC",
+          "returnPct": -24.78,
+          "trades": 7,
+          "winRatePct": 57.1,
+          "sharpe": -1.725,
+          "maxDdPct": 33.77,
+          "avgTradePct": -3.541
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS return -12.33%",
+        "OOS Sharpe -0.701",
+        "OOS trades 13",
+        "double cost -14.93%",
+        "negative out of sample on every other asset"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    },
+    {
+      "asset": "ETH",
+      "family": "donchian",
+      "spec": "donchian:336:12",
+      "inSample": {
+        "returnPct": 20.36,
+        "trades": 33,
+        "winRatePct": 39.4,
+        "sharpe": 0.692,
+        "maxDdPct": 16.08,
+        "avgTradePct": 0.617
+      },
+      "outOfSample": {
+        "returnPct": 11.47,
+        "trades": 6,
+        "winRatePct": 33.3,
+        "sharpe": 1.049,
+        "maxDdPct": 10.95,
+        "avgTradePct": 1.912
+      },
+      "doubleCost": {
+        "returnPct": 10.27,
+        "trades": 6,
+        "winRatePct": 33.3,
+        "sharpe": 0.94,
+        "maxDdPct": 11.34,
+        "avgTradePct": 1.712
+      },
+      "crossAsset": [
+        {
+          "asset": "SOL",
+          "returnPct": 23.84,
+          "trades": 9,
+          "winRatePct": 55.6,
+          "sharpe": 1.762,
+          "maxDdPct": 8.52,
+          "avgTradePct": 2.649
+        },
+        {
+          "asset": "BTC",
+          "returnPct": 7.26,
+          "trades": 10,
+          "winRatePct": 30,
+          "sharpe": 0.863,
+          "maxDdPct": 8.9,
+          "avgTradePct": 0.726
+        }
+      ],
+      "survived": false,
+      "failedOn": [
+        "OOS trades 6"
+      ],
+      "window": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519,
+        "inSampleBars": 12263
+      }
+    }
+  ],
+  "survivors": []
+}

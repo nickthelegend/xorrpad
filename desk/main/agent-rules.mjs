@@ -4,6 +4,7 @@
  * Pure functions over real observed prices. The desk scheduler (agent-desk.mjs) reads the prices,
  * calls these, and acts on what fires. Nothing here reads the network or trades. */
 import { BOOK } from "./strategies.mjs";
+import { parseTrained, latestSignal } from "./trained-rules.mjs";
 import { AGENT_KINDS, evaluate } from "./agents.mjs";
 
 export const PRICE_ASSETS = ["SOL", "BTC", "ETH"];
@@ -97,6 +98,8 @@ export function parseStrategy(s) {
   if (type === "book" && BOOK[a] && b === undefined) return { type, name: a, spec: v };
   if (type === "bot" && AGENT_KINDS.includes(a) && b === undefined) return { type, name: a, spec: v };
   if (type === "level" && ["below", "above"].includes(a) && Number.isFinite(Number(b)) && Number(b) > 0) return { type, name: a, level: Number(b), spec: v };
+  const tr = parseTrained(v);
+  if (tr) return { type: "trained", name: tr.type, rule: tr, spec: v };
   fail(`unknown strategy ${v}: use book:<${Object.keys(BOOK).join("|")}>, bot:<${AGENT_KINDS.join("|")}>, level:below:<usd> or level:above:<usd>`);
 }
 export function strategyCatalog() {
@@ -111,6 +114,13 @@ export function evalStrategy(spec, { assetName, price, candles = null, state = {
     if (st.name === "below" && price <= st.level) return { side: "buy", reason: `${assetName} ${fmtUsd(price)} at or below ${fmtUsd(st.level)}`, confidence: 0.6 };
     if (st.name === "above" && price >= st.level) return { side: "sell", reason: `${assetName} ${fmtUsd(price)} at or above ${fmtUsd(st.level)}`, confidence: 0.6 };
     return null;
+  }
+  if (st.type === "trained") {
+    if (!candles?.length) throw new Error(`Setup required: hourly candles for ${assetName}`);
+    const bar = candles.at(-1).time ?? candles.at(-1).t ?? candles.length;
+    if (state.lastBar === bar) return null;
+    const s = latestSignal(st.spec, candles);
+    return s ? { ...s, bar } : { none: true, bar };
   }
   if (st.type === "book") {
     if (!candles?.length) throw new Error(`Setup required: hourly candles for ${assetName}`);

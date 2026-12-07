@@ -1,0 +1,22 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "spec",
+    "title": "XORR agent: yield",
+    "author": "XORR (agent roster)",
+    "spec": "bot:yield",
+    "asset": "SOL",
+    "usdPerTrade": 3,
+    "cooldownMin": 60,
+    "notes": "One of the first XORR's six agent kinds, ported to the desk's agents.mjs. Deterministic: it reads the market and memory and returns a signal or nothing.",
+    "source": {
+      "kind": "xorr",
+      "name": "XORR agent roster",
+      "url": "https://github.com/nickthelegend/xorrpad/blob/main/desk/main/agents.mjs",
+      "attribution": "The first XORR's agent kinds",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:42.526Z"
+  },
+  "sha256": "309617e03ce232d3051e1fd0457120dd5c1dad79c92e577a51593e67534c0d8d"
+}

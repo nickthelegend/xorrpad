@@ -9,13 +9,28 @@
  *   POST /strategies/mcp/import {url, strategyId}   a public strategy from a known MCP source, as a file */
 import { StrategyLibrary, exportStrategy, evaluateOnce, mcpTools, importFromMcp, publicLeaderboard, MCP_SOURCES } from "./strategy-files.mjs";
 import { History } from "./history.mjs";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { propose } from "./propose.mjs";
 
 export const STRATEGY_ROUTES = { "/strategies/library": ["GET"], "/strategies/export": ["POST"], "/strategies/import": ["POST"], "/strategies/file": ["GET"],
   "/strategies/run": ["POST"], "/strategies/mcp/tools": ["GET"], "/strategies/mcp/import": ["POST"] };
 
+/** The book that ships with the repo (strategies/): the first XORR's survivors and agent kinds, and what XORR trained. */
+function bundled() {
+  const root = fileURLToPath(new URL("../../strategies/", import.meta.url)), out = [];
+  for (const sub of ["xorr", "trained"]) {
+    let names = []; try { names = readdirSync(path.join(root, sub)).filter(f => f.endsWith(".xorr-strategy.json")); } catch { continue; }
+    for (const f of names) out.push(JSON.parse(readFileSync(path.join(root, sub, f), "utf8")));
+  }
+  return out;
+}
+
 export function strategyDesk({ dir, mem, signals, state, note = () => {} }) {
   const lib = new StrategyLibrary({ dir });
+  // Seed the library with the bundled book (idempotent: files are kept by their hash).
+  for (const f of bundled()) { try { lib.save(f); } catch (e) { note(`bundled strategy refused: ${e.message}`); } }
   return async function route(url, send, body) {
     const p = url.pathname;
     if (p === "/strategies/library") {

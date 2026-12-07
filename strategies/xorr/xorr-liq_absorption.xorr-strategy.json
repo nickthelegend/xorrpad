@@ -1,0 +1,105 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "reference",
+    "title": "XORR book: Liq Absorption",
+    "author": "XORR (first engine, Python)",
+    "family": "Liquidation Flow",
+    "strategyId": "liq_absorption",
+    "engine": "the first XORR's Python engine (backend/strategies/liq_perf_v2.py, strategy \"liq_absorption\")",
+    "about": "Liquidation-flow perp strategies (moon-dev / piranha class), long/short. Three archetypes, all driven by cascade detection (real liq feed live, kline proxy for backtest), all regime-disciplined and shadow-tested by default: liq_reversion_perp  (A4 \"Liq-Imbalance Reversion\", mean-rev) — FADE the flush: a big LONG-liquidation cascade (down flush) in an uptrend = buy the forced-selling dip; mirror for shorts. The user's #1 pick. liq_zscore_perp     (cont1 \"Cascade Z-score\", continuation) — FOLLOW the flush when liq volume z-scores >= threshold: the cascade has momentum. liq_relspike_perp   (cont5",
+    "stats": {
+      "single": {
+        "inSample": {
+          "returnPct": 0.26,
+          "maxDdPct": 0.43,
+          "sharpe": 0.44,
+          "expectancyR": 0.0828,
+          "trades": 13
+        },
+        "outOfSample": {
+          "returnPct": -0.03,
+          "maxDdPct": 0.19,
+          "sharpe": -0.187,
+          "expectancyR": 0.0055,
+          "trades": 8
+        }
+      },
+      "portfolio": {
+        "inSample": {
+          "returnPct": -0.19,
+          "maxDdPct": 2.38,
+          "sharpe": -0.053,
+          "expectancyR": 0.0141,
+          "trades": 118,
+          "winRate": 53.39,
+          "profitFactor": 1.051,
+          "feesUsd": 1.42
+        },
+        "outOfSample": {
+          "returnPct": 0.69,
+          "maxDdPct": 1.65,
+          "sharpe": 0.376,
+          "sortino": 0.101,
+          "expectancyR": 0.0471,
+          "trades": 80,
+          "winRate": 53.75,
+          "wins": 43,
+          "losses": 37,
+          "profitFactor": 1.283,
+          "feesUsd": 0.96,
+          "avgWinUsd": 0.1242,
+          "avgLossUsd": -0.1125,
+          "bestTradePct": 7.04,
+          "worstTradePct": -3.13,
+          "avgHoldBars": 7.6
+        }
+      },
+      "doubleCommission": {
+        "expectancyR": 0.0279,
+        "returnPct": -0.27
+      },
+      "sensitivity": {
+        "label": "3/5",
+        "expectancyR": [
+          0.1627,
+          0.0212,
+          0.0471,
+          -0.0166,
+          -0.0048
+        ]
+      },
+      "crossAsset": [
+        {
+          "asset": "ETH",
+          "expectancyR": 0.0584
+        },
+        {
+          "asset": "SOL",
+          "expectancyR": -0.1559
+        }
+      ],
+      "failedOn": [
+        "BTC-only n=8 (judged on portfolio)"
+      ],
+      "note": "Both splits as the gauntlet recorded them; judged on the portfolio (out-of-sample is the column that counts)."
+    },
+    "window": {
+      "interval": "1h",
+      "bars": 4000,
+      "universe": 20,
+      "sizeUsd": 1000
+    },
+    "source": {
+      "kind": "xorr",
+      "name": "XORR research book (first engine)",
+      "url": "https://github.com/nickthelegend/xorr-solana/blob/main/server/src/strategies/library.json",
+      "attribution": "xorr paper-trading research engine",
+      "method": "walk-forward gauntlet: in-sample and out-of-sample splits, a five-point parameter sweep, a double-commission stress test and a cross-asset check",
+      "caveat": "These are backtests, not a live track record. The engine that produced them traded on paper only. Two strategies in this book looked profitable on a single split and inverted once tested properly, which is what the out-of-sample column and the survives flag exist to show.",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:42.518Z"
+  },
+  "sha256": "8eddd831992d5dbc35fa1920010d34d2b15c959b903ea4775b982e0656795fd3"
+}

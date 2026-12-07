@@ -1,0 +1,22 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "spec",
+    "title": "XORR agent: grid",
+    "author": "XORR (agent roster)",
+    "spec": "bot:grid",
+    "asset": "SOL",
+    "usdPerTrade": 3,
+    "cooldownMin": 60,
+    "notes": "One of the first XORR's six agent kinds, ported to the desk's agents.mjs. Deterministic: it reads the market and memory and returns a signal or nothing.",
+    "source": {
+      "kind": "xorr",
+      "name": "XORR agent roster",
+      "url": "https://github.com/nickthelegend/xorrpad/blob/main/desk/main/agents.mjs",
+      "attribution": "The first XORR's agent kinds",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:42.526Z"
+  },
+  "sha256": "4c3cf4e4eea64c6867c95a352d9dca95adf1d39908d716e80423293d8ac52cd6"
+}

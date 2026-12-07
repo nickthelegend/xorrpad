@@ -1,0 +1,105 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "reference",
+    "title": "XORR book: B100 Geom 4",
+    "author": "XORR (first engine, Python)",
+    "family": "Breadth-100",
+    "strategyId": "b100_geom_4",
+    "engine": "the first XORR's Python engine (backend/strategies/breadth100.py, strategy \"b100_geom_4\")",
+    "about": "One hundred further strategies, across ten mechanism families. A hundred strategies is only worth testing if they are a hundred *ideas*. Ten near-duplicates of one rule produce ten correlated results and one piece of information, so the book below is organised by the data dimension each family reads. Within a family the variants differ by horizon or threshold, which is honest parameterisation — and the gauntlet's Sens test exists precisely to separate a real edge from a lucky parameter value. | family | dimension read                                   | n  | |--------|-------------------------",
+    "stats": {
+      "single": {
+        "inSample": {
+          "returnPct": 0.71,
+          "maxDdPct": 0.18,
+          "sharpe": 1.634,
+          "expectancyR": 0.0605,
+          "trades": 4
+        },
+        "outOfSample": {
+          "returnPct": -0.12,
+          "maxDdPct": 0.24,
+          "sharpe": -1.407,
+          "expectancyR": -0.0184,
+          "trades": 2
+        }
+      },
+      "portfolio": {
+        "inSample": {
+          "returnPct": -3.18,
+          "maxDdPct": 8.8,
+          "sharpe": -0.394,
+          "expectancyR": -0.0032,
+          "trades": 188,
+          "winRate": 51.06,
+          "profitFactor": 0.923,
+          "feesUsd": 2.27
+        },
+        "outOfSample": {
+          "returnPct": 0.19,
+          "maxDdPct": 3.19,
+          "sharpe": 0.098,
+          "sortino": 0.01,
+          "expectancyR": 0.0048,
+          "trades": 27,
+          "winRate": 48.15,
+          "wins": 13,
+          "losses": 14,
+          "profitFactor": 1.098,
+          "feesUsd": 0.32,
+          "avgWinUsd": 0.3009,
+          "avgLossUsd": -0.2544,
+          "bestTradePct": 11.06,
+          "worstTradePct": -8.73,
+          "avgHoldBars": 7.9
+        }
+      },
+      "doubleCommission": {
+        "expectancyR": 0.0028,
+        "returnPct": -0.13
+      },
+      "sensitivity": {
+        "label": "5/5",
+        "expectancyR": [
+          0.0048,
+          0.0048,
+          0.0048,
+          0.0048,
+          0.0048
+        ]
+      },
+      "crossAsset": [
+        {
+          "asset": "ETH",
+          "expectancyR": 0.0114
+        },
+        {
+          "asset": "SOL",
+          "expectancyR": -0.0081
+        }
+      ],
+      "failedOn": [
+        "BTC-only n=2 (judged on portfolio)"
+      ],
+      "note": "Both splits as the gauntlet recorded them; judged on the portfolio (out-of-sample is the column that counts)."
+    },
+    "window": {
+      "interval": "1h",
+      "bars": 4000,
+      "universe": 20,
+      "sizeUsd": 1000
+    },
+    "source": {
+      "kind": "xorr",
+      "name": "XORR research book (first engine)",
+      "url": "https://github.com/nickthelegend/xorr-solana/blob/main/server/src/strategies/library.json",
+      "attribution": "xorr paper-trading research engine",
+      "method": "walk-forward gauntlet: in-sample and out-of-sample splits, a five-point parameter sweep, a double-commission stress test and a cross-asset check",
+      "caveat": "These are backtests, not a live track record. The engine that produced them traded on paper only. Two strategies in this book looked profitable on a single split and inverted once tested properly, which is what the out-of-sample column and the survives flag exist to show.",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:42.518Z"
+  },
+  "sha256": "5873cec8ac28f4671e14cce585a11948e95e7b371db77bce7de64bf6cbd4d685"
+}

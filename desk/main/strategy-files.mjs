@@ -6,6 +6,8 @@
  *   "spec"  a strategy this desk runs: book:<name> | bot:<kind> | level:below|above:<usd> (agent-rules.mjs), on `asset`;
  *   "pine"  a strategy from another engine (trader.dev Pine Script v6), kept with its source and attribution. The desk
  *           does not translate Pine, so it is stored and shown, not run.
+ *   "reference"  a strategy whose logic lives in another engine (the first XORR's Python book), kept with its measured
+ *           walk-forward results so the library can show what survived; not run here.
  * Every body carries `source` (where it came from, the link, the attribution, the terms as read).
  *
  * Run once: the strategy reads real hourly candles (history.mjs) and, when it fires, raises ONE gated decision that waits
@@ -44,6 +46,7 @@ export function verifyStrategyFile(file) {
   str(b.title, 80, "title"); str(b.author, 80, "author");
   if (!b.source?.name || !b.source?.url) throw new Error("strategy file: source name and url are required (attribution)");
   if (b.kind === "spec") { parseStrategy(b.spec); str(b.asset, 16, "asset"); return { ...file, runnable: true }; }
+  if (b.kind === "reference") { str(b.engine, 200, "engine"); return { ...file, runnable: false, why: `logic lives in ${b.engine}; kept with its measured results, not run by this desk yet` }; }
   if (b.kind === "pine") { str(b.pineSource, 200_000, "pineSource"); return { ...file, runnable: false, why: "Pine Script from another engine: kept with its attribution; this desk runs book, bot and level specs" }; }
   throw new Error(`strategy file: unknown kind ${b.kind}`);
 }

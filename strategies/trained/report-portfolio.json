@@ -1,0 +1,339 @@
+{
+  "at": "2026-12-07T11:45:13.144Z",
+  "days": 730,
+  "universe": [
+    "SOL",
+    "BTC",
+    "ETH",
+    "JUP",
+    "BONK",
+    "WIF",
+    "RAY",
+    "JTO",
+    "PYTH"
+  ],
+  "grid": {
+    "rsi": 60,
+    "ema": 30,
+    "donchian": 20
+  },
+  "costs": {
+    "feePerSide": 0.001,
+    "stressPerSide": 0.002
+  },
+  "gates": {
+    "minReturnPct": 0,
+    "minSharpe": 0.3,
+    "minTrades": 30,
+    "maxDdPct": 25,
+    "minPositiveShare": 0.5
+  },
+  "isFraction": 0.7,
+  "window": {
+    "SOL": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "BTC": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "ETH": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "JUP": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "BONK": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "WIF": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "RAY": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "JTO": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    },
+    "PYTH": {
+      "from": "2024-12-07T12:00:00.000Z",
+      "split": "2026-05-02T11:00:00.000Z",
+      "to": "2026-12-07T10:59:59.999Z",
+      "bars": 17519
+    }
+  },
+  "results": [
+    {
+      "family": "rsi",
+      "spec": "rsi:21:25:50",
+      "inSample": {
+        "returnPct": 12.53,
+        "trades": 158,
+        "winRatePct": 60.8,
+        "sharpe": 0.399,
+        "maxDdPct": 16.03,
+        "avgTradePct": 0.713
+      },
+      "outOfSample": {
+        "returnPct": 7.76,
+        "trades": 73,
+        "winRatePct": 67.1,
+        "sharpe": 0.69,
+        "maxDdPct": 8.01,
+        "avgTradePct": 0.956
+      },
+      "doubleCost": {
+        "returnPct": 6.13,
+        "trades": 73,
+        "winRatePct": 63,
+        "sharpe": 0.546,
+        "maxDdPct": 8.12,
+        "avgTradePct": 0.756
+      },
+      "perAsset": [
+        {
+          "asset": "SOL",
+          "returnPct": 2.49,
+          "trades": 9,
+          "winRatePct": 66.7,
+          "sharpe": 0.164,
+          "maxDdPct": 19.58,
+          "avgTradePct": 0.276
+        },
+        {
+          "asset": "BTC",
+          "returnPct": -19.66,
+          "trades": 8,
+          "winRatePct": 62.5,
+          "sharpe": -1.456,
+          "maxDdPct": 31.53,
+          "avgTradePct": -2.457
+        },
+        {
+          "asset": "ETH",
+          "returnPct": -5.97,
+          "trades": 11,
+          "winRatePct": 45.5,
+          "sharpe": -0.369,
+          "maxDdPct": 27.78,
+          "avgTradePct": -0.542
+        },
+        {
+          "asset": "JUP",
+          "returnPct": 8.76,
+          "trades": 6,
+          "winRatePct": 50,
+          "sharpe": 0.579,
+          "maxDdPct": 13.71,
+          "avgTradePct": 1.46
+        },
+        {
+          "asset": "BONK",
+          "returnPct": 22.56,
+          "trades": 10,
+          "winRatePct": 90,
+          "sharpe": 1.265,
+          "maxDdPct": 10.32,
+          "avgTradePct": 2.256
+        },
+        {
+          "asset": "WIF",
+          "returnPct": 31.51,
+          "trades": 10,
+          "winRatePct": 90,
+          "sharpe": 1.705,
+          "maxDdPct": 9.18,
+          "avgTradePct": 3.151
+        },
+        {
+          "asset": "RAY",
+          "returnPct": 6.03,
+          "trades": 8,
+          "winRatePct": 62.5,
+          "sharpe": 0.387,
+          "maxDdPct": 19.83,
+          "avgTradePct": 0.753
+        },
+        {
+          "asset": "JTO",
+          "returnPct": 17.51,
+          "trades": 7,
+          "winRatePct": 71.4,
+          "sharpe": 1.053,
+          "maxDdPct": 8.21,
+          "avgTradePct": 2.502
+        },
+        {
+          "asset": "PYTH",
+          "returnPct": 6.57,
+          "trades": 4,
+          "winRatePct": 50,
+          "sharpe": 0.502,
+          "maxDdPct": 9.62,
+          "avgTradePct": 1.643
+        }
+      ],
+      "positiveAssets": 7,
+      "survived": true,
+      "failedOn": []
+    },
+    {
+      "family": "ema",
+      "spec": "ema:12:8",
+      "inSample": {
+        "returnPct": 13.49,
+        "trades": 71,
+        "winRatePct": 64.8,
+        "sharpe": 0.569,
+        "maxDdPct": 11.76,
+        "avgTradePct": 1.71
+      },
+      "outOfSample": {
+        "returnPct": 1.02,
+        "trades": 14,
+        "winRatePct": 71.4,
+        "sharpe": 0.181,
+        "maxDdPct": 6.39,
+        "avgTradePct": 0.654
+      },
+      "doubleCost": {
+        "returnPct": 0.71,
+        "trades": 14,
+        "winRatePct": 64.3,
+        "sharpe": 0.125,
+        "maxDdPct": 6.4,
+        "avgTradePct": 0.454
+      },
+      "perAsset": [
+        {
+          "asset": "SOL",
+          "returnPct": 0.56,
+          "trades": 1,
+          "winRatePct": 100,
+          "sharpe": 0.091,
+          "maxDdPct": 6.7,
+          "avgTradePct": 0.561
+        },
+        {
+          "asset": "BTC",
+          "returnPct": 0.72,
+          "trades": 1,
+          "winRatePct": 100,
+          "sharpe": 0.12,
+          "maxDdPct": 8.57,
+          "avgTradePct": 0.72
+        },
+        {
+          "asset": "ETH",
+          "returnPct": 0,
+          "trades": 0,
+          "winRatePct": null,
+          "sharpe": 0,
+          "maxDdPct": 0,
+          "avgTradePct": null
+        },
+        {
+          "asset": "JUP",
+          "returnPct": -3.6,
+          "trades": 2,
+          "winRatePct": 50,
+          "sharpe": -0.399,
+          "maxDdPct": 14.42,
+          "avgTradePct": -1.799
+        },
+        {
+          "asset": "BONK",
+          "returnPct": -0.2,
+          "trades": 1,
+          "winRatePct": 0,
+          "sharpe": -0.028,
+          "maxDdPct": 7.92,
+          "avgTradePct": -0.2
+        },
+        {
+          "asset": "WIF",
+          "returnPct": -2.8,
+          "trades": 1,
+          "winRatePct": 0,
+          "sharpe": -0.312,
+          "maxDdPct": 11.76,
+          "avgTradePct": -2.801
+        },
+        {
+          "asset": "RAY",
+          "returnPct": 1.54,
+          "trades": 1,
+          "winRatePct": 100,
+          "sharpe": 0.215,
+          "maxDdPct": 8.35,
+          "avgTradePct": 1.537
+        },
+        {
+          "asset": "JTO",
+          "returnPct": 2.62,
+          "trades": 4,
+          "winRatePct": 75,
+          "sharpe": 0.261,
+          "maxDdPct": 8.39,
+          "avgTradePct": 0.655
+        },
+        {
+          "asset": "PYTH",
+          "returnPct": 10.31,
+          "trades": 3,
+          "winRatePct": 100,
+          "sharpe": 1.571,
+          "maxDdPct": 4.44,
+          "avgTradePct": 3.437
+        }
+      ],
+      "positiveAssets": 5,
+      "survived": false,
+      "failedOn": [
+        "OOS Sharpe 0.181",
+        "OOS trades 14"
+      ]
+    },
+    {
+      "family": "donchian",
+      "survived": false,
+      "why": "no in-sample setting had ≥ 60 pooled trades and a positive return"
+    }
+  ],
+  "survivors": [
+    {
+      "spec": "rsi:21:25:50",
+      "outOfSample": {
+        "returnPct": 7.76,
+        "trades": 73,
+        "winRatePct": 67.1,
+        "sharpe": 0.69,
+        "maxDdPct": 8.01,
+        "avgTradePct": 0.956
+      }
+    }
+  ]
+}

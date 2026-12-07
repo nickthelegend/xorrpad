@@ -1,0 +1,208 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "spec",
+    "title": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL",
+    "author": "XORR (trained on this desk)",
+    "spec": "rsi:21:25:50",
+    "asset": "SOL",
+    "usdPerTrade": 3,
+    "cooldownMin": 60,
+    "notes": "Judged on a 9-asset portfolio (SOL, BTC, ETH, JUP, BONK, WIF, RAY, JTO, PYTH), Binance 1h, 2024-12-07 → 2026-12-07. Pooled out-of-sample: 7.76% on flat $1,000 trades per asset, Sharpe 0.69, 73 trades, max drawdown 8.01%. SOL alone out of sample: 2.49% over 9 trades. A backtest, not a track record.",
+    "stats": {
+      "mode": "portfolio",
+      "universe": [
+        "SOL",
+        "BTC",
+        "ETH",
+        "JUP",
+        "BONK",
+        "WIF",
+        "RAY",
+        "JTO",
+        "PYTH"
+      ],
+      "inSample": {
+        "returnPct": 12.53,
+        "trades": 158,
+        "winRatePct": 60.8,
+        "sharpe": 0.399,
+        "maxDdPct": 16.03,
+        "avgTradePct": 0.713
+      },
+      "outOfSample": {
+        "returnPct": 7.76,
+        "trades": 73,
+        "winRatePct": 67.1,
+        "sharpe": 0.69,
+        "maxDdPct": 8.01,
+        "avgTradePct": 0.956
+      },
+      "doubleCost": {
+        "returnPct": 6.13,
+        "trades": 73,
+        "winRatePct": 63,
+        "sharpe": 0.546,
+        "maxDdPct": 8.12,
+        "avgTradePct": 0.756
+      },
+      "perAssetOutOfSample": [
+        {
+          "asset": "SOL",
+          "returnPct": 2.49,
+          "trades": 9,
+          "winRatePct": 66.7,
+          "sharpe": 0.164,
+          "maxDdPct": 19.58,
+          "avgTradePct": 0.276
+        },
+        {
+          "asset": "BTC",
+          "returnPct": -19.66,
+          "trades": 8,
+          "winRatePct": 62.5,
+          "sharpe": -1.456,
+          "maxDdPct": 31.53,
+          "avgTradePct": -2.457
+        },
+        {
+          "asset": "ETH",
+          "returnPct": -5.97,
+          "trades": 11,
+          "winRatePct": 45.5,
+          "sharpe": -0.369,
+          "maxDdPct": 27.78,
+          "avgTradePct": -0.542
+        },
+        {
+          "asset": "JUP",
+          "returnPct": 8.76,
+          "trades": 6,
+          "winRatePct": 50,
+          "sharpe": 0.579,
+          "maxDdPct": 13.71,
+          "avgTradePct": 1.46
+        },
+        {
+          "asset": "BONK",
+          "returnPct": 22.56,
+          "trades": 10,
+          "winRatePct": 90,
+          "sharpe": 1.265,
+          "maxDdPct": 10.32,
+          "avgTradePct": 2.256
+        },
+        {
+          "asset": "WIF",
+          "returnPct": 31.51,
+          "trades": 10,
+          "winRatePct": 90,
+          "sharpe": 1.705,
+          "maxDdPct": 9.18,
+          "avgTradePct": 3.151
+        },
+        {
+          "asset": "RAY",
+          "returnPct": 6.03,
+          "trades": 8,
+          "winRatePct": 62.5,
+          "sharpe": 0.387,
+          "maxDdPct": 19.83,
+          "avgTradePct": 0.753
+        },
+        {
+          "asset": "JTO",
+          "returnPct": 17.51,
+          "trades": 7,
+          "winRatePct": 71.4,
+          "sharpe": 1.053,
+          "maxDdPct": 8.21,
+          "avgTradePct": 2.502
+        },
+        {
+          "asset": "PYTH",
+          "returnPct": 6.57,
+          "trades": 4,
+          "winRatePct": 50,
+          "sharpe": 0.502,
+          "maxDdPct": 9.62,
+          "avgTradePct": 1.643
+        }
+      ],
+      "costs": "10 bps a side (20 bps round trip); double cost 20 bps a side",
+      "sizing": "flat $1,000 a trade per asset"
+    },
+    "window": {
+      "SOL": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "BTC": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "ETH": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "JUP": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "BONK": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "WIF": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "RAY": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "JTO": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      },
+      "PYTH": {
+        "from": "2024-12-07T12:00:00.000Z",
+        "split": "2026-05-02T11:00:00.000Z",
+        "to": "2026-12-07T10:59:59.999Z",
+        "bars": 17519
+      }
+    },
+    "gates": {
+      "minReturnPct": 0,
+      "minSharpe": 0.3,
+      "minTrades": 30,
+      "maxDdPct": 25,
+      "minPositiveShare": 0.5
+    },
+    "source": {
+      "kind": "trained",
+      "name": "XORR trainer (tools/train/train-portfolio.mjs)",
+      "url": "https://github.com/nickthelegend/xorrpad/tree/main/tools/train",
+      "attribution": "Trained by XORR, Dec 2026, on Binance public klines",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:13.143Z"
+  },
+  "sha256": "3f2b5b6ee19236d63877e83f0b413740a5f86e452464f923de338732fc7e461d"
+}

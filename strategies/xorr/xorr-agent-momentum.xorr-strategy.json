@@ -1,0 +1,22 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "spec",
+    "title": "XORR agent: momentum",
+    "author": "XORR (agent roster)",
+    "spec": "bot:momentum",
+    "asset": "SOL",
+    "usdPerTrade": 3,
+    "cooldownMin": 60,
+    "notes": "One of the first XORR's six agent kinds, ported to the desk's agents.mjs. Deterministic: it reads the market and memory and returns a signal or nothing.",
+    "source": {
+      "kind": "xorr",
+      "name": "XORR agent roster",
+      "url": "https://github.com/nickthelegend/xorrpad/blob/main/desk/main/agents.mjs",
+      "attribution": "The first XORR's agent kinds",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:42.526Z"
+  },
+  "sha256": "08a04261faf71a5a5329913ecb198edabf9bf15f02751ad56094b95757dddc46"
+}

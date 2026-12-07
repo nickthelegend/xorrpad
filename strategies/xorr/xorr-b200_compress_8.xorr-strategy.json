@@ -1,0 +1,105 @@
+{
+  "schema": "xorrpad.strategy/v1",
+  "body": {
+    "kind": "reference",
+    "title": "XORR book: B200 Compress 8",
+    "author": "XORR (first engine, Python)",
+    "family": "Breadth-200",
+    "strategyId": "b200_compress_8",
+    "engine": "the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_compress_8\")",
+    "about": "A second hundred strategies, across ten mechanism families not yet used. `breadth100.py` covered dislocation, volatility, volume, geometry, oscillator, trend, channel, sequence, multi-timeframe and statistical. Repeating any of those would produce correlated results and no new information, so this file reads ten dimensions none of them touch. | family | dimension read                                        | n  | |--------|-------------------------------------------------------|----| | K session   | UTC hour and session handover                    | 10 | | L gap       | bar-to-bar gaps, and wh",
+    "stats": {
+      "single": {
+        "inSample": {
+          "returnPct": -0.19,
+          "maxDdPct": 0.35,
+          "sharpe": -0.579,
+          "expectancyR": -0.0015,
+          "trades": 18
+        },
+        "outOfSample": {
+          "returnPct": -0.07,
+          "maxDdPct": 0.21,
+          "sharpe": -0.498,
+          "expectancyR": -0.0007,
+          "trades": 9
+        }
+      },
+      "portfolio": {
+        "inSample": {
+          "returnPct": 0.84,
+          "maxDdPct": 1.24,
+          "sharpe": 0.505,
+          "expectancyR": 0.0062,
+          "trades": 67,
+          "winRate": 50.75,
+          "profitFactor": 1.49,
+          "feesUsd": 0.81
+        },
+        "outOfSample": {
+          "returnPct": 0.52,
+          "maxDdPct": 0.58,
+          "sharpe": 0.654,
+          "sortino": 0.079,
+          "expectancyR": 0.0073,
+          "trades": 33,
+          "winRate": 51.52,
+          "wins": 17,
+          "losses": 16,
+          "profitFactor": 1.629,
+          "feesUsd": 0.4,
+          "avgWinUsd": 0.1091,
+          "avgLossUsd": -0.0712,
+          "bestTradePct": 4.58,
+          "worstTradePct": -4.89,
+          "avgHoldBars": 7.6
+        }
+      },
+      "doubleCommission": {
+        "expectancyR": 0.0053,
+        "returnPct": 0.12
+      },
+      "sensitivity": {
+        "label": "5/5",
+        "expectancyR": [
+          0.0073,
+          0.0073,
+          0.0073,
+          0.0073,
+          0.0073
+        ]
+      },
+      "crossAsset": [
+        {
+          "asset": "ETH",
+          "expectancyR": 0.0102
+        },
+        {
+          "asset": "SOL",
+          "expectancyR": -0.0218
+        }
+      ],
+      "failedOn": [
+        "BTC-only n=9 (judged on portfolio)"
+      ],
+      "note": "Both splits as the gauntlet recorded them; judged on the portfolio (out-of-sample is the column that counts)."
+    },
+    "window": {
+      "interval": "1h",
+      "bars": 4000,
+      "universe": 20,
+      "sizeUsd": 1000
+    },
+    "source": {
+      "kind": "xorr",
+      "name": "XORR research book (first engine)",
+      "url": "https://github.com/nickthelegend/xorr-solana/blob/main/server/src/strategies/library.json",
+      "attribution": "xorr paper-trading research engine",
+      "method": "walk-forward gauntlet: in-sample and out-of-sample splits, a five-point parameter sweep, a double-commission stress test and a cross-asset check",
+      "caveat": "These are backtests, not a live track record. The engine that produced them traded on paper only. Two strategies in this book looked profitable on a single split and inverted once tested properly, which is what the out-of-sample column and the survives flag exist to show.",
+      "license": "MIT"
+    },
+    "createdAt": "2026-12-07T11:45:42.517Z"
+  },
+  "sha256": "ac6ca2cc886059a7a4df74eaac2eacf0bbb9b132ed0d19fee7e892a490717b1c"
+}
