@@ -80,6 +80,7 @@ import { route as agentRoute, ROUTES as AGENT_ROUTES, bindAgentDesk } from './ag
 import { route as bookRoute, ROUTES as BOOK_ROUTES } from './books/routes.mjs';
 import { GuestPasses } from './guest.mjs';
 import { guestDesk, GUEST_ROUTES } from './guest-routes.mjs';
+import { strategyDesk, STRATEGY_ROUTES } from './strategy-routes.mjs';
 import { AgentDesk } from './agent-desk.mjs';
 
 /** Solana venues share the same read-only interface. */
@@ -238,6 +239,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     onKey:(id,options) => onKey(mem,id,options,signals,executor),
     transcribe:async pcm => { if(!Buffer.isBuffer(pcm)||!pcm.length||pcm.length%2)throw Object.assign(new Error('send 16 kHz mono 16-bit PCM'),{status:400}); return sttProvider()==='deepgram' ? deepgram.transcribe(pcm) : stt(pcmToWav(pcm)); },
     speak:text => padSpeech(text) });
+  // Downloadable strategies: export, import (files or an MCP source), run once through the gate (strategy-files.mjs).
+  const strategyRoute = strategyDesk({ dir:executor.dir, mem, signals, state, note });
   let speechTail=Promise.resolve();
   // The first 512-byte PCM chunk also carries the text reply.
   const speakReply = raw => {
@@ -476,6 +479,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     // Venue router: Phoenix, Jupiter spot + Prediction, Pacifica (venue-routes.mjs); agent alerts, rules, bots and the
     // strategy market (agent-routes.mjs). Each owns exactly the paths in its ROUTES table.
     if (Object.hasOwn(GUEST_ROUTES, url.pathname) && await guestRoute(url, req, send, body, req.headers['x-guest-token'])) return;
+    if (Object.hasOwn(STRATEGY_ROUTES, url.pathname)) {
+      try { if (await strategyRoute(url, send, body)) return; }
+      catch (e) { const m = String(e.message || e); return send(m.startsWith('Setup required:') ? 503 : 400, { error: m, ...(m.startsWith('Setup required:') ? { status: 'Setup required' } : {}) }); }
+    }
     for (const [table, handler] of [[VENUE_ROUTES, venueRoute], [AGENT_ROUTES, agentRoute], [BOOK_ROUTES, bookRoute]]) {
       if (!Object.hasOwn(table, url.pathname)) continue;
       try { if (await handler(url, send, body)) return; }
@@ -1425,7 +1432,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
-  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES, ...GUEST_ROUTES,
+  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES, ...GUEST_ROUTES, ...STRATEGY_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 

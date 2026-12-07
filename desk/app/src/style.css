@@ -2998,3 +2998,14 @@ summary {
 .guest-share-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .guest-share-list li { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .guest-share-list li span { display: flex; flex-direction: column; min-width: 0; } .guest-share-list small { color: var(--muted); }
+/* Strategy library (components/StrategyLibrary.jsx). */
+.strategy-library { margin-top: 20px; }
+.strategy-library h3 { font-size: 14px; font-weight: 500; color: var(--muted); margin: 18px 0 6px; }
+.sl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sl-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--raised); }
+.sl-list li > span { display: flex; flex-direction: column; min-width: 0; }
+.sl-list small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.sl-list .sl-ran { color: var(--accent); }
+.sl-import { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 8px; }
+.sl-import input { max-width: 220px; }
+.sl-empty, .sl-setup, .sl-note { color: var(--muted); font-size: 13px; }

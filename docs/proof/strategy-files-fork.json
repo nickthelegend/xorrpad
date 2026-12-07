@@ -1,0 +1,246 @@
+{
+  "what": "Strategy files on the film rig desk (local mainnet fork) and the trader.dev MCP source",
+  "at": "2026-12-07T11:20:09.614Z",
+  "steps": [
+    {
+      "name": "library",
+      "at": "2026-12-07T11:20:07.832Z",
+      "status": 200,
+      "builtins": 12,
+      "files": 0,
+      "traderdevLeaderboard": [
+        {
+          "id": "01M8TFEQ4GSV71ZQ4Q0HD0Q5TA",
+          "name": "audit SOL G87E mutually exclusive verification",
+          "symbol": "SOLUSDT",
+          "timeframe": "60",
+          "netProfitPct": 209.23794003,
+          "sharpe": 25.12575695,
+          "maxDrawdownPct": 1.20552807,
+          "trades": 2010,
+          "winRatePct": 65.97014925,
+          "from": "2026-08-18",
+          "to": "2026-11-18",
+          "link": "https://mcp-api.trader.dev/backtest/01M8TFEPYYPEWYVSXQX03VJ86Q"
+        },
+        {
+          "id": "01M7QRDGWE9TTQKVMFQH0PVCSS",
+          "name": "SOL G87E mutually exclusive verification",
+          "symbol": "SOLUSDT",
+          "timeframe": "60",
+          "netProfitPct": 209.23794003,
+          "sharpe": 25.12575695,
+          "maxDrawdownPct": 1.20552807,
+          "trades": 2010,
+          "winRatePct": 65.97014925,
+          "from": "2026-08-18",
+          "to": "2026-11-18",
+          "link": "https://mcp-api.trader.dev/backtest/01M7QRDGNNNPW3XFG05ERH5R52"
+        },
+        {
+          "id": "01M7QRC3ZHSTFB0XKYPTT85XS2",
+          "name": "RVT G87E — original (baseline)",
+          "symbol": "SOLUSDT",
+          "timeframe": "60",
+          "netProfitPct": 209.23794003,
+          "sharpe": 25.12575695,
+          "maxDrawdownPct": 1.20552807,
+          "trades": 2010,
+          "winRatePct": 65.97014925,
+          "from": "2026-08-18",
+          "to": "2026-11-18",
+          "link": "https://mcp-api.trader.dev/backtest/01M7QRC3N05V29PPK43HVMA3EF"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://mcp.trader.dev/mcp",
+          "name": "trader.dev",
+          "keyed": false,
+          "setup": "Setup required: TRADERDEV_API_KEY. trader.dev's MCP tools need a pk_ API key: sign in at https://trader.dev (Google or email), create an API key in the dashboard (or with its create_api_key tool), then put TRADERDEV_API_KEY=pk_… in xorrpad/.env and restart the desk."
+        }
+      ]
+    },
+    {
+      "name": "trader.dev MCP tools (no key needed to list)",
+      "at": "2026-12-07T11:20:08.631Z",
+      "status": 200,
+      "server": {
+        "name": "traderdev-backtester",
+        "version": "0.2.1"
+      },
+      "count": 49,
+      "strategyTools": [
+        "list_strategies",
+        "get_strategy",
+        "create_strategy",
+        "update_strategy",
+        "delete_strategy",
+        "promote_strategy",
+        "demote_strategy",
+        "search_strategies",
+        "fork_strategy",
+        "pause_strategy",
+        "resume_strategy",
+        "parse_strategy_inputs",
+        "optimize_strategy"
+      ]
+    },
+    {
+      "name": "trader.dev import (reads Pine source)",
+      "at": "2026-12-07T11:20:08.635Z",
+      "status": 503,
+      "body": {
+        "error": "Setup required: TRADERDEV_API_KEY. trader.dev's MCP tools need a pk_ API key: sign in at https://trader.dev (Google or email), create an API key in the dashboard (or with its create_api_key tool), then put TRADERDEV_API_KEY=pk_… in xorrpad/.env and restart the desk.",
+        "status": "Setup required"
+      }
+    },
+    {
+      "name": "export a desk strategy as a file",
+      "at": "2026-12-07T11:20:08.637Z",
+      "status": 200,
+      "schema": "xorrpad.strategy/v1",
+      "sha256": "94eb289b23068efd7bb03b67463340b1c781c5a90fc2185238e33ab6a0c20f98",
+      "body": {
+        "kind": "spec",
+        "title": "SOL accumulate (any price)",
+        "author": "XORR desk",
+        "spec": "level:below:1000000",
+        "asset": "SOL",
+        "usdPerTrade": 3,
+        "cooldownMin": 60,
+        "notes": "",
+        "source": {
+          "kind": "xorrpad",
+          "name": "xorrpad desk",
+          "url": "https://github.com/nickthelegend/xorrpad",
+          "attribution": "XORR measured-edge book (desk/main/strategies.mjs)",
+          "license": "MIT"
+        },
+        "createdAt": "2026-12-07T11:20:08.637Z"
+      }
+    },
+    {
+      "name": "import an edited copy (refused)",
+      "at": "2026-12-07T11:20:08.639Z",
+      "status": 400,
+      "body": {
+        "error": "strategy file hash does not match its body: it was edited or corrupted"
+      }
+    },
+    {
+      "name": "import the file",
+      "at": "2026-12-07T11:20:08.642Z",
+      "status": 200,
+      "body": {
+        "id": "94eb289b23068efd",
+        "title": "SOL accumulate (any price)",
+        "author": "XORR desk",
+        "kind": "spec",
+        "spec": "level:below:1000000",
+        "asset": "SOL",
+        "usdPerTrade": 3,
+        "source": {
+          "kind": "xorrpad",
+          "name": "xorrpad desk",
+          "url": "https://github.com/nickthelegend/xorrpad",
+          "attribution": "XORR measured-edge book (desk/main/strategies.mjs)",
+          "license": "MIT"
+        },
+        "runnable": true,
+        "why": null,
+        "sha256": "94eb289b23068efd7bb03b67463340b1c781c5a90fc2185238e33ab6a0c20f98",
+        "stats": null
+      }
+    },
+    {
+      "name": "import a book strategy file",
+      "at": "2026-12-07T11:20:08.646Z",
+      "status": 200,
+      "body": {
+        "id": "4e1f187458ad6e61",
+        "title": "book:deep_stretch_reversion on SOL",
+        "author": "XORR desk",
+        "kind": "spec",
+        "spec": "book:deep_stretch_reversion",
+        "asset": "SOL",
+        "usdPerTrade": 3,
+        "source": {
+          "kind": "xorrpad",
+          "name": "xorrpad desk",
+          "url": "https://github.com/nickthelegend/xorrpad",
+          "attribution": "XORR measured-edge book (desk/main/strategies.mjs)",
+          "license": "MIT"
+        },
+        "runnable": true,
+        "why": null,
+        "sha256": "4e1f187458ad6e61997c0e20265d80c01db559dd2fc217dc7f666967b7cb86ff",
+        "stats": null
+      }
+    },
+    {
+      "name": "run the book strategy once (real hourly candles)",
+      "at": "2026-12-07T11:20:08.650Z",
+      "status": 200,
+      "body": {
+        "fired": false,
+        "why": "book:deep_stretch_reversion on SOL: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · SOL / USDC · Orca",
+          "bars": 300,
+          "price": 62.161242554291334
+        }
+      }
+    },
+    {
+      "name": "run the level strategy once",
+      "at": "2026-12-07T11:20:08.914Z",
+      "status": 200,
+      "body": {
+        "fired": true,
+        "side": "buy",
+        "reason": "SOL $62.161 at or below $1000000.00",
+        "confidence": 0.6,
+        "signal": {
+          "id": "a66ae61a-5589-458c-b9cd-c18ff101e531",
+          "state": "awaiting",
+          "verdict": "EXECUTE",
+          "sizeUsd": 3,
+          "why": "manual acceptance required"
+        }
+      }
+    },
+    {
+      "name": "owner accepts the decision",
+      "at": "2026-12-07T11:20:09.612Z",
+      "status": 200,
+      "state": "accepted",
+      "execution": {
+        "ok": true,
+        "receipt": {
+          "signalId": "a66ae61a-5589-458c-b9cd-c18ff101e531",
+          "signature": "51A9Qg6AtNnv2ov75ZXs1Kt7YfGhCSRhE84pRrLpTxxRMCWr67gEkXEsu64HLtxA28V45SyruuKmrUUu1wzNvDtK",
+          "explorer": "https://explorer.solana.com/tx/51A9Qg6AtNnv2ov75ZXs1Kt7YfGhCSRhE84pRrLpTxxRMCWr67gEkXEsu64HLtxA28V45SyruuKmrUUu1wzNvDtK?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+          "cluster": "localfork",
+          "venue": "meteora",
+          "usd": 3,
+          "confirmedAt": "2026-12-07T11:20:09.598Z"
+        }
+      }
+    },
+    {
+      "name": "outcome",
+      "at": "2026-12-07T11:20:09.614Z",
+      "state": "executed",
+      "receipt": {
+        "signalId": "a66ae61a-5589-458c-b9cd-c18ff101e531",
+        "signature": "51A9Qg6AtNnv2ov75ZXs1Kt7YfGhCSRhE84pRrLpTxxRMCWr67gEkXEsu64HLtxA28V45SyruuKmrUUu1wzNvDtK",
+        "explorer": "https://explorer.solana.com/tx/51A9Qg6AtNnv2ov75ZXs1Kt7YfGhCSRhE84pRrLpTxxRMCWr67gEkXEsu64HLtxA28V45SyruuKmrUUu1wzNvDtK?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+        "cluster": "localfork",
+        "venue": "meteora",
+        "usd": 3,
+        "confirmedAt": "2026-12-07T11:20:09.598Z"
+      }
+    }
+  ]
+}

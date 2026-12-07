@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDesk, useRead, State, Empty, Field } from "../core";
 import { Icon } from "../brand/Icon";
 import { BlurWords } from "../brand/BlurWords";
+import { StrategyLibrary } from "../components/StrategyLibrary";
 
 const usd = (n) => (Number.isFinite(n) ? "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
 const short = (s) => (s ? s.slice(0, 4) + "…" + s.slice(-4) : "");
@@ -533,6 +534,7 @@ export function Autopilot() {
           <AgentBoard board={board} label={label} onChange={() => setTick((n) => n + 1)} />
         </div>
       )}
+      <StrategyLibrary />
     </section>
   );
 }
