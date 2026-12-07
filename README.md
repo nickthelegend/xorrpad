@@ -16,6 +16,106 @@ a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 
+## New since Dec 1: XOR reads the long tail (CoinGecko × Solana)
+
+> **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** This feature is new, built from Dec 7, 2026 and
+> separate from the v1 pad below. It lives in [`desk/main/longtail/`](desk/main/longtail) and the desk's **Long tail** tab,
+> and the pad's **TAIL** key triggers it. Data by [CoinGecko](https://www.coingecko.com/en/api).
+
+Every hour, hundreds of new Solana pools appear, and almost all of them are traps. XOR, the pad's agent, reads them
+so you don't have to:
+
+1. **Discover.** It pulls CoinGecko's trending pools and new pools for Solana.
+2. **Screen.** Every pool goes through plain rules on CoinGecko's own numbers:
+   - liquidity ≥ $20k and 24 h volume ≥ $25k;
+   - FDV ≤ $50M, so it really is the long tail;
+   - pool age ≥ 2 h;
+   - buyers ≥ sellers in the last hour;
+   - no vertical run (≤ +60% in 1 h, ≤ +300% in 24 h);
+   - not dumping in the last 5 minutes;
+   - a SOL or USDC pair on a DEX Jupiter routes.
+
+   Each failed rule is counted on screen ("19 failed liquidity, 20 failed pool age …").
+3. **Deep read** of the five best survivors:
+   - CoinGecko **hourly OHLCV** gives the 6 h trend, the distance from the 24 h high and a sparkline;
+   - CoinGecko **token info** gives holder count and top-10 share;
+   - **Solana mainnet RPC** confirms the mint and freeze authority are revoked;
+   - a **Jupiter quote** through that pool gives the price impact at your stake.
+4. **Decide.** Claude gets only the survivors, as cards of numbers it read, and either calls **one** small buy or passes.
+   - Every number in its spoken reason must be one the scout read. If not, the reason is rebuilt from the card.
+   - When XOR passes, you can still take a survivor yourself: the same gate and the same ✓ apply.
+5. **Speak and gate.** The call is spoken aloud: "Long-tail call from CoinGecko data: buy three dollars of … on Pump.fun Amm,
+   through Jupiter … Hold YES on the pad."
+   - It goes through the desk's gate: LONGTAIL opt-in with its own cap, daily cap and cooldowns.
+   - It shows on the pad as a decision.
+6. **✓ fills it** through **Jupiter v6**, on the exact pool the call was made on. ✗ declines it and journals the decline.
+
+### How the CoinGecko API is used
+
+| Endpoint | What XOR does with it | Where it shows (attributed "Data by CoinGecko") |
+|---|---|---|
+| `GET /onchain/networks/solana/trending_pools` | discovery | Long tail tab: pools read, rule counts |
+| `GET /onchain/networks/solana/new_pools` | discovery of pools minutes old | same |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` | 24 hourly candles: 6 h trend, 24 h change, distance from the high, green hours | deep-read cards (sparkline + checks), Claude's card |
+| `GET /onchain/networks/solana/tokens/{mint}/info` | holder count, top-10 holder share, GT score | deep-read checks, Claude's card |
+| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | top holders (Analyst plan only) | used when `COINGECKO_PLAN=pro` |
+
+**Plans** ([`coingecko.mjs`](desk/main/longtail/coingecko.mjs)) are chosen by `COINGECKO_API_KEY` and `COINGECKO_PLAN`:
+
+| Plan | Endpoint | Rate | Notes |
+|---|---|---|---|
+| Analyst | `pro-api.coingecko.com` | 500 calls/min | adds top holders |
+| Demo | `api.coingecko.com` | 30 calls/min | |
+| No key | `api.coingecko.com` | shared per IP | refuses OHLCV and token info |
+
+Without a key, those refused reads come from the same CoinGecko on-chain dataset on GeckoTerminal's public API, and the
+source label says so. Calls are paced and cached, and a 429 is retried. The key is read by name and never logged or committed.
+
+### How Solana is used
+
+- **Reads (mainnet):**
+  - each candidate's mint account (authorities, decimals, token program);
+  - holder concentration via `getTokenLargestAccounts`, used when CoinGecko has no distribution and `XORR_MAINNET_READ_RPC`
+    supports it (Helius, Triton and QuickNode do; the public endpoint rate-limits it).
+- **Trades: Jupiter v6, one hop on the called pool.**
+  - [`longtail/jupiter.mjs`](desk/main/longtail/jupiter.mjs) builds an unsigned v0 transaction from Jupiter's swap-instructions API.
+  - The desk's session wallet signs it only after ✓, with a single-use permit bound to that exact message.
+- **Local mainnet fork with the real programs.**
+  - [`tools/localfork/dump-longtail.mjs`](tools/localfork/dump-longtail.mjs) snapshots, in one mainnet slot, every account the
+    called pools' swaps read: pools, vaults, mints, configs, fee accounts.
+  - It also dumps the programs the fork lacks: **Jupiter v6**, Raydium AMM v4, Pump.fun AMM, Orca Whirlpools.
+  - Fills there are real transactions with real signatures, run by those programs' own mainnet bytecode.
+  - A pool that isn't in the snapshot is refused with that reason; nothing pretends to fill.
+- **On mainnet** the same path signs only with `XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS`. This entry uses no mainnet money.
+
+### Run it (from a clean clone)
+
+```bash
+cp .env.example .env            # optional: COINGECKO_API_KEY (+ COINGECKO_PLAN=pro for the Analyst key), XORR_MAINNET_READ_RPC
+# Claude: put ANTHROPIC_API_KEY in the desk (Agent tab → keys) or ~/.config/grokbot/anthropic.env
+cd desk && npm ci && npm run build:app && cd ..
+zsh tools/localfork/start.sh    # first run: keys + mainnet snapshot; then stop it: kill $(cat ../xorrpad-localfork/validator.pid)
+node --env-file=.env tools/localfork/dump-longtail.mjs 6     # snapshot today's long-tail pools + Jupiter v6
+eval "$(zsh tools/localfork/start.sh | head -1)"             # the fork, with those pools
+PAD_TOKEN=xorr-film node --env-file=.env tools/film/rig.mjs  # desk on :8710 + a paired pad simulator, fork-funded wallets
+open "http://127.0.0.1:8710/?token=xorr-film#longtail"       # Read the long tail → ✓ on the pad (or TAIL on a real pad)
+PAD_TOKEN=xorr-film node tools/localfork/longtail-proof.mjs  # the same run, recorded to docs/proof/longtail-fork.json
+```
+
+Tests: `node --test desk/test/longtail.test.mjs` covers CoinGecko normalisation, the screen, candles and plan selection.
+
+**Proof:** [docs/proof/longtail-fork.json](docs/proof/longtail-fork.json) is a recorded run. It contains what XOR read,
+every pool's checks, its pick or pass, the decision the pad showed, ✓, and the Jupiter fill's signature on the fork.
+
+### Also new since Dec 1 (not part of the Long Tail entry)
+
+- **Order books:**
+  - [Imperial](docs/venues/IMPERIAL.md) perps: 343 markets and a live L2 book.
+  - Orca, Raydium CLMM and Meteora DLMM pools drawn as ladders beside Phoenix.
+  - The pad's BOOK key.
+- **XOR demo:** a shareable guest link to talk to the agent and take its calls ([proof](docs/proof/guest-demo-fork.json)).
+- **Downloadable strategy files** and the [trader.dev MCP importer](docs/venues/TRADER-DEV-MCP.md) ([proof](docs/proof/strategy-files-fork.json)).
+
 ## xorrpad v1 is open source (MIT)
 
 We didn't make it to Breakpoint 26, so we built something that sits on your desk, shouts at you and helps you trade.

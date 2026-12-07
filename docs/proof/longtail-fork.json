@@ -1,0 +1,196 @@
+{
+  "what": "Long-tail agent on the film rig: CoinGecko on-chain data -> scout -> Claude -> gated call -> Jupiter v6 fill on the local mainnet fork",
+  "at": "2026-12-07T11:39:40.391Z",
+  "steps": [
+    {
+      "name": "owner opts in (LONGTAIL, $5 cap)",
+      "at": "2026-12-07T11:39:26.042Z",
+      "status": 200
+    },
+    {
+      "name": "XOR reads the long tail",
+      "at": "2026-12-07T11:39:39.110Z",
+      "ok": true,
+      "raised": false,
+      "error": null,
+      "discovered": 40,
+      "passedScreen": 6,
+      "survivors": [
+        "QBTC"
+      ],
+      "rejectedBy": {
+        "pairs with SOL or USDC": 6,
+        "long tail (not a major)": 6,
+        "a ticker XOR can say": 6,
+        "buyers vs sellers (1 h)": 10,
+        "not a vertical run (24 h)": 4,
+        "FDV": 4,
+        "liquidity": 20,
+        "24 h volume": 20,
+        "pool age": 20,
+        "buys in the last hour": 13,
+        "not dumping now (5 min)": 5,
+        "not a vertical chase (1 h)": 4
+      },
+      "pick": {
+        "pass": true,
+        "reason": "Only one pool survived, and I'm passing. Daily volume is about 12 times liquidity, which looks like churn, and the $27,117 pool is thin for even a $3 stake.",
+        "model": "claude-haiku-5-5"
+      },
+      "deep": [
+        {
+          "name": "AVA / SOL",
+          "dex": "raydium",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-15.3",
+            "top 10 holders=76.8077"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "STONK / SOL",
+          "dex": "orca",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-1.5"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "mihao / SOL",
+          "dex": "pumpswap",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-0.6"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "STRK / USDC",
+          "dex": "meteora",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-8.2",
+            "mint authority revoked=active",
+            "top 10 holders=57.028"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "QBTC / SOL",
+          "dex": "pumpswap",
+          "pass": true,
+          "failed": [],
+          "unchecked": []
+        }
+      ],
+      "sources": {
+        "text": "Data by CoinGecko",
+        "url": "https://www.coingecko.com/en/api",
+        "endpoints": [
+          "onchain/networks/solana/trending_pools",
+          "onchain/networks/solana/new_pools",
+          "onchain/networks/solana/pools/{pool}/ohlcv/hour",
+          "onchain/networks/solana/tokens/{mint}/info"
+        ]
+      }
+    },
+    {
+      "name": "XOR passed; the owner takes the first survivor",
+      "at": "2026-12-07T11:39:39.384Z",
+      "ok": true,
+      "error": null,
+      "call": {
+        "id": "39e92469-a13f-4780-99ee-81db579011cc",
+        "at": "2026-12-07T11:39:39.383Z",
+        "ticker": "QBTC",
+        "usd": 3,
+        "venue": "Pump.fun Amm",
+        "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "page": "https://www.geckoterminal.com/solana/pools/8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "reason": "18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour.",
+        "origin": "owner",
+        "reasonFrom": "the scout's numbers (you took it)",
+        "price": 0.0001734560348009801,
+        "impactPct": 0.47563917036449493,
+        "state": "awaiting",
+        "speech": "You took QBTC from the long tail: buy three dollars on Pump.fun Amm, through Jupiter. 18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour. Hold YES on the pad.",
+        "text": "Long tail (data by CoinGecko): BUY QBTC $3 on Pump.fun Amm via Jupiter · 18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour. Hold YES on the pad."
+      }
+    },
+    {
+      "name": "the decision the pad shows",
+      "at": "2026-12-07T11:39:39.386Z",
+      "trusted": {
+        "fee": "unknown",
+        "market": "QBTC",
+        "price": "0.0001734560348009801",
+        "side": "buy",
+        "signalId": "39e92469-a13f-4780-99ee-81db579011cc",
+        "size": "3",
+        "venue": "jupiter"
+      },
+      "fingerprint": "HCdGbz",
+      "reason": "CoinGecko long tail (you took it): 18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour.",
+      "longtail": {
+        "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "cgPool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "mint": "6XEE4YaxNArfMdh9KMqen9UgpwuMSCydY2mB5o31pump",
+        "quoteMint": "So11111111111111111111111111111111111111112",
+        "dex": "pumpswap",
+        "decimals": 6,
+        "name": "QBTC / SOL",
+        "page": "https://www.geckoterminal.com/solana/pools/8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa"
+      },
+      "route": {
+        "label": "Pump.fun Amm",
+        "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "impactPct": 0.47563917036449493,
+        "quotePriceUsd": 62.34832646405843
+      }
+    },
+    {
+      "name": "✓ (accept with the displayed fingerprint)",
+      "at": "2026-12-07T11:39:40.388Z",
+      "status": 200,
+      "state": "accepted",
+      "execution": {
+        "ok": true,
+        "receipt": {
+          "signalId": "39e92469-a13f-4780-99ee-81db579011cc",
+          "signature": "4CzuJuQv9duaHaScJCrEsUFMmJDgmfzm2CjyycctqUnEk9hVWBdpthmQQ8SR253f1xrSfWbnZrmSFZobFk7FCawD",
+          "explorer": "https://explorer.solana.com/tx/4CzuJuQv9duaHaScJCrEsUFMmJDgmfzm2CjyycctqUnEk9hVWBdpthmQQ8SR253f1xrSfWbnZrmSFZobFk7FCawD?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+          "cluster": "localfork",
+          "venue": "jupiter",
+          "usd": 3,
+          "confirmedAt": "2026-12-07T11:39:40.378Z"
+        }
+      }
+    },
+    {
+      "name": "outcome",
+      "at": "2026-12-07T11:39:40.391Z",
+      "call": {
+        "id": "39e92469-a13f-4780-99ee-81db579011cc",
+        "at": "2026-12-07T11:39:39.383Z",
+        "ticker": "QBTC",
+        "usd": 3,
+        "venue": "Pump.fun Amm",
+        "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "page": "https://www.geckoterminal.com/solana/pools/8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+        "reason": "18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour.",
+        "origin": "owner",
+        "reasonFrom": "the scout's numbers (you took it)",
+        "price": 0.0001734560348009801,
+        "impactPct": 0.47563917036449493,
+        "state": "filled",
+        "speech": "You took QBTC from the long tail: buy three dollars on Pump.fun Amm, through Jupiter. 18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour. Hold YES on the pad.",
+        "text": "Long tail (data by CoinGecko): BUY QBTC $3 on Pump.fun Amm via Jupiter · 18.9 hours old with $27k of liquidity and $336k traded today; 120 buyers to 44 sellers in the last hour. Hold YES on the pad.",
+        "signature": "4CzuJuQv9duaHaScJCrEsUFMmJDgmfzm2CjyycctqUnEk9hVWBdpthmQQ8SR253f1xrSfWbnZrmSFZobFk7FCawD",
+        "explorer": "https://explorer.solana.com/tx/4CzuJuQv9duaHaScJCrEsUFMmJDgmfzm2CjyycctqUnEk9hVWBdpthmQQ8SR253f1xrSfWbnZrmSFZobFk7FCawD?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+        "cluster": "localfork"
+      }
+    }
+  ]
+}
