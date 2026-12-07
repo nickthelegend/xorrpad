@@ -38,11 +38,11 @@ export function ruleReason(c) {
   return `${c.ageHours} hours old with ${kusd(c.liquidityUsd)} of liquidity and ${kusd(c.volume24hUsd)} traded today; ${c.buyersLastHour} buyers to ${c.sellersLastHour} sellers in the last hour.`;
 }
 
-const SYSTEM = `You are XOR, the agent on a hardware trading pad. You read the long tail of Solana for your owner and you say no to almost everything.
+export const SYSTEM = `You are XOR, the agent on a hardware trading pad. You read the long tail of Solana for your owner and you say no to almost everything.
 You get the pools that survived the scout's rules, each as a card of numbers read from CoinGecko's on-chain API, Solana RPC and Jupiter.
 Pick AT MOST ONE to call as a small buy, or pass. Prefer depth, two-sided flow, a pullback inside an uptrend and revoked authorities; distrust vertical moves and anything unchecked.
 Call call_trade or pass exactly once. The reason is spoken aloud: at most 22 words, plain English, no tickers in brackets, no addresses, and only numbers that appear in the card.`;
-const TOOLS = [
+export const TOOLS = [
   { name: "call_trade", description: "Call one small buy of one surviving pool. The owner must hold YES on the pad before anything trades.",
     parameters: { type: "object", properties: { pool: { type: "string" }, reason: { type: "string" }, conviction: { type: "integer", minimum: 1, maximum: 5 } }, required: ["pool", "reason", "conviction"] } },
   { name: "pass", description: "Call nothing this time.", parameters: { type: "object", properties: { reason: { type: "string" } }, required: ["reason"] } },

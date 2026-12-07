@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xorrpad · XOR reads the long tail</title>
+<meta name="description" content="XOR, the agent on the xorrpad trading pad, reads every new and trending Solana pool on CoinGecko, says no to almost all of them, and calls one small trade.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000'/%3E%3Cline x1='25' y1='27' x2='73' y2='75' stroke='%23AB9FF2' stroke-width='17' stroke-linecap='round'/%3E%3Cline x1='25' y1='75' x2='73' y2='27' stroke='%23F7F7F8' stroke-width='17' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#000; --raised:#1d1d21; --surface:#111114; --ink:#f7f7f8; --muted:#a0a0aa; --line:#f7f7f80f; --accent:#ab9ff2; --accent-ink:#160f33; --up:#30d158; --down:#ff453a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 20px 48px; }
+  header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .mark { display:inline-flex; align-items:center; gap:2px; font-weight:700; font-size:22px; letter-spacing:.02em; }
+  .mark svg { width:28px; height:28px; }
+  header .sub { color: var(--muted); font-size: 13px; border-left:1px solid #f7f7f817; padding-left:12px; }
+  header .cg { margin-left:auto; color: var(--muted); font-size:13px; text-decoration:none; border:1px solid #f7f7f817; border-radius:999px; padding:6px 12px; }
+  header .cg:hover { color: var(--accent); }
+  h1 { font-size: clamp(32px, 6vw, 56px); line-height:1.05; margin: 40px 0 12px; letter-spacing:-.02em; }
+  .lede { color: var(--muted); max-width: 720px; margin:0 0 24px; font-size:17px; }
+  .surface { background: var(--surface); border-radius: 24px; padding: 22px; }
+  .grid { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:16px; }
+  .counts { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
+  .counts div { background: var(--raised); border-radius: 14px; padding: 12px 14px; }
+  .counts dt { color: var(--muted); font-size:12px; } .counts dd { margin:2px 0 0; font-size: 28px; font-variant-numeric: tabular-nums; }
+  .status { color: var(--muted); font-size: 13px; }
+  .chips { list-style:none; padding:0; margin:14px 0 0; display:flex; flex-wrap:wrap; gap:6px; }
+  .chips li { background: var(--raised); border-radius:999px; padding:4px 10px; font-size:12px; color:var(--muted); } .chips b { color: var(--ink); font-weight:500; }
+  .call h2 { margin:0 0 8px; font-size: 22px; } .call .big { color: var(--accent); }
+  .call p { margin: 0 0 10px; } .call small { color: var(--muted); display:block; }
+  .route { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:8px; margin: 12px 0; }
+  .route div { background: var(--raised); border-radius: 12px; padding: 10px 12px; } .route dt { color: var(--muted); font-size: 12px; } .route dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .pad { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #ab9ff21a; color: var(--ink); font-size: 14px; }
+  h3 { font-size: 15px; font-weight: 500; color: var(--muted); margin: 28px 0 10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+  .card { background: var(--surface); border-radius: 18px; padding: 14px; display:flex; flex-direction:column; gap:8px; }
+  .card.ok { box-shadow: inset 0 0 0 1px var(--accent); }
+  .card header { display:grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items:center; }
+  .card header small { color: var(--muted); grid-column: 1; } .card header svg { grid-row: 1 / span 2; grid-column: 2; width: 96px; height: 28px; color: var(--accent); }
+  .card ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px; font-size: 13px; }
+  .card li { display:grid; grid-template-columns: 16px 1fr; } .card li small { grid-column: 2; color: var(--muted); font-size: 11px; overflow-wrap:anywhere; }
+  .card li.ok i { color: var(--up); } .card li.no i { color: var(--down); } .card li.un i { color: var(--muted); }
+  .card a { color: var(--muted); font-size: 12px; text-decoration: none; }
+  footer { margin-top: 36px; color: var(--muted); font-size: 13px; display:flex; flex-direction:column; gap:6px; }
+  .links { display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px; }
+  .btn { display:inline-block; text-decoration:none; border-radius:999px; padding: 10px 16px; background: var(--raised); font-size: 14px; }
+  .btn.primary { background: var(--ink); color: #000; }
+  .err { color: var(--down); }
+  .loading { color: var(--muted); }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .counts dd { font-size: 22px; } .route { grid-template-columns: 1fr 1fr; } header .cg { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark" aria-label="XORR"><svg viewBox="0 0 100 100" aria-hidden="true"><line x1="25" y1="27" x2="73" y2="75" stroke="#AB9FF2" stroke-width="17" stroke-linecap="round"/><line x1="25" y1="75" x2="73" y2="27" stroke="#000" stroke-width="27" stroke-linecap="round"/><line x1="25" y1="75" x2="73" y2="27" stroke="#F7F7F8" stroke-width="17" stroke-linecap="round"/><circle cx="84" cy="16" r="6.5" fill="#AB9FF2"/></svg>ORR</span>
+    <span class="sub">xorrpad · Long tail</span>
+    <a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko ↗</a>
+  </header>
+  <h1>The long tail, read for you.</h1>
+  <p class="lede">XOR, the agent on the xorrpad trading pad, reads every new and trending Solana pool on CoinGecko, says no to almost all of them, and calls one small trade. On the pad, nothing fills until you hold YES. This page is the read-only view: the latest live scan, no wallet.</p>
+  <main id="app"><p class="loading">Reading the long tail…</p></main>
+  <footer>
+    <div class="links">
+      <a class="btn primary" href="https://github.com/nickthelegend/xorrpad#new-since-dec-1-xor-reads-the-long-tail-coingecko--solana" target="_blank" rel="noreferrer">Source and how it works</a>
+      <a class="btn" href="https://github.com/nickthelegend/xorrpad/blob/main/docs/film/LONGTAIL.md" target="_blank" rel="noreferrer">The film</a>
+      <a class="btn" href="https://github.com/nickthelegend/xorrpad/blob/main/docs/proof/longtail-call-fork.json" target="_blank" rel="noreferrer">A filled call (fork proof)</a>
+    </div>
+    <span>Data by CoinGecko (on-chain API: trending pools, new pools, pool OHLCV, token info). Mint authorities from Solana mainnet RPC. Routes from Jupiter's quote API. The pick is Claude Haiku's, from the survivors only; its numbers are checked against what the scout read.</span>
+    <span>Read-only: no wallet, no signing, no trades from this page. A fresh scan runs at most once an hour; everyone sees the latest. Fills shown in the repo happened on a local fork of Solana mainnet running the real Jupiter and AMM programs. Not investment advice.</span>
+  </footer>
+</div>
+<script>
+// Same origin when the API serves this page (the VPS, or a local run); the VPS API from the Vercel site.
+const API = window.LT_API ?? (/sslip\.io$|^127\.|^localhost$/.test(location.hostname) ? "" : "https://xorrpad-longtail-api.201-18-198-162.sslip.io");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const usd = v => !Number.isFinite(v) ? "—" : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(0)}k` : `$${v.toFixed(0)}`;
+const ago = s => s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${(s / 3600).toFixed(1)} h ago`;
+const fmt = v => typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : esc(v ?? "—");
+function spark(values) {
+  if (!values?.length) return "";
+  const lo = Math.min(...values), hi = Math.max(...values), w = 120, h = 32;
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - ((v - lo) / (hi - lo || 1)) * h}`).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+}
+function render(d) {
+  const pick = d.pick, surv = d.survivors || [];
+  const callCard = !surv.length
+    ? `<div class="surface call"><h2>XOR calls nothing</h2><p>None of the ${d.discovered} pools passed every check in this scan. On the pad, that means no call and nothing to sign.</p></div>`
+    : pick?.pass ? `<div class="surface call"><h2>XOR passed</h2><p>${esc(pick.reason)}</p><small>Claude Haiku looked at ${surv.length} survivor${surv.length === 1 ? "" : "s"} and passed. The owner can still take one from the pad, through the same gate.</small></div>`
+    : pick?.ticker ? (() => { const s = surv.find(x => x.pool === pick.pool) || {}; const dd = (d.deep || []).find(x => x.route?.pool === pick.pool) || {};
+        return `<div class="surface call"><h2>XOR calls <span class="big">${esc(pick.ticker)}</span></h2>
+          <p>Buy $${d.stakeUsd} through Jupiter, one hop on ${esc(s.dex)}. ${esc(pick.reason)}</p>
+          <dl class="route"><div><dt>Pool age</dt><dd>${s.ageHours >= 48 ? `${Math.round(s.ageHours / 24)} days` : `${fmt(s.ageHours)} h`}</dd></div><div><dt>Liquidity</dt><dd>${usd(s.liquidityUsd)}</dd></div><div><dt>Price impact at $${d.stakeUsd}</dt><dd>${fmt(dd.route?.impactPct)}%</dd></div></dl>
+          <small>Reason: ${pick.reasonFrom === "model" ? "Claude Haiku's own words, every number checked against what the scout read" : esc(pick.reasonFrom)}.</small>
+          <div class="pad">On the pad this is a decision: hold YES and Jupiter fills it; NO declines it. This page never signs.</div></div>`; })()
+    : `<div class="surface call"><h2>XOR's pick</h2><p class="err">${esc(pick?.error || "No pick in this scan.")}</p></div>`;
+  const chips = Object.entries(d.rejectedBy || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li><b>${v}</b> failed ${esc(k)}</li>`).join("");
+  const cards = (d.deep || []).map(p => `<article class="card ${p.pass ? "ok" : ""}"><header><b>${esc(p.name)}</b><small>${esc(p.dex)} · ${usd(p.liquidityUsd)} liquidity</small>${spark(p.candles?.spark)}</header>
+    <ul>${p.checks.map(c => `<li class="${c.ok === true ? "ok" : c.ok === false ? "no" : "un"}"><i>${c.ok === true ? "✓" : c.ok === false ? "✗" : "–"}</i><span>${esc(c.rule)}</span><small>${fmt(c.value)} · ${esc(c.need)}</small></li>`).join("")}</ul>
+    ${p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noreferrer">Pool on GeckoTerminal ↗</a>` : ""}</article>`).join("");
+  document.getElementById("app").innerHTML = `
+    <div class="grid">
+      <section class="surface"><div class="status">Scanned ${ago(d.ageSeconds)} · ${d.refreshing ? "a new scan is running" : `next scan in about ${Math.ceil(d.nextScanInSeconds / 60)} min`} · CoinGecko ${esc(d.plan)} plan</div>
+        <dl class="counts"><div><dt>Pools read</dt><dd>${d.discovered}</dd></div><div><dt>Passed the screen</dt><dd>${d.passed}</dd></div><div><dt>Survived every check</dt><dd>${surv.length}</dd></div></dl>
+        <ul class="chips">${chips}</ul></section>
+      ${callCard}
+    </div>
+    <h3><span>Deep reads: the best of what passed the screen</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko ↗</a></h3>
+    <div class="cards">${cards}</div>`;
+}
+fetch(API + "/api/scan").then(r => r.json().then(j => { if (!r.ok) throw Error(j.error || r.status); render(j); }))
+  .catch(e => { document.getElementById("app").innerHTML = `<p class="err">The scan is not available right now (${esc(e.message)}). Try again in a minute.</p>`; });
+</script>
+</body>
+</html>

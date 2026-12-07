@@ -1,0 +1,10 @@
+{
+  "name": "xorrpad-longtail-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only public demo of XOR's long-tail scan (CoinGecko on-chain data, Solana, Jupiter, Claude Haiku). No wallet, no signing.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@solana/web3.js": "1.98.4" }
+}

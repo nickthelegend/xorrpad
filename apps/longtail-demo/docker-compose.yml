@@ -1,0 +1,35 @@
+# xorrpad · Long tail public demo on the hackathon VPS, behind Coolify's Traefik (network "coolify").
+# Redeploy: cd /opt/hk/xorrpad-longtail && git pull --ff-only && docker compose -f apps/longtail-demo/docker-compose.yml up -d --build
+# .env beside this file (mode 600, never committed) holds COINGECKO_API_KEY (+ COINGECKO_PLAN) and ANTHROPIC_API_KEY.
+# Budget: one scan (~12 CoinGecko calls) at most every SCAN_TTL_S, at most DAILY_SCANS a UTC day (16 -> ~6k calls a month).
+services:
+  longtail:
+    build:
+      context: ../..
+      dockerfile: apps/longtail-demo/Dockerfile
+    image: hk-xorrpad-longtail:latest
+    restart: unless-stopped
+    mem_limit: 192m
+    memswap_limit: 256m
+    cpus: 0.5
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SCAN_TTL_S: "3600"
+      DAILY_SCANS: "16"
+      CORS_ORIGINS: "^https://[a-z0-9-]+\\.vercel\\.app$"
+    volumes: [longtail-data:/data]
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.hk-xorrpad-longtail.rule=Host(`xorrpad-longtail-api.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-xorrpad-longtail.entrypoints=https
+      - traefik.http.routers.hk-xorrpad-longtail.tls=true
+      - traefik.http.routers.hk-xorrpad-longtail.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-xorrpad-longtail.loadbalancer.server.port=8080
+volumes:
+  longtail-data:
+networks:
+  coolify:
+    external: true
