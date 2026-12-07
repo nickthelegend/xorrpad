@@ -2,12 +2,14 @@
 /** HTTP for the long-tail agent (calls.mjs). Owner routes, behind the desk's bearer token.
  *   GET  /longtail          the last scan (every pool's checks), the agent's pick, the calls and how each ended
  *   POST /longtail/look     scan + pick + raise one gated call now (the pad's TAIL key does the same)
+ *   POST /longtail/take {pool}   the owner takes a survivor of the last scan (XOR passed): same gate, same ✓
  *   POST /longtail/enable {maxUsd}   remember the opt-in: LONGTAIL joins the allowlist with its own per-trade cap */
-export const LONGTAIL_ROUTES = { "/longtail": ["GET"], "/longtail/look": ["POST"], "/longtail/enable": ["POST"] };
+export const LONGTAIL_ROUTES = { "/longtail": ["GET"], "/longtail/look": ["POST"], "/longtail/take": ["POST"], "/longtail/enable": ["POST"] };
 export function longtailRoute({ longtail, mem, note = () => {} }) {
   return async function route(url, send, body) {
     if (url.pathname === "/longtail") return send(200, longtail.status()), true;
     if (url.pathname === "/longtail/look") return send(200, await longtail.look({ origin: "desk" })), true;
+    if (url.pathname === "/longtail/take") return send(200, await longtail.take(String(body?.pool || ""))), true;
     if (url.pathname === "/longtail/enable") {
       const maxUsd = Number(body?.maxUsd ?? 5);
       if (!(maxUsd > 0 && maxUsd <= 25)) return send(400, { error: "maxUsd must be above 0 and at most 25" }), true;

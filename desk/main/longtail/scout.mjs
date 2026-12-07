@@ -18,8 +18,8 @@ const { Connection, PublicKey } = require("@solana/web3.js");
 
 export const DEFAULT_RULES = Object.freeze({
   minLiquidityUsd: 20_000, minVolume24hUsd: 25_000, maxFdvUsd: 50_000_000, minAgeHours: 2,
-  minBuysH1: 10, minBuyerRatioH1: 1.0, maxChangeH1Pct: 60, minChangeM5Pct: -10,
-  maxTop10Pct: 45, maxImpactPct: 2.5, pullbackPct: 2, minHolders: 200, deepRead: 3,
+  minBuysH1: 10, minBuyerRatioH1: 1.0, maxChangeH1Pct: 60, maxChange24hPct: 300, minChangeM5Pct: -10,
+  maxTop10Pct: 45, maxImpactPct: 2.5, pullbackPct: 2, minHolders: 200, deepRead: 5,
 });
 /** Majors and stables are not the long tail. */
 export const MAJORS = new Set([jupiter.WSOL, jupiter.USDC, "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
@@ -58,6 +58,7 @@ export function screen(p, rules = DEFAULT_RULES) {
     check("buys in the last hour", h1.buys >= rules.minBuysH1, h1.buys, `≥ ${rules.minBuysH1}`),
     check("buyers vs sellers (1 h)", ratio !== null && ratio >= rules.minBuyerRatioH1, ratio === Infinity ? "no sellers" : round(ratio), `≥ ${rules.minBuyerRatioH1}`),
     check("not a vertical chase (1 h)", p.changePct.h1 === null || p.changePct.h1 <= rules.maxChangeH1Pct, round(p.changePct.h1, 1), `≤ +${rules.maxChangeH1Pct}%`),
+    check("not a vertical run (24 h)", p.changePct.h24 === null || p.changePct.h24 <= rules.maxChange24hPct, round(p.changePct.h24, 1), `≤ +${rules.maxChange24hPct}%`),
     check("not dumping now (5 min)", p.changePct.m5 === null || p.changePct.m5 >= rules.minChangeM5Pct, round(p.changePct.m5, 1), `≥ ${rules.minChangeM5Pct}%`),
   ];
   const pass = checks.every(c => c.ok);

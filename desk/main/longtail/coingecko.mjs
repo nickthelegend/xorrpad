@@ -47,6 +47,8 @@ export class CoinGecko {
     const run = async () => {
       const again = this.#cache.get(cacheKey);
       if (again && Date.now() - again.at < ttl) return again.value;
+      // Keyless CoinGecko always refuses pool OHLCV and token info (401): read those from GeckoTerminal directly.
+      if (this.cfg.plan === "keyless" && /\/(ohlcv|info)(\/|$)/.test(path)) return this.#geckoTerminal(path, params, cacheKey, tag);
       let wait = [20_000, 40_000, 60_000];
       for (let attempt = 0; ; attempt++) {
         const gap = this.#last + this.cfg.gapMs - Date.now();
@@ -78,12 +80,16 @@ export class CoinGecko {
   async #geckoTerminal(path, params, cacheKey, tag) {
     const url = new URL("https://api.geckoterminal.com/api/v2" + path.replace(/^\/onchain/, ""));
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && k !== "currency") url.searchParams.set(k, String(v));
-    const gap = this.#gtLast + 2100 - Date.now();
-    if (gap > 0) await new Promise(r => setTimeout(r, gap));
-    this.#gtLast = Date.now(); this.calls++;
     let r;
-    try { r = await this.fetch(url, { headers: { accept: "application/json", "user-agent": "xorrpad-desk" }, signal: AbortSignal.timeout(20_000) }); }
-    catch (e) { this.errors++; throw new Error(`CoinGecko ${tag} (GeckoTerminal): network error`); }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const gap = this.#gtLast + 2100 - Date.now();
+      if (gap > 0) await new Promise(res => setTimeout(res, gap));
+      this.#gtLast = Date.now(); this.calls++;
+      try { r = await this.fetch(url, { headers: { accept: "application/json", "user-agent": "xorrpad-desk" }, signal: AbortSignal.timeout(20_000) }); }
+      catch (e) { this.errors++; throw new Error(`CoinGecko ${tag} (GeckoTerminal): network error`); }
+      if (r.status !== 429) break;
+      this.log(`GeckoTerminal 429 on ${tag}; retrying in 12 s`); await new Promise(res => setTimeout(res, 12_000));
+    }
     if (!r.ok) { this.errors++; throw new Error(`Setup required: COINGECKO_API_KEY (keyless ${tag} refused by CoinGecko, and GeckoTerminal answered HTTP ${r.status})`); }
     const value = { json: await r.json(), source: { provider: "CoinGecko on-chain data via GeckoTerminal's public API (keyless)", endpoint: path, plan: "keyless", fetchedAt: new Date().toISOString(), ...ATTRIBUTION } };
     this.#cache.set(cacheKey, { at: Date.now(), value });

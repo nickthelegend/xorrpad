@@ -227,6 +227,16 @@ export async function padTaker({ pad, inbox, latest, root }) {
         await press("scan", { anim: "scan", label: "SCAN", earconKind: "scan", send: () => pad.key("base"), frames: 75, stillAt: 30 });
         t += 8200;
         if (awaiting()) await press("scan-refuse", { anim: "refuse", label: "NO / REFUSE", earconKind: "refuse", send: () => pad.key("no"), frames: 24 });
+      } else if (part === "tail") {
+        // The long-tail agent (desk/main/longtail): TAIL reads CoinGecko's Solana pools and raises at most one call; when it
+        // does, the decision is on the pad and ✓ fills it through Jupiter on the fork. A pass is filmed as it is.
+        await resting("tail-ready", { view: "home", priced: true, ms: 3000 });
+        await press("tail", { anim: "scan", label: "TAIL", earconKind: "scan", send: () => pad.key("tail"), frames: 90, stillAt: 45, settle: 1500 });
+        if (awaiting()) {
+          await state("tail-decision");
+          await press("tail-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
+        }
+        await state("tail-after");
       } else if (part === "states") {
         // The public QR and code belong to this throwaway pad, which the rig actually paired.
         await state("boot", { startup: "boot" });

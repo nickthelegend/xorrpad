@@ -88,6 +88,11 @@ export function LongTail() {
                         </li>
                       ))}
                     </ul>
+                    {p.pass && p.route?.pool && (
+                      <button type="button" onClick={() => run(async () => { const r = await api("/longtail/take", { pool: p.route.pool }); if (r.ok === false) throw Error(r.error); })}>
+                        Take it yourself · ${d.usd}
+                      </button>
+                    )}
                     {p.page && <a href={p.page} target="_blank" rel="noreferrer">Pool on GeckoTerminal <Icon name="arrowUpRight" /></a>}
                   </article>
                 ))}

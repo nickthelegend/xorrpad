@@ -49,11 +49,12 @@ const TOOLS = [
 ];
 
 export class LongTail {
+  #survivors;
   constructor({ llm, signals, mem, state, notify, propose, usd = Number(process.env.XORR_LONGTAIL_USD || 3), slippageBps = Number(process.env.XORR_LONGTAIL_SLIPPAGE_BPS || 300), publish = () => {} }) {
     Object.assign(this, { llm, signals, mem, state, notify, propose, usd, slippageBps, publish });
     this.cg = new CoinGecko({ log: m => this.publish({ type: "longtail_log", message: m }) });
     this.scout = new Scout({ cg: this.cg, onStep: s => this.publish({ type: "longtail_step", step: s }) });
-    this.last = null; this.calls = []; this.busy = null;
+    this.last = null; this.calls = []; this.busy = null; this.#survivors = [];
     signals.on("event", e => this.#follow(e));
   }
   status() { return { plan: this.cg.cfg.plan, attribution: ATTRIBUTION, usd: this.usd, slippageBps: this.slippageBps, fork: localForkActive(process.env.SOLANA_RPC || ""), busy: !!this.busy,
@@ -77,6 +78,7 @@ export class LongTail {
     if (this.state.pending && this.signals.get(this.state.pending.id)?.state === "awaiting") return { ok: false, error: "A decision is already waiting on ✓" };
     const scan = await this.scout.scan({ usd: this.usd, onFork: localForkActive(process.env.SOLANA_RPC || "") ? p => this.#onFork(p) : null });
     const cards = scan.callable.map(card);
+    this.#survivors = scan.callable;
     const rejectedBy = {};
     for (const r of scan.rejected) for (const f of r.failed) rejectedBy[f] = (rejectedBy[f] || 0) + 1;
     this.last = { at: scan.at, origin, plan: scan.plan, discovered: scan.discovered, passed: scan.passed, deep: scan.deep.map(d => ({ name: d.pool.name, dex: d.pool.dex, page: d.pool.page,
@@ -102,10 +104,21 @@ export class LongTail {
     const checked = modelReason && numbersOk(modelReason, c) && !speechProblems(modelReason).length;
     const reason = checked ? modelReason : ruleReason(c);
     this.last.pick = { pool: c.pool, ticker: c.ticker, reason, reasonFrom: checked ? "model" : "rules (the model's reason quoted a number the scout did not read)", modelReason, conviction: t.arguments.conviction, model: reply.model };
+    return this.#raise(c, scan.callable.find(x => x.route.pool === c.pool), reason, "agent");
+  }
 
-    const d = scan.callable.find(x => x.route.pool === c.pool);
+  /** The owner takes a survivor from the last scan themselves (XOR passed, or picked another). Same gate, same ✓. */
+  async take(pool) {
+    if (!this.state.armed) return { ok: false, error: "Killed: re-arm on the pad to trade" };
+    if (this.state.pending && this.signals.get(this.state.pending.id)?.state === "awaiting") return { ok: false, error: "A decision is already waiting on ✓" };
+    const d = this.#survivors?.find(x => x.route.pool === pool);
+    if (!d) return { ok: false, error: "That pool did not survive the last scan: read the long tail again" };
+    return this.#raise(card(d), d, ruleReason(card(d)), "owner");
+  }
+
+  async #raise(c, d, reason, origin) {
     const sig = { kind: "spot", side: "BUY", symbol: c.ticker, sizeUsd: this.usd, manualConfirmation: true, source: "longtail", agent: "longtail",
-      reason: `CoinGecko long tail: ${reason}`, slippageBps: this.slippageBps,
+      reason: `CoinGecko long tail (${origin === "owner" ? "you took it" : "XOR's call"}): ${reason}`, slippageBps: this.slippageBps,
       longtail: { pool: c.pool, cgPool: d.pool.address, mint: d.token.mint, quoteMint: d.token.quoteMint, dex: d.pool.dex, decimals: d.mint?.decimals, name: d.pool.name, page: d.pool.page } };
     if (!Number.isInteger(sig.longtail.decimals)) return { ok: false, error: "Setup required: the token's decimals (Solana mint read failed)", scan: this.last };
     const proposal = await this.propose(sig, await this.mem.recallBrief());
@@ -117,9 +130,10 @@ export class LongTail {
     const queued = await this.signals.create(proposal);
     if (this.signals.get(queued.id)?.state === "awaiting") this.state.pending = { id: queued.id, sig: proposal.signal, verdict: proposal.verdict, routing: proposal.routing };
     const venue = proposal.routing.best.quote.label;
-    const speech = plainSpeech(`Long-tail call from CoinGecko data: buy ${sayUsd(this.usd)} of ${c.ticker} on ${venue}, through Jupiter. ${reason} Hold YES on the pad.`);
+    const speech = plainSpeech(origin === "owner" ? `You took ${c.ticker} from the long tail: buy ${sayUsd(this.usd)} on ${venue}, through Jupiter. ${reason} Hold YES on the pad.`
+      : `Long-tail call from CoinGecko data: buy ${sayUsd(this.usd)} of ${c.ticker} on ${venue}, through Jupiter. ${reason} Hold YES on the pad.`);
     const text = `Long tail (data by CoinGecko): BUY ${c.ticker} $${this.usd} on ${venue} via Jupiter · ${reason} Hold YES on the pad.`;
-    const call = { id: queued.id, at: new Date().toISOString(), ticker: c.ticker, usd: this.usd, venue, pool: c.pool, page: d.pool.page, reason, reasonFrom: this.last.pick.reasonFrom,
+    const call = { id: queued.id, at: new Date().toISOString(), ticker: c.ticker, usd: this.usd, venue, pool: c.pool, page: d.pool.page, reason, origin, reasonFrom: origin === "owner" ? "the scout's numbers (you took it)" : this.last.pick.reasonFrom,
       price: proposal.routing.best.price, impactPct: proposal.routing.best.impactPct, state: "awaiting", speech, text };
     this.calls.unshift(call); this.calls.length = Math.min(this.calls.length, 20);
     this.notify("call", text, { signal: queued.id, pad: false, call: { agent: "longtail", headline: `Tail: buy $${this.usd} ${c.ticker}` } }, speech);
