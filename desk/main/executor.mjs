@@ -227,7 +227,7 @@ export class Executor {
     const sig = record.proposal.signal, q = record.proposal.routing?.best?.quote;
     if (sig.kind === 'spot' && ['BUY','SELL'].includes(sig.side) && q && Number(q.amountOut) > 0)
       await applyFill(this.mem,{symbol:sig.symbol,side:sig.side,usd:receipt.usd,price:q.price,agent:sig.agent,
-        fill:{received:String(q.amountOut),sold:`${q.amountIn} ${sig.side === 'BUY' ? 'USDC' : sig.symbol}`}})
+        fill:{received:String(q.amountOut),sold:`${q.amountIn} ${sig.side === 'BUY' ? (q.sell || 'USDC') : sig.symbol}`}})
         .catch(e => console.error('[executor] fill not remembered:',e.message));
     await this.signals.transition(id,'executed',{receipt});
     this.signals.publish({type:'receipt',receipt}); this.#pending.delete(id);

@@ -5,8 +5,9 @@
  *   COINGECKO_API_KEY + COINGECKO_PLAN=pro  -> https://pro-api.coingecko.com/api/v3, header x-cg-pro-api-key
  *                                             (Analyst and up: 500 calls/min; top holders and megafilter included)
  *   COINGECKO_API_KEY (COINGECKO_PLAN=demo) -> https://api.coingecko.com/api/v3, header x-cg-demo-api-key (30/min)
- *   no key                                  -> https://api.coingecko.com/api/v3, keyless public access. It is shared
- *                                             per IP and throttles hard, so calls are paced and a 429 is retried.
+ *   no key                                  -> https://api.coingecko.com/api/v3, keyless public access. It is shared per
+ *                                             IP and refuses or throttles most on-chain calls; those then read the same
+ *                                             CoinGecko dataset from GeckoTerminal's public API (api.geckoterminal.com).
  *
  * Every result carries `source` (endpoint, plan, fetchedAt, attribution) so each screen and spoken line that shows
  * CoinGecko data can say where it came from. Nothing here is mocked: a failure throws a readable error. */
@@ -30,7 +31,7 @@ export function cgPlan(env = process.env) {
 const TTL = { trending: 60_000, new: 60_000, ohlcv: 300_000, info: 600_000, holders: 600_000, pool: 60_000 };
 
 export class CoinGecko {
-  #key; #cache = new Map(); #last = 0; #tail = Promise.resolve();
+  #key; #cache = new Map(); #last = 0; #gtLast = 0; #tail = Promise.resolve();
   constructor({ env = process.env, fetchImpl = fetch, log = () => {} } = {}) {
     this.cfg = cgPlan(env); this.#key = (env.COINGECKO_API_KEY || "").trim(); this.fetch = fetchImpl; this.log = log;
     this.calls = 0; this.errors = 0;
@@ -56,6 +57,9 @@ export class CoinGecko {
         let r;
         try { r = await this.fetch(url, { headers, signal: AbortSignal.timeout(20_000) }); }
         catch (e) { this.errors++; throw new Error(`CoinGecko ${tag}: network error (${e.name === "TimeoutError" ? "timeout" : "unreachable"})`); }
+        // Keyless: CoinGecko's on-chain dataset is also served by GeckoTerminal (CoinGecko's own DEX tracker) without a key, at
+        // 30 calls/min. A keyless refusal (401) or throttle (429) on /onchain goes there instead of waiting.
+        if (this.cfg.plan === "keyless" && (r.status === 401 || r.status === 429) && path.startsWith("/onchain/")) return this.#geckoTerminal(path, params, cacheKey, tag);
         if (r.status === 429 && attempt < wait.length) { this.log(`CoinGecko 429 on ${tag}; retrying in ${wait[attempt] / 1000}s`); await new Promise(res => setTimeout(res, wait[attempt])); continue; }
         if (r.status === 401 || r.status === 403) { this.errors++; throw new Error(`Setup required: COINGECKO_API_KEY (CoinGecko answered ${r.status} for ${tag} on the ${this.cfg.plan} plan)`); }
         if (!r.ok) { this.errors++; throw new Error(`CoinGecko ${tag}: HTTP ${r.status}${r.status === 429 ? " (rate limited; add a free Demo key or the Analyst key)" : ""}`); }
@@ -71,6 +75,20 @@ export class CoinGecko {
   }
 
   // Keyless access refuses optional parameters (include, page, duration=1h) with 401: it gets the 24 h default.
+  async #geckoTerminal(path, params, cacheKey, tag) {
+    const url = new URL("https://api.geckoterminal.com/api/v2" + path.replace(/^\/onchain/, ""));
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && k !== "currency") url.searchParams.set(k, String(v));
+    const gap = this.#gtLast + 2100 - Date.now();
+    if (gap > 0) await new Promise(r => setTimeout(r, gap));
+    this.#gtLast = Date.now(); this.calls++;
+    let r;
+    try { r = await this.fetch(url, { headers: { accept: "application/json", "user-agent": "xorrpad-desk" }, signal: AbortSignal.timeout(20_000) }); }
+    catch (e) { this.errors++; throw new Error(`CoinGecko ${tag} (GeckoTerminal): network error`); }
+    if (!r.ok) { this.errors++; throw new Error(`Setup required: COINGECKO_API_KEY (keyless ${tag} refused by CoinGecko, and GeckoTerminal answered HTTP ${r.status})`); }
+    const value = { json: await r.json(), source: { provider: "CoinGecko on-chain data via GeckoTerminal's public API (keyless)", endpoint: path, plan: "keyless", fetchedAt: new Date().toISOString(), ...ATTRIBUTION } };
+    this.#cache.set(cacheKey, { at: Date.now(), value });
+    return value;
+  }
   trendingPools({ duration = "1h", page = 1 } = {}) {
     return this.get(`/onchain/networks/${NETWORK}/trending_pools`, { duration: this.cfg.plan === "keyless" ? undefined : duration, page: page > 1 ? page : undefined }, { ttl: TTL.trending, tag: "trending pools" }).then(r => ({ pools: (r.json.data || []).map(normalizePool), source: r.source }));
   }

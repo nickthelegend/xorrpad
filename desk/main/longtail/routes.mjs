@@ -1,0 +1,23 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/** HTTP for the long-tail agent (calls.mjs). Owner routes, behind the desk's bearer token.
+ *   GET  /longtail          the last scan (every pool's checks), the agent's pick, the calls and how each ended
+ *   POST /longtail/look     scan + pick + raise one gated call now (the pad's TAIL key does the same)
+ *   POST /longtail/enable {maxUsd}   remember the opt-in: LONGTAIL joins the allowlist with its own per-trade cap */
+export const LONGTAIL_ROUTES = { "/longtail": ["GET"], "/longtail/look": ["POST"], "/longtail/enable": ["POST"] };
+export function longtailRoute({ longtail, mem, note = () => {} }) {
+  return async function route(url, send, body) {
+    if (url.pathname === "/longtail") return send(200, longtail.status()), true;
+    if (url.pathname === "/longtail/look") return send(200, await longtail.look({ origin: "desk" })), true;
+    if (url.pathname === "/longtail/enable") {
+      const maxUsd = Number(body?.maxUsd ?? 5);
+      if (!(maxUsd > 0 && maxUsd <= 25)) return send(400, { error: "maxUsd must be above 0 and at most 25" }), true;
+      const limits = (await mem.recallBrief()).limits;
+      if (!limits) return send(409, { error: "Setup required: teach the desk its limits first (POST /memory/seed)" }), true;
+      const next = { ...limits, allow: [...new Set([...(limits.allow || []), "LONGTAIL"])], longtail_max_usd: maxUsd };
+      await mem.setReference("risk/limits", next);
+      note(`long-tail calls on: up to $${maxUsd} a trade`);
+      return send(200, { limits: next }), true;
+    }
+    return false;
+  };
+}

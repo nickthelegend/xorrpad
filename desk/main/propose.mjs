@@ -45,6 +45,14 @@ export async function propose(signal,brief,{price}={}) {
   return {signal:sig,verdict,routing:{best:{venue:sig.venue,network:p.cluster,market:p.market,
     side:sig.side.toLowerCase(),effectivePrice:q.entryPrice,fees:{usd:q.fee},quote:q,closeInput:input},alternatives:[]}};
  }
+ // A long-tail call routes through Jupiter on the one pool the scout read (longtail/route.mjs), never the venue table.
+ if(sig.longtail){
+  const {longtailRoute}=await import('./longtail/route.mjs');
+  const routing=await longtailRoute(sig,verdict.sizeUsd);
+  if(!routing.best)return {signal:sig,routing,verdict:{...verdict,action:'REJECT',sizeUsd:0,ruleId:'routing.no_quote',rules:[...verdict.rules,'routing.no_quote'],why:[...verdict.why,routing.why||'no Jupiter route through the called pool']}};
+  sig.venue='jupiter';
+  return {signal:sig,verdict,routing};
+ }
  let size=verdict.sizeUsd;
  if(kind==='spot'&&sig.side==='SELL'&&Number.isFinite(sig.baseQty)&&sig.baseQty>0){
   // A re-quote of an accepted sell (the gate at ✓) keeps the base amount the owner was shown: re-deriving it from
@@ -88,6 +96,7 @@ export async function buildRouted(proposal, {owner, request = true} = {}) {
   if(owner && owner!==best.closeInput.authority)throw Error('reduce-only owner differs from live position authority');
   return (best.venue==='phoenix'?phoenix:jupperps).buildClose(best.closeInput,{request});
  }
+ if(sig.longtail){const {build}=await import('./longtail/jupiter.mjs');return build(best.quote,owner||process.env.SOLANA_ADDRESS);}
  if(sig.kind==='spot')return (best.venue==='meteora'?meteora:jupiter).buildSwap(best.quote,owner || process.env.SOLANA_ADDRESS,{request});
  if(sig.kind==='perp')return best.venue==='phoenix'
   ?phoenix.buildOpen({authority:owner||process.env.PHOENIX_AUTHORITY||process.env.SOLANA_ADDRESS,market:best.market,side:best.side,usd:verdict.sizeUsd,leverage:sig.leverage})

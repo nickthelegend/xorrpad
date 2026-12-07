@@ -15,6 +15,7 @@ const screens = [
   "Agent",
   "Autopilot",
   "Markets",
+  "Long tail",
   "Activity",
 ];
 function App() {
@@ -40,6 +41,7 @@ function App() {
       agent: "Agent",
       autopilot: "Autopilot",
       markets: "Markets",
+      longtail: "LongTail",
       activity: "Activity",
     };
     if (!names[page]) {
@@ -80,12 +82,12 @@ function App() {
           {screens.map((s, i) => (
             <a
               key={s}
-              href={"#" + s.toLowerCase()}
-              aria-current={page === s.toLowerCase() ? "page" : undefined}
+              href={"#" + s.toLowerCase().replace(/\s+/g, "")}
+              aria-current={page === s.toLowerCase().replace(/\s+/g, "") ? "page" : undefined}
             >
               <Icon
                 name={
-                  ["users", "bolt", "wave", "repeat", "shieldCheck", "trendingUp", "receipt"][
+                  ["users", "bolt", "wave", "repeat", "shieldCheck", "trendingUp", "percent", "receipt"][
                     i
                   ]
                 }
@@ -117,7 +119,7 @@ function App() {
         ) : (
           <section className="page">
             <h1>
-              {screens.find((s) => s.toLowerCase() === page) || "Workspace"}
+              {screens.find((s) => s.toLowerCase().replace(/\s+/g, "") === page) || "Workspace"}
             </h1>
             <State state={{ loading: true }} />
           </section>

@@ -81,6 +81,8 @@ import { route as bookRoute, ROUTES as BOOK_ROUTES } from './books/routes.mjs';
 import { GuestPasses } from './guest.mjs';
 import { guestDesk, GUEST_ROUTES } from './guest-routes.mjs';
 import { strategyDesk, STRATEGY_ROUTES } from './strategy-routes.mjs';
+import { LongTail } from './longtail/calls.mjs';
+import { longtailRoute, LONGTAIL_ROUTES } from './longtail/routes.mjs';
 import { AgentDesk } from './agent-desk.mjs';
 
 /** Solana venues share the same read-only interface. */
@@ -220,6 +222,11 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   const agentCalls = new AgentCalls({ signals, publish:e => signals.publish(e), notify:(...a) => agentDesk.notify(...a),
     find:async () => (await import("./pad-keys.mjs")).agentCall({ state, note, recordScan, heldQty, pendingSignal }, mem, signals) });
   agentDesk.calls = agentCalls; keyDesk = agentDesk;
+  // The long-tail agent: CoinGecko on-chain data -> scout -> Claude picks one -> a spoken, gated call -> ✓ fills via Jupiter.
+  const longtail = new LongTail({ llm:new LLM({provider:'anthropic',model:process.env.XORR_AGENT_MODEL},{getKey:n => credentials.get(n)}), signals, mem, state, propose,
+    notify:(...a) => agentDesk.notify(...a), publish:e => signals.publish(e) });
+  keyLongtail = longtail;
+  const longtailHttp = longtailRoute({ longtail, mem, note });
   const grants = () => {
     if(!grantDesk){grantDesk=new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n),isArmed:() => state.armed});grantDesk.autopilot.extend(agentDesk.extension());
       grantDesk.autopilot.onTick=() => agentCalls.consider({ origin:"autopilot" }).catch(e => signals.publish({ type:"agent_call_error", error:e.message }));}
@@ -479,6 +486,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     // Venue router: Phoenix, Jupiter spot + Prediction, Pacifica (venue-routes.mjs); agent alerts, rules, bots and the
     // strategy market (agent-routes.mjs). Each owns exactly the paths in its ROUTES table.
     if (Object.hasOwn(GUEST_ROUTES, url.pathname) && await guestRoute(url, req, send, body, req.headers['x-guest-token'])) return;
+    if (Object.hasOwn(LONGTAIL_ROUTES, url.pathname)) {
+      try { if (await longtailHttp(url, send, body)) return; }
+      catch (e) { const m = String(e.message || e); return send(m.startsWith('Setup required:') ? 503 : 502, { error: m, ...(m.startsWith('Setup required:') ? { status: 'Setup required' } : {}) }); }
+    }
     if (Object.hasOwn(STRATEGY_ROUTES, url.pathname)) {
       try { if (await strategyRoute(url, send, body)) return; }
       catch (e) { const m = String(e.message || e); return send(m.startsWith('Setup required:') ? 503 : 400, { error: m, ...(m.startsWith('Setup required:') ? { status: 'Setup required' } : {}) }); }
@@ -1313,10 +1324,11 @@ async function heldQty(executor, symbol) {
 }
 
 let keyDesk = null; // the AgentDesk createServer made: MIC strategy questions read and hire on it
+let keyLongtail = null; // the LongTail agent createServer made: the pad's TAIL key looks once
 async function onKey(mem, id, options = {}, signals, executor) {
   // Every key's job lives in pad-keys.mjs (docs/KEYS.md); this desk's state and helpers are handed in.
   const { padKey } = await import("./pad-keys.mjs");
-  return padKey({ state, note, recordScan, heldQty, pendingSignal, agentDesk: keyDesk }, mem, id, options, signals, executor);
+  return padKey({ state, note, recordScan, heldQty, pendingSignal, agentDesk: keyDesk, longtail: keyLongtail ? () => keyLongtail.look({ origin: 'pad' }) : null }, mem, id, options, signals, executor);
 }
 
 
@@ -1432,7 +1444,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
-  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES, ...GUEST_ROUTES, ...STRATEGY_ROUTES,
+  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES, ...GUEST_ROUTES, ...STRATEGY_ROUTES, ...LONGTAIL_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 

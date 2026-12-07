@@ -82,9 +82,21 @@ function memoryDecision(signal, brief) {
     return {action:"REJECT",sizeUsd:0,why:[...why,"trade cooldown is active"],memoryUsed,ruleId:"memory.cooldown"};
   }
 
-  // 2. Allowlist.
+  // 2. Allowlist. A long-tail call (longtail/calls.mjs) names a token no list could hold in advance: it passes only when
+  //    the operator opted in ("LONGTAIL" remembered in the allowlist), and only up to its own smaller cap.
   const allow = limits.allow || NO_MEMORY_LIMITS.allow;
-  if (!allow.includes(signal.symbol)) {
+  if (signal.longtail) {
+    if (!allow.includes("LONGTAIL")) {
+      why.push("long-tail calls are off: add LONGTAIL to the remembered allowlist to take them");
+      return { action: "REJECT", sizeUsd: 0, why, memoryUsed, ruleId: "memory.longtail_off" };
+    }
+    const ltCap = limits.longtail_max_usd ?? 5;
+    if (signal.side !== "SELL" && signal.sizeUsd > ltCap) {
+      why.push(`long-tail cap is $${ltCap} a trade`);
+      return { action: "REJECT", sizeUsd: 0, why, memoryUsed, ruleId: "memory.longtail_cap" };
+    }
+    why.push(`long-tail call allowed up to $${ltCap} (remembered)`);
+  } else if (!allow.includes(signal.symbol)) {
     why.push(`${signal.symbol} is not in the allowlist [${allow.join(", ")}]`);
     return { action: "REJECT", sizeUsd: 0, why, memoryUsed, ruleId:"memory.allowlist" };
   }

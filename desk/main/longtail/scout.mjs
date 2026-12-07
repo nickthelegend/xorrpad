@@ -19,7 +19,7 @@ const { Connection, PublicKey } = require("@solana/web3.js");
 export const DEFAULT_RULES = Object.freeze({
   minLiquidityUsd: 20_000, minVolume24hUsd: 25_000, maxFdvUsd: 50_000_000, minAgeHours: 2,
   minBuysH1: 10, minBuyerRatioH1: 1.0, maxChangeH1Pct: 60, minChangeM5Pct: -10,
-  maxTop10Pct: 45, maxImpactPct: 2.5, pullbackPct: 2, deepRead: 3,
+  maxTop10Pct: 45, maxImpactPct: 2.5, pullbackPct: 2, minHolders: 200, deepRead: 3,
 });
 /** Majors and stables are not the long tail. */
 export const MAJORS = new Set([jupiter.WSOL, jupiter.USDC, "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
@@ -50,6 +50,7 @@ export function screen(p, rules = DEFAULT_RULES) {
     check("pairs with SOL or USDC", !!side, p.name, "SOL or USDC pair"),
     check("long tail (not a major)", side && !MAJORS.has(side.mint), side?.symbol, "not SOL, stables, LSTs or blue chips"),
     check("Jupiter can route its DEX", !!jupiter.jupiterLabel(p.dex), p.dex, "a DEX Jupiter routes"),
+    check("a ticker XOR can say", /^\$?[A-Za-z][A-Za-z0-9]{1,11}$/.test(side?.symbol || ""), side?.symbol, "letters and digits"),
     check("liquidity", p.liquidityUsd >= rules.minLiquidityUsd, round(p.liquidityUsd, 0), `≥ $${rules.minLiquidityUsd.toLocaleString("en-US")}`),
     check("24 h volume", p.volumeUsd.h24 >= rules.minVolume24hUsd, round(p.volumeUsd.h24, 0), `≥ $${rules.minVolume24hUsd.toLocaleString("en-US")}`),
     check("FDV", p.fdvUsd === null || p.fdvUsd <= rules.maxFdvUsd, round(p.fdvUsd, 0), `≤ $${(rules.maxFdvUsd / 1e6).toFixed(0)}M`),
@@ -130,10 +131,11 @@ export class Scout {
         d.checks.push(check("off the 24 h high", d.candles && d.candles.fromHighPct <= -this.rules.pullbackPct, d.candles?.fromHighPct, `≤ -${this.rules.pullbackPct}% from the high`));
         d.checks.push(check("6 h trend up", d.candles && d.candles.change6hPct > 0, d.candles?.change6hPct, "> 0%"));
       } catch (e) { d.checks.push(/^Setup required/.test(e.message) ? unchecked("CoinGecko hourly candles", "pool OHLCV needs COINGECKO_API_KEY (Demo or Analyst)") : check("CoinGecko hourly candles", false, e.message.slice(0, 80), "candles")); }
-      if (this.cg.cfg.plan !== "keyless") {
-        try { log("coingecko.token_info", { mint: s.token.mint }); d.info = (await this.cg.tokenInfo(s.token.mint)).info; d.checks.push(check("CoinGecko holders", d.info.holders === null || d.info.holders >= 200, d.info.holders, "≥ 200")); }
-        catch (e) { d.infoError = e.message; }
-      }
+      try {
+        log("coingecko.token_info", { mint: s.token.mint });
+        d.info = (await this.cg.tokenInfo(s.token.mint)).info;
+        d.checks.push(d.info.holders === null ? unchecked("holders", "CoinGecko has no holder count for this token yet") : check("holders", d.info.holders >= this.rules.minHolders, d.info.holders, `≥ ${this.rules.minHolders}`));
+      } catch (e) { d.infoError = e.message; d.checks.push(unchecked("holders", e.message.slice(0, 80))); }
       try {
         log("solana.mint", { mint: s.token.mint });
         d.mint = await this.mint(s.token.mint);
@@ -141,7 +143,7 @@ export class Scout {
         d.checks.push(check("no freeze authority", !d.mint.freezeAuthority, d.mint.freezeAuthority ? "active" : "none", "none"));
       } catch (e) { d.checks.push(check("Solana mint read", false, e.message.slice(0, 80), "mint account")); }
       const cgTop10 = d.info?.top10Pct ?? null;
-      if (cgTop10 !== null) d.checks.push(check("top 10 holders (CoinGecko)", cgTop10 <= this.rules.maxTop10Pct, cgTop10, `≤ ${this.rules.maxTop10Pct}% of supply`));
+      if (cgTop10 !== null) d.checks.push(check("top 10 holders", cgTop10 <= this.rules.maxTop10Pct, cgTop10, `≤ ${this.rules.maxTop10Pct}% of supply`));
       else if (d.mint) {
         try {
           log("solana.largest_accounts", { mint: s.token.mint });
@@ -160,7 +162,7 @@ export class Scout {
         d.checks.push(check("price impact at the stake", q.impactPct <= this.rules.maxImpactPct, round(q.impactPct, 2), `≤ ${this.rules.maxImpactPct}%`));
       } catch (e) { d.checks.push(check("Jupiter route through this pool", false, e.message.slice(0, 100), "direct route")); }
       if (onFork) {
-        try { const there = await onFork(s.pool.address); d.onFork = there; d.checks.push(check("pool is on this fork", there, there ? "snapshotted" : "not in the snapshot", "snapshotted")); }
+        try { const there = await onFork(d.route?.pool || s.pool.address); d.onFork = there; d.checks.push(check("pool is on this fork", there, there ? "snapshotted" : "not in the snapshot", "snapshotted")); }
         catch (e) { d.checks.push(check("pool is on this fork", false, e.message.slice(0, 80), "snapshotted")); }
       }
       d.pass = d.checks.every(c => c.ok !== false); d.failed = d.checks.filter(c => c.ok === false).map(c => c.rule); d.unchecked = d.checks.filter(c => c.ok === null).map(c => c.rule);
@@ -169,7 +171,7 @@ export class Scout {
     const callable = deep.filter(d => d.pass);
     log("ranked", { deepRead: deep.length, callable: callable.length });
     const rejected = screened.filter(s => !s.pass).map(s => ({ name: s.pool.name, address: s.pool.address, dex: s.pool.dex, list: s.pool.list, failed: s.failed }));
-    return { at, usd, plan: this.cg.cfg.plan, source: { ...ATTRIBUTION, endpoints: ["onchain/networks/solana/trending_pools", "onchain/networks/solana/new_pools", "onchain/networks/solana/pools/{pool}/ohlcv/hour", ...(this.cg.cfg.plan !== "keyless" ? ["onchain/networks/solana/tokens/{mint}/info"] : [])] },
+    return { at, usd, plan: this.cg.cfg.plan, source: { ...ATTRIBUTION, endpoints: ["onchain/networks/solana/trending_pools", "onchain/networks/solana/new_pools", "onchain/networks/solana/pools/{pool}/ohlcv/hour", "onchain/networks/solana/tokens/{mint}/info"] },
       discovered: seen.size, passed: passed.length, rules: this.rules, deep, callable, rejected, steps };
   }
 }
