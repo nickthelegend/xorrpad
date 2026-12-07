@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { PhoenixBook, XStocks } from "../components/PhoenixBook";
+import { OrderBooks, XStocks } from "../components/PhoenixBook";
 import { useDesk, useRead, State, Empty, Field, money } from "../core";
 import { Icon } from "../brand/Icon";
 import { mountChart } from "../../../renderer/ui/price-chart.mjs";
@@ -151,7 +151,7 @@ export function Markets() {
           <small>{new Date(scan.data.at).toLocaleString()}</small>
         </> : <p>Setup required: press SCAN on the pad to read live markets.</p>)}
       </section>
-      {kind === "book" && <PhoenixBook />}
+      {kind === "book" && <OrderBooks />}
       {kind === "xstocks" && <XStocks />}
       <div className="market-terminal">
         <div className="market-main">

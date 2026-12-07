@@ -77,6 +77,7 @@ import { handleAction, ACTION_HEADERS, chainHeader } from './actions.mjs';
 import { route as liveRoute, LIVE_ROUTES } from './markets-live.mjs';
 import { route as venueRoute, ROUTES as VENUE_ROUTES } from './venue-routes.mjs';
 import { route as agentRoute, ROUTES as AGENT_ROUTES, bindAgentDesk } from './agent-routes.mjs';
+import { route as bookRoute, ROUTES as BOOK_ROUTES } from './books/routes.mjs';
 import { AgentDesk } from './agent-desk.mjs';
 
 /** Solana venues share the same read-only interface. */
@@ -461,7 +462,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     }
     // Venue router: Phoenix, Jupiter spot + Prediction, Pacifica (venue-routes.mjs); agent alerts, rules, bots and the
     // strategy market (agent-routes.mjs). Each owns exactly the paths in its ROUTES table.
-    for (const [table, handler] of [[VENUE_ROUTES, venueRoute], [AGENT_ROUTES, agentRoute]]) {
+    for (const [table, handler] of [[VENUE_ROUTES, venueRoute], [AGENT_ROUTES, agentRoute], [BOOK_ROUTES, bookRoute]]) {
       if (!Object.hasOwn(table, url.pathname)) continue;
       try { if (await handler(url, send, body)) return; }
       catch (e) { const m = String(e.message || e); return send(e.status || (m.startsWith('Setup required:') ? 503 : 502), { error: m, ...(m.startsWith('Setup required:') ? { status: 'Setup required' } : {}) }); }
@@ -1152,7 +1153,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
           srv.killSummary=killSummary(agentDesk.state.killed || {},killed.botsStopped || []);
           return send(200,{...killed,stopped:srv.killSummary});
         }
-        const controls = new Set(["dca","grid","momentum","rebalance","yield","risk","market","scan","buy","sell","long","short","yes","no","base","portfolio","fund","kill","mic"]);
+        const controls = new Set(["dca","grid","momentum","rebalance","yield","risk","market","scan","buy","sell","long","short","yes","no","base","portfolio","fund","kill","mic","book","tail"]);
         const asSymbol = !controls.has(raw.toLowerCase()) && (SYMBOLS.find((k) => k.toLowerCase() === raw.toLowerCase())
           || Object.keys(DELISTED).find((k) => k.toLowerCase() === raw.toLowerCase()));
         const result=await onKey(mem, asSymbol || raw.toLowerCase(), body, signals, executor);
@@ -1410,7 +1411,7 @@ const ROUTE_METHODS = {
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
-  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES,
+  ...GRANT_ROUTES, ...LIVE_ROUTES, ...VENUE_ROUTES, ...AGENT_ROUTES, ...BOOK_ROUTES,
   '/chats':['GET','POST'], '/agent/chat':['POST'], '/agent/settings':['GET','POST'], '/agent/models':['GET'], '/agent/voice-test':['POST'], '/agent/keys':['POST'],
 };
 

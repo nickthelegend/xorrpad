@@ -233,6 +233,8 @@ export function keyHeadline(id, r) {
     const top = r.scan.signals?.[0], n = (r.scan.markets || []).filter(m => !m.error).length;
     return top ? `Top: ${side(top.side)} ${top.symbol}` : `No setup in ${n} markets`;
   }
+  if (r.book) { const b = r.book.rows.find(x => !x.error); return `${r.book.market} ${px((b.bid + b.ask) / 2)}${b.spreadBps != null ? ` · ${b.spreadBps} bps` : ""}`; }
+  if (r.tail) return r.tail.headline;
   if (r.market && r.class) return `Market ${r.market}`;
   if (r.rejected) return "Refused";
   if (r.armed === false) { const n = r.botsStopped?.length ?? 0; return `Killed · ${n} bot${n === 1 ? "" : "s"} stopped`; }
@@ -242,6 +244,19 @@ export function keyHeadline(id, r) {
   if (r.signature || r.receipt) return "Filled";
   return cap(base);
 }
+
+/** Top of book for the pad: Imperial and Phoenix side by side (each venue's own failure is kept, never zeroed). */
+export async function padBook(market) {
+  const { l2 } = await import("./books/routes.mjs");
+  const base = String(market || "SOL").replace(/x$/, "").toUpperCase();
+  const rows = await Promise.all(["imperial", "phoenix"].map(async venue => {
+    try { const b = await l2(venue, base, { depth: 3 }); return { venue, bid: b.bids[0]?.[0] ?? null, ask: b.asks[0]?.[0] ?? null, bidSize: b.bids[0]?.[1] ?? null, askSize: b.asks[0]?.[1] ?? null, spreadBps: b.spreadBps ?? null, mark: b.mark ?? null, levels: { bids: b.bids, asks: b.asks } }; }
+    catch (e) { return { venue, error: String(e.message || e).slice(0, 80) }; }
+  }));
+  if (rows.every(r => r.error)) return { ok: false, error: `No book for ${base}: ${rows.map(r => `${r.venue} ${r.error}`).join("; ")}`.slice(0, 160) };
+  return { ok: true, book: { market: base, rows, at: new Date().toISOString() } };
+}
+const px = v => v == null ? "—" : v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : String(Number(v.toPrecision(4)));
 
 /** One line a pad label or the Device screen can show for a key's answer. */
 export function keySummary(id, r) {
@@ -257,6 +272,8 @@ function keySummaryRaw(id, r) {
   if (r.evaluation) return `${base.toUpperCase()} · ${r.signal ? `${r.signal.side} ${r.signal.symbol} $${r.verdict?.sizeUsd} ${r.verdict?.action}${r.awaiting ? " · press ✓" : ""}` : r.evaluation.why}`.slice(0, 120);
   if (r.verdict && r.signal) return `${r.signal.side} ${r.signal.symbol} $${r.verdict.sizeUsd} ${r.verdict.action}${r.awaiting ? " · press ✓" : ""}`.slice(0, 120);
   if (r.scan) return `SCAN · ${r.scan.summary}`.slice(0, 120);
+  if (r.book) return `BOOK ${r.book.market} · ${r.book.rows.map(b => b.error ? `${b.venue} unavailable` : `${b.venue === "imperial" ? "Imperial" : "Phoenix"} ${px(b.bid)} / ${px(b.ask)}${b.spreadBps != null ? ` (${b.spreadBps} bps)` : ""}`).join(" · ")}`.slice(0, 120);
+  if (r.tail) return `TAIL · ${r.tail.summary}`.slice(0, 120);
   if (r.market && r.class) return `MARKET ${r.market}`;
   if (r.rejected) return "Refused";
   if (r.armed === false) return `KILLED · ${r.botsStopped?.length ?? 0} bots stopped`;
@@ -410,6 +427,10 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
 
   if (id === "base") return dispatch(ctx, mem, "scan", {}, signals, executor);   // the white key runs the book
   if (id === "portfolio") return { ok: true, ...(await portfolioSnapshot(mem,executor)) };
+  // BOOK: the market in hand's top of book on Imperial and Phoenix, read live (books/routes.mjs).
+  if (id === "book") return padBook(state.market);
+  // TAIL: the long-tail scout raises its call (longtail/calls.mjs), wired by server.mjs.
+  if (id === "tail") return ctx.longtail ? ctx.longtail(options) : { ok: false, error: "Setup required: the long-tail scout is not running on this desk" };
   if (id === 'fund') {
     try {return {ok:true,fund:fundRecord(await new AgentWallet(executor).get())};}
     catch(e) {
