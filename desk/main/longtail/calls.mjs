@@ -41,7 +41,7 @@ export function ruleReason(c) {
 const SYSTEM = `You are XOR, the agent on a hardware trading pad. You read the long tail of Solana for your owner and you say no to almost everything.
 You get the pools that survived the scout's rules, each as a card of numbers read from CoinGecko's on-chain API, Solana RPC and Jupiter.
 Pick AT MOST ONE to call as a small buy, or pass. Prefer depth, two-sided flow, a pullback inside an uptrend and revoked authorities; distrust vertical moves and anything unchecked.
-Call call_trade or pass exactly once. The reason is spoken aloud: at most 30 words, plain English, no tickers in brackets, no addresses, and only numbers that appear in the card.`;
+Call call_trade or pass exactly once. The reason is spoken aloud: at most 22 words, plain English, no tickers in brackets, no addresses, and only numbers that appear in the card.`;
 const TOOLS = [
   { name: "call_trade", description: "Call one small buy of one surviving pool. The owner must hold YES on the pad before anything trades.",
     parameters: { type: "object", properties: { pool: { type: "string" }, reason: { type: "string" }, conviction: { type: "integer", minimum: 1, maximum: 5 } }, required: ["pool", "reason", "conviction"] } },
@@ -101,9 +101,10 @@ export class LongTail {
     const c = cards.find(x => x.pool === t.arguments.pool);
     if (!c) return { ok: false, error: "the model named a pool that did not survive the scout; nothing raised", scan: this.last };
     const modelReason = plainSpeech(String(t.arguments.reason || "")).slice(0, 240);
-    const checked = modelReason && numbersOk(modelReason, c) && !speechProblems(modelReason).length;
+    const numbersRead = !!modelReason && numbersOk(modelReason, c), speakable = !!modelReason && !speechProblems(modelReason).length;
+    const checked = numbersRead && speakable;
     const reason = checked ? modelReason : ruleReason(c);
-    this.last.pick = { pool: c.pool, ticker: c.ticker, reason, reasonFrom: checked ? "model" : "rules (the model's reason quoted a number the scout did not read)", modelReason, conviction: t.arguments.conviction, model: reply.model };
+    this.last.pick = { pool: c.pool, ticker: c.ticker, reason, reasonFrom: checked ? "model" : !numbersRead ? "rules (the model's reason quoted a number the scout did not read)" : "rules (the model's reason was too long to speak: over 25 words)", modelReason, conviction: t.arguments.conviction, model: reply.model };
     return this.#raise(c, scan.callable.find(x => x.route.pool === c.pool), reason, "agent");
   }
 

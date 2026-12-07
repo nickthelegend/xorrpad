@@ -1,0 +1,951 @@
+{
+ "what": "XOR's own long-tail call (the model picked QBTC), accepted with the desk's Accept on the decision sheet, filled through Jupiter v6 -> Pump.fun AMM on the local mainnet fork. State as GET /longtail returned it.",
+ "plan": "keyless",
+ "attribution": {
+  "text": "Data by CoinGecko",
+  "url": "https://www.coingecko.com/en/api"
+ },
+ "last": {
+  "at": "2026-12-07T11:47:41.566Z",
+  "origin": "desk",
+  "plan": "keyless",
+  "discovered": 40,
+  "passed": 4,
+  "deep": [
+   {
+    "name": "AVA / SOL",
+    "dex": "raydium",
+    "page": "https://www.geckoterminal.com/solana/pools/GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+    "pass": false,
+    "checks": [
+     {
+      "rule": "pairs with SOL or USDC",
+      "ok": true,
+      "value": "AVA / SOL",
+      "need": "SOL or USDC pair"
+     },
+     {
+      "rule": "long tail (not a major)",
+      "ok": true,
+      "value": "AVA",
+      "need": "not SOL, stables, LSTs or blue chips"
+     },
+     {
+      "rule": "Jupiter can route its DEX",
+      "ok": true,
+      "value": "raydium",
+      "need": "a DEX Jupiter routes"
+     },
+     {
+      "rule": "a ticker XOR can say",
+      "ok": true,
+      "value": "AVA",
+      "need": "letters and digits"
+     },
+     {
+      "rule": "liquidity",
+      "ok": true,
+      "value": 951432,
+      "need": "\u2265 $20,000"
+     },
+     {
+      "rule": "24 h volume",
+      "ok": true,
+      "value": 9866513,
+      "need": "\u2265 $25,000"
+     },
+     {
+      "rule": "FDV",
+      "ok": true,
+      "value": 7630774,
+      "need": "\u2264 $50M"
+     },
+     {
+      "rule": "pool age",
+      "ok": true,
+      "value": 18088.7,
+      "need": "\u2265 2 h"
+     },
+     {
+      "rule": "buys in the last hour",
+      "ok": true,
+      "value": 386,
+      "need": "\u2265 10"
+     },
+     {
+      "rule": "buyers vs sellers (1 h)",
+      "ok": true,
+      "value": 1.25,
+      "need": "\u2265 1"
+     },
+     {
+      "rule": "not a vertical chase (1 h)",
+      "ok": true,
+      "value": -2.5,
+      "need": "\u2264 +60%"
+     },
+     {
+      "rule": "not a vertical run (24 h)",
+      "ok": true,
+      "value": -14,
+      "need": "\u2264 +300%"
+     },
+     {
+      "rule": "not dumping now (5 min)",
+      "ok": true,
+      "value": 0.4,
+      "need": "\u2265 -10%"
+     },
+     {
+      "rule": "off the 24 h high",
+      "ok": true,
+      "value": -57,
+      "need": "\u2264 -2% from the high"
+     },
+     {
+      "rule": "6 h trend up",
+      "ok": false,
+      "value": -15,
+      "need": "> 0%"
+     },
+     {
+      "rule": "holders",
+      "ok": true,
+      "value": 47760,
+      "need": "\u2265 200"
+     },
+     {
+      "rule": "mint authority revoked",
+      "ok": true,
+      "value": "revoked",
+      "need": "revoked"
+     },
+     {
+      "rule": "no freeze authority",
+      "ok": true,
+      "value": "none",
+      "need": "none"
+     },
+     {
+      "rule": "top 10 holders",
+      "ok": false,
+      "value": 76.8077,
+      "need": "\u2264 45% of supply"
+     },
+     {
+      "rule": "Jupiter direct route (Raydium)",
+      "ok": true,
+      "value": "this pool",
+      "need": "one hop"
+     },
+     {
+      "rule": "price impact at the stake",
+      "ok": true,
+      "value": 0,
+      "need": "\u2264 2.5%"
+     },
+     {
+      "rule": "pool is on this fork",
+      "ok": true,
+      "value": "snapshotted",
+      "need": "snapshotted"
+     }
+    ],
+    "candles": {
+     "hours": 24,
+     "close": 0.007627157405320766,
+     "high": 0.01772487183117011,
+     "low": 0.0061786618462137555,
+     "fromHighPct": -57,
+     "change6hPct": -15,
+     "change24hPct": -15,
+     "volumeUsd": 9870265,
+     "greenHours": 12,
+     "spark": [
+      0.008936267596266359,
+      0.008961472031755097,
+      0.008929600651443145,
+      0.008975933092043841,
+      0.008920742729213992,
+      0.00895840056903799,
+      0.01160007610697493,
+      0.01276474285848518,
+      0.014685517890665356,
+      0.01606426070720646,
+      0.016189401819916127,
+      0.00681656896074194,
+      0.006583364651632549,
+      0.006829500881703686,
+      0.008602180422629587,
+      0.008370361005805025,
+      0.008855761719701104,
+      0.008969950719780085,
+      0.008846281556236704,
+      0.008746319939194816,
+      0.00855835947602776,
+      0.00836711504006105,
+      0.007801320189801048,
+      0.007627157405320766
+     ]
+    },
+    "route": {
+     "label": "Raydium",
+     "pool": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+     "samePool": true,
+     "impactPct": 0,
+     "inAmount": "48458909",
+     "outAmount": "395324887"
+    },
+    "onFork": true
+   },
+   {
+    "name": "mihao / SOL",
+    "dex": "pumpswap",
+    "page": "https://www.geckoterminal.com/solana/pools/Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+    "pass": false,
+    "checks": [
+     {
+      "rule": "pairs with SOL or USDC",
+      "ok": true,
+      "value": "mihao / SOL",
+      "need": "SOL or USDC pair"
+     },
+     {
+      "rule": "long tail (not a major)",
+      "ok": true,
+      "value": "mihao",
+      "need": "not SOL, stables, LSTs or blue chips"
+     },
+     {
+      "rule": "Jupiter can route its DEX",
+      "ok": true,
+      "value": "pumpswap",
+      "need": "a DEX Jupiter routes"
+     },
+     {
+      "rule": "a ticker XOR can say",
+      "ok": true,
+      "value": "mihao",
+      "need": "letters and digits"
+     },
+     {
+      "rule": "liquidity",
+      "ok": true,
+      "value": 210274,
+      "need": "\u2265 $20,000"
+     },
+     {
+      "rule": "24 h volume",
+      "ok": true,
+      "value": 529169,
+      "need": "\u2265 $25,000"
+     },
+     {
+      "rule": "FDV",
+      "ok": true,
+      "value": 2780394,
+      "need": "\u2264 $50M"
+     },
+     {
+      "rule": "pool age",
+      "ok": true,
+      "value": 1027.1,
+      "need": "\u2265 2 h"
+     },
+     {
+      "rule": "buys in the last hour",
+      "ok": true,
+      "value": 197,
+      "need": "\u2265 10"
+     },
+     {
+      "rule": "buyers vs sellers (1 h)",
+      "ok": true,
+      "value": 2.67,
+      "need": "\u2265 1"
+     },
+     {
+      "rule": "not a vertical chase (1 h)",
+      "ok": true,
+      "value": -6.4,
+      "need": "\u2264 +60%"
+     },
+     {
+      "rule": "not a vertical run (24 h)",
+      "ok": true,
+      "value": 3.6,
+      "need": "\u2264 +300%"
+     },
+     {
+      "rule": "not dumping now (5 min)",
+      "ok": true,
+      "value": -0.9,
+      "need": "\u2265 -10%"
+     },
+     {
+      "rule": "off the 24 h high",
+      "ok": true,
+      "value": -9.6,
+      "need": "\u2264 -2% from the high"
+     },
+     {
+      "rule": "6 h trend up",
+      "ok": false,
+      "value": -1.1,
+      "need": "> 0%"
+     },
+     {
+      "rule": "holders",
+      "ok": true,
+      "value": 49064,
+      "need": "\u2265 200"
+     },
+     {
+      "rule": "mint authority revoked",
+      "ok": true,
+      "value": "revoked",
+      "need": "revoked"
+     },
+     {
+      "rule": "no freeze authority",
+      "ok": true,
+      "value": "none",
+      "need": "none"
+     },
+     {
+      "rule": "top 10 holders",
+      "ok": true,
+      "value": 25.6526,
+      "need": "\u2264 45% of supply"
+     },
+     {
+      "rule": "Jupiter direct route (Pump.fun Amm)",
+      "ok": true,
+      "value": "this pool",
+      "need": "one hop"
+     },
+     {
+      "rule": "price impact at the stake",
+      "ok": true,
+      "value": 0.39,
+      "need": "\u2264 2.5%"
+     },
+     {
+      "rule": "pool is on this fork",
+      "ok": true,
+      "value": "snapshotted",
+      "need": "snapshotted"
+     }
+    ],
+    "candles": {
+     "hours": 24,
+     "close": 0.002981299867859433,
+     "high": 0.003296543241473794,
+     "low": 0.0026480844337117364,
+     "fromHighPct": -9.6,
+     "change6hPct": -1.1,
+     "change24hPct": 4.2,
+     "volumeUsd": 528482,
+     "greenHours": 12,
+     "spark": [
+      0.0028854336239829033,
+      0.002909655678526248,
+      0.003008849945853501,
+      0.0029980917182660786,
+      0.003043948217080833,
+      0.0029238881385438937,
+      0.002726094290569583,
+      0.0028853458597161647,
+      0.002998628260650585,
+      0.0029869338305662193,
+      0.0027771633999264965,
+      0.002902650040356172,
+      0.0028680540646500003,
+      0.0029470815884916676,
+      0.0029380741956476185,
+      0.002999546418601319,
+      0.003136009051171999,
+      0.0030139909988177987,
+      0.0029851721445606767,
+      0.0028988328685499607,
+      0.003026118932977464,
+      0.00312614651436725,
+      0.003125045203770957,
+      0.002981299867859433
+     ]
+    },
+    "route": {
+     "label": "Pump.fun Amm",
+     "pool": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+     "samePool": true,
+     "impactPct": 0.394,
+     "inAmount": "48398484",
+     "outAmount": "1002984752"
+    },
+    "onFork": true
+   },
+   {
+    "name": "QBTC / SOL",
+    "dex": "pumpswap",
+    "page": "https://www.geckoterminal.com/solana/pools/8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+    "pass": true,
+    "checks": [
+     {
+      "rule": "pairs with SOL or USDC",
+      "ok": true,
+      "value": "QBTC / SOL",
+      "need": "SOL or USDC pair"
+     },
+     {
+      "rule": "long tail (not a major)",
+      "ok": true,
+      "value": "QBTC",
+      "need": "not SOL, stables, LSTs or blue chips"
+     },
+     {
+      "rule": "Jupiter can route its DEX",
+      "ok": true,
+      "value": "pumpswap",
+      "need": "a DEX Jupiter routes"
+     },
+     {
+      "rule": "a ticker XOR can say",
+      "ok": true,
+      "value": "QBTC",
+      "need": "letters and digits"
+     },
+     {
+      "rule": "liquidity",
+      "ok": true,
+      "value": 26622,
+      "need": "\u2265 $20,000"
+     },
+     {
+      "rule": "24 h volume",
+      "ok": true,
+      "value": 337766,
+      "need": "\u2265 $25,000"
+     },
+     {
+      "rule": "FDV",
+      "ok": true,
+      "value": 165919,
+      "need": "\u2264 $50M"
+     },
+     {
+      "rule": "pool age",
+      "ok": true,
+      "value": 19,
+      "need": "\u2265 2 h"
+     },
+     {
+      "rule": "buys in the last hour",
+      "ok": true,
+      "value": 176,
+      "need": "\u2265 10"
+     },
+     {
+      "rule": "buyers vs sellers (1 h)",
+      "ok": true,
+      "value": 2.81,
+      "need": "\u2265 1"
+     },
+     {
+      "rule": "not a vertical chase (1 h)",
+      "ok": true,
+      "value": -5.4,
+      "need": "\u2264 +60%"
+     },
+     {
+      "rule": "not a vertical run (24 h)",
+      "ok": true,
+      "value": 57.5,
+      "need": "\u2264 +300%"
+     },
+     {
+      "rule": "not dumping now (5 min)",
+      "ok": true,
+      "value": -1.6,
+      "need": "\u2265 -10%"
+     },
+     {
+      "rule": "off the 24 h high",
+      "ok": true,
+      "value": -36,
+      "need": "\u2264 -2% from the high"
+     },
+     {
+      "rule": "6 h trend up",
+      "ok": true,
+      "value": 13.4,
+      "need": "> 0%"
+     },
+     {
+      "rule": "holders",
+      "ok": true,
+      "value": 1542,
+      "need": "\u2265 200"
+     },
+     {
+      "rule": "mint authority revoked",
+      "ok": true,
+      "value": "revoked",
+      "need": "revoked"
+     },
+     {
+      "rule": "no freeze authority",
+      "ok": true,
+      "value": "none",
+      "need": "none"
+     },
+     {
+      "rule": "top 10 holders",
+      "ok": true,
+      "value": 27.953,
+      "need": "\u2264 45% of supply"
+     },
+     {
+      "rule": "Jupiter direct route (Pump.fun Amm)",
+      "ok": true,
+      "value": "this pool",
+      "need": "one hop"
+     },
+     {
+      "rule": "price impact at the stake",
+      "ok": true,
+      "value": 0.17,
+      "need": "\u2264 2.5%"
+     },
+     {
+      "rule": "pool is on this fork",
+      "ok": true,
+      "value": "snapshotted",
+      "need": "snapshotted"
+     }
+    ],
+    "candles": {
+     "hours": 20,
+     "close": 0.00016811979687200712,
+     "high": 0.0002626674846058603,
+     "low": 6.926768203000814e-05,
+     "fromHighPct": -36,
+     "change6hPct": 13.4,
+     "change24hPct": 57.5,
+     "volumeUsd": 337839,
+     "greenHours": 11,
+     "spark": [
+      8.384229938557777e-05,
+      0.00014551341911690882,
+      0.0001668252033699097,
+      0.00016009009198682223,
+      0.00015755932149491585,
+      0.00015809522109762043,
+      0.0001719319246216855,
+      0.000155444021748828,
+      0.0001646773278787765,
+      0.0001669504773590183,
+      0.00016825259750714085,
+      0.0001691036107027829,
+      0.00015454310625905235,
+      0.0001482722804362961,
+      0.00014960965202006593,
+      0.000161512817149013,
+      0.00015426161671756638,
+      0.00017471497779520098,
+      0.00016896518489045427,
+      0.00016811979687200712
+     ]
+    },
+    "route": {
+     "label": "Pump.fun Amm",
+     "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+     "samePool": true,
+     "impactPct": 0.172,
+     "inAmount": "48411428",
+     "outAmount": "17684924859"
+    },
+    "onFork": true
+   },
+   {
+    "name": "Jesus / SOL",
+    "dex": "pumpswap",
+    "page": "https://www.geckoterminal.com/solana/pools/6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+    "pass": false,
+    "checks": [
+     {
+      "rule": "pairs with SOL or USDC",
+      "ok": true,
+      "value": "Jesus / SOL",
+      "need": "SOL or USDC pair"
+     },
+     {
+      "rule": "long tail (not a major)",
+      "ok": true,
+      "value": "Jesus",
+      "need": "not SOL, stables, LSTs or blue chips"
+     },
+     {
+      "rule": "Jupiter can route its DEX",
+      "ok": true,
+      "value": "pumpswap",
+      "need": "a DEX Jupiter routes"
+     },
+     {
+      "rule": "a ticker XOR can say",
+      "ok": true,
+      "value": "Jesus",
+      "need": "letters and digits"
+     },
+     {
+      "rule": "liquidity",
+      "ok": true,
+      "value": 28028,
+      "need": "\u2265 $20,000"
+     },
+     {
+      "rule": "24 h volume",
+      "ok": true,
+      "value": 310230,
+      "need": "\u2265 $25,000"
+     },
+     {
+      "rule": "FDV",
+      "ok": true,
+      "value": 114860,
+      "need": "\u2264 $50M"
+     },
+     {
+      "rule": "pool age",
+      "ok": true,
+      "value": 78.3,
+      "need": "\u2265 2 h"
+     },
+     {
+      "rule": "buys in the last hour",
+      "ok": true,
+      "value": 86,
+      "need": "\u2265 10"
+     },
+     {
+      "rule": "buyers vs sellers (1 h)",
+      "ok": true,
+      "value": 1.5,
+      "need": "\u2265 1"
+     },
+     {
+      "rule": "not a vertical chase (1 h)",
+      "ok": true,
+      "value": 8.1,
+      "need": "\u2264 +60%"
+     },
+     {
+      "rule": "not a vertical run (24 h)",
+      "ok": true,
+      "value": -52.4,
+      "need": "\u2264 +300%"
+     },
+     {
+      "rule": "not dumping now (5 min)",
+      "ok": true,
+      "value": 2,
+      "need": "\u2265 -10%"
+     },
+     {
+      "rule": "off the 24 h high",
+      "ok": true,
+      "value": -63.4,
+      "need": "\u2264 -2% from the high"
+     },
+     {
+      "rule": "6 h trend up",
+      "ok": false,
+      "value": -1.6,
+      "need": "> 0%"
+     },
+     {
+      "rule": "holders",
+      "ok": true,
+      "value": 4725,
+      "need": "\u2265 200"
+     },
+     {
+      "rule": "mint authority revoked",
+      "ok": true,
+      "value": "revoked",
+      "need": "revoked"
+     },
+     {
+      "rule": "no freeze authority",
+      "ok": true,
+      "value": "none",
+      "need": "none"
+     },
+     {
+      "rule": "top 10 holders",
+      "ok": true,
+      "value": 29.8321,
+      "need": "\u2264 45% of supply"
+     },
+     {
+      "rule": "Jupiter direct route (Pump.fun Amm)",
+      "ok": true,
+      "value": "this pool",
+      "need": "one hop"
+     },
+     {
+      "rule": "price impact at the stake",
+      "ok": true,
+      "value": 0.58,
+      "need": "\u2264 2.5%"
+     },
+     {
+      "rule": "pool is on this fork",
+      "ok": true,
+      "value": "snapshotted",
+      "need": "snapshotted"
+     }
+    ],
+    "candles": {
+     "hours": 24,
+     "close": 0.000113233959314848,
+     "high": 0.00030931217688580153,
+     "low": 9.092640533565412e-05,
+     "fromHighPct": -63.4,
+     "change6hPct": -1.6,
+     "change24hPct": -54,
+     "volumeUsd": 309655,
+     "greenHours": 9,
+     "spark": [
+      0.00021756017157017825,
+      0.0001843355953844792,
+      0.00018471450032987087,
+      0.00018066088187187869,
+      0.00021750901128334498,
+      0.00018374668404798187,
+      0.00015782766937610585,
+      0.00027961649526870127,
+      0.00020660445308039025,
+      0.0002077095044907679,
+      0.00020242913583727435,
+      0.0001829810289154819,
+      0.00015871576253182805,
+      0.00011976671487696862,
+      0.00010502646066214472,
+      0.0001077925570852291,
+      0.00010646007409596258,
+      0.000115026698399411,
+      0.00011908576261323554,
+      0.00011778426169596269,
+      0.00011625260380817106,
+      0.00011101467785557373,
+      0.00011177265567817573,
+      0.000113233959314848
+     ]
+    },
+    "route": {
+     "label": "Pump.fun Amm",
+     "pool": "6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+     "samePool": true,
+     "impactPct": 0.582,
+     "inAmount": "48418956",
+     "outAmount": "25929418239"
+    },
+    "onFork": true
+   }
+  ],
+  "callable": [
+   {
+    "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+    "name": "QBTC / SOL",
+    "ticker": "QBTC",
+    "dex": "Pump.fun Amm",
+    "ageHours": 19,
+    "liquidityUsd": 26622,
+    "volume24hUsd": 337766,
+    "buyersLastHour": 132,
+    "sellersLastHour": 47,
+    "change1hPct": -5.4,
+    "change6hPct": 13.6,
+    "candles": {
+     "change6hPct": 13.4,
+     "change24hPct": 57.5,
+     "fromHighPct": -36,
+     "greenHours": 11,
+     "hours": 20
+    },
+    "top10HoldersPct": 27.953,
+    "holders": 1542,
+    "mintAuthority": "revoked",
+    "priceImpactPct": 0.172,
+    "unchecked": []
+   }
+  ],
+  "rejectedBy": {
+   "pairs with SOL or USDC": 5,
+   "long tail (not a major)": 5,
+   "a ticker XOR can say": 11,
+   "buyers vs sellers (1 h)": 12,
+   "not a vertical run (24 h)": 4,
+   "buys in the last hour": 15,
+   "not dumping now (5 min)": 4,
+   "FDV": 4,
+   "liquidity": 19,
+   "24 h volume": 20,
+   "pool age": 20,
+   "not a vertical chase (1 h)": 2
+  },
+  "steps": [
+   {
+    "at": "2026-12-07T11:47:41.566Z",
+    "name": "coingecko.trending_pools",
+    "plan": "keyless"
+   },
+   {
+    "at": "2026-12-07T11:47:42.009Z",
+    "name": "coingecko.new_pools",
+    "got": 20
+   },
+   {
+    "at": "2026-12-07T11:47:49.041Z",
+    "name": "screen",
+    "discovered": 40,
+    "passed": 4
+   },
+   {
+    "at": "2026-12-07T11:47:49.041Z",
+    "name": "coingecko.pool_ohlcv",
+    "pool": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+    "token": "AVA"
+   },
+   {
+    "at": "2026-12-07T11:47:49.502Z",
+    "name": "coingecko.token_info",
+    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump"
+   },
+   {
+    "at": "2026-12-07T11:47:51.387Z",
+    "name": "solana.mint",
+    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump"
+   },
+   {
+    "at": "2026-12-07T11:47:54.954Z",
+    "name": "jupiter.quote",
+    "pool": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+    "dex": "raydium"
+   },
+   {
+    "at": "2026-12-07T11:47:55.102Z",
+    "name": "coingecko.pool_ohlcv",
+    "pool": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+    "token": "mihao"
+   },
+   {
+    "at": "2026-12-07T11:47:55.441Z",
+    "name": "coingecko.token_info",
+    "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump"
+   },
+   {
+    "at": "2026-12-07T11:47:57.533Z",
+    "name": "solana.mint",
+    "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump"
+   },
+   {
+    "at": "2026-12-07T11:47:57.793Z",
+    "name": "jupiter.quote",
+    "pool": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+    "dex": "pumpswap"
+   },
+   {
+    "at": "2026-12-07T11:47:57.920Z",
+    "name": "coingecko.pool_ohlcv",
+    "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+    "token": "QBTC"
+   },
+   {
+    "at": "2026-12-07T11:47:59.678Z",
+    "name": "coingecko.token_info",
+    "mint": "6XEE4YaxNArfMdh9KMqen9UgpwuMSCydY2mB5o31pump"
+   },
+   {
+    "at": "2026-12-07T11:48:01.547Z",
+    "name": "solana.mint",
+    "mint": "6XEE4YaxNArfMdh9KMqen9UgpwuMSCydY2mB5o31pump"
+   },
+   {
+    "at": "2026-12-07T11:48:01.841Z",
+    "name": "jupiter.quote",
+    "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+    "dex": "pumpswap"
+   },
+   {
+    "at": "2026-12-07T11:48:01.968Z",
+    "name": "coingecko.pool_ohlcv",
+    "pool": "6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+    "token": "Jesus"
+   },
+   {
+    "at": "2026-12-07T11:48:16.239Z",
+    "name": "coingecko.token_info",
+    "mint": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump"
+   },
+   {
+    "at": "2026-12-07T11:48:30.417Z",
+    "name": "solana.mint",
+    "mint": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump"
+   },
+   {
+    "at": "2026-12-07T11:48:30.919Z",
+    "name": "jupiter.quote",
+    "pool": "6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+    "dex": "pumpswap"
+   },
+   {
+    "at": "2026-12-07T11:48:31.050Z",
+    "name": "ranked",
+    "deepRead": 4,
+    "callable": 1
+   }
+  ],
+  "source": {
+   "text": "Data by CoinGecko",
+   "url": "https://www.coingecko.com/en/api",
+   "endpoints": [
+    "onchain/networks/solana/trending_pools",
+    "onchain/networks/solana/new_pools",
+    "onchain/networks/solana/pools/{pool}/ohlcv/hour",
+    "onchain/networks/solana/tokens/{mint}/info"
+   ]
+  },
+  "pick": {
+   "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+   "ticker": "QBTC",
+   "reason": "19 hours old with $27k of liquidity and $338k traded today; 132 buyers to 47 sellers in the last hour.",
+   "reasonFrom": "rules (the model's reason quoted a number the scout did not read)",
+   "modelReason": "QBTC on Pump.fun AMM: pulled back 36% from its high inside a 57.5% day, buyers 132 to sellers 47 last hour, mint revoked, $26622 liquidity. Top ten hold 27.953%. Small stake.",
+   "conviction": 2,
+   "model": "claude-haiku-5-5"
+  }
+ },
+ "calls": [
+  {
+   "id": "3ca5d32a-03d8-462a-879f-d7f79eb39e50",
+   "at": "2026-12-07T11:48:36.298Z",
+   "ticker": "QBTC",
+   "usd": 3,
+   "venue": "Pump.fun Amm",
+   "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+   "page": "https://www.geckoterminal.com/solana/pools/8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+   "reason": "19 hours old with $27k of liquidity and $338k traded today; 132 buyers to 47 sellers in the last hour.",
+   "origin": "agent",
+   "reasonFrom": "rules (the model's reason quoted a number the scout did not read)",
+   "price": 0.00017105293725279693,
+   "impactPct": 0,
+   "state": "filled",
+   "speech": "Long-tail call from CoinGecko data: buy three dollars of QBTC on Pump.fun Amm, through Jupiter. 19 hours old with $27k of liquidity and $338k traded today; 132 buyers to 47 sellers in the last hour. Hold YES on the pad.",
+   "text": "Long tail (data by CoinGecko): BUY QBTC $3 on Pump.fun Amm via Jupiter \u00b7 19 hours old with $27k of liquidity and $338k traded today; 132 buyers to 47 sellers in the last hour. Hold YES on the pad.",
+   "signature": "nyYSNq868q9oPWaeN8C8cqSPuxfbfb4ePSH4wTS2j12SAqD2PX179Yu2fBjBbhDUkKpEqeeQAaN5b7GADyF8bfm",
+   "explorer": "https://explorer.solana.com/tx/nyYSNq868q9oPWaeN8C8cqSPuxfbfb4ePSH4wTS2j12SAqD2PX179Yu2fBjBbhDUkKpEqeeQAaN5b7GADyF8bfm?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8930",
+   "cluster": "localfork"
+  }
+ ]
+}
