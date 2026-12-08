@@ -57,7 +57,7 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
   - Imperial: markets, live L2 book and quotes, plus the order body built to its OpenAPI spec.
   - The CLMM ladders and the **BOOK** key.
   - A shareable guest demo link, and strategy files with an MCP importer.
-- **Dec 8:** ask the pad "what is the SOL book?" and it answers aloud from the live Imperial and Phoenix book. New Jupiter Perps mainnet simulations. The pitch video.
+- **Dec 8:** ask the pad "what is the SOL book?" and it answers aloud from the live Imperial and Phoenix book. New Jupiter Perps mainnet simulations. The desk shows the pad's own mainnet signing key and its balances, and the pad can return funds in one reviewed, held transfer. The pitch video.
 
 ### Proof, labelled honestly
 
@@ -118,6 +118,7 @@ different lead account, and list only people who worked on it.
 | Phoenix: 6 pad-approved **fork-test** transactions | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `network: local fork`, `steps[]` (6), each with its `messageHash` |
 | Phoenix: 10/10 register → withdraw (**fork test**) | [docs/proof/phoenix-fork.json](docs/proof/phoenix-fork.json) | `summary: {passed: 10, total: 10}` |
 | Jupiter Perps: Dec 8 mainnet simulations (long + short SOL) | [docs/proof/pad-perps-mainnet-2026-12-08.json](docs/proof/pad-perps-mainnet-2026-12-08.json) | slots 478924978 (231,910 CU) and 478924987 (138,860 CU); `signed: false`, `sent: false` |
+| Pad venue owner: return funds in one reviewed transfer | `firmware/xorrpad/logic/venue-owner.h` (`returnFunds`), `desk/main/pad-venue-funds.mjs`, `desk/test/pad-venue-return.live.test.mjs` | firmware 342/342; mainnet simulation of USDC and SOL returns; the pad simulator signs one transfer after the 3.8 s hold and refuses two |
 | MIC: a spoken book question answered from the live book | `desk/main/voice.mjs` (`bookQuestion`, `bookLine`), `desk/test/voice-book.test.mjs` 2/2 | Dec 8 08:37 UTC take: "Imperial bid 59.322, ask 59.327, spread 0.84 bps. Phoenix bid 59.37, ask 59.38, spread 1.7 bps" (local Whisper → Claude Haiku → local Chatterbox; Deepgram key not set) |
 | Jupiter Perps: 9 mainnet simulations | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `mainnet.steps[]` (9), slot and `unitsConsumed` each, unsigned |
 | pm-AMM: $5 YES + $5 NO (**fork test**) | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `steps[0..1]`, resolution `BLOCKED (PYTH_API_KEY)` |
