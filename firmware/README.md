@@ -142,8 +142,14 @@ arduino-cli lib install "NimBLE-Arduino@2.5.0"
 
 arduino-cli compile \
   --fqbn esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,CDCOnBoot=cdc \
+  --build-property 'compiler.cpp.extra_flags=-DCONFIG_BT_NIMBLE_SM_SC_ONLY=1 -mtext-section-literals' \
+  --build-property 'compiler.c.extra_flags=-DCONFIG_BT_NIMBLE_SM_SC_ONLY=1 -mtext-section-literals' \
   firmware/xorrpad
 ```
+
+`-mtext-section-literals` is required since Dec 8: the sketch is one compilation unit, and without
+it the Xtensa linker fails with `l32r: literal target out of range` (2,539,606 bytes, 80 % of the
+3 MB app partition).
 
 **Those board options are not optional.** The bare `esp32:esp32:esp32s3`
 default has a smaller app partition and PSRAM disabled. The v1 BLE/TLS build
