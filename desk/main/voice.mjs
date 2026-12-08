@@ -408,9 +408,31 @@ function brainFallback(question, brief, market) {
  * desk and the pad can show whether they are hearing Claude, Groq, or memory
  * alone — a degraded answer that looks identical to a real one is a trap.
  */
+/** A question about the book, spread, bid or ask: which market it names (SOL when none). */
+export function bookQuestion(question) {
+  const q = String(question || "");
+  if (!/\b(books?|spreads?|bids?|asks?|depth|top of book)\b/i.test(q)) return null;
+  return (q.match(/\b(SOL|BTC|ETH|JUP|BONK|WIF)\b/i)?.[1] || "SOL").toUpperCase();
+}
+
+/** The live Imperial and Phoenix top of book, as one memory line the brain can read aloud. */
+export function bookLine(book) {
+  const rows = book.rows.map(r => r.error ? `${r.venue} unavailable (${r.error})`
+    : `${r.venue === "imperial" ? "Imperial" : "Phoenix"} bid ${r.bid} ask ${r.ask}${r.spreadBps != null ? `, spread ${r.spreadBps} bps` : ""}`);
+  return `Live ${book.market} perps order books (Solana mainnet, read at ${book.at}): ${rows.join("; ")}.`;
+}
+
+async function liveBookContext(question) {
+  const market = bookQuestion(question);
+  if (!market) return "";
+  const { padBook } = await import("./pad-keys.mjs");
+  const r = await padBook(market);
+  return "\n" + (r.ok ? bookLine(r.book) : `Order book read failed: ${r.error}. Say so; do not guess.`);
+}
+
 export async function think(question, brief, market, mem = null, {persona} = {}) {
   const system=assemblePrompt({persona,brief,market});
-  const context = groundIn(brief, market) + (await recallHistory(mem, question));
+  const context = groundIn(brief, market) + (await liveBookContext(question)) + (await recallHistory(mem, question));
   if (BRAIN === "haiku") {
     const text = await brainHaiku(question, context, system);
     if (!text) throw new Error("Anthropic returned an empty answer");
