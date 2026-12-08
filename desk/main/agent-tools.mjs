@@ -20,6 +20,7 @@ export const TOOLS = [
       stopPct:number,takeProfitPct:number,maxHoldMin:number,requireUptrend:{type:'boolean'}},['name','entry']),
     strike:number,liquidityUsdc:number,lookback:{type:'integer',minimum:2,maximum:500},minEdgePct:{type:'number',minimum:0,maximum:100},
   },['symbol','from','to'])},
+  {name:'order_book',description:'Read the live top of book for a perps market (SOL, BTC, ETH, ...) on every Solana venue the desk reads: Imperial and Phoenix order books, and Orca, Raydium CLMM and Meteora DLMM pool prices. Read-only mainnet data. Answer in one or two spoken sentences: each order book\'s bid and ask with its spread in basis points, and which is tighter.',parameters:object({market:str},['market'])},
   {name:'explain_refusal',description:'Return the exact gate rule and reasons for a signal refusal.',parameters:object({signalId:str},['signalId'])},
   {name:'strategies',description:'Read the strategy market: each listing\'s author agent, strategy, asset, USDC price per signal and record (signals sold, earnings). Answer "what strategies are there" in one or two sentences from it.',parameters:object()},
   {name:'my_strategies',description:'The strategies this desk is running: active hires (spent of cap) and running bots.',parameters:object()},
@@ -53,6 +54,7 @@ export async function executeTool(name,args,{request,signals}) {
   validateTool(name,args);
   const query = data => new URLSearchParams(data).toString();
   if (name === 'route') return request('/route?'+query(args));
+  if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
   if (name === 'propose_trade') return request('/signals',{...args,source:'agent-proposal'});
   if (name === 'positions') {
     if (args.venue === 'spot') return request('/portfolio');
