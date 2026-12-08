@@ -1,159 +1,146 @@
-# xorrpad · hackathon submission draft
+# xorrpad · Solana Perps & Prediction Markets submission (paste-ready)
 
-Prepared 2026-11-12, updated 2026-11-28 evening (Asia/Kolkata). This is a copy-ready draft, not a submitted
-entry. TODOs require Nick's account, publication decisions or private details.
-Do not invent team identities, links, traction or completed hardware cycles.
+Updated 2026-12-08 (UTC). **Deadline: Tue 8 Dec 2026, 4:00 pm ET = 21:00 UTC** (Dec 9, 01:00 Dubai). "Late submissions
+aren't accepted"; edits are allowed until then. Read from the
+[event page](https://hackathons.solana.com/hackathons/perps-and-prediction-markets) on 2026-12-08.
 
-Sources checked for this draft:
-[Perps and Prediction Markets event and bounty](https://hackathons.solana.com/hackathons/perps-and-prediction-markets),
-[submission form](https://hackathons.solana.com/hackathons/perps-and-prediction-markets/submit),
-[submission guide](https://hackathons.solana.com/how-it-works),
-[pm-AMM builder kit](https://predict-pm-amm.dev/hackathon.md).
-The public form's shipped client schema was inspected without logging in or
-submitting: Project Info → Links → Team → Bounty Tracks → Review & Submit.
-It exposes all fields below; no separate bounty questionnaire was found.
-Short description limit: 280 characters. Full description: 5,000 characters.
-At least one valid supporting HTTP(S) link is required by the current form.
-The bounty additionally requires working public code and a short demo.
+Rules that matter here, quoted from the event page:
+- "Individuals and teams, **one submission per team**." Clashy is entered from Nick's team, so xorrpad needs its
+  own team (its own lead account). Nick decides who leads it.
+- "If you're extending an existing project, judges score what you built during the hackathon, so make it clear
+  what's new." The description below leads with the December work and lists the earlier work separately.
+- At least one link (GitHub, live demo or video). Short description at most 280 characters; full description at
+  most 5,000.
+
+Form order: Project Info → Links → Team → Bounty Tracks → Review & Submit.
 
 ## Project Info
 
-**Project Name (`projectName`):** xorrpad
+**Project Name:** xorrpad
 
-**Short Description (`shortDescription`, 163 characters):**
+**Short Description** (245 characters):
 
-An agent that trades Solana by itself inside limits the chain enforces: sign one grant on the xorrpad, and Autopilot trades pm-AMM and memes with no confirmations.
+```
+Press BOOK: a 14-key Solana trading pad reads the live top of book on Imperial and Phoenix perps for the market in hand. Trade Phoenix, Jupiter Perps and prediction markets from it; the pad shows every order and nothing signs until you hold YES.
+```
 
-**Full Description (Markdown; `longDescription`):**
+**Full Description** (Markdown, 3932 characters; paste everything inside the fence):
 
-<!-- Copy the block between these markers into Full Description. -->
-<!-- BEGIN FULL DESCRIPTION -->
-### An agent that trades by itself, inside limits the chain enforces.
+````markdown
+### Press BOOK: Solana's perps order books on a pad on your desk
 
-Trading agents make you choose: approve every trade, or hand over a hot key. xorrpad does neither.
-You sign **one grant** on a physical pad (the markets, a cap per trade, a cap in total, an end
-time) and **Autopilot**, a Claude agent, opens and closes trades on Solana by itself, with no
-confirmations, by chat or on a timer.
+xorrpad is a 14-key hardware trading pad for Solana perps and prediction markets: an ESP32-S3 with a 2.8" screen, a
+knob, a mic and a speaker, plus XOR Desktop. **The demo is one key.** Press **BOOK** and the pad reads the live top
+of book for the market in hand on two Solana perps venues and prints it:
 
-### How it works
+`BOOK SOL · Imperial 59.481 / 59.482 (0.17 bps) · Phoenix 59.530 / 59.540 (1.7 bps)` (read live, Dec 8, 08:09 UTC)
 
-- **The grant program** (Anchor) holds the budget in a vault PDA. The agent's key can only ask it to
-  forward one swap to an allowlisted venue: the PREDICT **pm-AMM** or Meteora DLMM. The program
-  checks the market, that every user token account belongs to the vault, that the fee accounts are
-  the venue's own, then measures how much stable actually left the vault. Over the per-trade cap,
-  over the total, another market, after expiry, output to the agent's own account: the transaction
-  fails on chain. There is no withdraw for the agent; only the owner's revoke sweeps the vault back.
-- **The pad** (ESP32-S3, 14 keys, TFT) decodes the grant on its own screen and signs with its own
-  key after you read every row and hold YES for 3.8 s. It also signs the revoke, starts and pauses
-  Autopilot from a key, and KILL stops it.
-- **XOR Desktop** shows every tool call the agent makes with its on-chain result and signature,
-  live caps and spend, the vault, and the trades list. The pad prints each fill and each refusal.
+The desk's Markets → Order book shows the same thing in full:
+- **Imperial**: perps engine on Solana, 342 markets live today, its L2 book with mark, index and 1 h funding, refreshed every 1.5 s.
+- **Phoenix**: Solana's on-chain perps order book.
+- **Orca, Raydium CLMM and Meteora DLMM**: their on-chain liquidity drawn as order-book ladders, so you can see where SOL is actually deepest.
 
-### Why the pm-AMM
+You trade from the pad: hold the knob, tap BUY for perps or SELL for predictions. The pad decodes the order on its own
+screen (instrument, side, size, price, fee, liquidation) and nothing signs until you hold YES.
 
-Autopilot's best markets are short-dated questions ("SOL above 80 in an hour"). They need a price
-the moment the market exists, without market makers, and liquidity that tightens as expiry nears.
-The pm-AMM gives both: an order book needs makers; LMSR and constant-product pools don't adapt
-liquidity to the time left; a parimutuel pool won't let you exit before the end. The pm-AMM is the
-Predict layer of the whole product: quotes, YES/NO keys on the pad, Autopilot's trades (forwarded
-through our program as real CPIs), closing from the pad, creator stats and keeper resolution.
+### What we built during the hackathon (Dec 1–8)
 
-### What works today (and what doesn't)
+88 commits, `d86cdb6` → `edffb84`, all in the public repo:
+- **Dec 1:** the pad's screens rebuilt on LVGL 9.2 in XORR's look. The desk's pad mirror runs the same `ui.h` compiled to WASM.
+- **Dec 3:** perps and predictions from the pad.
+  - Phoenix and Jupiter Perps: open, manage and close; review Phoenix margin and co-sign an order.
+  - Jupiter Prediction and XORR markets on the PREDICT pm-AMM: trade and track.
+  - Daily grant limits set, updated and revoked with the pad's signer.
+  - Four rounds of screen judging on a funded local fork.
+- **Dec 3–4:** Claude Haiku for pad chat. Deepgram voice. The agent speaks its trade calls, and the pad gates each one: ✓ fills, ✗ declines.
+- **Dec 7:**
+  - Imperial: markets, live L2 book and quotes, plus the order body built to its OpenAPI spec.
+  - The CLMM ladders and the **BOOK** key.
+  - A shareable guest demo link, and strategy files with an MCP importer.
 
-On a local fork holding the real programs (pm-AMM devnet bytes, Meteora DLMM and a mainnet snapshot
-of the BONK/USDC pool, our grant program), end to end:
+### Proof, labelled honestly
 
-- the pad signs the grant (a short hold is refused by the firmware);
-- Autopilot buys BONK and YES, the chain refuses a $4 trade over the $3 cap, ticks trade with
-  nobody asking, "close everything" goes flat, the pad signs the revoke;
-- 14 adversarial chain steps, each with a signature: per-trade, total, market, expiry, own-account
-  output and DAO-fee skim are all refused by the program.
+- **Live, read-only:** Imperial and Phoenix books (BOOK, desk order book). Tests: `desk/test/books.test.mjs`, 2/2.
+- **Mainnet simulation** (`simulateTransaction`, nothing signed):
+  - Jupiter Perps: 9 pad-reviewed steps (SOL long and short, BTC collateral, TP, SL, half and full close).
+  - Jupiter Prediction: one $5 BTC Up/Down.
+- **Tests on a local fork, not live trades.** The real Phoenix and pm-AMM programs run on `solana-test-validator`:
+  - Phoenix: 6 pad-approved transactions, plus a 10/10 register → deposit → open → reduce-only close → withdraw run.
+  - pm-AMM: a $5 YES and a $5 NO purchase.
+  - An agent call filled on ✓ and declined on ✗.
 
-Perps on mainnet are built end to end and simulated against live mainnet state: Phoenix
-registration, a $10 deposit, a market order at the minimum size, an open + reduce-only close, limit
-and post-only orders and the withdraw all pass `simulateTransaction` (8/8); the desk's order ticket
-builds, simulates and hands the order to your wallet. Jupiter Perps opens simulate through Jupiter's
-execute relay. One command deploys the grant program and runs every venue on mainnet; it was
-rehearsed on a fork, including the deploy itself.
+  These prove the code paths, not usage.
 
-Not done, stated plainly: nothing is on devnet or mainnet yet (that needs Nick's funds), so
-**there is no traction** and no real perp fill; the firmware is compiled, not yet flashed.
+### Not done, stated plainly
 
-### Actual traction
+- No real-money perp fill and no mainnet prediction purchase: both need a funded owner.
+- No Imperial order placed. Placing needs the owner's Imperial session and USDC, and the desk refuses it without an explicit mainnet flag.
+- pm-AMM resolve and claim are blocked until a Pyth API key is set.
+- **No traction yet.** The PCB is an engineering draft, and the pad in the film is hand-wired.
 
-None yet, and none is claimed. Fork transactions prove the code, not usage. The next step is the
-grant program on devnet, a funded keeper creating short-dated pm-AMM markets, and real people
-running capped grants.
+### Built before the hackathon (Sep 21 – Nov 30), so judges can separate it
 
-### Standalone potential
+- **Pad, desk and venues:** pad v1, XOR Desktop and the venue aggregator (Jupiter, Meteora, Phoenix, Jupiter Perps, pm-AMM), from Nov 12. Firmware 4 adds the liquidation guard, tilt guard, FLATTEN ALL and KILL.
+- **Autopilot (Nov 28):** an Anchor grant program with on-chain caps, markets and expiry, and a vault the agent can't withdraw from. On a local fork, 14 adversarial chain steps showed it refusing out-of-limit trades.
+- **Phoenix path (Nov 29):** register, deposit, orders and withdraw, with 8/8 mainnet simulations.
 
-The grant is a primitive any Solana agent can use: on-chain caps instead of trust. xorrpad is the
-hardware edition of XORR (xorr.finance), with a waitlist and reservations on the landing. MIT.
-<!-- END FULL DESCRIPTION -->
+MIT, open source: firmware, desk, grant program, CAD and simulator. xorrpad is the hardware edition of XORR (xorr.finance).
+````
 
 ## Links
 
-| Exact form field | Value to enter |
-| --- | --- |
-| GitHub Repository (`githubUrl`) | https://github.com/nickthelegend/xorrpad — verified publicly readable. TODO Nick: ensure the reviewed v1 commit is published before submission; T8 does not push. |
-| Demo URL (`demoUrl`) | TODO Nick: publish the authenticated demo and supply its actual HTTPS URL and safe reviewer access instructions. No deployment URL is established by this task. |
-| Pitch Video URL (`pitchVideoUrl`) | TODO Nick: record/upload the short product demo and paste its URL; the guide allows a pitch of at most 3 minutes. |
-| Technical Video URL (`technicalVideoUrl`) | TODO Nick: record/upload a code walkthrough and paste its URL; the guide allows at most 5 minutes. |
+| Form field | Value |
+|---|---|
+| GitHub Repository | `https://github.com/nickthelegend/xorrpad` |
+| Demo URL | `https://xorr.finance/pad` |
+| Pitch Video URL | the v5 launch film, `grokbot/videos/xorrpad-launch/xorrpad-film-v5-share.mp4` (2:47.8, under the 3-minute limit), on Google Drive, anyone with the link |
+| Technical Video URL | optional (at most 5 minutes) |
 
-Do not paste the repository URL plus its annotation into a URL input; enter
-only the actual URL. The public repository currently reflects earlier work,
-so public visibility is not evidence that the local v1 release is published.
+Enter only the URL in each field.
 
 ## Team
 
-| Exact form control | Value / action |
-| --- | --- |
-| Team Lead (authenticated submitter) | TODO Nick: sign in, confirm the actual platform username and linked payout wallet. Local package author `nickthelegend` is not proof of the platform identity. |
-| Invite by username (`teamInvites[].username`) | TODO Nick: supply each teammate's registered hackathon username, or confirm solo entry. |
-| Role (`teamInvites[].role`) | TODO Nick: assign each actual teammate's role. |
-| Existing team members (`teamMembers`) | TODO Nick: verify accepted members in the form; do not list unconfirmed collaborators. |
+Clashy is the team's entry from Nick's account, and the event allows one submission per team. Submit xorrpad from a
+different lead account, and list only people who worked on it.
 
-## Bounty Tracks
+## Bounty tracks
 
-**Selected track (`selectedBounties` / submitted as `bountyIds`):**
-Best use of the pm-AMM by PREDICT — Spark.
+- Main track (judged across every submission).
+- Optional: **Best use of the pm-AMM by PREDICT** ($1,000 investment). xorrpad trades XORR markets on the pm-AMM from
+  the pad, but those purchases are fork tests, and the bounty weighs traction, which is zero.
 
-The main track evaluates submissions automatically. Select this one sponsor
-bounty; the form permits up to three. The event page's own data (read 2026-11-29):
-launch **2026-12-01 13:30 UTC**, submission deadline **2026-12-08 21:00 UTC**, judging
-until 2026-12-15 21:00 UTC, `rules: null` (no entries-per-team limit or build-window rule
-published). The main track is $100,000. The pm-AMM award is a $1,000 investment rather than
-a grant, plus help raising up to $25,000 on Backable. These facts come from the
-[event listing](https://hackathons.solana.com/hackathons/perps-and-prediction-markets).
+## Proof index
 
-The full description answers all six published bounty criteria: actual traction,
-why pm-AMM versus alternatives, narrative, integration depth, product today and
-standalone potential. Working public code and a short demo remain eligibility
-requirements, not accomplishments inferred from this draft.
+| Claim | File | Key fields |
+|---|---|---|
+| BOOK reads Imperial + Phoenix live | `desk/main/pad-keys.mjs` (`padBook`), `desk/main/books/routes.mjs`, `docs/venues/IMPERIAL.md` | read again 2026-12-08 08:09 UTC: Imperial SOL 59.481 / 59.482 (0.17 bps), Phoenix 59.53 / 59.54 (1.7 bps); `desk/test/books.test.mjs` 2/2 |
+| Phoenix: 6 pad-approved **fork-test** transactions | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `network: local fork`, `steps[]` (6), each with its `messageHash` |
+| Phoenix: 10/10 register → withdraw (**fork test**) | [docs/proof/phoenix-fork.json](docs/proof/phoenix-fork.json) | `summary: {passed: 10, total: 10}` |
+| Jupiter Perps: 9 mainnet simulations | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `mainnet.steps[]` (9), slot and `unitsConsumed` each, unsigned |
+| pm-AMM: $5 YES + $5 NO (**fork test**) | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `steps[0..1]`, resolution `BLOCKED (PYTH_API_KEY)` |
+| Jupiter Prediction: mainnet simulation | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `mainnet.steps[0]`, `sent: false` |
+| Agent call ✓ fills, ✗ declines (**fork test**) | [docs/proof/agent-calls.json](docs/proof/agent-calls.json) | `steps[]` |
+| Autopilot grant: 14 chain steps (**prior work, fork test**) | [docs/proof/grant-fork.json](docs/proof/grant-fork.json) | Nov 28 |
 
-## Review & Submit
-
-TODO Nick: replace the private-detail/link TODOs, review the full description
-against the latest test evidence, publish reviewed code and demo, confirm team
-and track selection, and submit through the authenticated form before the
-listed deadline. Recheck the live form for changes before submission.
-No account action, team invitation, submission, push, tag or deployment was
-performed by T8.
-
-### Prior work and what is new (disclosure)
-
-The event page says only "Launches Dec 1, 2026" and "One week to build", with no rule on earlier
-code. Everything below existed **before Dec 1** and is listed so judges can separate it:
+## Prior work and what is new (disclosure)
 
 | When | Commits | What |
 |---|---|---|
-| 2026-09-21 | `dae6a97` + 2 | First prototype: a desk terminal for tokenized stocks (Solana + X Layer), later narrowed to Solana only |
-| 2026-11-12 | v1.0.0 `78be390`, v1.0.1 `2b73488`, then firmware 2.0/3.0 | v1 pad + desk + aggregator (Jupiter, Meteora, Phoenix, Jupiter Perps, pm-AMM), signals and permissions, voice, backtest, waitlist; encrypted v2 link, clear signing, pad signer, attestation, abilities, alerts, crew, OTA, PCB |
-| 2026-11-13 | `201940d` … `af3b016` | Firmware 4.0.0: Predict on the pad, perps cockpit + liquidation guard, tilt guard (+ desk-side enforcement), panic flatten, earcons, ambient clock, pad journal, SCAN answers, full desktop mirror |
+| 2026-09-21 | `dae6a97` + 2 | First prototype: a desk terminal for tokenized stocks |
+| 2026-11-12 | v1.0.0 `78be390`, v1.0.1 `2b73488`, firmware 2.0/3.0 | v1 pad, desk and aggregator (Jupiter, Meteora, Phoenix, Jupiter Perps, pm-AMM); signals, permissions, voice, backtest, PCB |
+| 2026-11-13 | `201940d` … `af3b016` | Firmware 4.0.0: Predict on the pad, perps cockpit and liquidation guard, tilt guard, FLATTEN ALL, earcons, desktop mirror |
 | 2026-11-21 | `5c44e39` … `74bc88e` | XORR look for the desktop and the 3D model |
-| 2026-11-27/28 | `e818e15` … `3f845c5` | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
-| 2026-11-28 | `53e74e7` … (this change) | Autopilot: the XORR grant program (on-chain caps, markets, expiry; vault the agent cannot withdraw from), the pad decoding and signing grants and revokes, a Claude Haiku agent that trades alone inside the grant with visible tool calls, the Autopilot tab, an `autopilot` pad key, KILL stops it, 14-step adversarial chain proof and the pad → agent → chain → revoke proof on a local fork |
+| 2026-11-27/28 | `e818e15` … `3f845c5` | Local-fork rehearsal with the real pm-AMM and Meteora DLMM programs |
+| 2026-11-28 | `53e74e7` … | **Autopilot**: the grant program, the pad signing grants and revokes, a Claude Haiku agent trading inside the grant, a 14-step adversarial fork proof |
+| 2026-11-29 | `6ee0abe` … `f8d2806` | Phoenix path with 8/8 mainnet simulations; Jupiter Perps through Jupiter's execute relay; the grant deploy command |
+| **2026-12-01 → 12-07 (the hackathon)** | **`d86cdb6` → `edffb84`, 88 commits** | Dec 1 LVGL pad screens (15); Dec 3 perps + predictions from the pad, grant limits, four screen-judging rounds (46); Dec 4 Haiku chat, Deepgram voice, spoken gated calls (6); Dec 7 Imperial + CLMM ladders + **BOOK**, guest demo, strategy files, long-tail scout (21) |
 
-| 2026-11-29 | `6ee0abe` … (this change) | Phoenix trading path (register, deposit, market/limit/post-only, reduce-only close, withdraw) with 8/8 mainnet simulations and the desk ticket wired; Jupiter Perps through Jupiter's execute relay; the grant deploy command, one-command mainnet run with sweep, and the fork dry run of both |
+`git log --since=2026-12-01 --reverse` lists every hackathon commit. The long-tail scout (Dec 7) is also xorrpad's
+CoinGecko Long Tail entry; it is not part of this pitch.
 
-Work done during the event window (Dec 1 onward) will be listed here with its own commit range.
+## Before you press Submit
+
+1. Sign in at the [submission form](https://hackathons.solana.com/hackathons/perps-and-prediction-markets/submit) with
+   xorrpad's lead account (not the account that submitted Clashy).
+2. Paste the fields above. Check the Drive film opens in a private window.
+3. Submit before 21:00 UTC.
