@@ -74,6 +74,23 @@ function SessionPolicy({ device }) {
   </div>;
 }
 
+function VenueOwner({ device }) {
+  const funds = useRead("/pad/venue-owner?device=" + encodeURIComponent(device.device), 30000, true);
+  const f = funds.error ? null : funds.data;
+  return <div className="pad-venue-owner">
+    <h3>Mainnet venue owner</h3>
+    <p>The key inside the pad that signs Jupiter Perps and Jupiter Prediction orders on Solana mainnet. Fund this address to trade from the pad.</p>
+    <State state={funds} title="Could not read the venue owner" />
+    {f && !f.owner && <p>{f.error}</p>}
+    {f?.owner && <>
+      <pre>{f.owner}</pre>
+      <p>{f.sol.toFixed(4)} SOL · {f.usdc.toFixed(2)} USDC on mainnet, read {new Date(f.at).toLocaleTimeString()}.</p>
+      <p>Mainnet signing: {f.mainnetSigning ? "on" : "off (simulation only)"}.</p>
+      {f.gaps?.length ? <ul>{f.gaps.map(g => <li key={g}>{g}</li>)}</ul> : <p>Ready: the pad can sign a mainnet order. Nothing signs until you hold YES.</p>}
+    </>}
+  </div>;
+}
+
 export function PadSession() {
-  return <PadTarget label="Signer pad">{(device) => <SessionPolicy device={device} />}</PadTarget>;
+  return <PadTarget label="Signer pad">{(device) => <><SessionPolicy device={device} /><VenueOwner device={device} /></>}</PadTarget>;
 }
