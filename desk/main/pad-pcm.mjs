@@ -8,7 +8,10 @@ export function wavToPadPcm(wav) {
   let rate, data;
   for (let pos=12; pos+8<=wav.length;) {
     const id=wav.toString('ascii',pos,pos+4), size=wav.readUInt32LE(pos+4), start=pos+8;
-    if (id === 'data' && size === 0xffffffff) { data=wav.subarray(start); break; }
+    // Streaming WAVs write a placeholder data size: 0xFFFFFFFF, or 0x7FFF0000 (Deepgram Aura).
+    if (id === 'data' && (size === 0xffffffff || size === 0x7fff0000) && size > wav.length-start) {
+      data=wav.subarray(start, start+((wav.length-start) & ~1)); break;
+    }
     if (size > wav.length-start) throw new Error('Speech provider returned truncated WAV');
     if (id === 'fmt ') {
       if (size < 16 || wav.readUInt16LE(start) !== 1 || wav.readUInt16LE(start+2) !== 1 ||

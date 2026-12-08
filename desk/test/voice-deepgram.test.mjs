@@ -5,14 +5,17 @@ import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Credentials} from '../main/credentials.mjs';
-import {speechRequest,transcriptionSocketRequest,DeepgramVoice} from '../main/voice-deepgram.mjs';
+import {speechRequest,transcriptionSocketRequest,DeepgramVoice,KEYTERMS} from '../main/voice-deepgram.mjs';
 import {wavToPadPcm} from '../main/pad-pcm.mjs';
 import {pcmToWav,configureVoiceKeys,stt,tts,padSpeech} from '../main/voice.mjs';
 
 test('Aura receives JSON and Nova-3 receives the recorded WAV at fixed Deepgram endpoints',async()=>{
   const utterance=pcmToWav(Buffer.alloc(512));
   const listen=speechRequest('listen',utterance,'request-shape-fixture');
-  assert.equal(listen.url,'https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true&punctuate=true');
+  const listenUrl=new URL(listen.url);
+  assert.equal(listenUrl.origin+listenUrl.pathname,'https://api.deepgram.com/v1/listen');
+  assert.deepEqual([...listenUrl.searchParams.entries()].filter(([k])=>k!=='keyterm'),[['model','nova-3'],['smart_format','true'],['punctuate','true']]);
+  assert.deepEqual(listenUrl.searchParams.getAll('keyterm'),KEYTERMS);
   assert.equal(listen.headers.get('content-type'),'audio/wav');
   assert.deepEqual(Buffer.from(await listen.arrayBuffer()),utterance);
   const speak=speechRequest('speak','The order is waiting.','request-shape-fixture');
@@ -29,8 +32,9 @@ test('live Nova-3 accepts the pad’s raw mono PCM with interim results',()=>{
   const {url,options}=transcriptionSocketRequest('request-shape-fixture');
   const endpoint=new URL(url);
   assert.equal(endpoint.origin+endpoint.pathname,'wss://api.deepgram.com/v1/listen');
-  assert.deepEqual(Object.fromEntries(endpoint.searchParams),{model:'nova-3',encoding:'linear16',sample_rate:'16000',
+  assert.deepEqual(Object.fromEntries([...endpoint.searchParams].filter(([k])=>k!=='keyterm')),{model:'nova-3',encoding:'linear16',sample_rate:'16000',
     channels:'1',interim_results:'true',punctuate:'true'});
+  assert.ok(endpoint.searchParams.getAll('keyterm').includes('SOL'));
   assert.equal(options.headers.Authorization,'Token request-shape-fixture');
   assert.equal(options.followRedirects,false);
 });
@@ -64,4 +68,13 @@ test('default microphone and speaker fail explicitly before any audio leaves the
   assert.equal(result.error,missing.message);
   assert.equal(result.voiceOff,'Deepgram key missing');
   assert.equal(result.pcm.length,0);
+});
+
+test('Aura streaming WAV with a 0x7FFF0000 placeholder data size decodes to pad PCM',()=>{
+  const pcm=Buffer.alloc(48000);for(let i=0;i<24000;i++)pcm.writeInt16LE(Math.round(Math.sin(i/9)*8000),i*2);
+  const wav=pcmToWav(pcm,24000);wav.writeUInt32LE(0x7fff0000,4);wav.writeUInt32LE(0x7fff0000,40);
+  const out=wavToPadPcm(wav);
+  assert.equal(out.length,32000);
+  const cut=Buffer.from(pcmToWav(pcm,24000));cut.writeUInt32LE(1000000,40);
+  assert.throws(()=>wavToPadPcm(cut),/truncated WAV/);
 });

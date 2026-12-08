@@ -16,3 +16,9 @@ test("spoken answers drop markdown, keep whole sentences and fit the pad", () =>
   const run = spokenAnswer("x".repeat(500));
   assert.ok(run.length <= 320 && run.endsWith("…"));
 });
+
+test('spoken text writes out bps and drops markdown before speech', async () => {
+  const { spokenText } = await import('../main/voice.mjs');
+  assert.equal(spokenText('**Imperial**: spread 0.33 bps, Phoenix 1.7bps'), 'Imperial: spread 0.33 basis points, Phoenix 1.7 basis points');
+  assert.equal(spokenText('- Orca\n- Raydium'), 'Orca\nRaydium');
+});

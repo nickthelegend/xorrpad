@@ -267,6 +267,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       return error.message;
     }
   }
+  // Voice turns are spoken on the pad's speaker: keep them short and plain (a 75 s markdown read-out is unusable).
+  const VOICE_RULE='\n\nThis reply is spoken aloud by the pad. Answer in at most three short sentences of plain speech: no markdown, no lists, no headings. Round prices to cents and name only the venues that matter. Still say plainly when something is a quote and not a fill.';
   async function answerAgent(message,{chatId,title='Voice conversation',voice=false}={}) {
     const existing=chatId ? chats.get(chatId) : null;
     if(typeof message!=='string' || !message.trim() || message.length>16000)throw Object.assign(new Error('invalid chat message'),{status:400});
@@ -283,7 +285,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         return result;
       }});
     const result=await chats.turn(chat.id,async c => agent.reply({message,messages:c.messages,
-      system:assemblePrompt({persona:config.persona,brief:await mem.recallBrief()}),
+      system:assemblePrompt({persona:config.persona,brief:await mem.recallBrief()})+(voice ? VOICE_RULE : ''),
       onMessage:m => chats.append(c.id,{...m,model:m.model || llm.config.model,provider:m.provider || config.provider})}));
     return {chatId:chat.id,...result};
   }
@@ -1245,8 +1247,21 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   srv.once('close',() => clearInterval(padBriefTimer));
   srv.padlink = new PadLink({token:TOKEN,signals,acceptOnPad:(id,fp)=>acceptTrade(id,fp,true),speak:speakReply,voiceInput:async device => {
     if(sttProvider() === 'whisper' || !(await credentials.get('deepgram')))return null;
-    const live=await deepgram.transcribeLive({onTranscript:t => signals.publish({type:'transcript',device,...t})});
-    return {write:pcm => live.write(pcm),abort:() => live.abort(),finish:async () => {
+    // Don't hold the pad's voice frames while the Deepgram socket opens: the pad keeps streaming, and a
+    // blocked first frame lets its input queue pass the link's backlog limit and drop the pad. Buffer instead.
+    const opening=deepgram.transcribeLive({onTranscript:t => signals.publish({type:'transcript',device,...t})});
+    let live=null,pending=[],failed=null;
+    opening.then(l => {
+      try {for(const pcm of pending)l.write(pcm);live=l;}catch(e){failed=e;l.abort();}
+      pending=null;
+    },e => {failed=e;pending=null;});
+    return {write:pcm => {
+      if(failed)throw failed;
+      if(live)return live.write(pcm);
+      if(pending.reduce((n,b) => n+b.length,pcm.length)>384000)throw new Error('invalid PCM input or utterance limit');
+      pending.push(pcm);
+    },abort:() => {failed??=new Error('Deepgram transcription aborted');opening.then(l => l.abort(),() => {});},finish:async () => {
+      await opening;if(failed)throw failed;
       const transcript=await live.finish(),reply=await voiceAnswer(transcript,device);
       await speakAnswer(reply,device);
     }};

@@ -125,9 +125,16 @@ export function ttsProvider() {
   if (!['deepgram','chatterbox'].includes(provider)) throw new Error('Setup required: XORR_TTS=deepgram|chatterbox');
   return provider;
 }
+/** Text as it should be said: no markdown marks, and units a speech model misreads (Aura says "bps" as
+ * "bits per second") written out. */
+export function spokenText(text) {
+  return text.replace(/\*\*|__|`/g, '').replace(/^\s*[-*•]\s+/gm, '')
+    .replace(/(\d)\s?bps\b/gi, '$1 basis points').replace(/\bbps\b/gi, 'basis points');
+}
 export async function tts(text) {
   if (typeof text !== "string" || !text.trim() || text.length > 10000) throw new Error("invalid speech text");
-  return ttsProvider() === 'chatterbox' ? chatterboxPcm(text) : deepgram.speak(text);
+  const said = spokenText(text);
+  return ttsProvider() === 'chatterbox' ? chatterboxPcm(said) : deepgram.speak(said);
 }
 
 /** The memory a spoken answer must be grounded in. */
