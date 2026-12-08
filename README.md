@@ -27,6 +27,11 @@ Recorded Dec 8 with the film rig; every shot is labelled live, mainnet simulatio
   Chatterbox when no Deepgram key is set).
 - **Perps and predictions from the pad**: Jupiter Perps and Jupiter Prediction simulated on mainnet
   ([Dec 8 simulations](docs/proof/pad-perps-mainnet-2026-12-08.json)); Phoenix and XORR Markets fills are local-fork tests.
+- **Trade by voice and strategy on the pad's own key**: "go long SOL on Jupiter Perps, fifteen dollars at two x" puts
+  the order on the pad; "if SOL drops below 59, short fifteen dollars at two x" arms a trigger on Jupiter's mark price
+  that chimes the pad when it fires. Nothing signs until you hold YES (`desk/main/pad-voice-perps.mjs`,
+  `desk/test/pad-voice-perps.live.test.mjs`). The key is generated on the pad and never leaves it.
+- Film, stills and proof files: [Drive folder](https://drive.google.com/drive/folders/1c58rpyxruZaNMjbhzg1eEn5ukKZZaIk8).
 - Form: [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md). Real-money mainnet run: [docs/NICK.md](docs/NICK.md) (waits on funding).
 
 ## New since Dec 1: XOR reads the long tail (CoinGecko × Solana)

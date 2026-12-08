@@ -45,7 +45,7 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
 
 ### What we built during the hackathon (Dec 1–8)
 
-88 commits Dec 1–7 (`d86cdb6` → `edffb84`) plus Dec 8 (`1cfb0ac` → `6fe974e`), all in the public repo:
+88 commits Dec 1–7 (`d86cdb6` → `edffb84`) plus Dec 8 (`1cfb0ac` → `5f1b51e`), all in the public repo:
 - **Dec 1:** the pad's screens rebuilt on LVGL 9.2 in XORR's look. The desk's pad mirror runs the same `ui.h` compiled to WASM.
 - **Dec 3:** perps and predictions from the pad.
   - Phoenix and Jupiter Perps: open, manage and close; review Phoenix margin and co-sign an order.
@@ -57,7 +57,7 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
   - Imperial: markets, live L2 book and quotes, plus the order body built to its OpenAPI spec.
   - The CLMM ladders and the **BOOK** key.
   - A shareable guest demo link, and strategy files with an MCP importer.
-- **Dec 8:** ask the pad "what is the SOL book?" and it answers aloud from the live Imperial and Phoenix book. New Jupiter Perps mainnet simulations. The desk shows the pad's own mainnet signing key and its balances, and the pad can return funds in one reviewed, held transfer. The Deepgram voice path fixed end to end (the pad link no longer drops while the socket opens, Aura's streaming WAVs decode, Nova-3 keyterms hear "SOL", short spoken answers). The pitch video.
+- **Dec 8:** ask the pad "what is the SOL book?" and it answers aloud from the live Imperial and Phoenix book. Trade by voice on the pad's own key: "go long SOL on Jupiter Perps, fifteen dollars at two x" puts the order on the pad; "if SOL drops below 59, short fifteen dollars at two x" arms a strategy that watches Jupiter's mark and chimes the pad when it fires. Nothing signs until you hold YES. New Jupiter Perps mainnet simulations; the desk shows the pad's mainnet key and balances, and the pad returns funds in one held transfer. Deepgram voice fixed end to end. The pitch video.
 
 ### Proof, labelled honestly
 
@@ -86,6 +86,7 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
 - **Phoenix path (Nov 29):** register, deposit, orders and withdraw, with 8/8 mainnet simulations.
 
 MIT, open source: firmware, desk, grant program, CAD and simulator. xorrpad is the hardware edition of XORR (xorr.finance).
+Film, stills and proof files: https://drive.google.com/drive/folders/1c58rpyxruZaNMjbhzg1eEn5ukKZZaIk8
 ````
 
 ## Links
@@ -96,6 +97,7 @@ MIT, open source: firmware, desk, grant program, CAD and simulator. xorrpad is t
 | Demo URL | `https://xorr.finance/pad` |
 | Pitch Video URL | `https://drive.google.com/file/d/11yu1-iU9lCIyYMCSTIH1giNF9AvxggIo/view?usp=drivesdk` (2:10: a 22 s story intro made with AI video (Kling) and a CAD turntable, then the live demo recorded Dec 8: BOOK, the live desk order book, MIC answered aloud from the live book, perps and predictions from the pad, mainnet-ready card; every shot labelled live, mainnet simulation or local fork) |
 | Technical Video URL | optional (at most 5 minutes) |
+| Media folder (put in the description; the form has no field for it) | `https://drive.google.com/drive/folders/1c58rpyxruZaNMjbhzg1eEn5ukKZZaIk8` (pitch film, stills, CAD/pad photos, proof JSON, this form) |
 
 Enter only the URL in each field.
 
@@ -120,6 +122,7 @@ different lead account, and list only people who worked on it.
 | Jupiter Perps: Dec 8 mainnet simulations (long + short SOL) | [docs/proof/pad-perps-mainnet-2026-12-08.json](docs/proof/pad-perps-mainnet-2026-12-08.json) | slots 478924978 (231,910 CU) and 478924987 (138,860 CU); `signed: false`, `sent: false` |
 | Pad venue owner: return funds in one reviewed transfer | `firmware/xorrpad/logic/venue-owner.h` (`returnFunds`), `desk/main/pad-venue-funds.mjs`, `desk/test/pad-venue-return.live.test.mjs` | firmware 342/342; mainnet simulation of USDC and SOL returns; the pad simulator signs one transfer after the 3.8 s hold and refuses two |
 | MIC: a spoken book question answered from the live book | `desk/main/voice.mjs` (`bookQuestion`, `bookLine`), `desk/test/voice-book.test.mjs` 2/2 | Dec 8 12:37 UTC take: "Imperial is tightest: bid $60.30, ask $60.30, spread 0.17 bps. Phoenix is about $60.34 bid and $60.35 ask, 1.7 bps wide. These are live quotes on mainnet, not fills" (Deepgram Nova-3 → Claude Haiku 5.5 → Deepgram Aura, 22 s spoken; fix `6e87126`). The 08:37 take used local Whisper and Chatterbox before the Deepgram key was set |
+| Voice and strategy trading on the pad's key (Dec 8) | `desk/main/pad-voice-perps.mjs`, `desk/test/pad-voice-perps.live.test.mjs` | spoken "Go long SOL on Jupiter Perps, fifteen dollars at two x" → Nova-3 → Haiku `pad_perp` → pad ticket size 15, 2x; a $5 order refused; a price trigger fires and puts the ticket on the pad; hold YES → "Request simulated" (no funded owner, nothing sent) |
 | Jupiter Perps: 9 mainnet simulations | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `mainnet.steps[]` (9), slot and `unitsConsumed` each, unsigned |
 | pm-AMM: $5 YES + $5 NO (**fork test**) | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `steps[0..1]`, resolution `BLOCKED (PYTH_API_KEY)` |
 | Jupiter Prediction: mainnet simulation | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `mainnet.steps[0]`, `sent: false` |
