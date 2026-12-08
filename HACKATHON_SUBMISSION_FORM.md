@@ -93,7 +93,7 @@ MIT, open source: firmware, desk, grant program, CAD and simulator. xorrpad is t
 |---|---|
 | GitHub Repository | `https://github.com/nickthelegend/xorrpad` |
 | Demo URL | `https://xorr.finance/pad` |
-| Pitch Video URL | the v5 launch film, `grokbot/videos/xorrpad-launch/xorrpad-film-v5-share.mp4` (2:47.8, under the 3-minute limit), on Google Drive, anyone with the link |
+| Pitch Video URL | `https://drive.google.com/file/d/1VlYf8oRFFwCz55fTSkP8VNVG1wotyLQR/view?usp=drivesdk` (1:47, recorded Dec 8: BOOK, the live desk order book, MIC answered aloud from the live book, perps and predictions from the pad, mainnet-ready card; every shot labelled live, mainnet simulation or local fork) |
 | Technical Video URL | optional (at most 5 minutes) |
 
 Enter only the URL in each field.
@@ -116,6 +116,8 @@ different lead account, and list only people who worked on it.
 | BOOK reads Imperial + Phoenix live | `desk/main/pad-keys.mjs` (`padBook`), `desk/main/books/routes.mjs`, `docs/venues/IMPERIAL.md` | read again 2026-12-08 08:09 UTC: Imperial SOL 59.481 / 59.482 (0.17 bps), Phoenix 59.53 / 59.54 (1.7 bps); `desk/test/books.test.mjs` 2/2 |
 | Phoenix: 6 pad-approved **fork-test** transactions | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `network: local fork`, `steps[]` (6), each with its `messageHash` |
 | Phoenix: 10/10 register → withdraw (**fork test**) | [docs/proof/phoenix-fork.json](docs/proof/phoenix-fork.json) | `summary: {passed: 10, total: 10}` |
+| Jupiter Perps: Dec 8 mainnet simulations (long + short SOL) | [docs/proof/pad-perps-mainnet-2026-12-08.json](docs/proof/pad-perps-mainnet-2026-12-08.json) | slots 478924978 (231,910 CU) and 478924987 (138,860 CU); `signed: false`, `sent: false` |
+| MIC: a spoken book question answered from the live book | `desk/main/voice.mjs` (`bookQuestion`, `bookLine`), `desk/test/voice-book.test.mjs` 2/2 | Dec 8 08:37 UTC take: "Imperial bid 59.322, ask 59.327, spread 0.84 bps. Phoenix bid 59.37, ask 59.38, spread 1.7 bps" (local Whisper → Claude Haiku → local Chatterbox; Deepgram key not set) |
 | Jupiter Perps: 9 mainnet simulations | [docs/proof/pad-perps.json](docs/proof/pad-perps.json) | `mainnet.steps[]` (9), slot and `unitsConsumed` each, unsigned |
 | pm-AMM: $5 YES + $5 NO (**fork test**) | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `steps[0..1]`, resolution `BLOCKED (PYTH_API_KEY)` |
 | Jupiter Prediction: mainnet simulation | [docs/proof/pad-predict.json](docs/proof/pad-predict.json) | `mainnet.steps[0]`, `sent: false` |
