@@ -1,4 +1,5 @@
-/** Tools only read or propose. Acceptance, signing and policy writes are absent. The one commitment is
+/** Tools only read or propose. Acceptance, signing and policy writes are absent. pad_perp and pad_perp_when put a
+ * Jupiter Perps ticket on the pad's screen; only the owner's 3.8 s YES hold makes the pad sign it. The one commitment is
  * hire_strategy: it hires a real listing with its spend capped at the desk's daily strategy cap
  * (strategy-voice.mjs); each signal is then paid by the desk scheduler, and KILL cancels every hire. */
 import { validateBacktest } from './backtest.mjs';
@@ -24,6 +25,12 @@ export const TOOLS = [
   {name:'explain_refusal',description:'Return the exact gate rule and reasons for a signal refusal.',parameters:object({signalId:str},['signalId'])},
   {name:'strategies',description:'Read the strategy market: each listing\'s author agent, strategy, asset, USDC price per signal and record (signals sold, earnings). Answer "what strategies are there" in one or two sentences from it.',parameters:object()},
   {name:'my_strategies',description:'The strategies this desk is running: active hires (spent of cap) and running bots.',parameters:object()},
+  {name:'pad_wallet',description:'The pad\'s own mainnet wallet: a burner key the pad firmware generated on the device. Returns its address, SOL and USDC balances, whether mainnet signing is on, and what is missing to trade. Say the address in short form (first and last four).',parameters:object()},
+  {name:'pad_perp',description:'Put a real Jupiter Perps order on the pad for the owner to review: open a long or short (usd = USDC collateral, $10 minimum; leverage 1-20), or close half or all of a position. This does not trade: the pad signs only if the owner holds YES for 3.8 seconds. Say the ticket\'s summary and tell them to hold YES.',parameters:object({market:{enum:['SOL','ETH','BTC']},side:{enum:['long','short']},usd:number,leverage:{type:'number',minimum:1,maximum:20},operation:{enum:['open','half','full']}},['market','side'])},
+  {name:'pad_perp_when',description:'Arm a strategy: when the Jupiter Perps mark for market goes below or above a price, put a long or short ticket on the pad and say so aloud; the owner still holds YES to take it. Give exactly one of below/above. Expires after ttlMin minutes (default 60). KILL on the pad drops it.',parameters:object({market:{enum:['SOL','ETH','BTC']},below:number,above:number,side:{enum:['long','short']},usd:number,leverage:{type:'number',minimum:1,maximum:20},ttlMin:{type:'number',minimum:1,maximum:240}},['market','side','usd'])},
+  {name:'pad_strategies',description:'List the price strategies armed on the pad (market, level, side, size, expiry).',parameters:object()},
+  {name:'cancel_pad_strategies',description:'Cancel one armed pad strategy by id, or all of them when no id is given.',parameters:object({id:str})},
+  {name:'pad_perp_positions',description:'Read the pad wallet\'s open Jupiter Perps positions on mainnet (size, entry, mark, PnL, liquidation).',parameters:object()},
   {name:'hire_strategy',description:'Hire a listed strategy by its author\'s name (e.g. "Momo") or listing id. Spend is capped at the desk\'s daily strategy cap; each delivered signal pays the author in USDC. Say the price per signal and the cap.',parameters:object({name:str,maxSpendUsd:number},['name'])},
 ];
 function ruleCondition() {
@@ -64,6 +71,12 @@ export async function executeTool(name,args,{request,signals}) {
   if (name === 'strategies') return request('/autopilot/strategies');
   if (name === 'my_strategies') return request('/autopilot/strategies/mine');
   if (name === 'hire_strategy') return request('/autopilot/strategies/hire',args);
+  if (name === 'pad_wallet') return request('/pad/venue-owner');
+  if (name === 'pad_perp') return request('/pad/perp-ticket',args);
+  if (name === 'pad_perp_when') return request('/pad/perp-triggers',args);
+  if (name === 'pad_strategies') return request('/pad/perp-triggers');
+  if (name === 'cancel_pad_strategies') return request('/pad/perp-triggers',{cancel:args.id || 'all'});
+  if (name === 'pad_perp_positions') return request('/pad/perp-positions');
   if (name === 'pm_stats') return request('/pm/stats');
   if (name === 'backtest') {
     const {kind,...input}=args;

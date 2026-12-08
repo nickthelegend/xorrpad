@@ -267,6 +267,18 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       return error.message;
     }
   }
+  let perpTriggerEngine=null;
+  const perpTriggers=async () => {
+    if(perpTriggerEngine)return perpTriggerEngine;
+    const {PerpTriggers}=await import('./pad-voice-perps.mjs');
+    return perpTriggerEngine=new PerpTriggers(srv.padlink,{onFire:async fired => {
+      signals.publish({type:'perp_trigger',...fired});
+      const words=fired.result?.ok
+        ? `${fired.market} hit ${fired.mark.toFixed(2)}. Your ${fired.usd} dollar ${fired.side} at ${fired.leverage}x is on the pad. Hold yes to take it.`
+        : `${fired.market} hit ${fired.mark.toFixed(2)}, but the ticket failed: ${fired.result?.detail || 'quote unavailable'}.`;
+      await speakAnswer(words,fired.result?.device);
+    }});
+  };
   // Voice turns are spoken on the pad's speaker: keep them short and plain (a 75 s markdown read-out is unusable).
   const VOICE_RULE='\n\nThis reply is spoken aloud by the pad. Answer in at most three short sentences of plain speech: no markdown, no lists, no headings. Round prices to cents and name only the venues that matter. Still say plainly when something is a quote and not a fill.';
   async function answerAgent(message,{chatId,title='Voice conversation',voice=false}={}) {
@@ -541,6 +553,27 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       if (url.pathname === '/pad/pair') return send(200,srv.padlink.pair(body));
       if (url.pathname === '/pad/crew') return send(200,req.method==='GET'?{policy:executor.crew.read(),rounds:executor.crew.status()}:executor.crew.write(body));
       if (url.pathname === '/pad/price-alerts') return send(200,await srv.padlink.priceAlerts(req.method==='GET'?url.searchParams.get('device'):body.device,req.method==='GET'?undefined:body.alerts));
+      // Voice and strategy orders for the pad's burner (venue owner): build the real Jupiter Perps ticket and
+      // put it on the pad. Signing stays on the pad (hold YES 3.8 s); see pad-voice-perps.mjs.
+      if (url.pathname === '/pad/perp-ticket') {
+        const {pushPerpTicket} = await import('./pad-voice-perps.mjs');
+        try { return send(200, await pushPerpTicket(srv.padlink, body, {device: body.device})); }
+        catch (e) { return send(409, {error: e.message}); }
+      }
+      if (url.pathname === '/pad/perp-triggers') {
+        const t = await perpTriggers();
+        try {
+          if (req.method === 'GET') return send(200, {armed: t.armed()});
+          if (body.cancel) return send(200, t.cancel(body.cancel === 'all' ? null : body.cancel));
+          return send(200, t.add(body));
+        } catch (e) { return send(400, {error: e.message}); }
+      }
+      if (url.pathname === '/pad/perp-positions') {
+        const st = await srv.padlink.sessionStatus(url.searchParams.get('device'));
+        if (!st?.venuePublicKey) return send(409, {error: 'Pair the pad first'});
+        const jup = await import('./chains/jupperps.mjs');
+        return send(200, {owner: st.venuePublicKey, positions: await jup.positions(st.venuePublicKey)});
+      }
       if (url.pathname === '/pad/venue-owner/return') {
         const peer = srv.padlink.sessionPeer(body.device);
         if (!peer) return send(409, {error:'Pair the pad first'});
@@ -1240,6 +1273,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   srv.agentDesk = agentDesk;
   srv.once('close',() => agentDesk.stop());
   srv.once('close',stopScanWarmup);
+  srv.once('close',() => perpTriggerEngine?.stop());
   attachEvents(srv,signals,TOKEN);
   let padBrief=null;
   const refreshPadBrief=() => mem.recallBrief().then(b => {padBrief=b;}).catch(() => {padBrief=null;});
@@ -1455,7 +1489,7 @@ const ROUTE_METHODS = {
   '/classic':['GET'],
   '/backtest':['GET','POST'], '/backtest/history':['GET'], '/backtest/predict':['POST'],
   '/desk/connection':['GET'], '/desk/discover':['POST'], '/desk/profiles':['GET','POST'], '/desk/status':['GET'], '/desk/link':['GET'], '/pad/keymap':['GET','POST'], '/signals':['GET','POST'], '/session-wallet':['GET','POST'], '/agent-wallet':['GET','POST'], '/wallet/mode':['GET','POST'], '/permissions':['GET','POST'], '/events':['GET'],
-  '/pad/journal':['GET'], '/pad/perps':['GET'], '/pad/crew':['GET','POST'], '/pad/price-alerts':['GET','POST'], '/pad/abilities':['GET','POST'], '/pad/session':['GET','POST'], '/pad/venue-owner':['GET'], '/pad/venue-owner/return':['POST'], '/pad/clear-sign':['POST'], '/pad/options':['GET','POST'], '/pad/pair':['POST'], '/pad/rearm':['POST'], '/pad/profiles':['GET','POST'], '/pad/profile':['POST'], '/pad/ota-channel':['GET','POST'], '/pad/manifest':['POST'], '/pad/ota':['POST'],
+  '/pad/journal':['GET'], '/pad/perps':['GET'], '/pad/crew':['GET','POST'], '/pad/price-alerts':['GET','POST'], '/pad/abilities':['GET','POST'], '/pad/session':['GET','POST'], '/pad/venue-owner':['GET'], '/pad/venue-owner/return':['POST'], '/pad/perp-ticket':['POST'], '/pad/perp-triggers':['GET','POST'], '/pad/perp-positions':['GET'], '/pad/clear-sign':['POST'], '/pad/options':['GET','POST'], '/pad/pair':['POST'], '/pad/rearm':['POST'], '/pad/profiles':['GET','POST'], '/pad/profile':['POST'], '/pad/ota-channel':['GET','POST'], '/pad/manifest':['POST'], '/pad/ota':['POST'],
   "/spot/quotes": ["GET"], "/propose": ["POST"], "/route": ["GET"], "/venues": ["GET"],
   "/hedge": ["GET"],
   "/perps/markets": ["GET"], "/perps/quote": ["GET"], "/perps/positions": ["GET"],

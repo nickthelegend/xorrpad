@@ -96,7 +96,7 @@ test('chat turn lock rejects overlapping mutations and repairs an interrupted to
 }));
 test('agent tools reject gate bypass fields and signing tools',()=>{
   // order_book is a read-only top-of-book read. hire_strategy is the one capped commitment (strategy-voice.mjs caps spend at the desk's daily strategy cap).
-  assert.deepEqual(TOOLS.map(t=>t.name),['route','propose_trade','positions','pm_markets','pm_stats','backtest','order_book','explain_refusal','strategies','my_strategies','hire_strategy']);
+  assert.deepEqual(TOOLS.map(t=>t.name),['route','propose_trade','positions','pm_markets','pm_stats','backtest','order_book','explain_refusal','strategies','my_strategies','pad_wallet','pad_perp','pad_perp_when','pad_strategies','cancel_pad_strategies','pad_perp_positions','hire_strategy']);
   const proposal={kind:'spot',market:'SOL',side:'buy',size:1,reason:'operator request'};
   validateTool('propose_trade',proposal);
   for(const extra of [{autoAccept:true},{signature:'not-a-receipt'},{verdict:{action:'EXECUTE'}},{size:0},{size:NaN},{size:'1'},{leverage:0}])assert.throws(()=>validateTool('propose_trade',{...proposal,...extra}));

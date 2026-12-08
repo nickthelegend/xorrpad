@@ -3,7 +3,7 @@ import { WebSocket } from 'ws';
 import {wavToPadPcm} from './pad-pcm.mjs';
 const missing = () => new Error('Setup required: DEEPGRAM_API_KEY');
 // Nova-3 keyterm prompting: tickers and venues the pad trades, so "SOL book" isn't heard as "soul book".
-export const KEYTERMS = ['SOL','BONK','JUP','WIF','Phoenix','Imperial','Jupiter','Meteora','Orca','Raydium','perps'];
+export const KEYTERMS = ['SOL','BONK','JUP','WIF','Phoenix','Imperial','Jupiter','Meteora','Orca','Raydium','perps','long','short','leverage'];
 const keyterms = KEYTERMS.map(k => '&keyterm='+encodeURIComponent(k)).join('');
 const liveListen = 'listen?model=nova-3&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=true'+keyterms;
 
