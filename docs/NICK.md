@@ -73,6 +73,14 @@ The pad retains a completed reply and shows its Voice off chip if speech is unav
    ```
    Add `--lite` to skip the deploy. If anything stops half way:
    `node tools/mainnet/prove.mjs --sweep-only --return <your own wallet> --i-understand-real-money`.
+4b. **Trade from the pad itself on mainnet** (the pad's own key signs; no file wallet):
+   - Flash the current firmware (it adds "return funds"), plug the pad in, and start the desk with
+     `XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS npm --prefix desk start`.
+   - Agent → Signer pad → **Mainnet venue owner** shows the pad's address, its SOL and USDC, and what is missing.
+     Send it about 0.03 SOL + 15 USDC.
+   - On the pad: Markets → Perps → Jupiter SOL, read every page, hold YES. Close it the same way.
+   - Take the money back with **Review return on pad** (your wallet address, blank = all); hold YES on the pad.
+
 5. **Point the desk at your Phoenix trader** so the Markets → Order book ticket places your orders:
    add `PHOENIX_AUTHORITY=<the wallet address>` and a public HTTPS `PHOENIX_PUBLIC_URL` (Tailscale
    Funnel) to `.env`. Without the URL the ticket still builds and simulates, and shows the unsigned
