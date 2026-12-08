@@ -1,0 +1,1007 @@
+{
+  "network": "local fork",
+  "genesis": "9D7KUkDkKJhgswkJ4NavFbfwG5v5ro1nLLLH3CRZvXKt",
+  "at": "2026-12-03T13:53:27.685Z",
+  "status": {
+    "type": "status",
+    "armed": true,
+    "market": "SOL",
+    "sizeUsd": 50,
+    "remembers": false,
+    "agent": "momentum",
+    "venue": "",
+    "autoAccept": false,
+    "legacyV1": false,
+    "allowBlindSigning": false,
+    "holdThreshold": 100,
+    "liqGuardPct": 10,
+    "tiltGuard": {
+      "dailyLossUsd": 0,
+      "maxTradesHour": 0,
+      "losingCloses": 0,
+      "cooldownMinutes": 15
+    },
+    "sounds": {
+      "volume": 80,
+      "mute": false,
+      "knobTick": false,
+      "quietHours": null
+    },
+    "ambient": true,
+    "brightness": 220,
+    "night": false,
+    "highContrast": false,
+    "speakAmounts": false,
+    "leftHanded": false,
+    "usbDebug": false,
+    "killed": false,
+    "rearmRequested": false,
+    "link": "usb"
+  },
+  "records": [
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "3c6ee846-bbd4-4c8d-bb39-af34055ce8ba",
+      "operation": "open",
+      "headline": "Open",
+      "side": "short",
+      "size": 40,
+      "leverage": 3,
+      "liquidation": 96.57946166490548,
+      "detail": "Phoenix SOL / Open · short / 167 lots · Size $40 x 3 · Liq $96.579462 · Taker 3.5 bps · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Open",
+        "short / 167 lots",
+        "Size $40 x 3",
+        "Liq $96.579462",
+        "Taker 3.5 bps",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "67d9d71d-bfba-42c7-9658-084320fc2402",
+      "operation": "open",
+      "headline": "Open",
+      "side": "long",
+      "size": 45,
+      "leverage": 2,
+      "liquidation": 36.35210204081633,
+      "detail": "Phoenix SOL / Open · long / 125 lots · Size $45 x 2 · Liq $36.352102 · Taker 3.5 bps · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Open",
+        "long / 125 lots",
+        "Size $45 x 2",
+        "Liq $36.352102",
+        "Taker 3.5 bps",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp_fill",
+      "headline": "Order filled",
+      "state": "Local fork",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "detail": "Phoenix slot 18 · HoTxea…Xyky",
+      "signature": "HoTxeavhNCeaaBKU1kiwZ8KgvgravZNPVr8ha4L343YxpC9XdSd1xy54UKMvXwy91RWqCRmjdFsseAy5j27Xyky",
+      "slot": 18,
+      "liquidation": 36.35210204081633,
+      "inputs": {
+        "positionSize": 1.25,
+        "entryPriceUsd": 71.6,
+        "leverage": 25,
+        "maintenanceMarginBps": 5000,
+        "upnlRiskFactorBps": 10000,
+        "collateralUsd": 44.968675
+      },
+      "messageHash": "0405fb6b707614c99b0056ad02f0662c8b05a108873d6676029fcdde70ceb18b",
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "market_tools",
+      "id": "3e75f339-5f99-4832-b423-0cf7973b5a88",
+      "venue": "Phoenix",
+      "network": "Local fork",
+      "headline": "SOL long",
+      "rows": [
+        [
+          "Entry / mark",
+          "$71.6 / $71.59"
+        ],
+        [
+          "Liquidation",
+          "$36.35"
+        ],
+        [
+          "PnL",
+          "-$0.0125"
+        ]
+      ],
+      "actions": [
+        [
+          "Market",
+          "market"
+        ],
+        [
+          "Trade",
+          "open"
+        ],
+        [
+          "Detail",
+          "detail"
+        ],
+        [
+          "Close 50%",
+          "half"
+        ],
+        [
+          "Close all",
+          "full"
+        ],
+        [
+          "Add margin",
+          "deposit"
+        ],
+        [
+          "Withdraw",
+          "withdraw"
+        ]
+      ],
+      "detail": "Cross margin $44.9687",
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "a6129e91-9719-4dd5-a1a0-d168cbfbf046",
+      "operation": "deposit",
+      "headline": "Add collateral",
+      "side": "long",
+      "size": 5,
+      "leverage": 2,
+      "liquidation": 32.2704693877551,
+      "detail": "Phoenix SOL / Add collateral · Add collateral · Size $5 · Liq $32.270469 · Taker n/a · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Add collateral",
+        "Add collateral",
+        "Size $5",
+        "Liq $32.270469",
+        "Taker n/a",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "3c482aab-fac1-46be-9b85-2f8a27a31ab4",
+      "operation": "withdraw",
+      "headline": "Remove collateral",
+      "side": "long",
+      "size": 5,
+      "leverage": 2,
+      "liquidation": 36.35210204081633,
+      "detail": "Phoenix SOL / Remove collateral · Remove collateral · Size $5 · Liq $36.352102 · Taker n/a · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Remove collateral",
+        "Remove collateral",
+        "Size $5",
+        "Liq $36.352102",
+        "Taker n/a",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "55b08c53-9513-45c6-a8d4-0aed9a6ea96a",
+      "operation": "half",
+      "headline": "Close half",
+      "side": "short",
+      "size": 50,
+      "leverage": 2,
+      "liquidation": 0.26086977648201587,
+      "detail": "Phoenix SOL / Close half · short / 62 lots · Size 62 lots · Liq $0.26087 · Taker 3.5 bps · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Close half",
+        "short / 62 lots",
+        "Size 62 lots",
+        "Liq $0.26087",
+        "Taker 3.5 bps",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "b784cdfd-5040-43c9-b5e5-85552c5beb53",
+      "operation": "full",
+      "headline": "Close all",
+      "side": "short",
+      "size": 50,
+      "leverage": 2,
+      "liquidation": null,
+      "detail": "Phoenix SOL / Close all · short / 63 lots · Size 63 lots · Liq none · Taker 3.5 bps · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Close all",
+        "short / 63 lots",
+        "Size 63 lots",
+        "Liq none",
+        "Taker 3.5 bps",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "market_tools",
+      "id": "a23c8e20-1d8e-4c7f-9eac-4f20ebf7c0dc",
+      "venue": "Phoenix",
+      "network": "Local fork",
+      "headline": "No open position",
+      "rows": [],
+      "actions": [
+        [
+          "Market",
+          "market"
+        ],
+        [
+          "Trade",
+          "open"
+        ],
+        [
+          "Detail",
+          "detail"
+        ],
+        [
+          "Add margin",
+          "deposit"
+        ],
+        [
+          "Withdraw",
+          "withdraw"
+        ]
+      ],
+      "detail": "Cross margin $44.9249",
+      "refresh": false
+    },
+    {
+      "type": "hardware",
+      "page": "perp",
+      "network": "Local fork",
+      "venue": "Phoenix",
+      "symbol": "SOL",
+      "id": "23d7a3f5-9146-4e29-b174-11136121dbba",
+      "operation": "open",
+      "headline": "Open",
+      "side": "short",
+      "size": 35,
+      "leverage": 2,
+      "liquidation": 115.56786739438044,
+      "detail": "Phoenix SOL / Open · short / 97 lots · Size $35 x 2 · Liq $115.567867 · Taker 3.5 bps · Network 6000 lamports",
+      "summary": [
+        "Phoenix SOL / Open",
+        "short / 97 lots",
+        "Size $35 x 2",
+        "Liq $115.567867",
+        "Taker 3.5 bps",
+        "Network 6000 lamports"
+      ],
+      "refresh": false
+    }
+  ],
+  "frames": [
+    {
+      "name": "perp_short"
+    },
+    {
+      "name": "perp"
+    },
+    {
+      "name": "perp_fill"
+    },
+    {
+      "name": "perp_position"
+    },
+    {
+      "name": "perp_deposit_ticket"
+    },
+    {
+      "name": "perp_withdraw_ticket"
+    },
+    {
+      "name": "perp_half_ticket"
+    },
+    {
+      "name": "perp_full_ticket"
+    },
+    {
+      "name": "perp_position_empty"
+    },
+    {
+      "name": "perp_short_ticket"
+    }
+  ],
+  "reviews": [
+    {
+      "name": "perp_review",
+      "rows": [
+        "Desk quote: Phoenix SOL / Open",
+        "Desk quote: long / 125 lots",
+        "Desk quote: Size $45 x 2",
+        "Desk quote: Liq $36.352102",
+        "Desk quote: Taker 3.5 bps",
+        "Desk quote: Network 6000 lamports",
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash DctmNMUFaMqwpoAiNjkUwzVekRfmsZNnVLBCuQasX1c6",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Phoenix place order",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "bid / long",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "amount raw 125",
+        "limit ticks 7230",
+        "quote lot cap 0",
+        "min base lots 125",
+        "min quote lots 1",
+        "self-trade match cap 0",
+        "expires slot 0",
+        "ordinary order",
+        "keep existing orders",
+        "size: base lots; limit: ticks",
+        "leverage: account-wide, absent from bytes",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 0,
+      "remainingMs": 54975,
+      "fingerprint": "GhvSam"
+    },
+    {
+      "name": "perp_deposit_review",
+      "rows": [
+        "Desk quote: Phoenix SOL / Add collateral",
+        "Desk quote: Add collateral",
+        "Desk quote: Size $5",
+        "Desk quote: Liq $32.270469",
+        "Desk quote: Taker n/a",
+        "Desk quote: Network 6000 lamports",
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash HkECvXFJ5huEovAbtKE6kEWRks1PdopY1QBxqaGBVWJv",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Create token account",
+        "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "to CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "input mint PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A",
+        "owner 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "Ember wrap USDC",
+        "program EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
+        "from FnkpfTAtrZUB81g7hU6vyLjt25STCZ4v1bnyn62sm1Ns",
+        "to CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "amount raw 5000000",
+        "decimals 6",
+        "Phoenix deposit",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "from CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "to 6kFLVUC1wHAzJZvKSUgf4FiQMhws1pcMKEw8BbfkbPhG",
+        "amount raw 5000000",
+        "decimals 6",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 0,
+      "remainingMs": 54975,
+      "fingerprint": "3Sr2y1"
+    },
+    {
+      "name": "perp_withdraw_review",
+      "rows": [
+        "Desk quote: Phoenix SOL / Remove collateral",
+        "Desk quote: Remove collateral",
+        "Desk quote: Size $5",
+        "Desk quote: Liq $36.352102",
+        "Desk quote: Taker n/a",
+        "Desk quote: Network 6000 lamports",
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash FZ2CaRTKWAbqPRR5LwzHkrYZ5TFw9CsVG3vaY3dCVExp",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Create token account",
+        "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "to CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "input mint PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A",
+        "owner 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "SPL token approval",
+        "program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "from CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "to 6ur7v6AXNpnHeEb6xuk7PyezvZ1i5GrgYyWZkNCpzbRz",
+        "amount raw 5000000",
+        "delegate may spend this amount",
+        "Create token account",
+        "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "to FnkpfTAtrZUB81g7hU6vyLjt25STCZ4v1bnyn62sm1Ns",
+        "input mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "owner 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "Phoenix withdraw",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "from 6kFLVUC1wHAzJZvKSUgf4FiQMhws1pcMKEw8BbfkbPhG",
+        "to CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "amount raw 5000000",
+        "decimals 6",
+        "Ember redeem PhUSD",
+        "program EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
+        "from CmL2sRmjRz4HTYMhBvSYusYCrxvGE97YRCtybFhY1VYe",
+        "to FnkpfTAtrZUB81g7hU6vyLjt25STCZ4v1bnyn62sm1Ns",
+        "amount raw 5000000",
+        "decimals 6",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 0,
+      "remainingMs": 54973,
+      "fingerprint": "9ei5LB"
+    },
+    {
+      "name": "perp_half_review",
+      "rows": [
+        "Desk quote: Phoenix SOL / Close half",
+        "Desk quote: short / 62 lots",
+        "Desk quote: Size 62 lots",
+        "Desk quote: Liq $0.26087",
+        "Desk quote: Taker 3.5 bps",
+        "Desk quote: Network 6000 lamports",
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash HR3ixcG1QVkEXn3mcoxc3hqLzg3wtYYzua1VUZQif5TT",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Phoenix place order",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "ask / short",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "amount raw 62",
+        "limit ticks 7088",
+        "quote lot cap 0",
+        "min base lots 62",
+        "min quote lots 1",
+        "self-trade match cap 0",
+        "expires slot 0",
+        "reduce only",
+        "keep existing orders",
+        "size: base lots; limit: ticks",
+        "leverage: account-wide, absent from bytes",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 0,
+      "remainingMs": 54974,
+      "fingerprint": "Bs6Gtk"
+    },
+    {
+      "name": "perp_full_review",
+      "rows": [
+        "Desk quote: Phoenix SOL / Close all",
+        "Desk quote: short / 63 lots",
+        "Desk quote: Size 63 lots",
+        "Desk quote: Liq none",
+        "Desk quote: Taker 3.5 bps",
+        "Desk quote: Network 6000 lamports",
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash GTieRThYyTG4pmnAEbx1SRCr7CHnmBtQNaSYcZe3L5mj",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Phoenix place order",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "ask / short",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "amount raw 63",
+        "limit ticks 7088",
+        "quote lot cap 0",
+        "min base lots 63",
+        "min quote lots 1",
+        "self-trade match cap 0",
+        "expires slot 0",
+        "reduce only",
+        "keep existing orders",
+        "size: base lots; limit: ticks",
+        "leverage: account-wide, absent from bytes",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 0,
+      "remainingMs": 54974,
+      "fingerprint": "51RS2G"
+    },
+    {
+      "name": "perp_short_review",
+      "rows": [
+        "Desk quote: Phoenix SOL / Open",
+        "Desk quote: short / 97 lots",
+        "Desk quote: Size $35 x 2",
+        "Desk quote: Liq $115.567867",
+        "Desk quote: Taker 3.5 bps",
+        "Desk quote: Network 6000 lamports",
+        "Solana v0",
+        "payer 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "signatures 1",
+        "blockhash G7q8LRncec2UHSFETVQsrkR7nWoPM2FWhHhPfbBHn7mN",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "unit limit 1000000",
+        "ComputeBudget",
+        "program ComputeBudget111111111111111111111111111111",
+        "micro-lamports/CU 1000",
+        "Phoenix place order",
+        "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "ask / short",
+        "from 2REyDVfbBNbMo8vpwkcypmz9VFGvJqwUSpzSyCzCEGYh",
+        "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "amount raw 97",
+        "limit ticks 7088",
+        "quote lot cap 0",
+        "min base lots 97",
+        "min quote lots 1",
+        "self-trade match cap 0",
+        "expires slot 0",
+        "ordinary order",
+        "keep existing orders",
+        "size: base lots; limit: ticks",
+        "leverage: account-wide, absent from bytes",
+        "CREW APPROVAL / device signs message hash only"
+      ],
+      "selected": 0,
+      "remainingMs": 54975,
+      "fingerprint": "2Chs7q"
+    }
+  ],
+  "steps": [
+    {
+      "action": "open long",
+      "signature": "HoTxeavhNCeaaBKU1kiwZ8KgvgravZNPVr8ha4L343YxpC9XdSd1xy54UKMvXwy91RWqCRmjdFsseAy5j27Xyky",
+      "slot": 18,
+      "baseLots": "125",
+      "messageHash": "0405fb6b707614c99b0056ad02f0662c8b05a108873d6676029fcdde70ceb18b"
+    },
+    {
+      "action": "deposit",
+      "signature": "4D6sxqXh8FkWHtvXuN7vyGP9JyA1DTH7doS88dZJBLzbr5eGE5uQQvmFbVCZGbehyubuHQADwusoNHJfJjWyyma",
+      "slot": 19,
+      "baseLots": "125",
+      "collateralUsd": 49.968675,
+      "messageHash": "2456563d95c34d86ce0286ab53c24e820ee38d3d328e2c10af54420b7ac74fcb"
+    },
+    {
+      "action": "withdraw",
+      "signature": "25WFh91Jf5Zgf9stL5yF5XqJzEhS3CWww1HF221C24Vsg8Ts4CNHGRCZUMFejQmX5vNkfNYosfQscH5RQ22JDtsz",
+      "slot": 20,
+      "baseLots": "125",
+      "collateralUsd": 44.968675,
+      "messageHash": "80866db9ef54e1de099c42bf2d59068c4017d4cbe2fd538188cb56a3577bdbd8"
+    },
+    {
+      "action": "half",
+      "signature": "2mcj2FDDtUKvmB4AMzd1iiq4aopKQYS4AGP7yojqCvZn3zj43aNkDFwVg6fQDcdQ6LCLjsHPUNv7DgnC5yFw7eD7",
+      "slot": 21,
+      "baseLots": "63",
+      "collateralUsd": 44.946939,
+      "messageHash": "a169df807f6035facd795de420e2b81abfc15d06383671729c20f41678963bf2"
+    },
+    {
+      "action": "full",
+      "signature": "5cwHve1e1tF83f2AFuHmfFFAbMCQenaPkLrZKcuyPCVGsrWxgbiajMQf5bxEXGPm8kQR2ccvDnLm7xHCznjJzgVv",
+      "slot": 22,
+      "baseLots": "0",
+      "collateralUsd": 44.924853,
+      "messageHash": "3b8a5f5525ec40b1854b9c0725ea8f0be22c14bed5c321a52dae510940f809f1"
+    },
+    {
+      "action": "short",
+      "signature": "2rK6JrbvYL7qd4nMY9gyNW66jGyMRzBKDeXovCfmFqjLPD3DpcFRbhdX2t4gPmVMhR7FRQ39PFoptdvAHSz69RrW",
+      "slot": 23,
+      "baseLots": "-97",
+      "collateralUsd": 44.900548,
+      "messageHash": "11db47f050a3eceab159a0ecd8e3d1f10070c05983a67d30e642a8e900da10c2"
+    }
+  ],
+  "devicePublicKey": "24104a3c099a195085cc18e8949debd43be79c74ea9a9f72e58f38e20695ec7a",
+  "signing": "Pad reviews and signs the message hash. Registered Phoenix fork trader signs the exact transaction.",
+  "math": "Phoenix Rise liquidation on the simulated trader. Mark-to-market in integer quote lots.",
+  "mainnet": {
+    "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "scope": "Mainnet simulateTransaction, sigVerify false and replaceRecentBlockhash true. No owner signature or send.",
+    "execution": "The local validator has no Jupiter execute relay or mainnet keeper co-signer.",
+    "steps": [
+      {
+        "operation": "open",
+        "side": "long",
+        "at": "2026-12-08T08:30:48.653Z",
+        "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+        "symbol": "SOL",
+        "size": 15,
+        "leverage": 2,
+        "method": "simulateTransaction",
+        "sigVerify": false,
+        "quote": [
+          "Jupiter Perps SOL / Open",
+          "long",
+          "$15 x 2",
+          "Liq $29.7907",
+          "Venue fee $0.0209",
+          "Network 20569 lamports"
+        ],
+        "unitsConsumed": 231910,
+        "slot": 478924978,
+        "messageHash": "670a3ca79b969d4a8f0494abea16e0e7da937030b6f053d2149dfa5c15c7d648",
+        "transport": "jupiter-execute",
+        "signed": false,
+        "sent": false
+      },
+      {
+        "operation": "open",
+        "side": "short",
+        "at": "2026-12-08T08:30:50.637Z",
+        "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+        "symbol": "SOL",
+        "size": 15,
+        "leverage": 2,
+        "method": "simulateTransaction",
+        "sigVerify": false,
+        "quote": [
+          "Jupiter Perps SOL / Open",
+          "short",
+          "$15 x 2",
+          "Liq $88.7327",
+          "Venue fee $0.021",
+          "Network 21707 lamports"
+        ],
+        "unitsConsumed": 138860,
+        "slot": 478924987,
+        "messageHash": "7e7635b1d0a1e2ee638a381ae1de04c043710530fe5510bcae53790b28d04d1c",
+        "transport": "jupiter-execute",
+        "signed": false,
+        "sent": false
+      }
+    ],
+    "status": {
+      "type": "status",
+      "armed": true,
+      "market": "SOL",
+      "sizeUsd": 50,
+      "remembers": false,
+      "agent": "momentum",
+      "venue": "",
+      "autoAccept": false,
+      "legacyV1": false,
+      "allowBlindSigning": false,
+      "holdThreshold": 100,
+      "liqGuardPct": 10,
+      "tiltGuard": {
+        "dailyLossUsd": 0,
+        "maxTradesHour": 0,
+        "losingCloses": 0,
+        "cooldownMinutes": 15
+      },
+      "sounds": {
+        "volume": 80,
+        "mute": false,
+        "knobTick": false,
+        "quietHours": null
+      },
+      "ambient": true,
+      "brightness": 220,
+      "night": false,
+      "highContrast": false,
+      "speakAmounts": false,
+      "leftHanded": false,
+      "usbDebug": false,
+      "killed": false,
+      "rearmRequested": false,
+      "link": "usb"
+    },
+    "records": [
+      {
+        "type": "hardware",
+        "page": "perp",
+        "id": "688453c5-71ab-4e4b-ab14-7c9db426bf67",
+        "venue": "Jupiter Perps",
+        "symbol": "SOL",
+        "operation": "open",
+        "headline": "Open",
+        "network": "Mainnet sim",
+        "side": "long",
+        "size": 15,
+        "leverage": 2,
+        "liquidation": 29.790714,
+        "summary": [
+          "Jupiter Perps SOL / Open",
+          "long",
+          "$15 x 2",
+          "Liq $29.7907",
+          "Venue fee $0.0209",
+          "Network 20569 lamports"
+        ],
+        "detail": "Jupiter Perps SOL / Open · long · $15 x 2 · Liq $29.7907 · Venue fee $0.0209 · Network 20569 lamports",
+        "refresh": false
+      },
+      {
+        "type": "hardware",
+        "page": "market_tools",
+        "id": "874db57d-b4c5-48d0-8042-bbb7ed380c2b",
+        "venue": "Jupiter Perps",
+        "network": "Mainnet sim",
+        "headline": "Request simulated",
+        "rows": [
+          [
+            "Compute units",
+            "231910"
+          ],
+          [
+            "Slot",
+            "478924978"
+          ],
+          [
+            "Transport",
+            "jupiter-execute"
+          ]
+        ],
+        "actions": [
+          [
+            "Markets",
+            "market"
+          ],
+          [
+            "Detail",
+            "detail"
+          ]
+        ],
+        "detail": "Jupiter Perps SOL / Open · long · $15 x 2 · Liq $29.7907 · Venue fee $0.0209 · Network 20569 lamports · null",
+        "refresh": false
+      },
+      {
+        "type": "hardware",
+        "page": "perp",
+        "id": "9496d862-8652-498b-800c-366c53505fee",
+        "venue": "Jupiter Perps",
+        "symbol": "SOL",
+        "operation": "open",
+        "headline": "Open",
+        "network": "Mainnet sim",
+        "side": "short",
+        "size": 15,
+        "leverage": 2,
+        "liquidation": 88.732704,
+        "summary": [
+          "Jupiter Perps SOL / Open",
+          "short",
+          "$15 x 2",
+          "Liq $88.7327",
+          "Venue fee $0.021",
+          "Network 21707 lamports"
+        ],
+        "detail": "Jupiter Perps SOL / Open · short · $15 x 2 · Liq $88.7327 · Venue fee $0.021 · Network 21707 lamports",
+        "refresh": false
+      },
+      {
+        "type": "hardware",
+        "page": "market_tools",
+        "id": "b73871d8-3d32-4f09-95b5-ee640c6e2f05",
+        "venue": "Jupiter Perps",
+        "network": "Mainnet sim",
+        "headline": "Request simulated",
+        "rows": [
+          [
+            "Compute units",
+            "138860"
+          ],
+          [
+            "Slot",
+            "478924987"
+          ],
+          [
+            "Transport",
+            "jupiter-execute"
+          ]
+        ],
+        "actions": [
+          [
+            "Markets",
+            "market"
+          ],
+          [
+            "Detail",
+            "detail"
+          ]
+        ],
+        "detail": "Jupiter Perps SOL / Open · short · $15 x 2 · Liq $88.7327 · Venue fee $0.021 · Network 21707 lamports · null",
+        "refresh": false
+      }
+    ],
+    "frames": [
+      {
+        "name": "jupiter_long"
+      },
+      {
+        "name": "jupiter_long_sim"
+      },
+      {
+        "name": "jupiter_short"
+      },
+      {
+        "name": "jupiter_short_sim"
+      }
+    ],
+    "reviews": [
+      {
+        "name": "jupiter_long_review",
+        "rows": [
+          "Desk quote: Simulation only",
+          "Desk quote: Jupiter Perps SOL / Open",
+          "Desk quote: long",
+          "Desk quote: $15 x 2",
+          "Desk quote: Liq $29.7907",
+          "Desk quote: Venue fee $0.0209",
+          "Desk quote: Network 20569 lamports",
+          "Solana v0",
+          "payer AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "signatures 3",
+          "blockhash H31iJnerBbDhcYwhqvmdqVVYVRPwVYAMyJU2Gc53Sxjq",
+          "lookup table: 12 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
+          "ComputeBudget",
+          "program ComputeBudget111111111111111111111111111111",
+          "unit limit 278404",
+          "ComputeBudget",
+          "program ComputeBudget111111111111111111111111111111",
+          "micro-lamports/CU 20000",
+          "Create token account",
+          "program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+          "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "to DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
+          "input mint So11111111111111111111111111111111111111112",
+          "owner AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "Jupiter token ledger",
+          "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+          "from DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
+          "to 3dPM7dB3j5QkMGHqXYHXvR3dBudzztCbbQ5v7oTE1dVx",
+          "amount raw 0",
+          "Jupiter collateral swap",
+          "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+          "from 39dsxeUgsE6njFUoRqkjW5WgscNqum87TLPvTHb918Rx",
+          "to DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
+          "amount raw 15000000",
+          "minimum out raw 240171082",
+          "input custody G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
+          "output custody 7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+          "Jupiter increase position",
+          "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+          "Long",
+          "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "market F8UTSN8taxsmLoz1TDFCvT9egwfXkgGsrFbrPvKgedor",
+          "amount raw 29922062",
+          "decimals 6",
+          "Collateral from token ledger",
+          "Price limit $59.854146",
+          "Request time 1796718643",
+          "Notional $29.922062",
+          "Close token account",
+          "program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "from DGGXJcxJgp9E6X3SScAcxNsyyJKxYMMmTGDKPit3MNnr",
+          "to AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "amount raw 0",
+          "return rent / remaining native SOL"
+        ],
+        "selected": 1,
+        "remainingMs": 84933,
+        "fingerprint": "7wE3hJ"
+      },
+      {
+        "name": "jupiter_short_review",
+        "rows": [
+          "Desk quote: Simulation only",
+          "Desk quote: Jupiter Perps SOL / Open",
+          "Desk quote: short",
+          "Desk quote: $15 x 2",
+          "Desk quote: Liq $88.7327",
+          "Desk quote: Venue fee $0.021",
+          "Desk quote: Network 21707 lamports",
+          "Solana v0",
+          "payer AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "signatures 3",
+          "blockhash 6o4ADz95CM6Kj6rpGTXLqjVBTHqeqmXgD9HdU5Wf6Dfx",
+          "lookup table: 16 accounts 9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt",
+          "ComputeBudget",
+          "program ComputeBudget111111111111111111111111111111",
+          "unit limit 170601",
+          "ComputeBudget",
+          "program ComputeBudget111111111111111111111111111111",
+          "micro-lamports/CU 10000",
+          "Verify oracle signature",
+          "program Ed25519SigVerify111111111111111111111111111",
+          "amount raw 0",
+          "Signature offsets 01001000030050000300720032000300",
+          "Doves Pyth price update",
+          "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+          "amount raw 0",
+          "Verify ix 2 signature 0",
+          "Oracle data SHA256 636af903aac5962dcab6c64dbc8ae264ac603013cd08e4d02935bb076da0ff34",
+          "Doves aggregate price",
+          "program DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+          "to FYq2BWQ1V5P1WFBqr3qB2Kb5yHVvSv7upzKodgQE5zXh",
+          "amount raw 0",
+          "Jupiter increase position",
+          "program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+          "Short",
+          "from AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+          "market EuEm5wN3BiBsn9tnP7u56KNAu86jYpd9HywEopAxFKG",
+          "amount raw 29955084",
+          "decimals 6",
+          "Collateral raw 15000000",
+          "Price limit $58.66915",
+          "Request time 1796718645",
+          "Notional $29.955084"
+        ],
+        "selected": 1,
+        "remainingMs": 84957,
+        "fingerprint": "9Wev5n"
+      }
+    ]
+  }
+}
