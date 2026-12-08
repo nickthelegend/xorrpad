@@ -539,6 +539,13 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       if (url.pathname === '/pad/pair') return send(200,srv.padlink.pair(body));
       if (url.pathname === '/pad/crew') return send(200,req.method==='GET'?{policy:executor.crew.read(),rounds:executor.crew.status()}:executor.crew.write(body));
       if (url.pathname === '/pad/price-alerts') return send(200,await srv.padlink.priceAlerts(req.method==='GET'?url.searchParams.get('device'):body.device,req.method==='GET'?undefined:body.alerts));
+      if (url.pathname === '/pad/venue-owner/return') {
+        const peer = srv.padlink.sessionPeer(body.device);
+        if (!peer) return send(409, {error:'Pair the pad first'});
+        const {returnFunds} = await import('./pad-venue-funds.mjs');
+        return send(200, await returnFunds({peer, link:srv.padlink, to:body.to, asset:body.asset, amount:body.amount,
+          armed:() => state.armed && !srv.padlink.killed.has(peer.device)}));
+      }
       if (url.pathname === '/pad/venue-owner') {
         const st = await srv.padlink.sessionStatus(url.searchParams.get('device'));
         if (!st?.venuePublicKey) return send(200, {owner:null, error:'Pad did not report a venue owner (pair the pad and approve a session policy)'});
@@ -1433,7 +1440,7 @@ const ROUTE_METHODS = {
   '/classic':['GET'],
   '/backtest':['GET','POST'], '/backtest/history':['GET'], '/backtest/predict':['POST'],
   '/desk/connection':['GET'], '/desk/discover':['POST'], '/desk/profiles':['GET','POST'], '/desk/status':['GET'], '/desk/link':['GET'], '/pad/keymap':['GET','POST'], '/signals':['GET','POST'], '/session-wallet':['GET','POST'], '/agent-wallet':['GET','POST'], '/wallet/mode':['GET','POST'], '/permissions':['GET','POST'], '/events':['GET'],
-  '/pad/journal':['GET'], '/pad/perps':['GET'], '/pad/crew':['GET','POST'], '/pad/price-alerts':['GET','POST'], '/pad/abilities':['GET','POST'], '/pad/session':['GET','POST'], '/pad/venue-owner':['GET'], '/pad/clear-sign':['POST'], '/pad/options':['GET','POST'], '/pad/pair':['POST'], '/pad/rearm':['POST'], '/pad/profiles':['GET','POST'], '/pad/profile':['POST'], '/pad/ota-channel':['GET','POST'], '/pad/manifest':['POST'], '/pad/ota':['POST'],
+  '/pad/journal':['GET'], '/pad/perps':['GET'], '/pad/crew':['GET','POST'], '/pad/price-alerts':['GET','POST'], '/pad/abilities':['GET','POST'], '/pad/session':['GET','POST'], '/pad/venue-owner':['GET'], '/pad/venue-owner/return':['POST'], '/pad/clear-sign':['POST'], '/pad/options':['GET','POST'], '/pad/pair':['POST'], '/pad/rearm':['POST'], '/pad/profiles':['GET','POST'], '/pad/profile':['POST'], '/pad/ota-channel':['GET','POST'], '/pad/manifest':['POST'], '/pad/ota':['POST'],
   "/spot/quotes": ["GET"], "/propose": ["POST"], "/route": ["GET"], "/venues": ["GET"],
   "/hedge": ["GET"],
   "/perps/markets": ["GET"], "/perps/quote": ["GET"], "/perps/positions": ["GET"],

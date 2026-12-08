@@ -74,12 +74,35 @@ function SessionPolicy({ device }) {
   </div>;
 }
 
+function ReturnFunds({ device }) {
+  const d = useDesk(), [busy, setBusy] = useState(false), [result, setResult] = useState({});
+  async function submit(e) {
+    e.preventDefault(); if (busy) return;
+    const f = new FormData(e.currentTarget);
+    setBusy(true); setResult({});
+    try {
+      const r = await d.api("/pad/venue-owner/return", { device: device.device, to: String(f.get("to")).trim(), asset: f.get("asset"), amount: String(f.get("amount")).trim() || "max" });
+      setResult({ ok: r }); d.refresh();
+    } catch (err) { setResult({ error: err.message }); } finally { setBusy(false); }
+  }
+  return <form onSubmit={submit}>
+    <p>Return funds: the pad shows the transfer and its destination, and only signs after you hold YES for 3.8 seconds.</p>
+    <Field label="Return to (your wallet address)"><input name="to" required disabled={busy} autoComplete="off" spellCheck={false} /></Field>
+    <Field label="Asset"><select name="asset" disabled={busy}><option>USDC</option><option>SOL</option></select></Field>
+    <Field label="Amount (blank = all)"><input name="amount" inputMode="decimal" disabled={busy} /></Field>
+    {result.error && <State state={result} title="Return refused" />}
+    {busy && <p role="status">Waiting for YES on the pad…</p>}
+    {result.ok && <p role="status">{result.ok.summary.join(" ")}. Confirmed at slot {result.ok.slot}: <a href={"https://solscan.io/tx/" + result.ok.signature} target="_blank" rel="noreferrer">{result.ok.signature.slice(0, 8)}…</a></p>}
+    <button disabled={busy}>Review return on pad</button>
+  </form>;
+}
+
 function VenueOwner({ device }) {
   const funds = useRead("/pad/venue-owner?device=" + encodeURIComponent(device.device), 30000, true);
   const f = funds.error ? null : funds.data;
   return <div className="pad-venue-owner">
     <h3>Mainnet venue owner</h3>
-    <p>The key inside the pad that signs Jupiter Perps and Jupiter Prediction orders on Solana mainnet. Fund this address to trade from the pad.</p>
+    <p>The key inside the pad that signs Jupiter Perps and Jupiter Prediction orders on Solana mainnet. Fund this address to trade from the pad. It can sign only venue orders and a single reviewed return transfer.</p>
     <State state={funds} title="Could not read the venue owner" />
     {f && !f.owner && <p>{f.error}</p>}
     {f?.owner && <>
@@ -87,6 +110,7 @@ function VenueOwner({ device }) {
       <p>{f.sol.toFixed(4)} SOL · {f.usdc.toFixed(2)} USDC on mainnet, read {new Date(f.at).toLocaleTimeString()}.</p>
       <p>Mainnet signing: {f.mainnetSigning ? "on" : "off (simulation only)"}.</p>
       {f.gaps?.length ? <ul>{f.gaps.map(g => <li key={g}>{g}</li>)}</ul> : <p>Ready: the pad can sign a mainnet order. Nothing signs until you hold YES.</p>}
+      <ReturnFunds device={device} />
     </>}
   </div>;
 }
