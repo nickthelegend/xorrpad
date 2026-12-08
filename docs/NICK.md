@@ -50,6 +50,11 @@ The pad retains a completed reply and shows its Voice off chip if speech is unav
    The page sets no limit on entries per team, so a separate xorrpad entry is allowed by the page
    but would split the story; recommended: **one entry, XORR, with xorrpad as its hardware**, or ask
    the Telegram before submitting two.
+> **Dec 8 status:** the wallet exists: `DZzTzyFtWHYfwY7Njy6F47XgC2vBqfNf3wXc517QrBYi` (key in
+> `~/.config/xorrpad-mainnet/wallet.json`, mode 600, never printed). The rehearsal passed on mainnet today
+> (Jupiter Perps SOL long 229,301 CU, Meteora BONK buy 52,610 CU, simulated, nothing signed;
+> `docs/proof/mainnet-dryrun.json`). Fund it, then run step 4 with `--lite`.
+
 2. **Create and fund the mainnet wallet** (3.0 SOL + 15 USDC for everything; 0.1 SOL + 15 USDC without
    the program deploy):
    ```sh

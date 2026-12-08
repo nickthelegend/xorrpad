@@ -35,7 +35,7 @@
     "finished": "2026-11-29T06:51:49.150Z",
     "solBalance": 2.557881327
   },
-  "updated": "2026-11-29T07:16:06.969Z",
+  "updated": "2026-12-08T08:57:35.744Z",
   "prove-dry-run-1imt7zeK": {
     "cluster": "mainnet-beta",
     "dryRun": true,
@@ -324,5 +324,51 @@
       "Phoenix (exchange state + onboarder): simulated on mainnet instead, phoenix-simulation",
       "Jupiter Perps fills (keepers): open request simulated on mainnet, prove-dry-run-1imt7zeK"
     ]
+  },
+  "prove-dry-run-AYcun6ja": {
+    "cluster": "mainnet-beta",
+    "dryRun": true,
+    "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wallet": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
+    "started": "2026-12-08T08:57:26.990Z",
+    "steps": [
+      {
+        "step": "start",
+        "solBalance": 0.437514942,
+        "at": "2026-12-08T08:57:27.313Z"
+      },
+      {
+        "step": "simulated: Jupiter Perps SOL long open request ($10, 1.1x)",
+        "submit": "jupiter-execute",
+        "action": "increase-position",
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 229301,
+        "logs": [
+          "Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu success",
+          "Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu consumed 100021 of 140300 compute units",
+          "Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu success",
+          "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+          "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 40279 compute units",
+          "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+        ],
+        "at": "2026-12-08T08:57:28.475Z"
+      },
+      {
+        "step": "simulated: Meteora DLMM buy BONK $2",
+        "ok": true,
+        "err": null,
+        "unitsConsumed": 52610,
+        "logs": [
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo consumed 772 of 51872 compute units",
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo success",
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo consumed 39043 of 89043 compute units",
+          "Program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo success"
+        ],
+        "at": "2026-12-08T08:57:35.482Z"
+      }
+    ],
+    "finished": "2026-12-08T08:57:35.483Z",
+    "solBalance": 0.437514942
   }
 }
