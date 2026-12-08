@@ -168,3 +168,19 @@ TEST_CASE("Jupiter replaces the selected trigger on the same owner and position"
  CHECK(close->source==create->source);CHECK(close->destination==create->destination);
  close->market="";CHECK_FALSE(xorr::venue::order(v));
 }
+
+TEST_CASE("the venue owner can return funds: one decoded transfer, nothing else"){
+ for(auto name:{"system-legacy","spl-checked","token2022-checked","session-usdc-transfer","venue-return-usdc","venue-return-sol"}){
+  auto v=captured(name).value;
+  INFO(name);REQUIRE_FALSE(v.blind);
+  CHECK(xorr::venue::returnFunds(v));CHECK(xorr::venue::order(v));
+  auto twice=v;twice.decoded.push_back(twice.decoded.back());twice.message.instructions.push_back(twice.message.instructions.back());
+  CHECK_FALSE(xorr::venue::returnFunds(twice));
+  auto blind=v;blind.blind=true;CHECK_FALSE(xorr::venue::order(blind));
+ }
+ auto sys=captured("system-legacy").value;
+ for(auto &d:sys.decoded)if(d.name=="System transfer")d.source="11111111111111111111111111111112";
+ CHECK_FALSE(xorr::venue::returnFunds(sys));
+ auto unchecked=captured("spl-transfer").value;CHECK_FALSE(xorr::venue::returnFunds(unchecked));
+ auto trade=captured("pmamm-yes").value;CHECK_FALSE(xorr::venue::returnFunds(trade));
+}

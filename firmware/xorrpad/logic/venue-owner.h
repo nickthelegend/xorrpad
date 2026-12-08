@@ -14,8 +14,23 @@ inline std::string publicKey(const uint8_t root[32]){
   uint8_t seed[32],pub[32];ownerSeed(root,seed);Ed25519::derivePublicKey(pub,seed);memset(seed,0,32);
   return base58(pub,32);
 }
+// Returning funds: exactly one decoded transfer out of the venue owner (SOL, or a token with its mint
+// and decimals checked), nothing else but compute budget and creating the receiver's token account.
+// The pad shows the amount and the destination, and it still needs the 3.8 s hold.
+inline bool returnFunds(const solana::Review &v){
+  if(!v.valid() || v.blind || v.decoded.size()!=v.message.instructions.size())return false;
+  unsigned transfers=0;
+  for(const auto &d:v.decoded){
+    if(!d.known)return false;
+    if(d.name=="System transfer"){if(d.source!=solana::address(v.message.keys[0]))return false;++transfers;}
+    else if(d.name=="SPL Token transferChecked" || d.name=="Token-2022 transferChecked")++transfers;
+    else if(d.name!="ComputeBudget" && d.name!="Create token account")return false;
+  }
+  return transfers==1;
+}
 inline bool order(const solana::Review &v){
   if(!v.valid() || v.blind || v.decoded.size()!=v.message.instructions.size())return false;
+  if(returnFunds(v))return true;
   unsigned trades=0;
   const solana::Decoded *replacement=nullptr;
   for(const auto &d:v.decoded){
