@@ -239,6 +239,12 @@ export async function padTaker({ pad, inbox, latest, root }) {
           await press("tail-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
         }
         await state("tail-after");
+      } else if (part === "book") {
+        // BOOK (desk/main/pad-keys.mjs padBook): the market in hand's top of book on Imperial and Phoenix, read live from
+        // mainnet; the status row shows the desk's own summary. Then BUY raises a perp decision for the market in hand.
+        await resting("book-ready", { view: "home", priced: true, ms: 2500 });
+        await press("book", { anim: "scan", label: "BOOK", earconKind: "scan", send: () => pad.key("book"), frames: 240, stillAt: 90, settle: 800 });
+        await resting("book-after", { view: "home", priced: true, ms: 4000 });
       } else if (part === "states") {
         // The public QR and code belong to this throwaway pad, which the rig actually paired.
         await state("boot", { startup: "boot" });
