@@ -16,6 +16,18 @@ a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 
+## Perps & Prediction Markets entry (Dec 8)
+
+**Pitch video (1:47):** [Google Drive](https://drive.google.com/file/d/1VlYf8oRFFwCz55fTSkP8VNVG1wotyLQR/view?usp=drivesdk).
+Recorded Dec 8 with the film rig; every shot is labelled live, mainnet simulation or local fork.
+
+- **BOOK** reads the live Imperial and Phoenix top of book for the market in hand (Solana mainnet, read-only).
+- **MIC**: ask "what is the SOL book looking like?" and the desk answers aloud from that live book
+  (`desk/main/voice.mjs`; local Whisper, Claude Haiku, local Chatterbox when no Deepgram key is set).
+- **Perps and predictions from the pad**: Jupiter Perps and Jupiter Prediction simulated on mainnet
+  ([Dec 8 simulations](docs/proof/pad-perps-mainnet-2026-12-08.json)); Phoenix and XORR Markets fills are local-fork tests.
+- Form: [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md). Real-money mainnet run: [docs/NICK.md](docs/NICK.md) (waits on funding).
+
 ## New since Dec 1: XOR reads the long tail (CoinGecko × Solana)
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** This feature is new, built from Dec 7, 2026 and
