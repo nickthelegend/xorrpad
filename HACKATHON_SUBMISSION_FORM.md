@@ -45,7 +45,7 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
 
 ### What we built during the hackathon (Dec 1–8)
 
-88 commits, `d86cdb6` → `edffb84`, all in the public repo:
+88 commits Dec 1–7 (`d86cdb6` → `edffb84`) plus Dec 8 (`1cfb0ac` → `6fe974e`), all in the public repo:
 - **Dec 1:** the pad's screens rebuilt on LVGL 9.2 in XORR's look. The desk's pad mirror runs the same `ui.h` compiled to WASM.
 - **Dec 3:** perps and predictions from the pad.
   - Phoenix and Jupiter Perps: open, manage and close; review Phoenix margin and co-sign an order.
@@ -57,12 +57,13 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
   - Imperial: markets, live L2 book and quotes, plus the order body built to its OpenAPI spec.
   - The CLMM ladders and the **BOOK** key.
   - A shareable guest demo link, and strategy files with an MCP importer.
+- **Dec 8:** ask the pad "what is the SOL book?" and it answers aloud from the live Imperial and Phoenix book. New Jupiter Perps mainnet simulations. The pitch video.
 
 ### Proof, labelled honestly
 
 - **Live, read-only:** Imperial and Phoenix books (BOOK, desk order book). Tests: `desk/test/books.test.mjs`, 2/2.
 - **Mainnet simulation** (`simulateTransaction`, nothing signed):
-  - Jupiter Perps: 9 pad-reviewed steps (SOL long and short, BTC collateral, TP, SL, half and full close).
+  - Jupiter Perps: 9 pad-reviewed steps (SOL long and short, BTC collateral, TP, SL, half and full close), and a fresh long and short on Dec 8 (slots 478924978, 478924987).
   - Jupiter Prediction: one $5 BTC Up/Down.
 - **Tests on a local fork, not live trades.** The real Phoenix and pm-AMM programs run on `solana-test-validator`:
   - Phoenix: 6 pad-approved transactions, plus a 10/10 register → deposit → open → reduce-only close → withdraw run.
@@ -76,7 +77,7 @@ screen (instrument, side, size, price, fee, liquidation) and nothing signs until
 - No real-money perp fill and no mainnet prediction purchase: both need a funded owner.
 - No Imperial order placed. Placing needs the owner's Imperial session and USDC, and the desk refuses it without an explicit mainnet flag.
 - pm-AMM resolve and claim are blocked until a Pyth API key is set.
-- **No traction yet.** The PCB is an engineering draft, and the pad in the film is hand-wired.
+- **No traction yet.** The PCB is an engineering draft and the board is hand-wired. The pad in the video is the simulator running the firmware's own screens.
 
 ### Built before the hackathon (Sep 21 – Nov 30), so judges can separate it
 
