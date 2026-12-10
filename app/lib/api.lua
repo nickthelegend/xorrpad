@@ -41,5 +41,6 @@ function M.order(sym, side, usd, cb)
 end
 function M.status(id, cb) http.get(M.BASE .. "/b/order/" .. id, done(cb)) end
 function M.wallet(addr, cb) http.get(M.BASE .. "/b/wallet/" .. addr, done(cb)) end
+function M.chart(sym, cb) http.get(M.BASE .. "/b/chart/" .. sym, done(cb)) end
 
 return M

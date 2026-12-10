@@ -1,6 +1,8 @@
--- XORR on the Breakpoint badge: pick a market, pick buy or sell and a dollar amount, then
--- scan the badge's QR with Phantom or Solflare. The wallet signs a real Jupiter swap on
--- Solana mainnet; the badge watches the chain and lights up when it fills.
+-- XORR on the Breakpoint badge: tokenized stocks, SOL and memecoins on Solana mainnet. Pick a
+-- market, look at its day, buy or sell a dollar amount, then scan the badge's QR with Phantom or
+-- Solflare. The wallet signs a real Jupiter swap; the badge watches the chain, lights up when it
+-- fills, and checks the signature with its own RPC. It also keeps price alerts (on the LEDs), your
+-- wallet's holdings and your trades with their receipts.
 -- The badge never holds a key: every trade is signed in the player's own wallet.
 local api = require("lib.api")
 
@@ -8,6 +10,7 @@ local api = require("lib.api")
 local C = {
   bg = 0x0A0A0C, panel = 0x1A1822, lav = 0xAB9FF2, ink = 0x160F33,
   text = 0xFFFFFF, dim = 0x8A8798, green = 0x3DDC97, red = 0xFF5C7A,
+  gfill = 0x14271F, rfill = 0x2A141B,
 }
 -- The XORR mark and wordmark (tools/render_mark.py from the brand's XorrMark), opaque on C.bg.
 local ART = {}
@@ -21,17 +24,22 @@ local TABS = {
   {key = "crypto", name = "Crypto"},
   {key = "meme", name = "Memes"},
   {key = "wallet", name = "Wallet"},
+  {key = "trades", name = "Trades"},
 }
 local AMOUNTS = {1, 2, 5, 10, 25, 50, 100}
+local MAX_TRADES, MAX_ALERTS = 10, 6
 
 local S = {
   screen = nil,
-  tab = storage.get("tab") or 1,
+  tab = math.min(storage.get("tab") or 1, #TABS),
   pick = {},                    -- selected row per tab
   markets = nil,                -- from the server: {s, n, k, p, c}
   side = storage.get("side") or "buy",
   amt = storage.get("amt") or 3, -- index into AMOUNTS ($5)
   wallet = storage.get("wallet"),
+  trades = storage.get("trades") or {},
+  alerts = storage.get("alerts") or {}, -- {s, above, px}
+  wal = nil,                    -- last wallet answer {t, r}
   order = nil,
   timers = {},
   breathe = nil,
@@ -47,15 +55,12 @@ end
 
 local function every(ms, fn) S.timers[#S.timers + 1] = timer.every(ms, fn) end
 
-local function leds(r, g, b)
-  if led then led.fill(r, g, b) end
-end
-
 local function fresh(screen)
   stop_timers()
   ui.clear()
   ui.bg(C.bg)
   S.screen = screen
+  S.refresh_market = nil
 end
 
 local function label(x, y, text, size, color, w, align)
@@ -71,13 +76,19 @@ local function header()
   ui.image(10, 4, art("wordmark"))
 end
 
+local function isnum(v) return type(v) == "number" end
+
 local function change_text(c)
-  if c == nil or c == json.null then return "", C.dim end
+  if not isnum(c) then return "", C.dim end
   local up = c >= 0
   return string.format("%s%.2f%%", up and "+" or "", c), up and C.green or C.red
 end
 
 local function short(addr) return addr:sub(1, 4) .. ".." .. addr:sub(-4) end
+
+local function market_by_sym(sym)
+  for _, m in ipairs(S.markets or {}) do if m.s == sym then return m end end
+end
 
 local function tab_markets()
   local key, out = TABS[S.tab].key, {}
@@ -87,19 +98,72 @@ local function tab_markets()
   return out
 end
 
--- A short message screen: the ghost, a title, one line, and what SELECT does.
-local show_home
-local function message(title, line, retry)
+-- Prices as the server sends them ("346.71", "0.00001894"): a number for comparing.
+local function price(m) return m and tonumber(m.p) or nil end
+
+local function fmt_price(v)
+  if v >= 1000 then return string.format("%.0f", v)
+  elseif v >= 1 then return string.format("%.2f", v)
+  elseif v >= 0.01 then return string.format("%.4f", v)
+  end
+  return string.format("%.8f", v)
+end
+
+local function ago(t)
+  local now = sys.time()
+  if not (now and isnum(t)) then return "" end
+  local d = math.max(0, now - t)
+  if d < 60 then return "now" elseif d < 3600 then return (d // 60) .. "m"
+  elseif d < 86400 then return (d // 3600) .. "h" end
+  return (d // 86400) .. "d"
+end
+
+---------------------------------------------------------------- LEDs
+
+local function leds_off() if led then led.off() end end
+
+-- The top six LEDs show the day's move: one per half percent, green up, red down.
+local function leds_move(c)
+  if not led then return end
+  led.off()
+  if not isnum(c) then return end
+  local n = math.max(1, math.min(6, math.floor(math.abs(c) / 0.5 + 0.5)))
+  for i = 1, n do
+    if c >= 0 then led.set(i, 0, 70, 35) else led.set(i, 80, 10, 25) end
+  end
+end
+
+-- A short lavender and green flash that runs on its own, whatever the screen.
+local function leds_flash()
+  if not led then return end
+  local step = 0
+  local id
+  id = timer.every(120, function()
+    step = step + 1
+    if step > 16 then timer.cancel(id); led.off(); return end
+    if step % 2 == 1 then led.fill(0xAB // 2, 0x9F // 2, 0xF2 // 2) else led.fill(0, 160, 80) end
+  end)
+end
+
+---------------------------------------------------------------- screens declared ahead
+
+local show_home, draw_home, show_market, show_ticket, show_alert, show_scan, show_filled, receipt, message
+
+-- A short message screen: the mark, a title, one line, and what SELECT does.
+message = function(title, line, on_select, select_text)
   fresh("message")
+  leds_off()
+  local retry = on_select and on_select ~= show_home
+  local word = select_text or (retry and "Retry" or "Back")
   ui.image(128, 14, art("mark-64"))
   label(0, 86, title, 20, C.text, ui.W, "center")
   label(0, 114, line or "", 14, C.dim, ui.W, "center")
-  pill(100, 150, 120, 36, retry and "Retry" or "Back", true)
-  ui.hint("SELECT " .. (retry and "retry" or "back") .. "   CANCEL exit")
-  S.on_select = retry or show_home
+  pill(100, 150, 120, 36, word, true)
+  ui.hint("SELECT " .. word:lower() .. "   CANCEL home")
+  S.on_select = on_select or show_home
 end
 
----------------------------------------------------------------- home: markets and wallet
+---------------------------------------------------------------- prices and alerts
 
 local function load_markets(cb)
   api.markets(function(ok, body, line)
@@ -109,38 +173,66 @@ local function load_markets(cb)
   end)
 end
 
-local draw_home
+local function save_alerts() storage.set("alerts", S.alerts) end
 
-local function draw_wallet_tab()
-  if not S.wallet then
-    ui.image(128, 44, art("mark-64"))
-    label(0, 118, "No wallet yet", 20, C.text, ui.W, "center")
-    label(0, 146, "Trade once to link it", 14, C.dim, ui.W, "center")
-    return
-  end
-  label(16, 40, "Wallet " .. short(S.wallet), 14, C.dim)
-  local total = label(16, 60, "...", 32, C.text)
-  local rows = {}
-  for i = 1, 3 do
-    local y = 124 + (i - 1) * 26
-    rows[i] = {
-      sym = label(18, y + 4, "", 14, C.text),
-      amt = label(110, y + 5, "", 12, C.dim, 100, "right"),
-      usd = label(214, y + 4, "", 14, C.text, 90, "right"),
-    }
-  end
-  api.wallet(S.wallet, function(ok, body, line)
-    if S.screen ~= "home" or TABS[S.tab].key ~= "wallet" then return end
-    if not ok then total:text(body) return end
-    total:text("$" .. body.t)
-    for i = 1, 3 do
-      local r = body.r[i]
-      rows[i].sym:text(r and r.s or "")
-      rows[i].amt:text(r and r.a or "")
-      rows[i].usd:text(r and ("$" .. r.v) or "")
+local function alert_for(sym)
+  for i, a in ipairs(S.alerts) do if a.s == sym then return a, i end end
+end
+
+-- After every price refresh: any alert whose price was crossed fires once and is removed.
+local function check_alerts()
+  local fired = nil
+  for i = #S.alerts, 1, -1 do
+    local a = S.alerts[i]
+    local now = price(market_by_sym(a.s))
+    local target = tonumber(a.px)
+    if now and target and ((a.above and now >= target) or (not a.above and now <= target)) then
+      table.remove(S.alerts, i)
+      fired = {s = a.s, above = a.above, px = a.px, now = now}
     end
-    if #body.r == 0 then rows[1].sym:text("Empty") end
+  end
+  if not fired then return end
+  save_alerts()
+  leds_flash()
+  local text = fired.s .. (fired.above and " above $" or " below $") .. fired.px
+  if S.screen == "home" or S.screen == "market" or S.screen == "message" or S.screen == "alert" then
+    message(text, "Now $" .. fmt_price(fired.now), function() show_market(fired.s) end, "View")
+  else
+    ui.toast(text)
+  end
+end
+
+-- Prices refresh every 30 s on every screen (alerts need them), and the screen in front updates.
+local function poll_prices()
+  if S.screen == "loading" or S.screen == "placing" then return end
+  load_markets(function(ok)
+    if not ok then return end
+    check_alerts()
+    local key = TABS[S.tab].key
+    if S.screen == "home" and key ~= "wallet" and key ~= "trades" then draw_home()
+    elseif S.screen == "market" and S.refresh_market then S.refresh_market() end
   end)
+end
+
+---------------------------------------------------------------- home: markets, wallet, trades
+
+local function draw_tabs()
+  label(150, 8, TABS[S.tab].name, 14, C.lav, 116, "right")
+  for i = 1, #TABS do
+    ui.rect(272 + (i - 1) * 9, 15, 5, 5, {color = i == S.tab and C.lav or C.panel, radius = 3})
+  end
+end
+
+-- Three one-line rows around the selection; draw(i, y, on) fills a row.
+local function rows(n, sel, draw)
+  if n == 0 then return end
+  local first = math.max(1, math.min(sel - 1, n - 2))
+  for i = first, math.min(first + 2, n) do
+    local y = 124 + (i - first) * 26
+    local on = i == sel
+    if on then ui.rect(8, y, 304, 24, {color = C.panel, radius = 8}) end
+    draw(i, y, on)
+  end
 end
 
 local function draw_market_tab()
@@ -154,74 +246,245 @@ local function draw_market_tab()
   local m = list[sel]
   local ct, cc = change_text(m.c)
 
-  -- Hero: the selected market.
   label(16, 38, m.s .. "  " .. m.n, 14, C.dim)
   label(16, 58, "$" .. m.p, 32, C.text)
   label(16, 98, ct ~= "" and (ct .. " today") or "", 14, cc)
+  local a = alert_for(m.s)
+  if a then label(180, 98, (a.above and "Alert > $" or "Alert < $") .. a.px, 12, C.lav, 124, "right") end
+  leds_move(m.c)
 
-  -- Three rows around the selection.
-  local first = math.max(1, math.min(sel - 1, #list - 2))
-  for i = first, math.min(first + 2, #list) do
-    local y = 124 + (i - first) * 26
+  rows(#list, sel, function(i, y, on)
     local row = list[i]
-    local on = i == sel
-    if on then ui.rect(8, y, 304, 24, {color = C.panel, radius = 8}) end
     label(18, y + 4, row.s, 14, on and C.lav or C.text)
     label(120, y + 4, "$" .. row.p, 14, C.text, 110, "right")
     local t, col = change_text(row.c)
     label(238, y + 5, t, 12, col, 66, "right")
+  end)
+end
+
+local function wallet_rows()
+  local out = {}
+  for _, r in ipairs(S.wal and S.wal.r or {}) do out[#out + 1] = r end
+  return out
+end
+
+local function draw_wallet_tab()
+  leds_off()
+  if not S.wallet then
+    ui.image(128, 44, art("mark-64"))
+    label(0, 118, "No wallet yet", 20, C.text, ui.W, "center")
+    label(0, 146, "Trade once to link it", 14, C.dim, ui.W, "center")
+    return
   end
+  label(16, 38, "Wallet " .. short(S.wallet), 14, C.dim)
+  label(16, 58, S.wal and ("$" .. S.wal.t) or "...", 32, C.text)
+  local list = wallet_rows()
+  if S.wal and #list == 0 then label(18, 128, "Nothing here yet", 14, C.dim) end
+  local sel = math.min(S.pick[S.tab] or 1, math.max(1, #list))
+  S.pick[S.tab] = sel
+  rows(#list, sel, function(i, y, on)
+    local r = list[i]
+    label(18, y + 4, r.s, 14, on and C.lav or C.text)
+    label(100, y + 5, r.a, 12, C.dim, 110, "right")
+    label(214, y + 4, "$" .. r.v, 14, C.text, 90, "right")
+  end)
+end
+
+local function fetch_wallet()
+  if not S.wallet then return end
+  api.wallet(S.wallet, function(ok, body, line)
+    if S.screen ~= "home" or TABS[S.tab].key ~= "wallet" then return end
+    if not ok then
+      if not S.wal then return message(body, line, function() show_home() end) end
+      return ui.toast(body)
+    end
+    S.wal = body
+    draw_home()
+  end)
+end
+
+local function draw_trades_tab()
+  leds_off()
+  local list = S.trades
+  if #list == 0 then
+    ui.image(128, 44, art("mark-64"))
+    label(0, 118, "No trades yet", 20, C.text, ui.W, "center")
+    label(0, 146, "Your fills show up here", 14, C.dim, ui.W, "center")
+    return
+  end
+  local sel = math.min(S.pick[S.tab] or 1, #list)
+  S.pick[S.tab] = sel
+  local t = list[sel]
+  label(16, 38, (t.side == "buy" and "Bought " or "Sold ") .. t.s .. "  " .. ago(t.t), 14, C.dim)
+  label(16, 58, "+" .. (t.got or ""), 20, t.side == "buy" and C.green or C.red)
+  label(16, 86, "paid " .. (t.gave or ""), 14, C.dim)
+  rows(#list, sel, function(i, y, on)
+    local r = list[i]
+    label(18, y + 4, (r.side == "buy" and "Buy " or "Sell ") .. r.s, 14, on and C.lav or C.text)
+    label(150, y + 5, r.got or "", 12, r.side == "buy" and C.green or C.red, 110, "right")
+    label(264, y + 5, ago(r.t), 12, C.dim, 40, "right")
+  end)
 end
 
 draw_home = function()
   fresh("home")
   header()
-  -- Tab name and page dots, top right.
-  label(150, 8, TABS[S.tab].name, 14, C.lav, 120, "right")
-  for i = 1, #TABS do
-    ui.rect(278 + (i - 1) * 9, 15, 5, 5, {color = i == S.tab and C.lav or C.panel, radius = 3})
-  end
-  if TABS[S.tab].key == "wallet" then
+  draw_tabs()
+  local key = TABS[S.tab].key
+  if key == "wallet" then
     draw_wallet_tab()
-    ui.hint("L/R tabs   SELECT refresh   CANCEL exit")
+    ui.hint(#wallet_rows() > 0 and "UP/DOWN pick   SELECT sell   L/R tabs" or (S.wallet and "L/R tabs   SELECT refresh" or "L/R tabs   CANCEL exit"))
+    every(30000, fetch_wallet)
+  elseif key == "trades" then
+    draw_trades_tab()
+    ui.hint(#S.trades > 0 and "UP/DOWN pick   SELECT receipt   L/R tabs" or "L/R tabs   CANCEL exit")
   else
     draw_market_tab()
-    ui.hint("UP/DOWN pick   L/R tabs   SELECT trade")
-    -- Prices refresh every 20 s while a market tab is up.
-    every(20000, function()
-      if S.screen ~= "home" then return end
-      load_markets(function(ok) if ok and S.screen == "home" and TABS[S.tab].key ~= "wallet" then draw_home() end end)
-    end)
+    ui.hint("UP/DOWN pick   L/R tabs   SELECT open")
   end
 end
 
 show_home = function()
-  leds(0, 0, 0)
   if S.markets then
     draw_home()
+    if TABS[S.tab].key == "wallet" then fetch_wallet() end
   else
     fresh("loading")
+    leds_off()
     header()
     label(0, 100, "Loading prices", 14, C.dim, ui.W, "center")
     load_markets(function(ok, title, line)
-      if not ok then return message(title, line, show_home) end
-      draw_home()
+      if not ok then return message(title, line, function() show_home() end) end
+      if S.screen == "loading" then show_home() end
+      check_alerts()
     end)
   end
 end
 
----------------------------------------------------------------- trade ticket
+---------------------------------------------------------------- one market: price, its day, buy/sell
 
-local function market_by_sym(sym)
-  for _, m in ipairs(S.markets or {}) do if m.s == sym then return m end end
+local CHART_W, CHART_H, CHART_X, CHART_Y = 152, 40, 8, 92 -- shown at 2x: 304 x 80
+
+local function draw_chart(c, pts, up)
+  local line, fill = up and C.green or C.red, up and C.gfill or C.rfill
+  c:clear(C.bg)
+  local n = #pts
+  local function y_of(v) return CHART_H - 2 - (v * (CHART_H - 4)) // 100 end
+  local px, py
+  for i = 1, n do
+    local x = ((i - 1) * (CHART_W - 1)) // math.max(1, n - 1)
+    local y = y_of(pts[i])
+    if px then
+      for xx = px + 1, x do c:line(xx, y, xx, CHART_H - 1, fill) end
+      c:line(px, py, x, y, line)
+    end
+    px, py = x, y
+  end
 end
 
-local show_ticket, show_scan, show_filled
+show_market = function(sym)
+  local m = market_by_sym(sym)
+  if not m then return show_home() end
+  fresh("market")
+  S.sym = sym
+  label(16, 6, m.s, 20, C.text)
+  label(120, 10, m.n, 14, C.dim, 184, "right")
+  local px = label(16, 30, "$" .. m.p, 32, C.text)
+  local ct, cc = change_text(m.c)
+  local ch = label(16, 68, ct ~= "" and (ct .. " today") or "", 14, cc)
+  local a = alert_for(sym)
+  label(180, 68, a and ((a.above and "Alert > $" or "Alert < $") .. a.px) or "", 12, C.lav, 124, "right")
+  leds_move(m.c)
+
+  local canvas = ui.canvas(CHART_X, CHART_Y, CHART_W, CHART_H, {scale = 2, color = C.bg})
+  local note = label(0, CHART_Y + 30, "Loading the day", 12, C.dim, ui.W, "center")
+  local hi = label(16, CHART_Y + 2, "", 12, C.dim)
+  local lo = label(16, CHART_Y + 66, "", 12, C.dim)
+  pill(16, 176, 138, 24, "Buy", true, C.green)
+  pill(166, 176, 138, 24, "Sell", true, C.red)
+  ui.hint("LEFT buy   RIGHT sell   UP alert   CANCEL back")
+
+  S.refresh_market = function()
+    local now = market_by_sym(sym)
+    if not now then return end
+    px:text("$" .. now.p)
+    local t, col = change_text(now.c)
+    ch:text(t ~= "" and (t .. " today") or ""); ch:color(col)
+    leds_move(now.c)
+  end
+
+  api.chart(sym, function(ok, body)
+    if S.screen ~= "market" or S.sym ~= sym then return end
+    if not ok or type(body.p) ~= "table" or #body.p < 2 then
+      note:text("No chart right now")
+      return
+    end
+    note:text("")
+    local up = not isnum(body.c) or body.c >= 0
+    draw_chart(canvas, body.p, up)
+    hi:text("H $" .. tostring(body.h))
+    lo:text("L $" .. tostring(body.l))
+  end)
+end
+
+---------------------------------------------------------------- price alerts
+
+show_alert = function(sym)
+  local m = market_by_sym(sym)
+  local now = price(m)
+  if not now then return show_home() end
+  fresh("alert")
+  S.sym = sym
+  local a = alert_for(sym)
+  -- The step is a whole percent of the live price, -20..+20, never 0.
+  if not S.alert_pct or S.alert_sym ~= sym then
+    S.alert_pct = 2
+    if a then S.alert_pct = math.floor((tonumber(a.px) / now - 1) * 100 + (a.above and 0.5 or -0.5)) end
+    if S.alert_pct == 0 then S.alert_pct = a and not a.above and -1 or 1 end
+    S.alert_pct = math.max(-20, math.min(20, S.alert_pct))
+    S.alert_sym = sym
+  end
+  local pct = S.alert_pct
+  local target = now * (1 + pct / 100)
+  label(0, 10, "Alert me when", 14, C.dim, ui.W, "center")
+  label(0, 30, sym .. (pct > 0 and " goes above" or " goes below"), 20, C.text, ui.W, "center")
+  label(0, 62, "$" .. fmt_price(target), 32, pct > 0 and C.green or C.red, ui.W, "center")
+  label(0, 104, string.format("%+d%% from $%s", pct, m.p), 14, C.dim, ui.W, "center")
+  label(0, 128, a and ("Now set: " .. (a.above and "above $" or "below $") .. a.px) or "The LEDs flash when it hits", 12, a and C.lav or C.dim, ui.W, "center")
+  pill(100, 160, 120, 34, a and "Replace" or "Set alert", true)
+  ui.hint("UP/DOWN price   SELECT set" .. (a and "   LEFT remove" or "") .. "   CANCEL back")
+end
+
+local function set_alert()
+  local sym = S.sym
+  local now = price(market_by_sym(sym))
+  if not now then return end
+  local pct = S.alert_pct
+  local _, i = alert_for(sym)
+  if i then table.remove(S.alerts, i) end
+  if #S.alerts >= MAX_ALERTS then table.remove(S.alerts, 1) end
+  S.alerts[#S.alerts + 1] = {s = sym, above = pct > 0, px = fmt_price(now * (1 + pct / 100))}
+  save_alerts()
+  S.alert_sym = nil
+  show_market(sym)
+  ui.toast("Alert set")
+end
+
+local function remove_alert()
+  local _, i = alert_for(S.sym)
+  if i then table.remove(S.alerts, i); save_alerts() end
+  S.alert_sym = nil
+  show_market(S.sym)
+  ui.toast("Alert removed")
+end
+
+---------------------------------------------------------------- trade ticket
 
 show_ticket = function(sym)
+  local m = market_by_sym(sym)
+  if not m then return show_home() end
   fresh("ticket")
   S.sym = sym
-  local m = market_by_sym(sym)
   local usd = AMOUNTS[S.amt]
   local buy = S.side == "buy"
 
@@ -230,11 +493,13 @@ show_ticket = function(sym)
 
   label(0, 40, "Amount", 12, C.dim, ui.W, "center")
   label(0, 56, "$" .. usd, 32, C.text, ui.W, "center")
-  local price = tonumber(m.p) or 0
+  local p = price(m) or 0
   local est
-  if buy and price > 0 then
-    local units = usd / price
-    est = string.format(units >= 1 and "%.2f %s" or "%.4f %s", units, m.s)
+  if buy and p > 0 then
+    local units = usd / p
+    if units >= 1 then est = string.format("%.2f %s", units, m.s)
+    elseif units >= 0.0001 then est = string.format("%.4f %s", units, m.s)
+    else est = "under 0.0001 " .. m.s end
   else
     est = usd .. " USDC"
   end
@@ -266,6 +531,12 @@ local STATE_TEXT = {
   sent = {"Landing on chain", C.lav},
 }
 
+local function record_trade(o)
+  table.insert(S.trades, 1, {s = o.sym, side = o.side, got = o.got, gave = o.gave, sig = o.sig, t = sys.time()})
+  while #S.trades > MAX_TRADES do table.remove(S.trades) end
+  storage.set("trades", S.trades)
+end
+
 show_scan = function()
   fresh("scan")
   local o = S.order
@@ -275,6 +546,7 @@ show_scan = function()
   label(198, 26, "your wallet", 14, C.text)
   label(198, 62, (o.side == "buy" and "Buy $" or "Sell $") .. o.usd, 20, o.side == "buy" and C.green or C.red)
   label(198, 88, o.sym, 20, C.lav)
+  label(198, 114, type(o.est) == "string" and o.est or "", 12, C.dim, 116)
   ui.rect(198, 150, 8, 8, {color = C.lav, radius = 4})
   local st = label(212, 146, STATE_TEXT.waiting[1], 14, C.dim, 104)
   ui.hint("Phantom or Solflare scan   CANCEL back")
@@ -289,15 +561,20 @@ show_scan = function()
     api.status(o.id, function(ok, body)
       if not ok or S.screen ~= "scan" then return end
       o.st = body.st
-      if body.w and body.w ~= json.null then
+      if isnum(body.slot) or type(body.slot) == "string" then o.slot = body.slot end
+      if type(body.w) == "string" then
         o.wallet = body.w
-        if S.wallet ~= body.w then S.wallet = body.w; storage.set("wallet", body.w) end
+        if S.wallet ~= body.w then S.wallet = body.w; S.wal = nil; storage.set("wallet", body.w) end
       end
       if body.st == "filled" then
-        o.sig, o.slot, o.got, o.gave = body.sig, body.slot, body.got, body.gave
+        o.sig = type(body.sig) == "string" and body.sig or nil
+        o.got = type(body.got) == "string" and body.got or nil
+        o.gave = type(body.gave) == "string" and body.gave or nil
+        record_trade(o)
+        S.wal = nil
         return show_filled()
       elseif body.st == "failed" then
-        leds(80, 0, 10)
+        if led then led.fill(80, 0, 10) end
         return message("Swap failed", "Nothing was taken", show_home)
       elseif body.st == "expired" then
         return message("Order expired", "Make a new one", show_home)
@@ -310,11 +587,11 @@ end
 
 ---------------------------------------------------------------- filled
 
-local function receipt()
+receipt = function(sig, back)
   fresh("receipt")
-  local o = S.order
-  ui.qr(70, 11, 180, "https://solscan.io/tx/" .. o.sig)
-  label(0, 196 - 4, "Solscan receipt", 12, C.dim, ui.W, "center")
+  S.receipt_back = back
+  ui.qr(70, 11, 180, "https://solscan.io/tx/" .. sig)
+  label(0, 192, "Solscan receipt", 12, C.dim, ui.W, "center")
   ui.hint("SELECT done   CANCEL back")
 end
 
@@ -323,10 +600,8 @@ show_filled = function()
   local o = S.order
   ui.image(148, 6, art("mark-24"))
   label(0, 38, "Filled", 32, C.green, ui.W, "center")
-  local got = (o.got and o.got ~= json.null) and ("+" .. o.got) or o.sym
-  label(0, 82, got, 20, C.text, ui.W, "center")
-  local gave = (o.gave and o.gave ~= json.null) and ("paid " .. o.gave) or ""
-  label(0, 108, gave, 14, C.dim, ui.W, "center")
+  label(0, 82, o.got and ("+" .. o.got) or o.sym, 20, C.text, ui.W, "center")
+  label(0, 108, o.gave and ("paid " .. o.gave) or "", 14, C.dim, ui.W, "center")
   local proof = label(0, 130, "Mainnet slot " .. tostring(o.slot or ""), 12, C.dim, ui.W, "center")
   pill(16, 162, 138, 34, "Receipt", false)
   pill(166, 162, 138, 34, "Done", true)
@@ -336,14 +611,14 @@ show_filled = function()
   if rpc and o.sig then
     rpc.call("getSignatureStatuses", {{o.sig}}, function(ok, r)
       if S.screen ~= "filled" then return end
-      local s = ok and r and r.value and r.value[1]
-      if s and s ~= json.null and s.err == json.null then
+      local s = ok and type(r) == "table" and type(r.value) == "table" and r.value[1]
+      if type(s) == "table" and s.err == json.null then
         proof:text("Confirmed on mainnet, slot " .. tostring(s.slot))
       end
     end)
   end
 
-  -- A short green chase on the LEDs.
+  -- A green chase around the LEDs.
   local step = 0
   every(60, function()
     step = step + 1
@@ -356,63 +631,114 @@ end
 
 ---------------------------------------------------------------- keys and ticks
 
+local function move(k, n)
+  local sel = (S.pick[S.tab] or 1) + (k == "down" and 1 or -1)
+  S.pick[S.tab] = math.max(1, math.min(math.max(1, n), sel))
+  draw_home()
+end
+
+local KEYS = {}
+
+KEYS.home = function(k)
+  local key = TABS[S.tab].key
+  if k == "left" or k == "right" then
+    S.tab = (S.tab - 1 + (k == "right" and 1 or -1)) % #TABS + 1
+    storage.set("tab", S.tab)
+    draw_home()
+    if TABS[S.tab].key == "wallet" then fetch_wallet() end
+  elseif k == "up" or k == "down" then
+    if key == "wallet" then move(k, #wallet_rows())
+    elseif key == "trades" then move(k, #S.trades)
+    else move(k, #tab_markets()) end
+  elseif k == "select" then
+    if key == "wallet" then
+      local r = wallet_rows()[S.pick[S.tab] or 1]
+      if r and r.s ~= "USDC" and market_by_sym(r.s) then S.side = "sell"; show_ticket(r.s) else fetch_wallet() end
+    elseif key == "trades" then
+      local t = S.trades[S.pick[S.tab] or 1]
+      if t and t.sig then receipt(t.sig, draw_home) end
+    else
+      local m = tab_markets()[S.pick[S.tab] or 1]
+      if m then show_market(m.s) end
+    end
+  elseif k == "back" then
+    return false
+  end
+  return true
+end
+
+KEYS.market = function(k)
+  if k == "left" or k == "right" or k == "select" then
+    if k ~= "select" then S.side = k == "left" and "buy" or "sell" end
+    storage.set("side", S.side)
+    show_ticket(S.sym)
+  elseif k == "up" then
+    show_alert(S.sym)
+  elseif k == "back" then
+    show_home()
+  end
+  return true
+end
+
+KEYS.alert = function(k)
+  if k == "up" or k == "down" then
+    local p = S.alert_pct + (k == "up" and 1 or -1)
+    if p == 0 then p = k == "up" and 1 or -1 end
+    S.alert_pct = math.max(-20, math.min(20, p))
+    show_alert(S.sym)
+  elseif k == "select" then set_alert()
+  elseif k == "left" and alert_for(S.sym) then remove_alert()
+  elseif k == "back" then S.alert_sym = nil; show_market(S.sym) end
+  return true
+end
+
+KEYS.ticket = function(k)
+  if k == "up" or k == "down" then
+    S.amt = math.max(1, math.min(#AMOUNTS, S.amt + (k == "up" and 1 or -1)))
+    storage.set("amt", S.amt)
+    show_ticket(S.sym)
+  elseif k == "left" or k == "right" then
+    S.side = k == "left" and "buy" or "sell"
+    storage.set("side", S.side)
+    show_ticket(S.sym)
+  elseif k == "select" then
+    place()
+  elseif k == "back" then
+    show_market(S.sym)
+  end
+  return true
+end
+
+KEYS.scan = function(k)
+  if k == "back" then leds_off(); show_home() end
+  return true
+end
+
+KEYS.filled = function(k)
+  if k == "left" and S.order.sig then receipt(S.order.sig, show_filled)
+  elseif k == "select" or k == "back" then show_home() end
+  return true
+end
+
+KEYS.receipt = function(k)
+  if k == "select" then show_home() elseif k == "back" then (S.receipt_back or show_home)() end
+  return true
+end
+
+KEYS.message = function(k)
+  if k == "select" and S.on_select then S.on_select()
+  elseif k == "back" then show_home() end
+  return true
+end
+
 function on_key(k)
   local scr = S.screen
-  if scr == "home" then
-    local key = TABS[S.tab].key
-    if k == "left" or k == "right" then
-      S.tab = (S.tab - 1 + (k == "right" and 1 or -1)) % #TABS + 1
-      storage.set("tab", S.tab)
-      draw_home()
-    elseif (k == "up" or k == "down") and key ~= "wallet" then
-      local n = #tab_markets()
-      local sel = (S.pick[S.tab] or 1) + (k == "down" and 1 or -1)
-      S.pick[S.tab] = math.max(1, math.min(n, sel))
-      draw_home()
-    elseif k == "select" then
-      if key == "wallet" then draw_home()
-      else
-        local list = tab_markets()
-        local m = list[S.pick[S.tab] or 1]
-        if m then show_ticket(m.s) end
-      end
-    elseif k == "back" then
-      return false
-    end
-    return true
-  elseif scr == "ticket" then
-    if k == "up" or k == "down" then
-      S.amt = math.max(1, math.min(#AMOUNTS, S.amt + (k == "up" and 1 or -1)))
-      storage.set("amt", S.amt)
-      show_ticket(S.sym)
-    elseif k == "left" or k == "right" then
-      S.side = k == "left" and "buy" or "sell"
-      storage.set("side", S.side)
-      show_ticket(S.sym)
-    elseif k == "select" then
-      place()
-    elseif k == "back" then
-      show_home()
-    end
-    return true
-  elseif scr == "scan" then
-    if k == "back" then leds(0, 0, 0); show_home() end
-    return true
-  elseif scr == "filled" then
-    if k == "left" then receipt()
-    elseif k == "select" or k == "back" then show_home() end
-    return true
-  elseif scr == "receipt" then
-    if k == "select" then show_home() elseif k == "back" then show_filled() end
-    return true
-  elseif scr == "message" then
-    if k == "select" and S.on_select then S.on_select()
-    elseif k == "back" then show_home() end
-    return true
-  elseif scr == "loading" or scr == "placing" then
+  if scr == "loading" or scr == "placing" then
     if k == "back" then return false end
     return true
   end
+  local f = KEYS[scr]
+  if f then return f(k) end
   return false
 end
 
@@ -430,8 +756,9 @@ function on_exit()
   if led then led.off() end
 end
 
-if not (http and json and storage) then
+if not (http and json and storage and ui.canvas) then
   message("Update Solana OS", "XORR needs 2.1 or later")
 else
   show_home()
+  timer.every(30000, poll_prices)
 end
