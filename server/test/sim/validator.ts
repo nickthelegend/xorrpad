@@ -89,14 +89,17 @@ export async function startValidator(opts: {
   });
   // Upgradeable programs are deployed at genesis from their mainnet ELF: a plain copy keeps the
   // mainnet deployment slot, and a chain at slot 20 treats a program "deployed" at slot 389M as
-  // not deployed yet. ProgramData = u32 tag, u64 slot, Option<authority> (33), then the ELF.
+  // not deployed yet. ProgramData = u32 tag, u64 slot, Option<authority>, then the ELF.
   for (const prog of programs) {
     const pa = await rpcAt<any>(opts.mainnet, 'getAccountInfo', [prog, { encoding: 'base64' }]);
     const pdAddr = new PublicKey(Buffer.from(pa.value.data[0], 'base64').subarray(4, 36)).toBase58();
     const pd = await rpcAt<any>(opts.mainnet, 'getAccountInfo', [pdAddr, { encoding: 'base64' }]);
     const so = join(dir, 'accounts', `${prog}.so`);
     // The account is padded with zeros past the ELF; hand the validator only the ELF itself.
-    const elf = Buffer.from(pd.value.data[0], 'base64').subarray(45);
+    // bincode: Option<Pubkey> is 1 byte (None, an immutable program) or 1 + 32 bytes.
+    const raw = Buffer.from(pd.value.data[0], 'base64');
+    const elf = raw.subarray(raw[12] === 1 ? 45 : 13);
+    if (elf.readUInt32BE(0) !== 0x7f454c46) throw new Error(`${prog}: its ProgramData holds no ELF`);
     const end = Number(elf.readBigUInt64LE(0x28)) + elf.readUInt16LE(0x3a) * elf.readUInt16LE(0x3c);
     writeFileSync(so, elf.subarray(0, Math.max(end, 64)));
     args.push('--upgradeable-program', prog, so, 'none');
@@ -129,7 +132,7 @@ export async function startValidator(opts: {
     cmd: [process.env.SOLANA_TEST_VALIDATOR || 'solana-test-validator', '--url', opts.mainnet, '--ledger', ledger, '--reset', '--quiet', '--rpc-port', String(port),
       '--faucet-port', String(port + 2), '--gossip-port', String(port + 3), '--dynamic-port-range', `${port + 10}-${port + 40}`,
       '--limit-ledger-size', '10000000', '--account', ata.toBase58(), file, ...tableArgs, ...args],
-    stdout: 'ignore', stderr: 'pipe',
+    stdout: 'pipe', stderr: 'pipe',
   });
   const url = `http://127.0.0.1:${port}`;
   const stop = () => { proc.kill(); try { rmSync(dir, { recursive: true, force: true }); } catch {} };
@@ -151,9 +154,11 @@ export async function startValidator(opts: {
       }
     } catch {}
     if (proc.exitCode !== null) {
-      const err = await new Response(proc.stderr).text();
+      const err = (await new Response(proc.stderr).text()) + (await new Response(proc.stdout).text());
+      let log = '';
+      try { log = (await Bun.file(join(ledger, 'validator.log')).text()).split('\n').filter((l) => /ERROR|panic|Error|error:/.test(l)).slice(-6).join('\n'); } catch {}
       stop();
-      throw new Error(`solana-test-validator exited: ${err.slice(-600)}`);
+      throw new Error(`solana-test-validator exited (${proc.exitCode}): ${err.slice(-400)}\n${log}`);
     }
     await Bun.sleep(1000);
   }

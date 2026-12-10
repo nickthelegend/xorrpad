@@ -42,6 +42,8 @@ export class Badge {
   private buf = '';
   screen: Screen = { objs: [], n: 0 };
   leds: number[] = [];
+  ledHistory: number[][] = [];
+  toasts: string[] = [];
   log: string[] = [];
   errors: string[] = [];
   exited = false;
@@ -108,8 +110,8 @@ export class Badge {
         this.write(`res ${id} ${JSON.stringify(answer)}`);
         continue;
       }
-      if (kind === '@screen') this.screen = JSON.parse(rest);
-      else if (kind === '@led') this.leds = JSON.parse(rest);
+      if (kind === '@screen') { this.screen = JSON.parse(rest); if (this.screen.toast) this.toasts.push(this.screen.toast); }
+      else if (kind === '@led') { this.leds = JSON.parse(rest); this.ledHistory.push(this.leds); }
       else if (kind === '@print') this.log.push(rest);
       else if (kind === '@error') this.errors.push(rest);
       else if (kind === '@exit') this.exited = true;
@@ -215,6 +217,9 @@ export class Badge {
   texts() { return this.screen.objs.filter((o) => o.k === 'label' && o.t).map((o) => o.t!); }
   has(want: string | RegExp) { return this.texts().some((t) => (typeof want === 'string' ? t.includes(want) : want.test(t))); }
   qr() { return this.screen.objs.find((o) => o.k === 'qr')?.t; }
+  /** The label with exactly this text (first one). */
+  label(text: string) { return this.screen.objs.find((o) => o.k === 'label' && o.t === text); }
+  canvas() { return this.screen.objs.find((o) => o.k === 'canvas') as (Obj & { painted?: number }) | undefined; }
 
   async quit() {
     if (!this.exited) {

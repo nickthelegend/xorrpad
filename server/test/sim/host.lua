@@ -254,6 +254,39 @@ function ui.image(x, y, src, o)
   local path = image_src(src, "ui.image")
   return new("image", x, y, {src = path, scale_ = (o and o.scale) or 1})
 end
+function ui.canvas(x, y, w, h, o)
+  o = o or {}
+  local scale = o.scale or 1
+  if w < 1 or h < 1 or w > 1024 or h > 1024 then error("ui.canvas: 1..1024 pixels a side", 2) end
+  local c = new("canvas", x, y, {w = w * scale, h = h * scale, cw = w, ch = h, ops = 0, px = {}})
+  local function put(px, py, col)
+    if px >= 0 and py >= 0 and px < w and py < h then c.px[py * w + px] = col end
+  end
+  function c:clear(col) self.px = {}; self.ops = self.ops + 1 end
+  function c:pixel(px, py, col) color_ok(col, "canvas:pixel"); put(px, py, col); self.ops = self.ops + 1 end
+  function c:rect(rx, ry, rw, rh, col)
+    color_ok(col, "canvas:rect")
+    for yy = ry, ry + rh - 1 do for xx = rx, rx + rw - 1 do put(xx, yy, col) end end
+    self.ops = self.ops + 1
+  end
+  function c:line(x1, y1, x2, y2, col)
+    color_ok(col, "canvas:line")
+    local dx, dy = math.abs(x2 - x1), -math.abs(y2 - y1)
+    local sx, sy = x1 < x2 and 1 or -1, y1 < y2 and 1 or -1
+    local err = dx + dy
+    while true do
+      put(x1, y1, col)
+      if x1 == x2 and y1 == y2 then break end
+      local e2 = 2 * err
+      if e2 >= dy then err = err + dy; x1 = x1 + sx end
+      if e2 <= dx then err = err + dx; y1 = y1 + sy end
+    end
+    self.ops = self.ops + 1
+  end
+  function c:get(px, py) return c.px[py * w + px] end
+  function c:image() self.ops = self.ops + 1 end
+  return c
+end
 function ui.hint(t) hint = tostring(t) end
 function ui.toast(t) toast = tostring(t) end
 function ui.clear() objs = {}; hint = nil end
@@ -414,7 +447,9 @@ local function flush()
   local list = {}
   for _, o in pairs(objs) do
     if o.show_ then
-      list[#list + 1] = {k = o.k, x = o.x, y = o.y, w = o.w, h = o.h, t = o.t, c = o.c, s = o.s, a = o.a, src = o.src, z = o.z}
+      local painted
+      if o.k == "canvas" then painted = 0; for _ in pairs(o.px) do painted = painted + 1 end end
+      list[#list + 1] = {k = o.k, x = o.x, y = o.y, w = o.w, h = o.h, t = o.t, c = o.c, s = o.s, a = o.a, src = o.src, z = o.z, painted = painted}
     end
   end
   table.sort(list, function(a, b) return a.z < b.z end)
