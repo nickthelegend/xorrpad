@@ -4,6 +4,7 @@ import { PublicKey } from '@solana/web3.js';
 import { MARKETS, bySym, fmtPrice, prices } from './markets';
 import { OrderBook, PAY_WINDOW_MS, refresh, type Order } from './orders';
 import { portfolio } from './portfolio';
+import { chart } from './chart';
 import { TradeRefusal, buildOrderTx, type Side } from './trade';
 import type { BadgeCaller } from './badge';
 
@@ -99,6 +100,18 @@ export function createApp(opts: AppOptions) {
         log(`refresh ${o.id}: ${(e as Error).message}`);
       }
       return json(badgeView(o));
+    }
+
+    const cm = path.match(/^\/b\/chart\/([A-Za-z0-9]{2,12})$/);
+    if (req.method === 'GET' && cm) {
+      const market = bySym(cm[1]);
+      if (!market) return json({ err: 'unknown market' }, 404);
+      try {
+        return json(await chart(market));
+      } catch (e) {
+        log(`chart ${market.sym}: ${(e as Error).message}`);
+        return json({ err: 'no chart right now' }, 503);
+      }
     }
 
     const wm = path.match(/^\/b\/wallet\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
