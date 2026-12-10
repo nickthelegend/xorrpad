@@ -1,0 +1,116 @@
+// What a badge order becomes for a given wallet: which token it pays with, how much, and the
+// unsigned swap transaction. Reads the wallet's real balances first, so a wallet that can't pay
+// gets a plain reason instead of a transaction that fails in the wallet.
+import { PublicKey, VersionedTransaction } from '@solana/web3.js';
+import { quote, swapInstructions, type Quote } from './jupiter';
+import { USDC, WSOL, bySym, fmtUnits, prices, type Market } from './markets';
+import { rpc } from './rpc';
+import { buildSwapTx, latestBlockhash, lookupTables } from './tx';
+
+export type Side = 'buy' | 'sell';
+
+/** SOL the wallet keeps for fees and new token accounts (token-2022 accounts cost a little more rent). */
+export const SOL_RESERVE = 15_000_000n; // 0.015 SOL
+
+export class TradeRefusal extends Error {}
+
+export async function solBalance(owner: string): Promise<bigint> {
+  const r = await rpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }]);
+  return BigInt(r.value);
+}
+
+export async function tokenBalance(owner: string, mint: string): Promise<bigint> {
+  const r = await rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } } }[] }>(
+    'getTokenAccountsByOwner',
+    [owner, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }],
+  );
+  return r.value.reduce((s, a) => s + BigInt(a.account.data.parsed.info.tokenAmount.amount), 0n);
+}
+
+const toUnits = (usd: number, price: number, decimals: number) =>
+  BigInt(Math.floor((usd / price) * 10 ** Math.min(decimals, 9))) * 10n ** BigInt(Math.max(0, decimals - 9));
+
+export interface Plan {
+  inputMint: string;
+  outputMint: string;
+  amount: bigint;
+  pay: string; // "5 USDC" / "0.0841 SOL" / "0.0144 TSLAx"
+  payWith: 'USDC' | 'SOL' | string;
+}
+
+/** Picks what the wallet pays with. Buys use USDC when it has enough, else SOL. */
+export async function plan(market: Market, side: Side, usd: number, wallet: string): Promise<Plan> {
+  const px = await prices();
+  const solPx = px.get(WSOL)?.usd;
+  const mPx = px.get(market.mint)?.usd;
+  if (!solPx || !mPx) throw new Error(`No live price for ${market.sym}`);
+
+  const sol = await solBalance(wallet);
+  if (sol < 5_000_000n) throw new TradeRefusal('This wallet needs a little SOL for fees');
+
+  if (side === 'buy') {
+    const usdcNeed = BigInt(Math.round(usd * 1e6));
+    if (market.mint !== USDC) {
+      const usdc = await tokenBalance(wallet, USDC);
+      if (usdc >= usdcNeed) {
+        return { inputMint: USDC, outputMint: market.mint, amount: usdcNeed, pay: `${fmtUnits(usdcNeed, 6, 2)} USDC`, payWith: 'USDC' };
+      }
+    }
+    if (market.mint === WSOL) throw new TradeRefusal(`Needs ${usd} USDC to buy SOL`);
+    const lamports = toUnits(usd, solPx, 9);
+    if (sol < lamports + SOL_RESERVE) throw new TradeRefusal(`Needs $${usd} of USDC or SOL`);
+    return { inputMint: WSOL, outputMint: market.mint, amount: lamports, pay: `${fmtUnits(lamports, 9, 4)} SOL`, payWith: 'SOL' };
+  }
+
+  // Sell: the market's token for USDC, at most what the wallet holds.
+  if (market.mint === WSOL) {
+    const lamports = toUnits(usd, solPx, 9);
+    if (sol < lamports + SOL_RESERVE) throw new TradeRefusal('Not enough SOL to sell');
+    return { inputMint: WSOL, outputMint: USDC, amount: lamports, pay: `${fmtUnits(lamports, 9, 4)} SOL`, payWith: 'SOL' };
+  }
+  const held = await tokenBalance(wallet, market.mint);
+  if (held === 0n) throw new TradeRefusal(`No ${market.sym} in this wallet`);
+  let units = toUnits(usd, mPx, market.decimals);
+  if (units > held) units = held; // sell what's there
+  return {
+    inputMint: market.mint,
+    outputMint: USDC,
+    amount: units,
+    pay: `${fmtUnits(units, market.decimals, 4)} ${market.sym}`,
+    payWith: market.sym,
+  };
+}
+
+export interface Built {
+  tx: VersionedTransaction;
+  plan: Plan;
+  quote: Quote;
+  receive: string; // "≈0.0144 TSLAx"
+}
+
+export async function buildOrderTx(args: {
+  market: Market;
+  side: Side;
+  usd: number;
+  wallet: string;
+  reference: PublicKey;
+  memo: string;
+}): Promise<Built> {
+  const p = await plan(args.market, args.side, args.usd, args.wallet);
+  const q = await quote(p.inputMint, p.outputMint, p.amount, args.market.kind === 'meme' ? 300 : 100);
+  const ixs = await swapInstructions(q, args.wallet);
+  const [tables, blockhash] = await Promise.all([lookupTables(ixs.addressLookupTableAddresses), latestBlockhash()]);
+  const tx = buildSwapTx({
+    wallet: new PublicKey(args.wallet),
+    swap: ixs,
+    reference: args.reference,
+    memo: args.memo,
+    blockhash,
+    tables,
+  });
+  const outDec = p.outputMint === USDC ? 6 : p.outputMint === WSOL ? 9 : args.market.decimals;
+  const outSym = p.outputMint === USDC ? 'USDC' : p.outputMint === WSOL ? 'SOL' : args.market.sym;
+  return { tx, plan: p, quote: q, receive: `≈${fmtUnits(BigInt(q.outAmount), outDec, 4)} ${outSym}` };
+}
+
+export { bySym };
