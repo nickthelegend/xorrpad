@@ -12,6 +12,9 @@ services:
       PUBLIC_ORIGIN: https://xorr-badge.201-18-198-162.sslip.io
       BADGE_APP_ID: xorr
       MAX_USD: "100"
+      APP_DIR: /srv/app
+    volumes:
+      - ../app:/srv/app:ro
     mem_limit: 256m
     networks: [coolify]
     labels:

@@ -14,6 +14,7 @@ export interface AppOptions {
   verify: (method: string, url: string, headers: Headers, body: string) => Promise<{ ok: true; caller: BadgeCaller } | { ok: false; why: string }>;
   maxUsd?: number;
   icon?: Uint8Array<ArrayBuffer>;
+  appDir?: string; // the badge app's folder, served read-only at /app/*
   log?: (line: string) => void;
 }
 
@@ -179,6 +180,14 @@ export function createApp(opts: AppOptions) {
       }
       const pm = path.match(/^\/pay\/([A-Za-z0-9_-]{6,20})$/);
       if (pm && (req.method === 'GET' || req.method === 'POST')) return await payRoute(req, pm[1]);
+      // The badge app's own source (public anyway: the store shows it), so the emulator and the
+      // console loader can fetch the exact files that run on the badge.
+      const am = path.match(/^\/app\/((?:lib\/)?[a-z_]+\.(?:lua|json))$/);
+      if (am && opts.appDir && req.method === 'GET') {
+        const f = Bun.file(`${opts.appDir}/${am[1]}`);
+        if (!(await f.exists())) return json({ err: 'not found' }, 404, CORS);
+        return new Response(f, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
+      }
       if (path === '/') return json({ name: 'XORR badge server', docs: 'https://github.com/nickthelegend/xorr-badge' });
       return json({ err: 'not found' }, 404);
     } catch (e) {

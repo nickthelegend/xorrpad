@@ -15,6 +15,7 @@ const handle = createApp({
   verify: makeVerifier(appId, remoteKeys()),
   maxUsd: Number(process.env.MAX_USD || 100),
   icon: existsSync(iconPath) ? new Uint8Array(readFileSync(iconPath)) : undefined,
+  appDir: process.env.APP_DIR && existsSync(process.env.APP_DIR) ? process.env.APP_DIR : undefined,
 });
 
 const port = Number(process.env.PORT || 8790);
