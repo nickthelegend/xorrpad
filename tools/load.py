@@ -19,7 +19,7 @@ except ImportError:
 
 APP_ID = "xorr"
 APP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app")
-FILES = ["app.json", "main.lua", "lib/api.lua"]
+FILES = ["app.json", "main.lua", "lib/api.lua", "art/wordmark.png", "art/mark-64.png", "art/mark-24.png"]
 RECV = re.compile(rb"recv: (ready|more|ok|error) ?([^\r\n]*)\r?\n")
 
 ap = argparse.ArgumentParser()

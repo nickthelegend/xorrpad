@@ -9,19 +9,12 @@ local C = {
   bg = 0x0A0A0C, panel = 0x1A1822, lav = 0xAB9FF2, ink = 0x160F33,
   text = 0xFFFFFF, dim = 0x8A8798, green = 0x3DDC97, red = 0xFF5C7A,
 }
-local GHOST = {
-  "....vvvv....",
-  "..vvvvvvvv..",
-  ".vvvvvvvvvv.",
-  ".vkkvvvvkkv.",
-  "vvkkvvvvkkvv",
-  "vvvvvvvvvvvv",
-  "vvvvvvvvvvvv",
-  "vvvvvvvvvvvv",
-  "vvvvvvvvvvvv",
-  "v.vv.vv.vv.v",
-}
-local GHOST_PAL = {palette = {v = C.lav, k = C.ink}}
+-- The XORR mark and wordmark (tools/render_mark.py from the brand's XorrMark), opaque on C.bg.
+local ART = {}
+local function art(name)
+  if not ART[name] then ART[name] = ui.load("art/" .. name .. ".png") end
+  return ART[name]
+end
 
 local TABS = {
   {key = "stock", name = "Stocks"},
@@ -74,10 +67,8 @@ local function pill(x, y, w, h, text, on, fill)
   return label(x, y + (h - 20) // 2 + 2, text, 14, on and C.ink or C.dim, w, "center")
 end
 
-local function header(title)
-  ui.image(10, 8, GHOST, {scale = 2, palette = GHOST_PAL.palette})
-  label(40, 5, title or "XORR", 20, C.text)
-  if not title then ui.rect(98, 12, 7, 7, {color = C.green, radius = 4}) end
+local function header()
+  ui.image(10, 4, art("wordmark"))
 end
 
 local function change_text(c)
@@ -100,9 +91,9 @@ end
 local show_home
 local function message(title, line, retry)
   fresh("message")
-  ui.image(136, 24, GHOST, {scale = 4, palette = GHOST_PAL.palette})
-  label(0, 80, title, 20, C.text, ui.W, "center")
-  label(0, 110, line or "", 14, C.dim, ui.W, "center")
+  ui.image(128, 14, art("mark-64"))
+  label(0, 86, title, 20, C.text, ui.W, "center")
+  label(0, 114, line or "", 14, C.dim, ui.W, "center")
   pill(100, 150, 120, 36, retry and "Retry" or "Back", true)
   ui.hint("SELECT " .. (retry and "retry" or "back") .. "   CANCEL exit")
   S.on_select = retry or show_home
@@ -122,9 +113,9 @@ local draw_home
 
 local function draw_wallet_tab()
   if not S.wallet then
-    ui.image(136, 52, GHOST, {scale = 4, palette = GHOST_PAL.palette})
-    label(0, 108, "No wallet yet", 20, C.text, ui.W, "center")
-    label(0, 136, "Trade once to link it", 14, C.dim, ui.W, "center")
+    ui.image(128, 44, art("mark-64"))
+    label(0, 118, "No wallet yet", 20, C.text, ui.W, "center")
+    label(0, 146, "Trade once to link it", 14, C.dim, ui.W, "center")
     return
   end
   label(16, 40, "Wallet " .. short(S.wallet), 14, C.dim)
@@ -330,13 +321,13 @@ end
 show_filled = function()
   fresh("filled")
   local o = S.order
-  ui.image(136, 6, GHOST, {scale = 4, palette = GHOST_PAL.palette})
-  label(0, 50, "Filled", 32, C.green, ui.W, "center")
+  ui.image(148, 6, art("mark-24"))
+  label(0, 38, "Filled", 32, C.green, ui.W, "center")
   local got = (o.got and o.got ~= json.null) and ("+" .. o.got) or o.sym
-  label(0, 90, got, 20, C.text, ui.W, "center")
+  label(0, 82, got, 20, C.text, ui.W, "center")
   local gave = (o.gave and o.gave ~= json.null) and ("paid " .. o.gave) or ""
-  label(0, 116, gave, 14, C.dim, ui.W, "center")
-  local proof = label(0, 138, "Mainnet slot " .. tostring(o.slot or ""), 12, C.dim, ui.W, "center")
+  label(0, 108, gave, 14, C.dim, ui.W, "center")
+  local proof = label(0, 130, "Mainnet slot " .. tostring(o.slot or ""), 12, C.dim, ui.W, "center")
   pill(16, 162, 138, 34, "Receipt", false)
   pill(166, 162, 138, 34, "Done", true)
   ui.hint("LEFT receipt   SELECT done")
