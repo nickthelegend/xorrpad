@@ -8,6 +8,19 @@ swap fills, and checks the signature with its own RPC.
 The badge never holds a key. Solana OS forbids it ("a badge is not a wallet"), and XORR follows
 that rule: every trade is signed in your own wallet.
 
+## What it does on the badge
+
+| Screen | What you see | Keys |
+|---|---|---|
+| **Stocks, Crypto, Memes** | Live price of the picked market, its day, three rows; the top six LEDs show the day (one per half percent, green up, red down) | UP/DOWN pick, L/R tabs, SELECT open |
+| **Market** | Price, the day's move, a 24 h chart (48 points from GeckoTerminal), high and low | LEFT buy, RIGHT sell, UP alert |
+| **Alert** | A target a whole percent above or below now (-20%..+20%); prices refresh every 30 s on every screen, and a crossed alert flashes all eight LEDs and offers the market | UP/DOWN price, SELECT set, LEFT remove |
+| **Ticket** | Buy or sell $1 to $100, with an estimate | UP/DOWN amount, L/R side, SELECT go |
+| **Scan** | A Solana Pay QR for Phantom or Solflare, the order's state as the wallet works, lavender breathing on the LEDs | CANCEL back |
+| **Filled** | What you got and paid, the slot, then "Confirmed on mainnet" from the badge's own RPC; a green LED chase | LEFT receipt (Solscan QR) |
+| **Wallet** | The linked wallet's holdings at live prices | UP/DOWN pick, SELECT sells that holding |
+| **Trades** | The last 10 fills, kept across launches | SELECT shows the Solscan receipt QR |
+
 ## How a trade flows
 
 ```
@@ -56,7 +69,8 @@ Prices come live from Jupiter's price API. Routes come from Jupiter's Swap API (
 | Unit: badge signature check, formatting, market table | `cd server && bun test test/unit` | 8 / 8 pass |
 | Live mainnet: real prices, real wallets found on chain, every transaction the wallet would get simulated by a mainnet node (nothing spent) | `cd server && SOLANA_RPC_URL=… bun run test:live` | 8 / 8 pass |
 | Typecheck | `cd server && bunx tsc --noEmit -p .` | clean |
-| Badge app on the official Solana OS 2.5.1 emulator | console `lua put` and `lua run` | boots in 36 KB of Lua heap, offline and unclaimed states shown |
+| **End to end on a simulated badge** (below) | `cd server && SOLANA_RPC_URL=… SOLANA_TEST_VALIDATOR=… bun run test:sim` | 14 / 14 pass |
+| Badge app on the official Solana OS 2.5.1 emulator | console `lua put` and `lua run` | every screen drawn (chart on the real canvas), 56 KB of Lua heap |
 
 The live suite covers:
 - a $5 USDC to TSLAx buy, which carries the reference and memo and simulates with `err: null`;
@@ -65,6 +79,27 @@ The live suite covers:
 - amounts and markets outside the menu, refused;
 - a second wallet trying to take a scanned order, refused;
 - a real wallet's portfolio.
+
+The end-to-end suite runs the app's own `main.lua` in Lua 5.5 (the badge's version) under
+`server/test/sim/host.lua`. That host gives the app only the badge's APIs and limits: 128 objects, one QR, 8 timers, 200k instructions per callback, 32-bit json numbers and 16 KB of storage.
+
+`badge.ts` plays the badge server:
+- it adds signed `X-Badge-*` headers;
+- it enforces the hosts list, 60 http calls and 30 rpc calls a minute, the answer caps and the rpc method list.
+
+The chain is an Agave 4.4 test validator holding copies of the mainnet accounts and programs that live Jupiter routes use. Jupiter's program is SBPF v3; surfpool 1.0 and Agave 3.1 can't load it. A wallet pays the Solana Pay request, signs and sends, and the real swap executes.
+
+The suite covers:
+- live prices and the LED readout of the day;
+- the chart;
+- setting, changing and removing an alert;
+- a $5 TSLAx buy, from QR to "Confirmed";
+- the Trades tab and its receipt;
+- a $2 sell from the Wallet tab;
+- the badge server's limits;
+- trades kept across a relaunch;
+- offline, not linked, denied, host not allowed and a forged signature;
+- an alert firing with the LEDs.
 
 The tests sign badge requests with a local test key, so they don't exercise the badge server's own signature.
 
