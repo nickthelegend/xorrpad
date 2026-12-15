@@ -41,7 +41,8 @@ if [ "$PHASE" = phoenix ]; then
     kill -0 "$PID" 2>/dev/null || { echo "validator exited"; tail -20 "$XORR_PHOENIX_FORK_DIR/validator.out"; exit 1; }
     sleep 2
   done
-  export SOLANA_RPC=http://127.0.0.1:8740 PMAMM_RPC=http://127.0.0.1:8740 XORR_BRAIN_E2E=phoenix
+  GEN="$(curl -s -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getGenesisHash"}' http://127.0.0.1:8740 | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"])')"
+  export SOLANA_RPC=http://127.0.0.1:8740 PMAMM_RPC=http://127.0.0.1:8740 XORR_LOCALFORK=1 XORR_LOCALFORK_GENESIS="$GEN" XORR_BRAIN_E2E=phoenix
   echo "== Phoenix fork up on :8740 (validator pid $PID)"
 else
   OUT="$(XORR_LOCALFORK_PORTS="8746 8748 8747 8800-8830" zsh "$HERE/start.sh")"; echo "$OUT" | tail -1
@@ -50,4 +51,4 @@ else
   eval "$(echo "$OUT" | grep '^export ')"
   export XORR_BRAIN_E2E=fork
 fi
-cd "$REPO" && node --env-file-if-exists=.env --test --test-concurrency=1 desk/test/brain.fork.e2e.test.mjs
+cd "$REPO" && node --env-file-if-exists=.env --test --test-force-exit --test-concurrency=1 desk/test/brain.fork.e2e.test.mjs

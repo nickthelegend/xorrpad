@@ -46,8 +46,8 @@ export class PadSimulator extends EventEmitter {
     });
   }
   async listen(port=8711) {
-    // 8710–8729 for the desk tests; 8750–8759 for the strategy-call takes (tools/film/call-take.mjs).
-    if (!Number.isInteger(port) || !((port>=8710 && port<=8729) || (port>=8750 && port<=8759))) throw new Error('use ports 8710–8729 or 8750–8759');
+    // 8710–8729 for the desk tests; 8740–8749 for the hosted-brain e2e; 8750–8759 for the strategy-call takes (tools/film/call-take.mjs).
+    if (!Number.isInteger(port) || !((port>=8710 && port<=8729) || (port>=8740 && port<=8759))) throw new Error('use ports 8710–8729 or 8740–8759');
     this.server=net.createServer(stream => {if(this.stream&&!this.stream.destroyed){stream.destroy();return;}this.attach(stream);});
     await new Promise((resolve,reject) => {this.server.once('error',reject);this.server.listen(port,'127.0.0.1',resolve);});return this.server.address();
   }
