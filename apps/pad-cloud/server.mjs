@@ -151,7 +151,7 @@ const latestCalls = () => { const x = scanner.latest(); return Array.isArray(x) 
 if (existsSync(SCANNER_FILE)) {
   try {
     const { CallScanner } = await import(SCANNER_FILE.href);
-    scanner = new CallScanner({ coingeckoKey: env.COINGECKO_API_KEY || "", log, emit: call => { log(`call ${call.asset} ${call.direction} (${call.strategy})`); for (const res of streams) sse(res, "call", call); } });
+    scanner = new CallScanner({ coingeckoKey: env.COINGECKO_API_KEY || "", log, emit: call => { for (const res of streams) sse(res, "call", call); } });
     Promise.resolve(scanner.start()).catch(e => { scannerError = e.message; log("call scanner stopped:", e.message); });
     log("call scanner started");
   } catch (e) { scanner = null; scannerError = e.message; log("call scanner failed to start:", e.message); }
