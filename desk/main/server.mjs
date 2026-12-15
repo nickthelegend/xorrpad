@@ -387,7 +387,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   }
   if(brain.enabled()){
     const ping=() => brain.ping().then(() => signals.publish({type:'brain_status',brain:brain.status()}));
-    ping();const brainTimer=setInterval(ping,30000);brainTimer.unref();
+    ping();const brainTimer=setInterval(ping,15000);brainTimer.unref(); // heartbeat: POST /v1/desk/heartbeat every 15 s
   }
   const srv = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);

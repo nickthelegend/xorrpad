@@ -50,8 +50,9 @@ export class BrainClient {
     this.state = "connected"; this.error = null;
     return { ...body, rttMs: this.rttMs };
   }
+  /** The desk's heartbeat (authenticated, so a refused token shows up here): the brain counts connected desks by it. */
   async ping() {
-    try { return await this.call("/health", { timeoutMs: 8000 }); } catch (e) { return { ok: false, error: e.message }; }
+    try { return await this.call("/v1/desk/heartbeat", { method: "POST", timeoutMs: 8000 }); } catch (e) { return { ok: false, error: e.message }; }
   }
   /** pcm: 16 kHz s16le mono, at most 12 s. */
   async voice(pcm) {
@@ -262,7 +263,7 @@ async function runIntent(i, ctx) {
       try { peer = peerOf(ctx); } catch { /* no pad: the desk still stops */ }
       if (peer) { ctx.link.flatten?.cancel(peer.device); ctx.link.killed.add(peer.device); ctx.link.pushStatus(peer.device); }
       const r = await ctx.request("/key", { id: "kill" });
-      if (peer) { ctx.link.pushStatus(peer.device); ctx.link.startFlatten(peer); }
+      if (peer) { ctx.link.pushStatus(peer.device); ctx.link.send(peer, { type: "kill_sync" }); ctx.link.startFlatten(peer); }
       return { ok: true, detail: `Killed. ${r.stopped || "Everything stopped."}${peer ? " Flatten-all is on the pad: hold YES to close what's open." : ""}`.trim(),
         result: { armed: false, stopped: r.stopped || null, padLatched: !!peer } };
     }

@@ -7,10 +7,12 @@
   "license": "MIT",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/intents.test.mjs",
+    "test": "node --test test/intents.test.mjs test/public.test.mjs",
     "test:live": "node --test --test-timeout=1800000 test/brain-intents.live.test.mjs"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@anchor-lang/core": "1.0.1",
     "@anthropic-ai/sdk": "1.21.0",

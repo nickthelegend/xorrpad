@@ -23,8 +23,9 @@ export async function fork({deskOnFork, saveSection, turn, wait}) {
   const pm = PmAmmClient.fromProvider(new AnchorProvider(conn, new Wallet(trader), {commitment: "confirmed"}), PMAMM, new PublicKey(MUSDC));
   const market = (await pm.send.createMarket({name: "BTC up in the next hour", durationSecs: 3600, initialPriceBps: 5000, depositUsdc: 50})).marketPda.toString();
   const {FlattenPadSimulator} = await import("../../tools/padsim/flatten.mjs");
-  await deskOnFork(FlattenPadSimulator, dir => ({sessionStateFile: path.join(dir, "native-state")}), async ({pad, call, say, server}) => {
-    pad.firmware = "4.0.0";
+  // Firmware 4 (FLATTEN ALL); set before the hello, as tools/padsim/predict.mjs does.
+  class Pad4 extends FlattenPadSimulator { constructor(o) { super(o); this.firmware = "4.0.0"; } }
+  await deskOnFork(Pad4, dir => ({sessionStateFile: path.join(dir, "native-state")}), async ({pad, call, say, server}) => {
     await call("/memory/seed", {limits: {allow: ["pmamm:" + market + ":yes", "pmamm:" + market + ":no", "SOL", "BONK", "USDC"], max_trade_usd: 25, max_day_usd: 100}});
     const who = new PublicKey((await call("/session-wallet", {})).publicKey); process.env.SOLANA_ADDRESS = who.toBase58();
     await call("/wallet/mode", {mode: "session"});
