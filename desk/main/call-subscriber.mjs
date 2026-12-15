@@ -30,9 +30,13 @@ export function liveAsset(market) {
 }
 const dollars = v => v >= 1000 ? `$${Math.round(v).toLocaleString("en-US")}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toPrecision(4)}`;
 
-/** Live chart for the pad and the desktop from a PriceStore: 48 closes of 30 s each (the last 24 minutes). */
+/** Live chart for the pad and the desktop from a PriceStore: a rolling 30-minute window, 120 closes of 15 s each, the
+    last one the newest CoinGecko price. CoinGecko history is 5-minute at best, so until the stream has run for 30 minutes
+    the oldest part of the window is drawn straight between those 5-minute prices. */
+export const LIVE_WINDOW = { bucketMs: 15_000, closes: 120 };
 export class LiveChart {
-  constructor({ prices, bucketMs = 30_000, closes = 48 } = {}) { Object.assign(this, { prices, bucketMs, n: closes }); }
+  constructor({ prices, bucketMs = LIVE_WINDOW.bucketMs, closes = LIVE_WINDOW.closes } = {}) { Object.assign(this, { prices, bucketMs, n: closes }); }
+  get window() { return `${Math.round(this.n * this.bucketMs / MIN)} MIN`; }
   chart(market) {
     const asset = liveAsset(market), pts = asset && this.prices?.points?.[asset];
     if (!pts?.length) return null;
@@ -52,7 +56,7 @@ export class LiveChart {
     const dayAgo = pts.find(([t]) => t >= lastAt - 24 * 60 * MIN);
     const change24h = dayAgo && lastAt - dayAgo[0] > 20 * 60 * MIN ? +((price / dayAgo[1] - 1) * 100).toFixed(2) : null;
     return { symbol: market, asset, price: Number(price.toPrecision(8)), change24h, closes: closes.slice(-this.n), hi: Math.max(...closes), lo: Math.min(...closes),
-      live: true, source: "Data · CoinGecko (live)", at: new Date(lastAt).toISOString() };
+      live: true, window: this.window, bucket: end, bucketMs: this.bucketMs, source: "Data · CoinGecko (live)", at: new Date(lastAt).toISOString() };
   }
 }
 
@@ -249,15 +253,20 @@ export class CallDesk {
       try { market = this.link.getStatus(peer).market; } catch { continue; }
       const ch = this.chart.chart(market);
       if (!ch) continue;
-      const s = this.peerTicks.get(peer) || { market: null, shown: null, closesAt: 0 };
-      if (s.market !== market) Object.assign(s, { market, shown: null, closesAt: 0 });
+      const s = this.peerTicks.get(peer) || { market: null, shown: null, closesAt: 0, bucket: null };
+      if (s.market !== market) Object.assign(s, { market, shown: null, closesAt: 0, bucket: null });
       // Smooth: move half way to the newest price each second (CoinGecko updates every few seconds).
       const shown = s.shown == null ? ch.price : s.shown + (ch.price - s.shown) * 0.5;
-      const withCloses = Date.now() - s.closesAt >= 15_000;
-      if (!withCloses && s.shown != null && Math.abs(shown - s.shown) / shown < 1e-6) { this.peerTicks.set(peer, s); continue; }
-      s.shown = shown;
-      const rec = { type: "tick", market, price: Number(shown.toPrecision(7)), source: "CoinGecko" };
-      if (withCloses) { rec.closes = ch.closes; s.closesAt = Date.now(); }
+      // When a 15 s bucket closes the pad shifts its window one point left (roll); the whole window is re-sent every
+      // minute, or whenever more than one bucket went by, so the pad can never drift from the desk.
+      const steps = s.bucket == null ? 0 : Math.round((ch.bucket - s.bucket) / ch.bucketMs);
+      const withCloses = Date.now() - s.closesAt >= 60_000 || steps > 1 || steps < 0;
+      const roll = !withCloses && steps === 1;
+      if (!withCloses && !roll && s.shown != null && Math.abs(shown - s.shown) / shown < 1e-6) { this.peerTicks.set(peer, s); continue; }
+      s.shown = shown; s.bucket = ch.bucket;
+      const rec = { type: "tick", market, price: Number(shown.toPrecision(7)), window: ch.window, source: "CoinGecko" };
+      if (withCloses) { rec.closes = [...ch.closes.slice(0, -1), rec.price]; s.closesAt = Date.now(); }
+      if (roll) rec.roll = true;
       this.peerTicks.set(peer, s);
       this.link.send(peer, rec);
     }

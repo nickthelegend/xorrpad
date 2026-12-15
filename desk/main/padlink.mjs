@@ -631,7 +631,9 @@ export class PadLink extends EventEmitter {
         price: chart.live === true && chart.symbol === pad.market ? chart.price : pad.price,
         live: chart.live === true && chart.symbol === pad.market,
         change24h: chart.symbol === pad.market ? chart.change24h : null,
-        closes: chart.symbol === pad.market ? chart.closes?.slice(-48) || [] : [],
+        // A live window is 120 closes (30 min of 15 s buckets); other feeds keep their 48.
+        closes: chart.symbol === pad.market ? chart.closes?.slice(chart.live === true ? -120 : -48) || [] : [],
+        window: chart.live === true && chart.symbol === pad.market ? chart.window : undefined,
         unrealised: pad.unrealised,
         positions: pad.positions,
         positionDetails: pad.positionDetails,

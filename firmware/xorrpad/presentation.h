@@ -130,26 +130,31 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.signalFee = trusted["fee"] | "";
   } else if (type == "tick" && !pad.pending) {
     // A live price tick (CoinGecko, via the desk) for the market in hand: move the price and the chart's last point
-    // between pulses. `closes` (optional) replaces the whole line, as a pulse does.
+    // between pulses. `closes` (optional) replaces the whole window, as a pulse does; `roll` means a bucket closed, so
+    // the window shifts one point left and the new price starts the next bucket.
     const String symbol = d["market"] | "";
     const float price = d["price"] | 0.f;
     if (!symbol.length() || (pad.market.length() && pad.market != symbol) || !std::isfinite(price) || price <= 0) return;
+    constexpr uint8_t liveCap = 120;
     pad.price = price;
-    chart.symbol = symbol; chart.price = price; chart.ok = true; chart.live = true;
+    chart.symbol = symbol; chart.price = price; chart.ok = true; chart.live = pad.chartLive = true;
+    if (d["window"].is<const char*>()) chart.window = d["window"].as<String>().substring(0, 12);
     if (d["closes"].is<JsonArrayConst>()) {
       chart.n = 0;
       for (auto value : d["closes"].as<JsonArrayConst>()) {
-        if (chart.n == 48) break;
+        if (chart.n == liveCap) break;
         float close = value.as<float>();
         if (!value.is<float>() || !std::isfinite(close) || close <= 0) continue;
         chart.closes[chart.n++] = close;
-        if (chart.n == 1) chart.lo = chart.hi = close;
-        else { chart.lo = std::min(chart.lo, close); chart.hi = std::max(chart.hi, close); }
       }
+    } else if (d["roll"] == true && chart.n > 0) {
+      if (chart.n >= liveCap) { std::memmove(chart.closes, chart.closes + 1, sizeof(float) * (chart.n - 1)); chart.n--; }
+      chart.closes[chart.n++] = price;
     }
-    if (chart.n == 0) { chart.closes[chart.n++] = price; chart.lo = chart.hi = price; }
+    if (chart.n == 0) chart.closes[chart.n++] = price;
     else chart.closes[chart.n - 1] = price;
-    chart.lo = std::min(chart.lo, price); chart.hi = std::max(chart.hi, price);
+    chart.lo = chart.hi = chart.closes[0];
+    for (uint8_t i = 1; i < chart.n; i++) { chart.lo = std::min(chart.lo, chart.closes[i]); chart.hi = std::max(chart.hi, chart.closes[i]); }
   } else if (type == "pulse" && !pad.pending) {
     if (d["market"].is<const char*>()) {
       const String symbol = d["market"].as<String>();
@@ -179,8 +184,10 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     chart.hasChange = d["change24h"].is<float>() && std::isfinite(d["change24h"].as<float>());
     chart.change24h = chart.hasChange ? d["change24h"].as<float>() : 0;
     chart.n = 0;
+    // A live CoinGecko window is 120 closes (30 min of 15 s buckets); the candle feeds send 48.
+    const uint8_t cap = d["live"] == true ? 120 : 48;
     for (auto value : d["closes"].as<JsonArrayConst>()) {
-      if (chart.n == 48) break;
+      if (chart.n == cap) break;
       float price = value.as<float>();
       if (!value.is<float>() || !std::isfinite(price) || price <= 0) continue;
       chart.closes[chart.n++] = price;
@@ -188,6 +195,7 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
       else { chart.lo = std::min(chart.lo, price); chart.hi = std::max(chart.hi, price); }
     }
     chart.ok = std::isfinite(chart.price) && chart.price > 0;
-    chart.live = d["live"] == true;
+    chart.live = pad.chartLive = d["live"] == true;
+    chart.window = chart.live && d["window"].is<const char*>() ? d["window"].as<String>().substring(0, 12) : String();
   }
 }

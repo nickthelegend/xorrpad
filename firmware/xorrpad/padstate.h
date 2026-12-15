@@ -62,7 +62,7 @@ struct PadState {
   size_t clearPage=0;uint32_t confirmDuration=800;
   std::vector<std::string> clearRows;
   bool positionsVisible=false;
-  PadPosition positions[8]; uint8_t positionN=0; int positionCount=-1;
+  PadPosition positions[8]; uint8_t positionN=0; int positionCount=-1; bool chartLive=false; // the home chart is a live CoinGecko window
   uint32_t replyAt=0;
   bool factory=false; int factoryStage=0, factoryMic=0;
   String factoryInstruction;
@@ -128,6 +128,7 @@ inline void selectMarket(PadState &p, const String &symbol) {
   if (p.market != symbol) {
     p.price = 0;
     p.hoursState = "";
+    p.chartLive = false;
     p.market = symbol;
   }
 }
@@ -153,7 +154,7 @@ inline const char *padMirrorView(const PadState &p,uint32_t now) {
  if(p.journal.visible)return "journal";
  if(p.ambient.visible)return "ambient";
  if(p.predict.enabled)return "predict";
- if(p.positionsVisible || (p.positionCount>=0 && (now/6000)%2==1))return "positions";
+ if(p.positionsVisible || (p.positionCount>=0 && !(p.positionCount==0 && p.chartLive) && (now/6000)%2==1))return "positions";
  return "home";
 }
 
@@ -164,6 +165,7 @@ struct ChartState {
   float   price = 0, change24h = 0, hi = 0, lo = 0;
   bool    hasChange = false;
   bool    live = false;   // the desk marked the price as a live CoinGecko tick, not the hourly candle feed
+  String  window;         // the live window's length as the desk names it, e.g. "30 MIN"
   uint8_t n = 0;
   float   closes[169];
 };

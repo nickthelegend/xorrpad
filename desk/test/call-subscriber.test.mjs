@@ -83,20 +83,38 @@ test("the source is chosen by env and said, never silently", () => {
   assert.equal(src({ XORR_BRAIN_URL: "https://brain.example", XORR_CALLS: "off" }).mode, "off");
 });
 
-test("live chart: 48 closes from CoinGecko prices for SOL / BTC / ETH, labelled, and ~1 Hz ticks with closes every 15 s", () => {
+test("live chart: a rolling 30-minute window (120 closes of 15 s) from CoinGecko prices for SOL / BTC / ETH, labelled, and ~1 Hz ticks", () => {
   assert.equal(liveAsset("SOL"), "SOL"); assert.equal(liveAsset("cbBTC"), "BTC"); assert.equal(liveAsset("ETH@7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs"), "ETH"); assert.equal(liveAsset("SPYx"), null);
   const store = new PriceStore(), pts = fixture("SOL"), shift = Date.now() - 5000 - pts.at(-1)[0];
   for (const [t, p] of pts) store.add("SOL", p, t + shift);
   const ch = new LiveChart({ prices: store }).chart("SOL");
-  assert.equal(ch.live, true); assert.equal(ch.source, "Data · CoinGecko (live)"); assert.equal(ch.closes.length, 48);
+  assert.equal(ch.live, true); assert.equal(ch.source, "Data · CoinGecko (live)"); assert.equal(ch.closes.length, 120); assert.equal(ch.window, "30 MIN");
+  assert.equal(ch.bucketMs, 15000); assert.equal(ch.bucket % 15000, 0); assert.ok(ch.hi >= ch.lo);
   assert.equal(ch.price, Number(pts.at(-1)[1].toPrecision(8))); assert.ok(Number.isFinite(ch.change24h));
   assert.equal(new LiveChart({ prices: store }).chart("SPYx"), null);
   const { desk, sent } = rig(); desk.prices = store; desk.chart = new LiveChart({ prices: store });
   desk.tickPads(); store.add("SOL", pts.at(-1)[1] * 1.01, Date.now()); desk.tickPads(); desk.tickPads();
   const ticks = sent.filter(r => r.type === "tick");
-  assert.equal(ticks[0].closes.length, 48); assert.equal(ticks[0].market, "SOL"); assert.equal(ticks[1].closes, undefined);
+  assert.equal(ticks[0].closes.length, 120); assert.equal(ticks[0].closes.at(-1), ticks[0].price); assert.equal(ticks[0].market, "SOL"); assert.equal(ticks[0].window, "30 MIN"); assert.equal(ticks[1].closes, undefined);
   assert.ok(ticks[1].price > ticks[0].price && ticks[2].price > ticks[1].price && ticks[2].price < pts.at(-1)[1] * 1.01, "eased toward the new price");
   // A stale feed (3+ minutes) stops the live chart instead of freezing a price.
   const old = new PriceStore(); old.add("SOL", 55, Date.now() - 4 * 60000);
   assert.equal(new LiveChart({ prices: old }).chart("SOL"), null);
+});
+
+test("live chart scrolls: one bucket closing sends roll, a gap re-sends the whole window", () => {
+  const store = new PriceStore(), pts = fixture("SOL"), now = Date.now(), shift = now - 60_000 - pts.at(-1)[0];
+  for (const [t, p] of pts) store.add("SOL", p, t + shift);
+  const { desk, sent } = rig(); desk.prices = store; desk.chart = new LiveChart({ prices: store });
+  const last = pts.at(-1)[1], b0 = Math.floor((now - 60_000) / 15000) * 15000;
+  desk.tickPads();                                                   // first tick: the whole window
+  store.add("SOL", last * 1.001, b0 + 15000 + 1); desk.tickPads();   // next bucket: roll, no closes
+  store.add("SOL", last * 1.002, b0 + 15000 + 2); desk.tickPads();   // same bucket: price only
+  store.add("SOL", last * 1.003, b0 + 45000 + 1); desk.tickPads();   // two buckets on: whole window again
+  const t = sent.filter(r => r.type === "tick");
+  assert.equal(t.length, 4);
+  assert.equal(t[0].closes.length, 120); assert.equal(t[0].roll, undefined);
+  assert.equal(t[1].roll, true); assert.equal(t[1].closes, undefined);
+  assert.equal(t[2].roll, undefined); assert.equal(t[2].closes, undefined); assert.ok(t[2].price > t[1].price);
+  assert.equal(t[3].roll, undefined); assert.equal(t[3].closes.length, 120); assert.equal(t[3].closes.at(-1), t[3].price);
 });

@@ -270,7 +270,8 @@ void drawHome(const PadState &pad, const ChartState &ch) {
   const bool fresh = ch.ok && ch.symbol == pad.market;
   const float px = (fresh && ch.price > 0) ? ch.price : pad.price;
   xp_money(S, grouped(price(px)).c_str(), M - 2, BAR + 40, px > 0 ? XP_TEXT : XP_DIM);
-  if (fresh && ch.hasChange) xp_change(S, ch.change24h, nullptr, W - M, BAR + 66);
+  // Beside a live 30-minute line the change says it is the 24 h figure, so the two never read as contradicting.
+  if (fresh && ch.hasChange) xp_change(S, ch.change24h, ch.live ? " 24h" : nullptr, W - M, BAR + 66);
 
   if (knobSheetVisible(pad, millis())) return;
 
@@ -280,7 +281,7 @@ void drawHome(const PadState &pad, const ChartState &ch) {
     const bool rising = ch.closes[ch.n - 1] >= ch.closes[0];
     xp_chart(S, 2, Y0, W - 4, Y1 - Y0, ch.closes, ch.n, rising, price(ch.closes[ch.n - 1]).c_str());
     // The price and line are live CoinGecko ticks (the desk's `tick` records), not the hourly candle feed.
-    if (ch.live) xp_text_right(S, &xp_inter_12, XP_DIM, "LIVE \xC2\xB7 DATA \xC2\xB7 COINGECKO", M, BAR + 86);
+    if (ch.live) xp_text_right(S, &xp_inter_12, XP_DIM, ((ch.window.length() ? ch.window + " \xC2\xB7 " : String()) + "LIVE \xC2\xB7 DATA \xC2\xB7 COINGECKO").c_str(), M, BAR + 86);
   } else {
     xp_spinner(S, W / 2, (Y0 + Y1) / 2 - 8, 22, millis(), XP_ACCENT);
     caption(!pad.chainOk ? "Chain not answering" : ch.error.length() ? "Chart unavailable" : "Waiting for the chart", (Y0 + Y1) / 2 + 10);
@@ -1105,7 +1106,8 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
   if (pad.ambient.visible) { drawAmbient(pad, pad.ambient); return false; }
   if (pad.predict.enabled && (int32_t)(pad.keymapUntil - now) <= 0) { drawPredict(pad); return false; }
   if (knobSheetVisible(pad, now)) { drawHome(pad, ch); return true; }
-  if (pad.positionsVisible || (pad.positionCount >= 0 && (now / 6000) % 2 == 1)) { drawPositions(pad, now); return true; }
+  // Nothing open beside a live chart: stay on the chart rather than flipping to an empty positions page every 6 s.
+  if (pad.positionsVisible || (pad.positionCount >= 0 && !(pad.positionCount == 0 && pad.chartLive) && (now / 6000) % 2 == 1)) { drawPositions(pad, now); return true; }
   if (pad.pending) { drawConfirm(pad, ch); return false; }
   if ((int32_t)(pad.keymapUntil - now) > 0) { drawKeymap(pad); return true; }
   drawHome(pad, ch);

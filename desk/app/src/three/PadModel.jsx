@@ -181,7 +181,7 @@ export function PadModel({
     >
       {(!ready || mobile) && poster}
       {live.chart?.live === true && (
-        <span className="model-setup">Data · CoinGecko · live {live.chart.symbol} price</span>
+        <span className="model-setup">{live.chart.window || "Live"} · live {live.chart.symbol} · Data · CoinGecko</span>
       )}
       {!mobile && (
         <ModelBoundary

@@ -24,6 +24,10 @@ int main(){
  p.predict.positionsVisible=true;view("outcomes");p.predict.positionsVisible=false;
  p.predict.enabled=true;view("predict");p.predict.enabled=false;
  p.positionCount=0;view("positions",6000);view("home",12000);p.positionCount=-1;
+ // A live CoinGecko chart with nothing open stays on the chart; one open position still alternates; a market change drops live.
+ p.chartLive=true;p.positionCount=0;view("home",6000);view("home",12000);
+ p.positionCount=1;view("positions",6000);view("home",12000);
+ selectMarket(p,"ETH");assert(!p.chartLive);++checks;p.positionCount=0;view("positions",6000);p.positionCount=-1;
  p.journal.visible=true;view("journal");p.journal.visible=false;
  p.ambient.visible=true;view("ambient");p.ambient.visible=false;
  p.scan.visible=true;view("scan");view("home",8000);
