@@ -83,6 +83,7 @@ import { guestDesk, GUEST_ROUTES } from './guest-routes.mjs';
 import { strategyDesk, STRATEGY_ROUTES } from './strategy-routes.mjs';
 import { LongTail } from './longtail/calls.mjs';
 import { longtailRoute, LONGTAIL_ROUTES } from './longtail/routes.mjs';
+import { followXorLive } from './longtail/xorlive.mjs';
 import { AgentDesk } from './agent-desk.mjs';
 
 /** Solana venues share the same read-only interface. */
@@ -226,6 +227,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   const longtail = new LongTail({ llm:new LLM({provider:'anthropic',model:process.env.XORR_AGENT_MODEL},{getKey:n => credentials.get(n)}), signals, mem, state, propose,
     notify:(...a) => agentDesk.notify(...a), publish:e => signals.publish(e) });
   keyLongtail = longtail;
+  // XOR Live (apps/xor-live): the hosted agent on CoinGecko's live trade stream; its calls land on the pad too.
+  longtail.xorLive = followXorLive({ longtail, publish:e => signals.publish(e), log:m => note(m) });
   const longtailHttp = longtailRoute({ longtail, mem, note });
   const grants = () => {
     if(!grantDesk){grantDesk=new GrantDesk({padlink:srv.padlink,publish:e => signals.publish(e),getKey:n => credentials.get(n),isArmed:() => state.armed});grantDesk.autopilot.extend(agentDesk.extension());

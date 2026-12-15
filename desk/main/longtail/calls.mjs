@@ -58,7 +58,7 @@ export class LongTail {
     signals.on("event", e => this.#follow(e));
   }
   status() { return { plan: this.cg.cfg.plan, attribution: ATTRIBUTION, usd: this.usd, slippageBps: this.slippageBps, fork: localForkActive(process.env.SOLANA_RPC || ""), busy: !!this.busy,
-    last: this.last, calls: this.calls.slice(0, 10), coingecko: this.cg.status() }; }
+    last: this.last, calls: this.calls.slice(0, 10), coingecko: this.cg.status(), xorLive: this.xorLive?.status() ?? null }; }
 
   /** On the fork, a pool can fill only if its accounts were snapshotted. */
   async #onFork(pool) {
@@ -117,6 +117,23 @@ export class LongTail {
     return this.#raise(card(d), d, ruleReason(card(d)), "owner");
   }
 
+  /** A call made by XOR Live (apps/xor-live, the hosted agent on CoinGecko's live trade stream): same gate, same ✓.
+   * `deep` is the scout's record for the called pool, read by XOR Live's own scan. */
+  async adopt(call, deep) {
+    if (!this.state.armed) return { ok: false, error: "Killed: re-arm on the pad to trade" };
+    if (this.state.pending && this.signals.get(this.state.pending.id)?.state === "awaiting") return { ok: false, error: "A decision is already waiting on ✓" };
+    if (this.calls.some(x => x.xorLive === call.id)) return { ok: false, error: "already on the pad" };
+    if (!deep?.route?.pool || !deep?.token?.mint) return { ok: false, error: "XOR Live sent a call without its scan record" };
+    if (localForkActive(process.env.SOLANA_RPC || "") && !(await this.#onFork(deep.route.pool)))
+      return { ok: false, error: `Setup required: the called pool is not on this fork (node tools/localfork/dump-longtail.mjs 0 ${deep.pool.address}, then restart the fork)` };
+    this.#survivors = [deep];
+    this.last = { at: call.at, origin: "xor-live", plan: "pro", discovered: null, passed: null, deep: [], callable: [card(deep)], rejectedBy: {}, steps: [], source: deep.source || null,
+      pick: { pool: deep.route.pool, ticker: call.symbol, reason: call.reason, reasonFrom: `XOR Live (${call.trigger === "live" ? "CoinGecko live trades" : "CoinGecko scan"}): ${call.reasonFrom}`, conviction: call.conviction, model: call.model } };
+    const r = await this.#raise(card(deep), deep, call.reason, "xor-live");
+    if (r.call) { r.call.xorLive = call.id; r.call.trigger = call.trigger; }
+    return r;
+  }
+
   async #raise(c, d, reason, origin) {
     const sig = { kind: "spot", side: "BUY", symbol: c.ticker, sizeUsd: this.usd, manualConfirmation: true, source: "longtail", agent: "longtail",
       reason: `CoinGecko long tail (${origin === "owner" ? "you took it" : "XOR's call"}): ${reason}`, slippageBps: this.slippageBps,
@@ -131,7 +148,7 @@ export class LongTail {
     const queued = await this.signals.create(proposal);
     if (this.signals.get(queued.id)?.state === "awaiting") this.state.pending = { id: queued.id, sig: proposal.signal, verdict: proposal.verdict, routing: proposal.routing };
     const venue = proposal.routing.best.quote.label;
-    const speech = plainSpeech(origin === "owner" ? `You took ${c.ticker} from the long tail: buy ${sayUsd(this.usd)} on ${venue}, through Jupiter. ${reason} Hold YES on the pad.`
+    const speech = plainSpeech(origin === "xor-live" ? `XOR Live call from CoinGecko's live trades: buy ${sayUsd(this.usd)} of ${c.ticker} on ${venue}. ${reason} Hold YES on the pad.` : origin === "owner" ? `You took ${c.ticker} from the long tail: buy ${sayUsd(this.usd)} on ${venue}, through Jupiter. ${reason} Hold YES on the pad.`
       : `Long-tail call from CoinGecko data: buy ${sayUsd(this.usd)} of ${c.ticker} on ${venue}, through Jupiter. ${reason} Hold YES on the pad.`);
     const text = `Long tail (data by CoinGecko): BUY ${c.ticker} $${this.usd} on ${venue} via Jupiter · ${reason} Hold YES on the pad.`;
     const call = { id: queued.id, at: new Date().toISOString(), ticker: c.ticker, usd: this.usd, venue, pool: c.pool, page: d.pool.page, reason, origin, reasonFrom: origin === "owner" ? "the scout's numbers (you took it)" : this.last.pick.reasonFrom,
@@ -148,6 +165,7 @@ export class LongTail {
     if (!call || ["filled", "declined", "expired", "failed"].includes(call.state)) return;
     if (e.type === "receipt") {
       Object.assign(call, { state: "filled", signature: e.receipt.signature, explorer: e.receipt.explorer, cluster: e.receipt.cluster });
+      if (call.xorLive) this.onXorFill?.(call);
       this.notify("call", `Filled: bought ${call.ticker} for $${call.usd} through Jupiter (${e.receipt.cluster}).`, { signal: id, pad: false, signature: e.receipt.signature },
         `Filled. You bought ${sayUsd(call.usd)} of ${call.ticker}.`);
     } else if (["refused", "rejected"].includes(e.signal.state)) {
