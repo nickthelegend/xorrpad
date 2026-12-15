@@ -265,7 +265,7 @@
           "messageHash": "c976d3f24fe64f0718e94f15415345ae5dd57155c4182a8ddd8835109237c1bd"
         },
         {
-          "name": "SIM: Request simulated (mainnet simulation · not sent)",
+          "name": "SIM: Request simulated (mainnet simulation \u00b7 not sent)",
           "seconds": 11.23,
           "at": "2026-12-15T16:26:33.384Z",
           "slot": "481873185",
@@ -307,22 +307,188 @@
       },
       "result": {
         "network": "SIM: Solana mainnet simulation, not sent",
-        "label": "mainnet simulation · not sent",
+        "label": "mainnet simulation \u00b7 not sent",
         "headline": "Request simulated",
         "slot": "481873185",
         "computeUnits": "139123",
         "transport": "jupiter-execute",
         "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT",
-        "detail": "Jupiter Perps ETH / Open · short · $10 x 5 · Liq $1661.7515 · Venue fee $0.0349 · Network 20508 lamports · null",
+        "detail": "Jupiter Perps ETH / Open \u00b7 short \u00b7 $10 x 5 \u00b7 Liq $1661.7515 \u00b7 Venue fee $0.0349 \u00b7 Network 20508 lamports \u00b7 null",
         "reviewMessageHash": "c976d3f24fe64f0718e94f15415345ae5dd57155c4182a8ddd8835109237c1bd"
+      }
+    },
+    {
+      "answer": "agree",
+      "take": "films/xorrpad-dec15/takes/pad-call-4-agree-sim-btc.mp4",
+      "call": {
+        "id": "300c6370-6500-4924-8294-8cdef2cc9fc6",
+        "asset": "BTC",
+        "direction": "down",
+        "strategy": "Momentum",
+        "reason": "-0.30% in 5 min, 1h low",
+        "price": 44807.699,
+        "at": "2026-12-15T16:33:08.081Z",
+        "source": "coingecko"
+      },
+      "ticket": {
+        "venue": "Jupiter Perps",
+        "side": "short",
+        "size": 10,
+        "leverage": 5
+      },
+      "simulation": {
+        "label": "mainnet simulation \u00b7 not sent",
+        "slot": "481875051",
+        "computeUnits": "137844",
+        "owner": "AYcun6jaNoFAxaNjiyf1vyaWoFCxQVnoRnKQXHzHcjHT"
       }
     }
   ],
-  "liveChart": null,
+  "liveChart": {
+    "take": "films/xorrpad-dec15/takes/pad-chart-live-30min.mp4",
+    "seconds": 30.6,
+    "market": "SOL",
+    "ticks": 10,
+    "fullWindows": 1,
+    "distinctPrices": 10,
+    "first": {
+      "at": "2026-12-15T16:57:11.707Z",
+      "market": "SOL",
+      "price": 55.49699,
+      "closes": 0
+    },
+    "last": {
+      "at": "2026-12-15T16:57:29.731Z",
+      "market": "SOL",
+      "price": 55.47756,
+      "closes": 0
+    },
+    "warmMinutes": 31,
+    "window": "30 MIN (120 x 15 s)",
+    "source": "CoinGecko WebSocket CGSimplePrice"
+  },
   "notInThisProof": [
     "No mainnet transaction was sent: the fork fill is on a local validator and the Jupiter step is a simulation.",
     "Phoenix on the fork trades SOL only (90-lot minimum, about $50 notional at $10 x 5).",
     "The WASM desk mirror was not rebuilt (EMSDK not installed), so the desktop mirror's screen predates the CALL page and the 30 MIN / 24h labels.",
     "The validator's dynamic port range is 8770-8796, outside 8750-8759, because Agave needs at least 26 ports."
-  ]
+  ],
+  "voice": {
+    "network": "local Phoenix fork (mainnet accounts from slot 481857192, Agave 4.5 test validator, --ticks-per-slot 640)",
+    "brain": "hosted (XORR_BRAIN_URL): Deepgram Nova-3 + Claude Haiku; the VPS never signs",
+    "steps": [
+      {
+        "take": "films/xorrpad-dec15/takes/pad-voice-1-long-sol.mp4",
+        "wav": "01-long-sol.wav",
+        "transcript": "Long sol, $20, five x.",
+        "intents": [
+          {
+            "type": "open",
+            "market": "SOL",
+            "side": "long",
+            "usd": 20,
+            "leverage": 5
+          }
+        ],
+        "brainTimings": {
+          "sttMs": 1050,
+          "llmMs": 1063,
+          "askMs": 0,
+          "totalMs": 2156,
+          "rttMs": 2246
+        },
+        "ticket": [
+          "Phoenix SOL / Open",
+          "long / 180 lots",
+          "Size $20 x 5",
+          "Liq $30.999363",
+          "Taker 3.5 bps",
+          "Network 6000 lamports"
+        ],
+        "fill": {
+          "signature": "zQ7so38hKQ1Egzj5XB5qrJ54vc5MbfbcS6uaH3LNem43VgWxdNfzSnHgApPZzx5s8Lo693Z28CNDbVjmZTLvToz",
+          "slot": 15,
+          "err": null,
+          "messageHashMatches": true
+        },
+        "deskArmedAfter": null
+      },
+      {
+        "take": "films/xorrpad-dec15/takes/pad-voice-2-close-half.mp4",
+        "wav": "05-close-half.wav",
+        "transcript": "Close half my soul.",
+        "intents": [
+          {
+            "type": "close",
+            "market": "SOL",
+            "fraction": 0.5
+          }
+        ],
+        "brainTimings": {
+          "sttMs": 1274,
+          "llmMs": 1563,
+          "askMs": 0,
+          "totalMs": 2911,
+          "rttMs": 3227
+        },
+        "ticket": [
+          "Phoenix SOL / Close half",
+          "short / 90 lots",
+          "Size 90 lots",
+          "Liq $5.538904",
+          "Taker 3.5 bps",
+          "Network 6000 lamports"
+        ],
+        "fill": {
+          "signature": "U93W71ngSDZ2HwQhp3qnHxNMzqpMJw224oyKiShh4u2vBuMjX5oTsTUpLNkHfof4u4SpKkNeaizjK1tNVapbBAs",
+          "slot": 22,
+          "err": null,
+          "messageHashMatches": true
+        },
+        "deskArmedAfter": null
+      },
+      {
+        "take": "films/xorrpad-dec15/takes/pad-voice-3-close-all.mp4",
+        "wav": "09-close-all.wav",
+        "transcript": "Close everything.",
+        "intents": [
+          {
+            "type": "close_all"
+          }
+        ],
+        "brainTimings": {
+          "sttMs": 1320,
+          "llmMs": 1592,
+          "askMs": 0,
+          "totalMs": 2981,
+          "rttMs": 3123
+        },
+        "ticket": [
+          "Phoenix SOL / Close all",
+          "short / 90 lots",
+          "Size 90 lots",
+          "Liq none",
+          "Taker 3.5 bps",
+          "Network 6000 lamports"
+        ],
+        "fill": {
+          "signature": "5FkPmPeBW1ivzam9rSR4x6jdHF64XqCHTah9eLrNqshC8g7dsDGLRysrJKYuxqUWYXyzt8bigr83v3Qjrkz7NSuw",
+          "slot": 29,
+          "err": null,
+          "messageHashMatches": true
+        },
+        "deskArmedAfter": null
+      },
+      {
+        "take": "films/xorrpad-dec15/takes/pad-voice-4-kill.mp4",
+        "wav": null,
+        "transcript": null,
+        "intents": null,
+        "brainTimings": null,
+        "ticket": null,
+        "fill": null,
+        "deskArmedAfter": false
+      }
+    ]
+  }
 }
