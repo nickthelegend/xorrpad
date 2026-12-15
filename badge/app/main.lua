@@ -770,7 +770,7 @@ show_record = function()
   end
   local v = pct_num(r.pnl) or 0
   label(16, 38, tostring(r.w) .. " won, " .. tostring(r.l) .. " lost, " .. tostring(r.n) .. " graded", 14, C.dim)
-  label(16, 58, tostring(r.pnl or "-") .. "%", 32, v >= 0 and C.green or C.red)
+  label(16, 58, (type(r.pnl) == "string" and r.pnl or "-") .. "%", 32, v >= 0 and C.green or C.red)
   local WORD = {win = {"WIN", C.green, C.gfill}, loss = {"LOSS", C.red, C.rfill}, open = {"OPEN", C.lav, C.panel}, flat = {"FLAT", C.dim, C.panel}}
   local last = type(r.last) == "table" and r.last or {}
   for i = 1, math.min(5, #last) do
@@ -781,8 +781,9 @@ show_record = function()
       label(18, y + 3, tostring(c.sym):sub(1, 10), 14, C.text)
       ui.rect(130, y + 2, 56, 18, {color = w[3], radius = 9})
       label(130, y + 4, w[1], 12, w[2], 56, "center")
-      label(190, y + 3, c.pnl and (tostring(c.pnl) .. "%") or "", 14, (pct_num(c.pnl) or 0) >= 0 and C.green or C.red, 64, "right")
-      label(258, y + 4, secs(c.age) .. " ago", 12, C.dim, 46, "right")
+      local pnl = type(c.pnl) == "string" and c.pnl or nil -- an open call has no grade yet (null, not "null%")
+      label(190, y + 3, pnl and (pnl .. "%") or "", 14, (pct_num(pnl) or 0) >= 0 and C.green or C.red, 64, "right")
+      if isnum(c.age) then label(258, y + 4, secs(c.age) .. " ago", 12, C.dim, 46, "right") end
     end
   end
 end
