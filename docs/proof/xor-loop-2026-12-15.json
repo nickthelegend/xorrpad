@@ -317,5 +317,60 @@
     "svg": "xor-loop-2026-12-15-filled.svg",
     "text": []
   },
-  "grade": null
+  "grade": {
+    "readAt": "2026-12-15T12:05:17Z",
+    "how": "XOR grades a call 30 minutes after it from CoinGecko's minute candles for the pool (the badge kept the position, so there was no sell to realize)",
+    "callGrade": {
+      "entryPx": 0.004748618463775592,
+      "exitPx": 0.004953752678008623,
+      "pnlPct": 4.32,
+      "minutes": 30,
+      "result": "win",
+      "source": "CoinGecko API"
+    },
+    "recordRow": {
+      "sym": "TWO",
+      "result": "win",
+      "pnlPct": 4.32,
+      "ago": 1872
+    },
+    "record": {
+      "n": 3,
+      "wins": 2,
+      "losses": 1,
+      "pnlPct": 0.89,
+      "last": [
+        {
+          "sym": "TWO",
+          "result": "open",
+          "pnlPct": null,
+          "ago": 70
+        },
+        {
+          "sym": "TWO",
+          "result": "open",
+          "pnlPct": null,
+          "ago": 1743
+        },
+        {
+          "sym": "TWO",
+          "result": "win",
+          "pnlPct": 4.32,
+          "ago": 1872
+        },
+        {
+          "sym": "TWO",
+          "result": "loss",
+          "pnlPct": -4.52,
+          "ago": 5066
+        },
+        {
+          "sym": "BASILISK",
+          "result": "win",
+          "pnlPct": 2.88,
+          "ago": 14563
+        }
+      ]
+    }
+  }
 }
