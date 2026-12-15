@@ -1,83 +1,81 @@
-# XOR Live · Long Tail (CoinGecko API on Solana) · AI Agents track: paste-ready package
+# XORR pad · Long Tail (CoinGecko API on Solana) · AI Agents track: paste-ready package
 
-Prepared 2026-12-15 (UTC). Replaces the Dec 7 package: the entry is now **one agent on two pieces of hardware**, the
-xorrpad and the Breakpoint 2026 badge.
+Prepared 2026-12-15 (UTC). **The product is XORR pad**: a 14-key trading pad for Solana, its desktop app, and the XORR
+app on the Solana (Breakpoint 2026) badge. XOR, the long-tail agent on XOR Live, is one of its strategies, not the name
+of the entry.
 
 **Deadline:** 2026-12-15 23:59 UTC (05:29 IST Dec 16), submitted on Superteam Earn.
-Facts are from `grokbot/research/coingecko-hackathon/FACTS.md`, which cites the event page, the track page and the
-access form.
+Facts are from `grokbot/research/coingecko-hackathon/FACTS.md` (event page, track page, access form).
 
-**One track per project.** This entry is **AI Agents**. Clashy is entered in Consumer Apps. XORR Radar is not entered
-unless Nick decides otherwise.
+**One track per project.** This entry is **AI Agents**.
 
 ## Form fields
 
-**Project name:** XOR Live: the agent on the xorrpad and the Breakpoint badge
+**Project name:** XORR pad
 
 **One-line pitch:**
 
 ```
-An AI agent that watches Solana's long tail trade by trade on CoinGecko's live stream, says no to almost all of it, and puts the rare good call on your hardware: hold YES on the xorrpad or scan the QR on the Breakpoint badge.
+Hold a key and say the trade: an AI brain hears it, watches CoinGecko for strategy calls, and puts a ticket on your pad, while your own desktop holds the key and signs only when you press YES.
 ```
 
 **Description** (paste):
 
 ```markdown
-Hundreds of Solana pools launch every hour and almost all of them are traps. XOR is an agent that watches them for
-you, trade by trade, and says no to almost all of them.
+Trading on Solana means three monitors, fourteen tabs and no sleep. XORR pad replaces them with fourteen keys, a knob,
+a screen and your voice.
 
-XOR Live is one hosted agent, with two pieces of hardware as its hands:
-- the xorrpad, a 14-key Solana trading pad: XOR's call is spoken aloud and lands on the pad; hold YES and it fills
-  through Jupiter v6 on the exact pool;
-- the Breakpoint 2026 badge: its first tab is XOR's signal, a call or its latest pass with the reason, plus the live
-  trade tape and the last minute's buyers vs sellers, with the LEDs pulsing. SELECT takes a call: a Solana Pay QR, and
-  your own wallet signs. With no call open, SELECT closes XOR's position (sells all of it); DOWN shows XOR's graded
-  record; UP passes the call to badges nearby over the badge mesh. Its other tabs: **Trending** (CoinGecko's trending
-  Solana pools, any of them bought by mint), Stocks, Crypto, Memes, **Strategies** (the desk's strategy book,
-  backtested on real candles from the badge), Wallet (sells any priced token, or all of it) and Trades. Alerts can be
-  armed to open the buy and its QR on their own. A trade said out loud to the xorrpad ("send it to my badge") shows
-  up on the badge to sign. Installing it from the badge store keeps Solana OS's built-in apps (checked in the
-  official Solana OS 2.5.1 emulator: XORR under Apps, every built-in app still in the launcher; see `badge/README.md`).
+**Say the trade.** Hold MIC and talk: "long SOL, twenty dollars, five x", "BTC up in the next fifteen minutes, five
+dollars", "close half my SOL", "close everything", "buy five dollars of the top trending coin", "make my preset ten
+dollars three x", "what's my P&L?", "send that call to my badge". The pad streams your voice to the XORR pad brain, a
+hosted service: Deepgram Nova-3 hears it and Claude Haiku turns it into intents (open, close, close_all, predict,
+buy/sell, alert, strategy, take_call/skip_call, preset, pnl, price, send_to_badge, kill, ask).
 
-On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 38 desk tools, Aura out). Ask what XOR is
-watching, change your trade size, backtest strategies on real history, arm "short SOL below $50", set buy-the-dip
-rules, start strategy bots, take Jupiter Prediction's 15-minute BTC rounds, or just buy. Nothing signs without you: a
-trade is a ticket you hold YES on, or runs inside the on-chain grant you signed on the pad.
+**Hosted brain, local keys.** The intents go back to the XORR pad desktop on your machine. It builds the trade (perps on
+Jupiter Perps, Up/Down on Jupiter Prediction, spot on the better of Jupiter or Meteora DLMM; on a local mainnet fork,
+perps go to Phoenix SOL-PERP and Up/Down to a pm-AMM market), puts the ticket on the pad's screen, and signs with its
+own key only after you press YES. Without `XORR_ALLOW_MAINNET`, mainnet perps are simulated, not sent. The brain never holds a key, and its page shows how many desktops are connected.
 
-No pad? Try it in your browser: https://xor-live.201-18-198-162.sslip.io/pad. A drawn xorrpad runs the pad's own
-voice agent (same desk tools, Claude Haiku, Nova-3 and Aura): hold MIC or type, and watch its tool calls. It has no
-wallet and no signing key, so a trade ends at a real quote and "On the real pad you'd hold YES; this web pad can't sign."
+**Strategy calls from CoinGecko.** The brain watches BTC, ETH and SOL on CoinGecko's live price stream (WebSocket,
+seeded with 24 h over REST) and runs rules from XORR's strategy book (momentum breakout, fade). When one fires, every
+paired pad lights up: "NEW CALL · BTC moving up · Momentum · +0.31% in 5 min", at the owner's preset size. BUY ↑
+agrees, SELL ↓ fades it, ✗ skips. The pad's home chart ticks live from the same stream. Nothing is replayed: when no
+rule holds, there is no call.
 
-How it decides:
-1. Scan with CoinGecko's REST API every 5 minutes: trending and new Solana pools, a numbers-only screen (liquidity,
-   volume, FDV, age, buyers vs sellers, no vertical run), then deep reads of the survivors (hourly OHLCV, token info,
-   top holders) and the mint's authorities from Solana.
-2. Listen to every swap on those pools through CoinGecko's WebSocket (OnchainTrade): side, USD size, price, wallet.
-3. Trigger when one survivor's last minute looks like real buying: 8+ trades from 4+ wallets, buyers ahead of sellers,
-   $300+ bought and 1.5x the selling, price not already vertical.
-4. Decide with Claude in a visible tool loop (survivors, live tape, minute candles, top holders, then call or pass).
-   Every number in its reason must be one it read. Most of the time it passes, and says why in plain numbers.
-5. Speak with Deepgram: the call in Aura's voice; "Ask XOR" takes a spoken question (Nova-3) and answers from the same
-   tools.
-6. Take it on the pad or the badge. The fill is reported back, and XOR grades the position from the live stream.
+**KILL.** Hold KILL for 2 s: every bot, rule and pending ticket stops, and the pad offers a reduce-only flatten-all.
 
-The live page shows the agent's every decision, its tool calls, the live tape of the pools it watches and the scan
-funnel. Data by CoinGecko.
+**The Solana badge.** The XORR app on the Breakpoint badge shows the same calls (Calls tab), live prices, CoinGecko
+trending Solana pools bought through a Solana Pay QR that your phone wallet signs, XOR's long-tail calls and graded
+record, and anything you send from the pad.
+
+**Try it without hardware:** https://xorrpad.201-18-198-162.sslip.io: type or hold-to-talk a command and watch it go
+through Deepgram and Haiku to intents; see the live strategy calls and the brain's latency. Data by CoinGecko.
 ```
 
 **Track:** AI Agents.
 
 **Team X handles:** Nick fills this in.
 
+**API feedback (optional field):** paste [`COINGECKO-API-FEEDBACK.md`](COINGECKO-API-FEEDBACK.md).
+
 ## Links
 
 | Field | Value |
 |---|---|
-| GitHub (public) | `https://github.com/nickthelegend/xorrpad` (README → "Long Tail entry (Dec 15)") |
-| Live app / demo URL | **https://xor-live.201-18-198-162.sslip.io**: the hosted agent. Live tape from CoinGecko's WebSocket, XOR's current call or last pass with its reason, every decision with its tool calls, positions with their network label, Ask XOR (voice) |
-| Try the pad (browser) | **https://xor-live.201-18-198-162.sslip.io/pad**: the pad's own voice agent behind a drawn xorrpad, with no wallet and no signing ([`apps/pad-web`](../../apps/pad-web), [`desk/main/hosted-pad.mjs`](../../desk/main/hosted-pad.mjs)). Hold MIC (push-to-talk, at most 15 s) or type: trade size, XOR's call and why, backtests on real history, alerts and price strategies for the session, quotes, a proposed trade (held for a spoken "yes" over $25, then a real quote that can't sign), "turn it on". Rate-limited per visitor and overall; sessions in memory |
-| Video (≤ 3 min) | 2:58 cut (`tools/film/xor-live-cut.py`): hosted XOR Live tape and decisions (LIVE), the badge app showing XOR's latest decision (a pass on BASILISK, with its reason), then a TSLAx buy from its Stocks tab filled on a local copy of mainnet (SIM), four spoken turns with the pad agent (FORK). Every scene is labelled with where it ran. **Nick uploads it** and pastes the link |
-| Setup | README → "Long Tail entry" → Run XOR Live locally; [`apps/xor-live/.env.example`](../../apps/xor-live/.env.example); the badge server in [`badge/README.md`](../../badge/README.md) |
+| GitHub (public) | `https://github.com/nickthelegend/xorrpad` |
+| Live app / demo URL | **https://xorrpad.201-18-198-162.sslip.io**: the XORR pad brain. Try a command (typed or spoken) and see its transcript, intents and timings; live CoinGecko strategy calls; desks connected |
+| Also live | https://xor-live.201-18-198-162.sslip.io (XOR, the long-tail agent, with every decision and tool call) · https://xor-live.201-18-198-162.sslip.io/pad (the pad's full voice agent in a browser, no wallet) · https://xorr-badge.201-18-198-162.sslip.io (the badge server) |
+| Video (≤ 3 min) | Film Dec 15: the 20 s XORR pad ad (Priyanshu), then the pad live (voice trades, a strategy call taken with BUY ↑, Up/Down, close, trending buy, KILL), then 50 s of the badge. **Nick uploads it** and pastes the link |
+| Setup | README → "Hosted brain, local keys" and "Long Tail entry"; `.env.example` files in `apps/pad-cloud`, `apps/xor-live`, `desk` |
+
+## What is new since Dec 1 (the rules allow earlier work only with a separate new feature)
+
+The pad hardware, firmware and desk existed before Dec 1. Built from Dec 1, all in this repo's history:
+- the XORR pad brain (`apps/pad-cloud`): hosted Deepgram + Haiku intents, desk heartbeat, the public try page;
+- the desk's hosted-brain client (`desk/main/brain.mjs`) and the intent executor through the pad's gate and tickets;
+- CoinGecko strategy calls (`desk/main/strategy-calls.mjs`), the pad's CALL page, the live CoinGecko chart;
+- XOR, the long-tail agent (`desk/main/longtail`, `apps/xor-live`), and the web pad (`apps/pad-web`);
+- the XORR app on the Solana badge (`badge/`), including its Calls tab.
 
 ## Screenshots (2–4)
 
