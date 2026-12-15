@@ -114,6 +114,56 @@ http://127.0.0.1:8790 (or `docker build -f apps/xor-live/Dockerfile .` from the 
 
 ![XOR Live](docs/xor-live/screens/xor-live-1440.png)
 
+### Hosted brain, local keys
+
+Hold MIC and the pad's audio goes to the desk, the desk sends it to the hosted brain at
+`https://xorrpad.201-18-198-162.sslip.io`, and the brain answers with intents. The desk runs them with its own key on this
+Mac. The brain never signs and holds no wallet key.
+
+```
+pad (MIC) ──PCM──▶ desk (this Mac) ──PCM, bearer token──▶ brain on the VPS: Deepgram Nova-3 → Claude Haiku (structured output)
+pad (YES) ◀─ticket─ desk runs the intents locally ◀──{transcript, intents[], say, timings}──┘
+```
+
+- **Brain** ([`apps/pad-cloud`](apps/pad-cloud)): for desks, with one bearer token each (30 turns a minute, 600 a day):
+  `POST /v1/voice` (16 kHz mono PCM, 12 s), `POST /v1/text` and `POST /v1/desk/heartbeat` (every 15 s). Public:
+  the page at `/`, `POST /v1/try` (typed, 300 characters, or 8 s of PCM; 6 a minute and 60 a day per IP, 1,500 a day in
+  all; same-origin; it shows the intents and runs nothing), `GET /v1/stats` (uptime, turns today, median ms per stage,
+  the last 10 intent names with timings, connected desks; no visitor text is kept), `GET /v1/calls/latest` and
+  `GET /v1/calls/stream` (strategy calls, SSE) and `GET /health`. Anything built on CoinGecko data carries
+  `"attribution":"Data by CoinGecko"`. Docker behind Traefik on the hackathon VPS. Intents: open, close (half or all),
+  close_all, predict, buy/sell (a symbol, a mint or CoinGecko trending #n), alert (optionally "then open"), strategy
+  (arm, disarm, backtest, turn on), take_call/skip_call, preset, portfolio, pnl, price, send_to_badge, kill, ask (answered
+  on the VPS, read-only).
+- **Desk** ([`desk/main/brain.mjs`](desk/main/brain.mjs)): set `XORR_BRAIN_URL` and `XORR_BRAIN_TOKEN` and MIC goes to
+  the brain; leave them unset and the local Deepgram → Haiku voice agent above runs as before (`/voice?fallback=legacy`
+  forces it). Every trade intent still goes through `decide()` and lands on the pad as a ticket; nothing fills without
+  YES on the pad. A spoken "kill" does what the KILL key does: latches the pad, stops everything, and offers
+  FLATTEN ALL, which only YES executes.
+- **Where each trade intent lands** (always as a pad ticket or gated signal; YES signs):
+  `open` / `close` (half or all) / `close_all` go to Jupiter Perps (SOL, ETH, BTC) on mainnet, signed by the pad's own venue
+  owner key. Without `XORR_ALLOW_MAINNET` the ticket is simulated on mainnet and nothing is sent. On the Phoenix fork
+  (`XORR_PHOENIX_FORK_DIR`) they go to Phoenix SOL-PERP. `predict` on mainnet opens the pad's Jupiter Prediction Up/Down
+  ticket; on the local fork it buys YES/NO on the pm-AMM market for that asset. `buy` / `sell` of a named token go
+  through the desk's router (the better of Jupiter spot and Meteora DLMM), and on the fork through Meteora DLMM pools
+  copied from mainnet. "Buy the top trending coin" pins CoinGecko's trending #n mint, then makes a Jupiter spot
+  `route_trade`: it fills inside the on-chain grant if the token is in it, and otherwise it is a pad-signed proposal.
+- **Desktop app**: Connect and Device show `Brain: xorrpad.201-18-198-162.sslip.io · connected · keys stay on this Mac`
+  with the round trip in ms.
+
+**Run the brain locally.** `(cd desk && npm i) && (cd apps/pad-cloud && npm i)`, then
+`cp apps/pad-cloud/.env.example apps/pad-cloud/.env` and fill in the keys and a token (`openssl rand -hex 24`), and
+`cd apps/pad-cloud && node --env-file=.env server.mjs`. Open http://127.0.0.1:8080 for the page. Point a desk at it
+with `XORR_BRAIN_URL=http://127.0.0.1:8080 XORR_BRAIN_TOKEN=<that token>`. To build the image, run
+`docker build -f apps/pad-cloud/Dockerfile .` from the repo root. `apps/pad-cloud/docker-compose.yml` is the VPS
+deploy behind Traefik.
+
+| Check | Result |
+|---|---|
+| 49 spoken commands (local Chatterbox voice) → deployed `/v1/voice` | 47 / 49 right intents; round trip median 2,793 ms, p90 3,580 ms (Nova-3 972 ms, Haiku 1,669 ms medians). The two misses are Deepgram mishearings ("850 into S perps", "It's all up"). [Proof](docs/proof/xorrpad-brain-intents-2026-12-15.json) |
+| Desk → deployed brain (`desk/test/brain.live.test.mjs`) | 1 / 1: status line, typed preset + price, spoken preset through the pad's `/voice`, and a trade with no paired pad refused |
+| Fork e2e: PCM → brain → intents → ticket on the paired pad simulator → YES → fill (`tools/localfork/brain-e2e.sh`) | 7 use cases: 5 do what they should, 2 are BLOCKED. **Phoenix fork** (mainnet slot 481857192): "Go long sol, $20, $5." → open SOL long $20 5x, fill `3xiXiy41…grgg`; "Close half." → `4nUCWsZS…1Jo`; "Close everything." → `4WP9XHKY…9HUn`, each signed by the pad's native signer after YES. **pm-AMM fork**: "BTC up fifteen minutes, $5." → pm-AMM YES on the fork's BTC market, fill `5tpm2ffb…3gFKh` (released by the pad's YES, signed by the desk's key on this Mac); "Make my preset $10 three x" → stored and read back. **BLOCKED**: the trending buy (CoinGecko #1 TWO) becomes a jupiter-spot proposal, which is refused because no grant is open and the fork has no Jupiter route; KILL latches the pad and FLATTEN ALL lists the outcome to sell, but stays in Setup because that fork has no Phoenix. Desk round trips 1.8–4.2 s. ([proof](docs/proof/xorrpad-brain-2026-12-15.json)) |
+
 ## How XOR started (Dec 7): the long-tail scout (CoinGecko × Solana)
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** This feature is new, built from Dec 7, 2026 and

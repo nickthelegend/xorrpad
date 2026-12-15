@@ -1,0 +1,505 @@
+{
+  "what": "Hosted brain, local keys: spoken pad commands -> desk -> deployed brain (Deepgram Nova-3 + Claude Haiku intents) -> desk tickets on the paired pad simulator -> YES -> fills on local forks. The VPS never signs.",
+  "brain": "https://xorrpad.201-18-198-162.sslip.io",
+  "phoenix": {
+    "network": "local fork of Solana mainnet (Phoenix perps accounts, mainnet slot 481857192)",
+    "genesis": "tzUTk9dXj78vdMkKw6VcNL8JstLbo6kEbwhfa1RE9kV",
+    "rpc": "http://127.0.0.1:8740",
+    "pad": "paired native firmware simulator (CrewPadSimulator), YES held 3.8 s",
+    "at": "2026-12-15T16:27:31.719Z",
+    "steps": [
+      {
+        "phrase": "open-sol-messy",
+        "transcript": "Go long sol, $20, $5.",
+        "intents": [
+          {
+            "type": "open",
+            "market": "SOL",
+            "side": "long",
+            "usd": 20,
+            "leverage": 5
+          }
+        ],
+        "say": "Long SOL, twenty dollars at five x. Hold YES to place it.",
+        "reply": "long SOL $20 at 5x. On the pad: hold YES to sign.",
+        "results": [
+          {
+            "type": "open",
+            "ms": 78,
+            "ok": true,
+            "ticket": "595f4dca-ea6d-4c7e-b781-3c40b5331b7c",
+            "network": "Local fork",
+            "summary": [
+              "Phoenix SOL / Open",
+              "long / 180 lots",
+              "Size $20 x 5",
+              "Liq $30.999363",
+              "Taker 3.5 bps",
+              "Network 6000 lamports"
+            ],
+            "detail": "long SOL $20 at 5x. On the pad: hold YES to sign."
+          }
+        ],
+        "timings": {
+          "sttMs": 2184,
+          "llmMs": 1485,
+          "askMs": 0,
+          "totalMs": 3739,
+          "rttMs": 3880,
+          "deskRoundTripMs": 3964
+        },
+        "audioSeconds": 2.6,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 3880 ms · keys stay on this Mac",
+        "ticket": {
+          "id": "595f4dca-ea6d-4c7e-b781-3c40b5331b7c",
+          "headline": "Open",
+          "network": "Local fork",
+          "side": "long",
+          "size": 20,
+          "leverage": 5,
+          "detail": "Phoenix SOL / Open · long / 180 lots · Size $20 x 5 · Liq $30.999363 · Taker 3.5 bps · Network 6000 lamports"
+        },
+        "yes": {
+          "reviewRows": [
+            "Desk quote: Phoenix SOL / Open",
+            "Desk quote: long / 180 lots",
+            "Desk quote: Size $20 x 5",
+            "Desk quote: Liq $30.999363",
+            "Desk quote: Taker 3.5 bps",
+            "Desk quote: Network 6000 lamports",
+            "Solana v0",
+            "payer DoWkiHgA1BR9VGhM46dWT3YcednwhPrr7CX4w1siSRRK",
+            "signatures 1",
+            "blockhash EhhbdwstvApDW9fRsaivZmrd5XmYtPPhJ4xFc9XnTZXN",
+            "ComputeBudget",
+            "program ComputeBudget111111111111111111111111111111",
+            "unit limit 1000000",
+            "ComputeBudget",
+            "program ComputeBudget111111111111111111111111111111",
+            "micro-lamports/CU 1000",
+            "Phoenix place order",
+            "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+            "bid / long",
+            "from DoWkiHgA1BR9VGhM46dWT3YcednwhPrr7CX4w1siSRRK",
+            "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+            "amount raw 180",
+            "limit ticks 5587",
+            "quote lot cap 0",
+            "min base lots 180",
+            "min quote lots 1",
+            "self-trade match cap 0",
+            "expires slot 0",
+            "ordinary order",
+            "keep existing orders",
+            "size: base lots; limit: ticks",
+            "leverage: account-wide, absent from bytes",
+            "CREW APPROVAL / device signs message hash only"
+          ],
+          "heldMs": 3800,
+          "padMessageHash": "5187a427343946cfca18bbc5bfe66c31f877e82b7f8db62c69a648bfbe80f8fa"
+        },
+        "fill": {
+          "signature": "3xiXiy41nw656c8twt6hGuYmu7QSfDoT7dmwdPznEHKCi8ad5GB12kTVvuWz9rB8avHhSBcLsNQJ7BCUmgxcYrgg",
+          "slot": 29,
+          "network": "local Phoenix fork",
+          "yesToFillMs": 377
+        }
+      },
+      {
+        "phrase": "close-half",
+        "transcript": "Close half.",
+        "intents": [
+          {
+            "type": "close",
+            "market": null,
+            "fraction": 0.5
+          }
+        ],
+        "say": "Close half of your position. Hold YES to confirm.",
+        "reply": "Close half of SOL. Hold YES to sign.",
+        "results": [
+          {
+            "type": "close",
+            "ms": 53,
+            "ok": true,
+            "ticket": "4c2b4859-575c-40ed-b9c9-48743a3533f7",
+            "network": "Local fork",
+            "summary": [
+              "Phoenix SOL / Close half",
+              "short / 90 lots",
+              "Size 90 lots",
+              "Liq $5.538904",
+              "Taker 3.5 bps",
+              "Network 6000 lamports"
+            ],
+            "detail": "Close half of SOL. Hold YES to sign."
+          }
+        ],
+        "timings": {
+          "sttMs": 755,
+          "llmMs": 1014,
+          "askMs": 0,
+          "totalMs": 1772,
+          "rttMs": 1847,
+          "deskRoundTripMs": 1905
+        },
+        "audioSeconds": 1.28,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 1847 ms · keys stay on this Mac",
+        "ticket": {
+          "id": "4c2b4859-575c-40ed-b9c9-48743a3533f7",
+          "headline": "Close half",
+          "network": "Local fork",
+          "side": "short",
+          "size": 10,
+          "leverage": 1,
+          "detail": "Phoenix SOL / Close half · short / 90 lots · Size 90 lots · Liq $5.538904 · Taker 3.5 bps · Network 6000 lamports"
+        },
+        "yes": {
+          "reviewRows": [
+            "Desk quote: Phoenix SOL / Close half",
+            "Desk quote: short / 90 lots",
+            "Desk quote: Size 90 lots",
+            "Desk quote: Liq $5.538904",
+            "Desk quote: Taker 3.5 bps",
+            "Desk quote: Network 6000 lamports",
+            "Solana v0",
+            "payer DoWkiHgA1BR9VGhM46dWT3YcednwhPrr7CX4w1siSRRK",
+            "signatures 1",
+            "blockhash 5bz4uSVmWTEDH3mjfjhoZypGXuqyCTNxLkTqEh9fCpJ3",
+            "ComputeBudget",
+            "program ComputeBudget111111111111111111111111111111",
+            "unit limit 1000000",
+            "ComputeBudget",
+            "program ComputeBudget111111111111111111111111111111",
+            "micro-lamports/CU 1000",
+            "Phoenix place order",
+            "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+            "ask / short",
+            "from DoWkiHgA1BR9VGhM46dWT3YcednwhPrr7CX4w1siSRRK",
+            "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+            "amount raw 90",
+            "limit ticks 5477",
+            "quote lot cap 0",
+            "min base lots 90",
+            "min quote lots 1",
+            "self-trade match cap 0",
+            "expires slot 0",
+            "reduce only",
+            "keep existing orders",
+            "size: base lots; limit: ticks",
+            "leverage: account-wide, absent from bytes",
+            "CREW APPROVAL / device signs message hash only"
+          ],
+          "heldMs": 3800,
+          "padMessageHash": "5e472425606847b88cfcb5004e42152a9c5fed2b5cf9f7cc3f4ab411b51424f6"
+        },
+        "fill": {
+          "signature": "4nUCWsZSfgMzBG4UNK1xKKHoaazLYfyG7XbEhHVDJmq1EKoWoT5fQ3Vd4unBwx1VkMD4afLY7zhJCNczZgLNT1Jo",
+          "slot": 36,
+          "network": "local Phoenix fork",
+          "yesToFillMs": 87
+        }
+      },
+      {
+        "phrase": "close-everything",
+        "transcript": "Close everything.",
+        "intents": [
+          {
+            "type": "close_all"
+          }
+        ],
+        "say": "Close all positions. Hold YES to confirm.",
+        "reply": "Close all of SOL (every open perp, one ticket at a time). Hold YES to sign.",
+        "results": [
+          {
+            "type": "close_all",
+            "ms": 54,
+            "ok": true,
+            "ticket": "601fc1bd-c828-47a1-a3b3-3db45df7c577",
+            "network": "Local fork",
+            "summary": [
+              "Phoenix SOL / Close all",
+              "short / 90 lots",
+              "Size 90 lots",
+              "Liq none",
+              "Taker 3.5 bps",
+              "Network 6000 lamports"
+            ],
+            "detail": "Close all of SOL (every open perp, one ticket at a time). Hold YES to sign."
+          }
+        ],
+        "timings": {
+          "sttMs": 1417,
+          "llmMs": 959,
+          "askMs": 0,
+          "totalMs": 2379,
+          "rttMs": 2453,
+          "deskRoundTripMs": 2511
+        },
+        "audioSeconds": 1,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 2453 ms · keys stay on this Mac",
+        "ticket": {
+          "id": "601fc1bd-c828-47a1-a3b3-3db45df7c577",
+          "headline": "Close all",
+          "network": "Local fork",
+          "side": "short",
+          "size": 10,
+          "leverage": 1,
+          "detail": "Phoenix SOL / Close all · short / 90 lots · Size 90 lots · Liq none · Taker 3.5 bps · Network 6000 lamports"
+        },
+        "yes": {
+          "reviewRows": [
+            "Desk quote: Phoenix SOL / Close all",
+            "Desk quote: short / 90 lots",
+            "Desk quote: Size 90 lots",
+            "Desk quote: Liq none",
+            "Desk quote: Taker 3.5 bps",
+            "Desk quote: Network 6000 lamports",
+            "Solana v0",
+            "payer DoWkiHgA1BR9VGhM46dWT3YcednwhPrr7CX4w1siSRRK",
+            "signatures 1",
+            "blockhash 5sNefyea2RCafWFpozVTQU6iwFVTec4m25Ud9NfATXPo",
+            "ComputeBudget",
+            "program ComputeBudget111111111111111111111111111111",
+            "unit limit 1000000",
+            "ComputeBudget",
+            "program ComputeBudget111111111111111111111111111111",
+            "micro-lamports/CU 1000",
+            "Phoenix place order",
+            "program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+            "ask / short",
+            "from DoWkiHgA1BR9VGhM46dWT3YcednwhPrr7CX4w1siSRRK",
+            "market 71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+            "amount raw 90",
+            "limit ticks 5477",
+            "quote lot cap 0",
+            "min base lots 90",
+            "min quote lots 1",
+            "self-trade match cap 0",
+            "expires slot 0",
+            "reduce only",
+            "keep existing orders",
+            "size: base lots; limit: ticks",
+            "leverage: account-wide, absent from bytes",
+            "CREW APPROVAL / device signs message hash only"
+          ],
+          "heldMs": 3800,
+          "padMessageHash": "9441a2d651131282939fb4733592afde10e9d3a88e674da19f7f70f1bcf69e36"
+        },
+        "fill": {
+          "signature": "4WP9XHKYsHzevMLYm3PNTfue3uVFRiHCXQAikG3UJ2f7LaaePsS8DjYj22CA4JM9EKe9hs3CcqxFHZSgQ3GX9HUn",
+          "slot": 45,
+          "network": "local Phoenix fork",
+          "yesToFillMs": 84
+        }
+      }
+    ]
+  },
+  "updatedAt": "2026-12-15T16:37:11.409Z",
+  "fork": {
+    "network": "tools/localfork/start.sh (pm-AMM, Meteora DLMM, XORR grant program on a mainnet/devnet fork)",
+    "genesis": "65N9bBajHGPxHwgA4PFXjWDCfXujAAeR6ELfzY3qtrUQ",
+    "rpc": "http://127.0.0.1:8746",
+    "market": "EEXg3xqqFBFNNBY7mhr8FxLkTsozCoqSS8dajQA329L6",
+    "pad": "paired native firmware simulator (FlattenPadSimulator, firmware 4.0.0)",
+    "at": "2026-12-15T16:37:11.408Z",
+    "steps": [
+      {
+        "useCase": "predict up",
+        "phrase": "predict-btc-15m",
+        "transcript": "BTC up fifteen minutes, $5.",
+        "intents": [
+          {
+            "type": "predict",
+            "asset": "BTC",
+            "direction": "up",
+            "usd": 5,
+            "window": "15m"
+          }
+        ],
+        "say": "BTC up in 15 minutes, five dollars. Hold YES to place it.",
+        "reply": "BTC up: $5 on \"BTC up in the next hour\". Press YES on the pad to take it.",
+        "results": [
+          {
+            "type": "predict",
+            "ms": 22,
+            "ok": true,
+            "signalId": "a913170b-5afc-4ed3-ae45-b29458e43727",
+            "market": "EEXg3xqqFBFNNBY7mhr8FxLkTsozCoqSS8dajQA329L6",
+            "detail": "BTC up: $5 on \"BTC up in the next hour\". Press YES on the pad to take it."
+          }
+        ],
+        "timings": {
+          "sttMs": 1741,
+          "llmMs": 1177,
+          "askMs": 0,
+          "totalMs": 2961,
+          "rttMs": 3049,
+          "deskRoundTripMs": 3075
+        },
+        "audioSeconds": 2.88,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 3049 ms · keys stay on this Mac",
+        "shown": {
+          "signalId": "a913170b-5afc-4ed3-ae45-b29458e43727",
+          "market": "pmamm:EEXg3xqqFBFNNBY7mhr8FxLkTsozCoqSS8dajQA329L6:yes",
+          "side": "BUY",
+          "sizeUsd": 5,
+          "venue": "pmamm"
+        },
+        "yes": {
+          "heldMs": 800,
+          "signer": "desk key on this Mac (session wallet), released by the pad's YES"
+        },
+        "fill": {
+          "signature": "5tpm2ffb5tcQcc2SG1d6dCr5tJKW5V6VgoShqLT76u1pijwq9N1Z2wzEY91KUXN8WBE8KMfLhENhUXZpyct3gFKh",
+          "slot": 21,
+          "network": "local fork",
+          "yesToFillMs": 126
+        }
+      },
+      {
+        "useCase": "preset change",
+        "phrase": "preset-10-3x",
+        "transcript": "Make my preset $10 three ikes.",
+        "intents": [
+          {
+            "type": "preset",
+            "usd": 10,
+            "leverage": 3
+          }
+        ],
+        "say": "Preset set to ten dollars at three x. Hold YES to confirm.",
+        "reply": "Preset for strategy calls: $10 at 3x.",
+        "results": [
+          {
+            "type": "preset",
+            "ms": 0,
+            "ok": true,
+            "preset": {
+              "usd": 10,
+              "leverage": 3
+            },
+            "detail": "Preset for strategy calls: $10 at 3x."
+          }
+        ],
+        "timings": {
+          "sttMs": 1198,
+          "llmMs": 1024,
+          "askMs": 0,
+          "totalMs": 2222,
+          "rttMs": 2267,
+          "deskRoundTripMs": 2272
+        },
+        "audioSeconds": 2.36,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 2267 ms · keys stay on this Mac",
+        "readBack": {
+          "callPreset": {
+            "usd": 10,
+            "leverage": 3
+          }
+        },
+        "fill": null,
+        "note": "A setting: stored in the desk's agent settings, read back from GET /agent/settings. Nothing to sign."
+      },
+      {
+        "useCase": "trending spot buy",
+        "phrase": "buy-trending",
+        "transcript": "Buy $5 of the top trending coin.",
+        "intents": [
+          {
+            "type": "buy",
+            "token": "trending",
+            "usd": 5
+          }
+        ],
+        "say": "Buy five dollars of the top trending coin. Hold YES to place it.",
+        "reply": "Trending #1 TWO (CoinGecko): buy $5 routed to jupiter-spot. no open grant: sign one on your pad; pad-signed trades are checked against its caps",
+        "results": [
+          {
+            "type": "buy",
+            "ms": 1802,
+            "ok": true,
+            "token": {
+              "symbol": "TWO",
+              "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+              "rank": 1
+            },
+            "proposal": "p1",
+            "signalId": "p1",
+            "detail": "Trending #1 TWO (CoinGecko): buy $5 routed to jupiter-spot. no open grant: sign one on your pad; pad-signed trades are checked against its caps"
+          }
+        ],
+        "timings": {
+          "sttMs": 1257,
+          "llmMs": 1060,
+          "askMs": 0,
+          "totalMs": 2360,
+          "rttMs": 2405,
+          "deskRoundTripMs": 4221
+        },
+        "audioSeconds": 2.8,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 2405 ms · keys stay on this Mac",
+        "fill": null
+      },
+      {
+        "useCase": "kill",
+        "phrase": "kill-everything",
+        "transcript": "Kill everything.",
+        "intents": [
+          {
+            "type": "kill"
+          }
+        ],
+        "say": "Kill switch: stop all trading. Hold YES to confirm.",
+        "reply": "Killed. STOPPED: SCHEDULER, AUTOPILOT, 0 BOTS, 0 RULES, 0 HIRES Flatten-all is on the pad: hold YES to close what's open.",
+        "results": [
+          {
+            "type": "kill",
+            "ms": 8,
+            "ok": true,
+            "detail": "Killed. STOPPED: SCHEDULER, AUTOPILOT, 0 BOTS, 0 RULES, 0 HIRES Flatten-all is on the pad: hold YES to close what's open.",
+            "result": {
+              "armed": false,
+              "stopped": "STOPPED: SCHEDULER, AUTOPILOT, 0 BOTS, 0 RULES, 0 HIRES",
+              "padLatched": true
+            }
+          }
+        ],
+        "timings": {
+          "sttMs": 623,
+          "llmMs": 1101,
+          "askMs": 0,
+          "totalMs": 1725,
+          "rttMs": 1771,
+          "deskRoundTripMs": 1785
+        },
+        "audioSeconds": 1.24,
+        "brain": "Brain: xorrpad.201-18-198-162.sslip.io · connected · 1771 ms · keys stay on this Mac",
+        "padKilled": true,
+        "flatten": {
+          "planId": "b6a0dd61-241f-4be6-8cd6-d4a18a877042",
+          "state": "setup",
+          "outcomes": 1,
+          "perps": 0,
+          "orders": 0,
+          "fingerprint": "54253e60f4b95915c0b6ac0794124722c35273bc9f49df7fef87da1261566a37",
+          "rows": [
+            "SELL YES $9.51 EEXg3x..29L6 / pmamm"
+          ],
+          "message": "Phoenix: Setup required: PHOENIX_AUTHORITY (register and fund this Phoenix trader before opening positions)"
+        },
+        "fill": null
+      }
+    ],
+    "blocked": [
+      {
+        "useCase": "trending spot buy",
+        "why": "Trending #1 TWO (CoinGecko): buy $5 routed to jupiter-spot. no open grant: sign one on your pad; pad-signed trades are checked against its caps"
+      },
+      {
+        "useCase": "kill → FLATTEN ALL fill",
+        "why": "the pad's FLATTEN ALL plan is \"setup\" (SELL YES $9.51 EEXg3x..29L6 / pmamm): Phoenix: Setup required: PHOENIX_AUTHORITY (register and fund this Phoenix trader before opening positions)"
+      }
+    ]
+  }
+}

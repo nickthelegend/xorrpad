@@ -72,8 +72,12 @@ const market = v => { const m = upper(v); return m ? (ALIAS[m] || m) : null; };
 const pos = v => Number.isFinite(v) && v > 0 ? v : null;
 
 /** One raw intent from the model to its canonical shape, or throw with what is wrong. */
-export function normalizeIntent(raw) {
-  if (!raw || typeof raw !== "object" || !INTENT_TYPES.includes(raw.type)) throw Error("unknown intent type");
+export function normalizeIntent(input) {
+  if (!input || typeof input !== "object" || !INTENT_TYPES.includes(input.type)) throw Error("unknown intent type");
+  // Canonical intents read back the same (the desk re-checks what the brain sent): asset/direction, then{}, fade.
+  const raw = { ...input, market: input.market ?? input.asset ?? null, side: input.side ?? input.direction ?? null,
+    then_side: input.then_side ?? input.then?.side ?? null, then_usd: input.then_usd ?? input.then?.usd ?? null,
+    then_leverage: input.then_leverage ?? input.then?.leverage ?? null, name: input.name ?? (input.fade === true ? "fade" : null) };
   const t = raw.type, mk = market(raw.market);
   switch (t) {
     case "open": {

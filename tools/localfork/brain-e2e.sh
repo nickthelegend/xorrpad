@@ -45,7 +45,7 @@ if [ "$PHASE" = phoenix ]; then
   export SOLANA_RPC=http://127.0.0.1:8740 PMAMM_RPC=http://127.0.0.1:8740 XORR_LOCALFORK=1 XORR_LOCALFORK_GENESIS="$GEN" XORR_BRAIN_E2E=phoenix
   echo "== Phoenix fork up on :8740 (validator pid $PID)"
 else
-  OUT="$(XORR_LOCALFORK_PORTS="8746 8748 8747 8800-8830" zsh "$HERE/start.sh")"; echo "$OUT" | tail -1
+  OUT="$(XORR_LOCALFORK_PORTS="8746 8748 8749 8800-8830" zsh "$HERE/start.sh")"; echo "$OUT" | tail -1
   PID="$(cat "${XORR_LOCALFORK_DIR:-$(cd "$REPO/.." && pwd)/xorrpad-localfork}/validator.pid")"
   echo "xorrpad-brain $(date -u +%FT%TZ) pid=$PID" > "$LOCK/owner"
   eval "$(echo "$OUT" | grep '^export ')"

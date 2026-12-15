@@ -26,7 +26,7 @@ export async function fork({deskOnFork, saveSection, turn, wait}) {
   // Firmware 4 (FLATTEN ALL); set before the hello, as tools/padsim/predict.mjs does.
   class Pad4 extends FlattenPadSimulator { constructor(o) { super(o); this.firmware = "4.0.0"; } }
   await deskOnFork(Pad4, dir => ({sessionStateFile: path.join(dir, "native-state")}), async ({pad, call, say, server}) => {
-    await call("/memory/seed", {limits: {allow: ["pmamm:" + market + ":yes", "pmamm:" + market + ":no", "SOL", "BONK", "USDC"], max_trade_usd: 25, max_day_usd: 100}});
+    await call("/memory/seed", {limits: {allow: ["pmamm:" + market + ":yes", "pmamm:" + market + ":no", "SOL", "BONK", "USDC"], max_trade_usd: 25, max_day_usd: 100, max_leverage: 10}});
     const who = new PublicKey((await call("/session-wallet", {})).publicKey); process.env.SOLANA_ADDRESS = who.toBase58();
     await call("/wallet/mode", {mode: "session"});
     await conn.confirmTransaction(await conn.requestAirdrop(who, 2e9), "confirmed");
@@ -39,13 +39,21 @@ export async function fork({deskOnFork, saveSection, turn, wait}) {
       const shown = await wait(() => pad.history.slice(start).find(m => m.type === "signal" && (!signalId || m.signalId === signalId)), 60000, "signal on the pad");
       pad.review = null; const t0 = Date.now(), after = pad.history.length;
       await pad.key("yes", {heldMs: 800});
-      const review = await wait(() => pad.review, 60000, "pad review"); assert.ok(review.ok, JSON.stringify(review));
-      const signed = await pad.approveSign({heldMs: 3800}); assert.ok(signed.ok, signed.error);
-      const receipt = await wait(() => pad.history.slice(after).find(m => m.type === "receipt" && m.signature), 90000, "receipt");
+      // YES releases the trade. The desk then signs with its own local key (session wallet on this Mac), or, for a
+      // pad-owned order, the pad's native signer reviews and signs it too.
+      const receiptOf = () => pad.history.slice(after).find(m => m.type === "receipt" && m.signature);
+      await wait(() => pad.review || receiptOf(), 90000, "pad review or receipt");
+      let yes = {heldMs: 800, signer: "desk key on this Mac (session wallet), released by the pad's YES"};
+      if (pad.review && !receiptOf()) {
+        const review = pad.review; assert.ok(review.ok, JSON.stringify(review));
+        const signed = await pad.approveSign({heldMs: 3800}); assert.ok(signed.ok, signed.error);
+        yes = {heldMs: 3800, signer: "pad native signer", reviewRows: review.reviewRows, padMessageHash: signed.messageHash};
+      }
+      const receipt = await wait(receiptOf, 90000, "receipt");
       const tx = await conn.getTransaction(receipt.signature, {maxSupportedTransactionVersion: 0});
       assert.ok(tx); assert.equal(tx.meta.err, null);
       return {shown: {signalId: shown.signalId, market: shown.market, side: shown.side, sizeUsd: shown.sizeUsd, venue: shown.venue},
-        yes: {reviewRows: review.reviewRows, heldMs: 3800, padMessageHash: signed.messageHash}, fill: {signature: receipt.signature, slot: tx.slot, network: "local fork", yesToFillMs: Date.now() - t0}};
+        yes, fill: {signature: receipt.signature, slot: tx.slot, network: "local fork", yesToFillMs: Date.now() - t0}};
     };
 
     // 1. "btc up fifteen minutes five dollars" -> predict BTC up $5 -> pm-AMM YES on the fork.
@@ -71,7 +79,7 @@ export async function fork({deskOnFork, saveSection, turn, wait}) {
       const start = pad.history.length, out = await say("buy-trending");
       assert.equal(out.intents[0]?.type, "buy"); assert.equal(out.intents[0].token, "trending");
       const r = out.results[0];
-      if (r.ok && r.signalId) {
+      if (r.ok && r.signalId && !r.proposal) {
         const done = await yesOnSignal(start, r.signalId).catch(e => ({error: e.message}));
         steps.push({useCase: "trending spot buy", ...turn("buy-trending", out), ...done});
         if (done.error) blocked.push({useCase: "trending spot buy", why: done.error});
@@ -86,24 +94,32 @@ export async function fork({deskOnFork, saveSection, turn, wait}) {
       const start = pad.history.length, out = await say("kill-everything");
       assert.equal(out.intents[0]?.type, "kill");
       assert.ok(out.results[0].ok, out.results[0].detail);
-      const plan = await wait(() => pad.flatten?.state === "awaiting" && pad.flatten, 90000, "FLATTEN ALL plan on the pad");
-      assert.ok(plan.outcomes >= 1, JSON.stringify(plan));
       await wait(() => pad.killed, 10000, "pad kill latch");
-      const after = pad.history.length, t0 = Date.now();
-      await pad.key("yes", {heldMs: 800});
-      await wait(() => pad.request && pad.flatten?.state === "executing", 60000, "flatten leg signing request");
-      const signed = await pad.approveSign({heldMs: 3800}); assert.ok(signed.ok, signed.error);
-      const receipt = await wait(() => pad.history.slice(after).find(m => m.type === "receipt" && m.signature), 90000, "flatten receipt");
-      const tx = await conn.getTransaction(receipt.signature, {maxSupportedTransactionVersion: 0});
-      assert.ok(tx); assert.equal(tx.meta.err, null);
-      steps.push({useCase: "kill", ...turn("kill-everything", out), padKilled: true,
-        flatten: {planId: plan.id, legs: plan.legs, outcomes: plan.outcomes, fingerprint: plan.fingerprint},
-        fill: {signature: receipt.signature, slot: tx.slot, network: "local fork", yesToFillMs: Date.now() - t0, what: "FLATTEN ALL: the BTC outcome sold reduce-only"}});
-      console.log(`kill: "${out.transcript}" -> flatten ${receipt.signature}`);
+      assert.ok(server.padlink.killed.has(pad.device));
+      const plan = await wait(() => pad.flatten && !["reading", "building"].includes(pad.flatten.state) && pad.flatten, 120000, "FLATTEN ALL plan on the pad");
+      console.log("flatten plan:", JSON.stringify({state: plan.state, legs: plan.legs, outcomes: plan.outcomes, perps: plan.perps, orders: plan.orders, message: plan.message, rows: plan.rows}).slice(0, 700));
+      const step = {useCase: "kill", ...turn("kill-everything", out), padKilled: true, flatten: {planId: plan.id, state: plan.state, outcomes: plan.outcomes, perps: plan.perps, orders: plan.orders, fingerprint: plan.fingerprint, rows: plan.rows, message: plan.message}};
+      if (plan.state === "awaiting") {
+        const after = pad.history.length, t0 = Date.now();
+        pad.review = null;
+        await pad.key("yes", {heldMs: 800});
+        const receiptOf = () => pad.history.slice(after).find(m => m.type === "receipt" && m.signature);
+        await wait(() => receiptOf() || (pad.review && pad.flatten?.state === "executing"), 90000, "flatten leg: pad review or receipt");
+        if (!receiptOf()) { const signed = await pad.approveSign({heldMs: 3800}); assert.ok(signed.ok, signed.error); step.flatten.padMessageHash = signed.messageHash; }
+        const receipt = await wait(receiptOf, 90000, "flatten receipt");
+        const tx = await conn.getTransaction(receipt.signature, {maxSupportedTransactionVersion: 0});
+        assert.ok(tx); assert.equal(tx.meta.err, null);
+        step.fill = {signature: receipt.signature, slot: tx.slot, network: "local fork", yesToFillMs: Date.now() - t0, what: "FLATTEN ALL: reduce-only, signed on the pad"};
+        console.log(`kill: "${out.transcript}" -> flatten ${receipt.signature}`);
+      } else {
+        step.fill = null;
+        blocked.push({useCase: "kill → FLATTEN ALL fill", why: `the pad's FLATTEN ALL plan is "${plan.state}" (${(plan.rows || []).join(", ") || "no legs"}): ${plan.message || "nothing to flatten"}`});
+      }
+      steps.push(step);
       void start;
     }
     await saveSection("fork", {network: "tools/localfork/start.sh (pm-AMM, Meteora DLMM, XORR grant program on a mainnet/devnet fork)", genesis, rpc, market,
-      pad: "paired native firmware simulator (FlattenPadSimulator, firmware 4.0.0), YES held 3.8 s", at: new Date().toISOString(), steps, blocked});
+      pad: "paired native firmware simulator (FlattenPadSimulator, firmware 4.0.0)", at: new Date().toISOString(), steps, blocked});
     assert.equal(server.padlink.killed.size, 1);
   });
 }

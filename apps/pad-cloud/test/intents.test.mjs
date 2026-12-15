@@ -53,3 +53,16 @@ test("pcmToWav: 44-byte header, 16 kHz mono 16-bit", () => {
   assert.equal(w.length, 364); assert.equal(w.toString("ascii", 0, 4), "RIFF"); assert.equal(w.readUInt32LE(24), 16000);
   assert.equal(w.readUInt16LE(22), 1); assert.equal(w.readUInt16LE(34), 16); assert.equal(w.readUInt32LE(40), 320);
 });
+
+test("normalize is idempotent: the desk re-checks canonical intents and gets the same ones back", () => {
+  const raw = [
+    { type: "open", market: "sol", side: "long", usd: 20, leverage: 5 }, { type: "close", market: "SOL", fraction: 0.5 }, { type: "close_all" },
+    { type: "predict", market: "btc", side: "up", usd: 5, window: "15m" }, { type: "buy", token: "trending", usd: 5 }, { type: "sell", token: "wif", usd: 10 },
+    { type: "alert", market: "eth", price: 3000, condition: "below", then_side: "long", then_usd: 10, then_leverage: 2 },
+    { type: "strategy", action: "arm", name: "momentum", market: "SOL" }, { type: "take_call", side: "long", name: "fade" }, { type: "skip_call" },
+    { type: "preset", usd: 10, leverage: 3 }, { type: "price", market: "BTC" }, { type: "kill" }, { type: "ask", question: "what's trending?" },
+  ].map(i => ({ ...Object.fromEntries(Object.keys(SCHEMA.properties.intents.items.properties).map(k => [k, null])), ...i }));
+  const once = normalize({ intents: raw, say: "" });
+  assert.equal(once.rejected.length, 0, JSON.stringify(once.rejected));
+  assert.deepEqual(normalize({ intents: once.intents, say: "" }).intents, once.intents);
+});

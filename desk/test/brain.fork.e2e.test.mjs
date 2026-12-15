@@ -99,7 +99,8 @@ test("hosted brain -> Phoenix fork: voice open long, close half, close all, each
   }
   const {CrewPadSimulator} = await import("../../tools/padsim/crew.mjs");
   await deskOnFork(CrewPadSimulator, () => ({}), async ({pad, call, say, server}) => {
-    await call("/memory/seed", {});
+    // The owner allows up to 10x (a fresh desk remembers 1x): the spoken order is 5x.
+    await call("/memory/seed", {limits: {allow: ["SOL", "ETH", "BTC", "USDC"], max_trade_usd: 100, max_day_usd: 300, max_leverage: 10}});
     const brain = await call("/brain?ping=1");
     assert.equal(brain.state, "connected", brain.error);
     const steps = [];
@@ -127,7 +128,7 @@ test("hosted brain -> Phoenix fork: voice open long, close half, close all, each
         yes: {reviewRows: review.reviewRows, heldMs: 3800, padMessageHash: approval.messageHash}, fill: {signature: fill.signature, slot: tx.slot, network: "local Phoenix fork", yesToFillMs: Date.now() - t0}});
       console.log(`${phrase}: "${out.transcript}" -> ${type} -> ${fill.signature}`);
     }
-    await saveSection("phoenix", {network: "local fork of Solana mainnet (Phoenix perps accounts, slot " + meta.slot + ")", genesis, rpc,
+    await saveSection("phoenix", {network: "local fork of Solana mainnet (Phoenix perps accounts, mainnet slot " + meta.forkedFromSlot + ")", genesis, rpc,
       pad: "paired native firmware simulator (CrewPadSimulator), YES held 3.8 s", at: new Date().toISOString(), steps});
   });
 });

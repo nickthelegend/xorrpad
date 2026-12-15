@@ -33,7 +33,10 @@ export async function pushPerpTicket(link, input, {device, banner} = {}) {
   if (!process.env.XORR_PHOENIX_FORK_DIR && !peer.sessionState?.venuePublicKey) await link.sessionStatus(peer.device);
   // An alert page wakes the screen and chimes (firmware presentationMessage); the ticket replaces it.
   if (banner) link.send(peer, {type: "hardware", page: "alert", id: randomUUID(), headline: banner.slice(0, 48), detail: banner});
-  const page = await padPerpTicket(peer, {venue: "Jupiter Perps", symbol: o.market, side: o.side, size: o.usd, leverage: o.leverage, operation: o.operation});
+  // On the Phoenix fork the ticket is Phoenix SOL-PERP (the venue that fork holds); otherwise Jupiter Perps.
+  const venue = process.env.XORR_PHOENIX_FORK_DIR ? "Phoenix" : "Jupiter Perps";
+  if (venue === "Phoenix" && o.market !== "SOL") throw Error(`The Phoenix fork trades SOL-PERP only, not ${o.market}`);
+  const page = await padPerpTicket(peer, {venue, symbol: o.market, side: o.side, size: o.usd, leverage: o.leverage, operation: o.operation});
   link.send(peer, page);
   const ready = !!peer.perpOrder && page.id === peer.perpOrder.id;
   return {
