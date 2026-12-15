@@ -111,7 +111,21 @@ Bun.serve({
       if (!link) return Response.json({ error: 'the badge shows no QR' }, { status: 400 });
       if (chain.state !== 'ready') return Response.json({ error: `the local chain is ${chain.state}${chain.error ? ': ' + chain.error : ''}` }, { status: 409 });
       paying = true;
-      try { const r = await wallet.pay(link); lastSig = r.sig; note(`wallet: signed and sent ${lastSig.slice(0, 8)}… (${r.label})`); return Response.json({ signature: lastSig }); }
+      try {
+        let r;
+        try { r = await wallet.pay(link); }
+        catch (e) {
+          // Jupiter can route the same pair through other pools a minute later: an account or lookup table the copy
+          // doesn't hold. Copy the route Jupiter picks now, once, and pay again (the badge's QR is still the same order).
+          const msg = (e as Error).message;
+          if (!/not found|not deployed|Unsupported program|AccountNotFound/i.test(msg) || !chain.mint) throw e;
+          note(`wallet: ${msg.split('\n')[0]}; the route changed, copying the one Jupiter picks now`);
+          await prepare(chain.mint, 5, true);
+          if (chain.state !== 'ready') throw new Error(`the local chain is ${chain.state}${chain.error ? ': ' + chain.error : ''}`);
+          r = await wallet.pay(link);
+        }
+        lastSig = r.sig; note(`wallet: signed and sent ${lastSig.slice(0, 8)}… (${r.label})`); return Response.json({ signature: lastSig });
+      }
       catch (e) { note(`wallet: ${(e as Error).message.split('\n')[0]}`); return Response.json({ error: (e as Error).message.split('\n')[0] }, { status: 500 }); }
       finally { paying = false; }
     }

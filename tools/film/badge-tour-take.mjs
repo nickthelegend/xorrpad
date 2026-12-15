@@ -64,7 +64,7 @@ try {
   if (!s.qr) throw new Error("no Solana Pay QR on the badge");
   mark("badge: Solana Pay QR", { link: s.link }); await wait(5000);
   await page.click("#pay"); mark("wallet: approve and sign");
-  s = await see(/^Filled$/, 90_000); mark("badge: filled", { sig: (await state()).lastSig });
+  s = await see(/^Filled$/, 240_000); mark("badge: filled", { sig: (await state()).lastSig });
   await see(/^Confirmed/, 15_000).catch(() => {}); mark("badge: confirmed", { screen: texts(await state()).slice(0, 6) }); await wait(6000);
   await press("select"); await wait(1500);
   await toTab(/^Wallet$/); mark("tab: Wallet", { screen: texts(await state()).slice(0, 8) }); await wait(5000);

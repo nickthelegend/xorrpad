@@ -102,8 +102,16 @@ export async function startValidator(opts: {
     const raw = Buffer.from(pd.value.data[0], 'base64');
     const elf = raw.subarray(raw[12] === 1 ? 45 : 13);
     if (elf.readUInt32BE(0) !== 0x7f454c46) throw new Error(`${prog}: its ProgramData holds no ELF`);
-    const end = Number(elf.readBigUInt64LE(0x28)) + elf.readUInt16LE(0x3a) * elf.readUInt16LE(0x3c);
-    writeFileSync(so, elf.subarray(0, Math.max(end, 64)));
+    // The ELF ends at the furthest of its section headers and its segments (sBPF v3 puts the section headers before
+    // the code); past that the account is zero padding, which is trimmed but never cut into.
+    let end = Number(elf.readBigUInt64LE(0x28)) + elf.readUInt16LE(0x3a) * elf.readUInt16LE(0x3c);
+    const phoff = Number(elf.readBigUInt64LE(0x20)), phent = elf.readUInt16LE(0x36), phnum = elf.readUInt16LE(0x38);
+    for (let i = 0; i < phnum; i++) {
+      const at = phoff + i * phent;
+      end = Math.max(end, Number(elf.readBigUInt64LE(at + 8)) + Number(elf.readBigUInt64LE(at + 32)));
+    }
+    let last = elf.length; while (last > end && elf[last - 1] === 0) last--;
+    writeFileSync(so, elf.subarray(0, Math.max(last, end, 64)));
     args.push('--upgradeable-program', prog, so, 'none');
   }
 
