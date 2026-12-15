@@ -273,7 +273,9 @@ export class HostedPad {
       case "/backtest": case "/backtest/predict": {
         // One backtest at a time across all sessions (they read a lot of history, and GeckoTerminal rate-limits the
         // server's IP). A run keeps going after the turn stops waiting, and the same question then answers from it.
-        const key = p + JSON.stringify(body), now = Date.now();
+        // "Ask again" asks with a newer "to": the same question within the hour is the same run.
+        const hour = t => Number.isFinite(t) ? Math.floor(t / 3600) : t;
+        const key = p + JSON.stringify({ ...body, from: hour(body?.from), to: hour(body?.to) }), now = Date.now();
         for (const [k, j] of this.jobs) if (now - j.at > 15 * 60_000) this.jobs.delete(k);
         let job = this.jobs.get(key);
         if (!job || job.failed) {

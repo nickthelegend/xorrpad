@@ -4,7 +4,7 @@
 // and with PAD_WEB_URL one real agent turn on the hosted pad) skip without the network or the URL. Nothing is mocked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPadServer, wavSeconds, MAX_AUDIO_BYTES } from "../server.mjs";
+import { createPadServer, wavSeconds, MAX_AUDIO_BYTES, geckoViaCoinGecko } from "../server.mjs";
 import { HostedPad, Limiter, WEB_SIGN } from "../../../desk/main/hosted-pad.mjs";
 
 const wav = seconds => {
@@ -34,6 +34,16 @@ test("the limiter counts per visitor and for everyone, with a retry time", () =>
 test("WAV length is read from the header", () => {
   assert.equal(wavSeconds(wav(2)), 2);
   assert.equal(wavSeconds(Buffer.from("not audio")), null);
+});
+
+test("with a CoinGecko Analyst key, history reads go to CoinGecko's on-chain API; without one nothing changes", async () => {
+  const seen = [], target = { fetch: async (url, init) => { seen.push([String(url), new Headers(init?.headers).get("x-cg-pro-api-key")]); return "sent"; } };
+  assert.equal(geckoViaCoinGecko({}, target), false);
+  assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k", COINGECKO_PLAN: "pro" }, target), true);
+  await target.fetch("https://api.geckoterminal.com/api/v2/networks/solana/pools/P/ohlcv/hour?limit=1", { signal: null });
+  await target.fetch("https://lite-api.jup.ag/price/v3?ids=x");
+  assert.deepEqual(seen, [["https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/P/ohlcv/hour?limit=1", "k"], ["https://lite-api.jup.ag/price/v3?ids=x", null]]);
+  assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k", COINGECKO_PLAN: "pro" }, target), false, "wrapped once");
 });
 
 test("the server rate-limits a visitor before any model call", async () => {

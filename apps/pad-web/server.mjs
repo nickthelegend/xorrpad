@@ -35,6 +35,26 @@ export function wavSeconds(buf) {
   return null;
 }
 
+/** GeckoTerminal is CoinGecko's on-chain API; its public host rate-limits the shared VPS IP hard (backtests sat in 429
+ * back-off for minutes). With a CoinGecko Analyst key, the desk's history reads (desk/main/history.mjs) go to the same
+ * endpoints on CoinGecko's pro host instead: /api/v2/networks/... → /api/v3/onchain/networks/..., same JSON. Only this
+ * process's fetch is wrapped; nothing else changes, and an error from CoinGecko is passed through as it is. */
+export const GECKO_PUBLIC = "https://api.geckoterminal.com/api/v2/", GECKO_PRO = "https://pro-api.coingecko.com/api/v3/onchain/";
+export function geckoViaCoinGecko(env = process.env, target = globalThis) {
+  const key = String(env.COINGECKO_API_KEY || "").trim();
+  if (!key || String(env.COINGECKO_PLAN || "").toLowerCase() !== "pro" || target.fetch.geckoViaCoinGecko) return false;
+  const original = target.fetch;
+  const wrapped = (input, init = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : null;
+    if (!url?.startsWith(GECKO_PUBLIC)) return original(input, init);
+    const headers = new Headers(init.headers); headers.set("x-cg-pro-api-key", key); headers.set("accept", "application/json");
+    return original(GECKO_PRO + url.slice(GECKO_PUBLIC.length), { ...init, headers });
+  };
+  wrapped.geckoViaCoinGecko = true;
+  target.fetch = wrapped;
+  return true;
+}
+
 export function createPadServer({ env = process.env, llm, pad, limiter, deepgram } = {}) {
   const keys = () => ({ anthropic: !!env.ANTHROPIC_API_KEY, deepgram: !!env.DEEPGRAM_API_KEY });
   const model = env.PAD_MODEL || "claude-haiku-5-5";
@@ -170,6 +190,6 @@ export function createPadServer({ env = process.env, llm, pad, limiter, deepgram
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT || 8080);
-  createPadServer().listen(port, () => log(`web pad on :${port} (signing: none)`));
+  const port = Number(process.env.PORT || 8080), viaCg = geckoViaCoinGecko();
+  createPadServer().listen(port, () => log(`web pad on :${port} (signing: none; history via ${viaCg ? "CoinGecko's on-chain API (Analyst key)" : "GeckoTerminal's public API"})`));
 }

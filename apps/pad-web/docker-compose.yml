@@ -1,6 +1,7 @@
 # The web pad on the hackathon VPS, behind Coolify's Traefik (network "coolify"): /pad on XOR Live's host, and its own host.
 # Redeploy: cd /opt/hk/xorrpad-longtail && git pull -q --ff-only origin main && cd apps/pad-web && docker compose up -d --build
-# .env beside this file (mode 600, never committed): ANTHROPIC_API_KEY and DEEPGRAM_API_KEY only. Nothing that signs.
+# .env beside this file (mode 600, never committed): ANTHROPIC_API_KEY, DEEPGRAM_API_KEY, and COINGECKO_API_KEY with
+# COINGECKO_PLAN=pro (read-only data: history reads go to CoinGecko's on-chain API). Nothing that signs.
 services:
   xor-pad:
     build:

@@ -1,5 +1,6 @@
 # The web pad: the xorrpad's voice agent behind a drawn pad. Build from the repo root: docker build -f apps/pad-web/Dockerfile .
-# No wallet, signing key, fill token or badge token goes in this image or its env: only ANTHROPIC_API_KEY and DEEPGRAM_API_KEY.
+# No wallet, signing key, fill token or badge token goes in this image or its env: ANTHROPIC_API_KEY, DEEPGRAM_API_KEY and
+# (optional, read-only) COINGECKO_API_KEY + COINGECKO_PLAN=pro.
 FROM node:24-alpine
 WORKDIR /app
 COPY apps/pad-web/package.json ./package.json
