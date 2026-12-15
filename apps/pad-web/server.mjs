@@ -115,6 +115,13 @@ export function createPadServer({ env = process.env, llm, pad, limiter, deepgram
       const sm = p.match(/^\/pad\/api\/session\/([a-f0-9]{32})$/);
       if (req.method === "GET" && sm) return json(res, 200, pad.view(pad.get(sm[1])));
       if (req.method === "POST" && p === "/pad/api/kill") { const b = await readJson(req); return json(res, 200, { ...pad.kill(pad.get(b.sid)), ...pad.view(pad.get(b.sid)) }); }
+      if (req.method === "POST" && p === "/pad/api/confirm") {   // the YES / NO keys on a trade held for a yes
+        const b = await readJson(req), s = pad.get(b.sid);
+        if (s.busy) return json(res, 409, { error: "The pad is still answering your last question" });
+        const out = await pad.answerHeld(s, b.yes === true);
+        if (!out) return json(res, 409, { error: "Nothing is waiting for a yes." });
+        return json(res, 200, answer({ ...out, model: pad.llm?.config?.model, confirm: pad.held(s), session: pad.view(s) }));
+      }
       if (req.method === "POST" && p === "/pad/api/ask") {
         const b = await readJson(req), s = pad.get(b.sid);
         const miss = setup(["anthropic"]); if (miss) return json(res, 503, { error: miss });

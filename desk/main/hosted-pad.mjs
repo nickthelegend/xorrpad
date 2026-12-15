@@ -19,12 +19,13 @@ import { AgentDesk } from "./agent-desk.mjs";
 import { PerpTriggers } from "./pad-voice-perps.mjs";
 import { DEFAULT_LIMITS } from "./memory.mjs";
 import { BOOK } from "./strategies.mjs";
+import { VoiceConfirm, confirmWord, confirmedSpeech, DEFAULT_CONFIRM_OVER_USD } from "./voice-confirm.mjs";
 
 export const WEB_SIGN = "On the real pad you'd hold YES; this web pad can't sign.";
 export const NO_WALLET = "This web pad has no wallet: the real pad's wallet is a key generated on the device, and only the owner's pad reads it.";
 // The desk's spoken-reply rule (server.mjs VOICE_RULE), kept word for word, plus what is different on the web.
 export const VOICE_RULE = "\n\nThis reply is spoken aloud by the pad. Answer in at most three short sentences of plain speech: no markdown, no lists, no headings. Round prices to cents and name only the venues that matter. Still say plainly when something is a quote and not a fill.";
-export const WEB_RULE = `\n\nYou are answering on the web pad: a drawn xorrpad in a visitor's browser at XOR Live. It runs the pad's own tools on live data, but it has no wallet, no on-chain grant and no signing key. A trade ends at a real quote or a ticket: say "${WEB_SIGN}" and never call anything filled or placed. Alerts and armed strategies last only for this browser session. Do not use send_to_badge: the badge belongs to the pad's owner.`;
+export const WEB_RULE = `\n\nYou are answering on the web pad: a drawn xorrpad in a visitor's browser at XOR Live. It runs the pad's own tools on live data, but it has no wallet, no on-chain grant and no signing key. Use the tools exactly as you would on the pad: a trade request goes to propose_trade, route_trade or pad_perp (not just route), "turn it on" goes to turn_on_backtest, alerts and price strategies go to their tools. Do not refuse in advance: call the tool and say what it returned. A trade ends at a real quote or a ticket: say "${WEB_SIGN}" and never call anything filled or placed. Alerts and armed strategies last only for this browser session. Do not use send_to_badge: the badge belongs to the pad's owner.`;
 export const MAX_ANSWER = 700;
 export const TOOL_COUNT = TOOLS.length;
 const json = v => JSON.stringify(v, (_k, x) => typeof x === "bigint" ? x.toString() : x);
@@ -63,6 +64,12 @@ export function summarize(name, r) {
     case "pad_perp": return r.quote ? `${r.quote.side} ${r.quote.market} $${r.quote.collateralUsd} ${r.quote.leverage}x @ ${usd(r.quote.entryPrice)} · can't sign here` : short(r.detail || r, 100);
     case "pad_perp_when": return `armed ${r.side} ${r.market} $${r.usd} ${r.leverage}x when ${r.when}`;
     case "set_alert": return r.alert ? `alert ${r.alert.asset} ${r.alert.direction || ""} ${r.alert.level ?? r.alert.at ?? ""} · now ${usd(r.nowPrice)}` : short(r);
+    case "route_trade": case "buy_trending": {
+      const x = r.proposal;
+      if (!x) return short(r, 100);
+      return `${x.intent?.side || ""} ${x.intent?.asset || ""} $${x.intent?.usd ?? "?"}${x.intent?.leverage > 1 ? ` ${x.intent.leverage}x` : ""} routed to ${x.venue}${x.status === "web-pad" ? " · can't sign here" : ` · ${x.status}: ${short(x.reason || "", 70)}`}`;
+    }
+    case "turn_on_backtest": return r.started ? `started ${r.bot?.name || "bot"}` : `not started: ${short(r.needs || r.error || "", 90)}`;
     case "xor_record": return `${r.graded} calls graded · ${r.wins} won · ${r.losses} lost${Number.isFinite(r.pnlPct) ? ` · avg ${r.pnlPct.toFixed(2)}%` : ""}`;
     case "trending": return `top: ${(r.pools || []).slice(0, 3).map(x => x.symbol).join(", ") || "none"} · Data by CoinGecko`;
     case "order_book": return (r.rows || []).filter(x => !x.error).slice(0, 2).map(x => `${x.name} ${x.spreadBps != null ? x.spreadBps.toFixed(1) + " bps" : ""}`).join(" · ") || short(r);
@@ -122,6 +129,10 @@ export class HostedPad {
       note("trigger", `${f.market} hit $${f.mark.toFixed(2)}: ${f.side} $${f.usd} at ${f.leverage}x${quote ? ` would enter at $${quote.entryPrice.toFixed(2)} on Jupiter Perps` : ""}. ${WEB_SIGN}`,
         { ticket: { title: `${f.side.toUpperCase()} ${f.market} $${f.usd} ${f.leverage}x`, lines: [`trigger ${f.when}, mark $${f.mark.toFixed(2)}`, quote ? `entry $${quote.entryPrice.toFixed(2)} · fee $${(quote.fee ?? 0).toFixed(2)}` : "quote unavailable"] } });
     } });
+    // Spoken confirm before big trades (voice-confirm.mjs), one per session: held until "yes", the YES key, or 60 s.
+    s.confirmOverUsd = DEFAULT_CONFIRM_OVER_USD;
+    s.confirm = new VoiceConfirm({ threshold: () => s.confirmOverUsd,
+      onExpire: h => note("confirm", `No answer in a minute, so I dropped the ${h.trade.asset} trade. Nothing was sent.`) });
     this.sessions.set(id, s);
     return s;
   }
@@ -131,7 +142,7 @@ export class HostedPad {
     s.seen = Date.now();
     return s;
   }
-  drop(id) { const s = this.sessions.get(id); if (!s) return; s.desk.stop(); s.triggers.stop(); this.sessions.delete(id); }
+  drop(id) { const s = this.sessions.get(id); if (!s) return; s.confirm.cancel("session ended"); s.desk.stop(); s.triggers.stop(); this.sessions.delete(id); }
   sweep(force = false) {
     const now = Date.now(), byAge = [...this.sessions.values()].sort((a, b) => a.seen - b.seen);
     for (const s of byAge) if (now - s.seen > this.idleMs) this.drop(s.id);
@@ -139,7 +150,7 @@ export class HostedPad {
   }
   view(s) {
     const st = s.desk.status();
-    return { sizeUsd: s.sizeUsd, alerts: st.alerts.filter(a => a.status === "active").map(a => ({ id: a.id, asset: a.asset, kind: a.kind, direction: a.direction, level: a.level, at: a.at })),
+    return { sizeUsd: s.sizeUsd, confirmOverUsd: s.confirmOverUsd, confirm: this.held(s), alerts: st.alerts.filter(a => a.status === "active").map(a => ({ id: a.id, asset: a.asset, kind: a.kind, direction: a.direction, level: a.level, at: a.at })),
       triggers: s.triggers.armed(), notes: s.notes.slice(0, 12) };
   }
   kill(s) {
@@ -225,7 +236,12 @@ export class HostedPad {
       }
       case "/portfolio": case "/pad/venue-owner": case "/pad/perp-positions": return { owner: null, wallet: null, note: NO_WALLET };
       case "/pad": return { sizeUsd: s.sizeUsd };
-      case "/agent/settings": fail(`The spoken-confirm threshold is the owner's desk setting. The web pad signs nothing, so every trade here already stops at a quote: ${WEB_SIGN}`, 403);
+      case "/agent/settings": {
+        const v = Number(body?.confirmOverUsd);
+        if (!Number.isFinite(v) || v < 0 || v > 1000) fail("confirmOverUsd must be $0 to $1,000");
+        s.confirmOverUsd = Math.round(v * 100) / 100;
+        return { confirmOverUsd: s.confirmOverUsd, scope: "this browser session" };
+      }
       case "/perps/positions": {
         if (!q.authority) return { positions: [], note: NO_WALLET + " Give an owner address to read its Phoenix positions." };
         return { positions: await (await import("./chains/phoenix.mjs")).positions(q.authority, q), cluster: "mainnet-beta" };
@@ -275,7 +291,7 @@ export class HostedPad {
       catch (e) { throw Object.assign(new Error(e.message), { status: e.status }); }
     };
     // The transcript lets "turn it on" find the last backtest (s.backtestTrail keeps it across turns).
-    const out = await executeTool(name, args, { request, signals: s.signals, transcript: [...(s.backtestTrail || []), ...transcript] });
+    const out = await executeTool(name, args, { request, signals: s.signals, confirm: s.confirm, device: s.id, transcript: [...(s.backtestTrail || []), ...transcript] });
     // The desk's propose_trade answer is trimmed to the decision; the web pad also draws its ticket.
     if (name === "propose_trade" && out?.verdict?.action === "EXECUTE" && out.routing?.best)
       return { ...out, ticket: { title: `${out.signal.side} ${out.signal.symbol} $${out.verdict.sizeUsd}`, lines: [`${out.routing.best.venue} · ${out.routing.best.network}`, `price ${usd(out.routing.best.price)}`] } };
@@ -285,15 +301,55 @@ export class HostedPad {
     return out;
   }
 
-  /** One turn of the pad's agent: the desk's tool loop (agent.mjs), bounded for a public page. */
+  /** Yes on a held trade (spoken, typed, or the YES key): run it as it was asked, then say what came back. */
+  async confirmHeld(s) {
+    let out;
+    try { out = await s.confirm.confirm(); } catch (e) { return { text: "Nothing is waiting for a yes.", ticket: null, tools: [] }; }
+    const t0 = Date.now(), result = await Promise.resolve(out.result).catch(e => ({ error: e.message })), h = out.held;
+    const text = result?.error ? confirmedSpeech(h, result) : `Confirmed: ${summarize(h.name, result).replace(/ · can't sign here$/, "")}. ${WEB_SIGN}`;
+    return { text, tools: [{ name: h.name, args: h.args, ok: !result?.error, short: summarize(h.name, result), ms: Date.now() - t0, confirmed: h.id }],
+      ticket: result?.error ? null : { title: `${h.trade.side.toUpperCase()} ${h.trade.asset} $${h.trade.usd}${h.trade.leverage > 1 ? ` ${h.trade.leverage}x` : ""}`, lines: ["confirmed · quote only", "this web pad can't sign"] } };
+  }
+  /** The YES / NO keys while a trade waits for a yes; null when nothing waits. */
+  async answerHeld(s, yes) {
+    if (!s.confirm.pending()) return null;
+    if (yes) return this.confirmHeld(s);
+    const h = s.confirm.cancel("cancelled");
+    return { text: `Cancelled. Nothing was sent for ${h.trade.asset}.`, tools: [], ticket: null };
+  }
+  /** Keep the conversation (with its tool calls) for the next turn: whole turns only, at most ~40k characters. */
+  remember(s, transcript) {
+    let keep = transcript.slice(-40);
+    const starts = () => keep.findIndex(m => m.role === "user" && typeof m.content === "string");
+    keep = keep.slice(Math.max(0, starts()));
+    while (keep.length && json(keep).length > 40_000) { const next = keep.findIndex((m, i) => i > 0 && m.role === "user" && typeof m.content === "string"); keep = next > 0 ? keep.slice(next) : []; }
+    s.messages = keep;
+  }
+
+  /** One turn of the pad's agent, the way the desk runs a voice turn (server.mjs voiceAnswer): a trade held for a
+   * spoken yes is answered first, then the agent loop (agent.mjs) with the session's history and the confirm gate. */
   async turn(s, message, { heard = false } = {}) {
     if (typeof message !== "string" || !message.trim()) fail("Say or type a question");
     if (message.length > 500) fail("Keep the question under 500 characters");
     if (s.busy) fail("The pad is still answering your last question", 409);
     s.busy = true; s.turns++;
+    const done = out => ({ ...out, model: this.llm?.config?.model, heard: heard ? message : undefined, confirm: this.held(s), session: this.view(s) });
     try {
-      const system = assemblePrompt({ persona: DEFAULT_PERSONA, brief: this.brief(s) }) + VOICE_RULE + WEB_RULE;
-      const transcript = [...s.messages, { role: "user", content: message.trim() }], tools = [];
+      message = message.trim();
+      let dropped = "";
+      if (s.confirm.pending()) {
+        const word = confirmWord(message);
+        if (word) {
+          const out = await this.answerHeld(s, word === "yes");
+          this.remember(s, [...s.messages, { role: "user", content: message }, { role: "assistant", content: out.text }]);
+          return done(out);
+        }
+        const h = s.confirm.cancel("dropped");
+        dropped = `I dropped the unconfirmed ${h.trade.asset} trade. `;
+      }
+      const system = assemblePrompt({ persona: DEFAULT_PERSONA, brief: this.brief(s) }) + VOICE_RULE + WEB_RULE +
+        `\n\nNow: ${new Date().toISOString()} (unix ${Math.floor(Date.now() / 1000)} seconds).`;
+      const transcript = [...s.messages, { role: "user", content: message }], tools = [], before = s.confirm.pending();
       let text = null, calls = 0, tickets = [];
       for (let round = 0; round < 5 && text === null; round++) {
         const response = await this.llm.chat({ messages: transcript, system, tools: TOOLS });
@@ -312,15 +368,24 @@ export class HostedPad {
           let content = json(result);
           if (content.length > 16_000) content = content.slice(0, 16_000) + "…(truncated)";
           transcript.push({ role: "tool", name: call.name, toolCallId: call.id, content });
-          tools.push({ name: call.name, args: call.arguments, ok: !result?.error, short: summarize(call.name, result), ms: Date.now() - t0 });
+          tools.push({ name: call.name, args: call.arguments, ok: !result?.error, short: result?.held ? `held for a yes: ${short(result.say, 90)}` : summarize(call.name, result), ms: Date.now() - t0 });
         }
       }
       if (text === null) fail("The agent used every round without answering; ask a narrower question", 502);
       text = String(text || "").trim() || "I have nothing to add, ser.";
       if (text.length > MAX_ANSWER) text = text.slice(0, MAX_ANSWER).replace(/\s+\S*$/, "") + "…";
-      s.messages = [...s.messages, { role: "user", content: message.trim() }, { role: "assistant", content: text }].slice(-12);
-      return { text, tools, ticket: tickets.at(-1) || null, model: this.llm.config.model, heard: heard ? message : undefined, session: this.view(s) };
+      // A trade held on this turn is said back exactly, whatever the model wrapped around it (as on the pad).
+      const held = s.confirm.pending();
+      if (held && held !== before) text = held.say;
+      text = dropped + text;
+      transcript.push({ role: "assistant", content: text });
+      this.remember(s, transcript);
+      return done({ text, tools, ticket: held && held !== before ? null : tickets.at(-1) || null });
     } finally { s.busy = false; }
+  }
+  held(s) {
+    const h = s.confirm.pending();
+    return h ? { id: h.id, say: h.say, headline: h.headline, tool: h.name, trade: h.trade, expiresAt: new Date(h.expiresAt).toISOString() } : null;
   }
 }
 

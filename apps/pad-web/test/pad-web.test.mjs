@@ -91,6 +91,25 @@ test("the web pad refuses to sign: no badge handoff, no hire, no wallet", async 
   } finally { pad.stop(); }
 });
 
+test("a trade over the confirm threshold is held until yes, as on the pad; no drops it", { timeout: 60_000 }, async () => {
+  const pad = new HostedPad({ llm: null }), s = pad.create("t");
+  try {
+    const args = { asset: "BONK", side: "buy", usd: 50, kind: "spot" };
+    const held = await pad.tool(s, "route_trade", args);
+    assert.equal(held.held, true); assert.match(held.say, /\$50 of BONK.*Say yes/);
+    assert.equal(pad.view(s).confirm.trade.usd, 50);
+    const no = await pad.turn(s, "no");          // answered by the confirm gate, no model call
+    assert.match(no.text, /Cancelled\. Nothing was sent for BONK/); assert.equal(no.confirm, null);
+    await pad.tool(s, "route_trade", args);
+    const yes = await pad.answerHeld(s, true);   // the YES key
+    assert.match(yes.text, /can't sign/); assert.equal(yes.tools[0].name, "route_trade");
+    assert.equal(await pad.answerHeld(s, true), null, "nothing waits after a yes");
+    assert.deepEqual(await pad.tool(s, "set_confirm_over", { usd: 100 }).then(r => r.confirmOverUsd), 100);
+    assert.equal((await pad.tool(s, "route_trade", args)).held, undefined, "under the session's new threshold it is not held");
+    assert.match((await pad.tool(s, "turn_on_backtest", {})).needs, /No backtest in this conversation/);
+  } finally { pad.stop(); }
+});
+
 test("live: a proposed trade ends at a real quote and the words that it can't sign", { timeout: 60_000 }, async t => {
   const pad = new HostedPad({ llm: null }), s = pad.create("t");
   try {
