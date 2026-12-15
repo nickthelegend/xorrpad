@@ -1,48 +1,52 @@
-# xorrpad · Long Tail (CoinGecko API on Solana) · AI Agents track: paste-ready package
+# XOR Live · Long Tail (CoinGecko API on Solana) · AI Agents track: paste-ready package
 
-Prepared 2026-12-07 (UTC).
+Prepared 2026-12-15 (UTC). Replaces the Dec 7 package: the entry is now **one agent on two pieces of hardware**, the
+xorrpad and the Breakpoint 2026 badge.
 
-**Deadline:** 2026-12-15 23:59 UTC, submitted on Superteam Earn.
-**Analyst key claim:** by 2026-12-12 23:59 UTC.
-Facts are from `grokbot/research/coingecko-hackathon/FACTS.md`, which cites the event page, the track page and the access form.
+**Deadline:** 2026-12-15 23:59 UTC (05:29 IST Dec 16), submitted on Superteam Earn.
+Facts are from `grokbot/research/coingecko-hackathon/FACTS.md`, which cites the event page, the track page and the
+access form.
 
-**One track per project.**
-- xorrpad enters **AI Agents**.
-- XORR (Radar) enters Trading.
-- Clashy enters Consumer Apps.
-
-**Existing project rule:** the entry is "a new, clearly separate feature" built from Dec 1, and the README describes it:
-[README → New since Dec 1: XOR reads the long tail](../../README.md#new-since-dec-1-xor-reads-the-long-tail-coingecko--solana).
+**One track per project.** This entry is **AI Agents**. Clashy is entered in Consumer Apps. XORR Radar is not entered
+unless Nick decides otherwise.
 
 ## Form fields
 
-**Project name:** xorrpad: XOR reads the long tail
+**Project name:** XOR Live: the agent on the xorrpad and the Breakpoint badge
 
 **One-line pitch:**
 
 ```
-A hardware trading pad whose agent reads every new Solana pool on CoinGecko, says no to almost all of them, and speaks one small call you take by holding YES.
+An AI agent that watches Solana's long tail trade by trade on CoinGecko's live stream, says no to almost all of it, and puts the rare good call on your hardware: hold YES on the xorrpad or scan the QR on the Breakpoint badge.
 ```
 
 **Description** (paste):
 
 ```markdown
-Hundreds of Solana pools launch every hour and almost all are traps. XOR, the agent on the xorrpad trading pad, reads
-them for you with CoinGecko's on-chain API:
+Hundreds of Solana pools launch every hour and almost all of them are traps. XOR is an agent that watches them for
+you, trade by trade, and says no to almost all of them.
 
-1. Discover: CoinGecko trending pools + new pools (Solana).
-2. Screen every pool on CoinGecko's numbers: liquidity, 24 h volume, FDV, age, buyers vs sellers in the last hour,
-   no vertical run, not dumping now. The desk shows how many pools failed each rule.
-3. Deep-read the survivors: CoinGecko hourly OHLCV (6 h trend, distance from the high), CoinGecko token info (holders,
-   top-10 share), Solana RPC (mint/freeze authority revoked), and a Jupiter quote through that pool (price impact).
-4. Claude gets only the survivors, as cards of numbers it read, and calls ONE small buy or passes. Every number it
-   speaks must be one the scout read; otherwise its reason is rebuilt from the numbers.
-5. The call is spoken aloud and lands on the pad as a decision, gated by the desk (opt-in, its own cap, daily cap).
-   Hold YES and it fills through Jupiter v6 on the exact pool; NO declines and journals it.
+XOR Live is one hosted agent, with two pieces of hardware as its hands:
+- the xorrpad, a 14-key Solana trading pad: XOR's call is spoken aloud and lands on the pad; hold YES and it fills
+  through Jupiter v6 on the exact pool;
+- the Breakpoint 2026 badge: its first tab shows XOR's call, the live trade tape and the last minute's buyers vs sellers,
+  with the LEDs pulsing; SELECT shows a Solana Pay QR and your own wallet signs.
 
-On a local fork of Solana mainnet that runs the real Jupiter v6, Pump.fun AMM, Raydium and Orca bytecode, XOR read 40
-pools, kept 1, and called QBTC. The call was accepted and filled; the signature is in the repo. Earlier the same day it
-passed on every survivor in a falling market, which is also in the repo.
+How it decides:
+1. Scan with CoinGecko's REST API every 5 minutes: trending and new Solana pools, a numbers-only screen (liquidity,
+   volume, FDV, age, buyers vs sellers, no vertical run), then deep reads of the survivors (hourly OHLCV, token info,
+   top holders) and the mint's authorities from Solana.
+2. Listen to every swap on those pools through CoinGecko's WebSocket (OnchainTrade): side, USD size, price, wallet.
+3. Trigger when one survivor's last minute looks like real buying: 8+ trades from 4+ wallets, buyers ahead of sellers,
+   $300+ bought and 1.5x the selling, price not already vertical.
+4. Decide with Claude in a visible tool loop (survivors, live tape, minute candles, top holders, then call or pass).
+   Every number in its reason must be one it read. Most of the time it passes, and says why in plain numbers.
+5. Speak with Deepgram: the call in Aura's voice; "Ask XOR" takes a spoken question (Nova-3) and answers from the same
+   tools.
+6. Take it on the pad or the badge. The fill is reported back, and XOR grades the position from the live stream.
+
+The live page shows the agent's every decision, its tool calls, the live tape of the pools it watches and the scan
+funnel. Data by CoinGecko.
 ```
 
 **Track:** AI Agents.
@@ -53,55 +57,56 @@ passed on every survivor in a falling market, which is also in the repo.
 
 | Field | Value |
 |---|---|
-| GitHub (public) | `https://github.com/nickthelegend/xorrpad` |
-| Live app / demo URL | **https://xorrpad-longtail.vercel.app**: the read-only live scan. It shows the latest CoinGecko scan, the rule counts, every deep-read check, XOR's call (or pass) with its reason, and the Jupiter route and price impact. No wallet. API: `https://xorrpad-longtail-api.201-18-198-162.sslip.io/api/scan`, rescanned at most hourly to stay within the CoinGecko Demo budget. The full desk with the pad runs locally (README → Run it) |
-| Video (≤ 3 min, YouTube/Loom/X) | [`docs/film/xorrpad-longtail.mp4`](../film/xorrpad-longtail.mp4): 1:52, one live take on the official CoinGecko endpoints, in XOR's own live voice ([shot notes](../film/LONGTAIL.md)). XOR passes on the one survivor; the owner takes it anyway on the pad; it fills on the fork. It ends on the live demo page. **Nick uploads it** unlisted and pastes the link |
-| Setup | README → Run it (from a clean clone); `.env.example` lists `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `XORR_MAINNET_READ_RPC`, `XORR_LONGTAIL_USD`, `XORR_LONGTAIL_SLIPPAGE_BPS` |
+| GitHub (public) | `https://github.com/nickthelegend/xorrpad` (README → "Long Tail entry (Dec 15)") |
+| Live app / demo URL | **https://xor-live.201-18-198-162.sslip.io**: the hosted agent. Live tape from CoinGecko's WebSocket, XOR's current call or last pass with its reason, every decision with its tool calls, positions with their network label, Ask XOR (voice) |
+| Video (≤ 3 min) | Film in progress: the badge and pad simulators taking a real XOR call. **Nick uploads it** and pastes the link |
+| Setup | README → "Long Tail entry" → Run XOR Live locally; [`apps/xor-live/.env.example`](../../apps/xor-live/.env.example); the badge server in [`badge/README.md`](../../badge/README.md) |
 
 ## Screenshots (2–4)
 
-1. `docs/screens/longtail/01-xor-calls-qbtc-decision.jpg`: 40 pools read, 4 passed the screen, 1 survived every check;
-   the rule counts; XOR's call waiting on the decision sheet.
-2. `docs/screens/longtail/02-call-filled-on-fork.jpg`: the call filled, with its fork signature.
-3. `docs/screens/longtail/03-deep-reads.jpg`: deep-read cards with CoinGecko sparklines and every check's value and
-   threshold. Attributed "Data by CoinGecko".
-4. `docs/film/longtail-stills/pad-decision.png` and `pad-tail-passed.png`: the pad's decision screen (Buy QBTC · $3 · jupiter) and its "Tail: passed" answer, rendered by the firmware UI.
+1. [`docs/xor-live/screens/xor-live-1440.png`](../xor-live/screens/xor-live-1440.png): the live page: XOR's last
+   decision, Ask XOR, and the pools it watches with their live CoinGecko tape.
+2. [`docs/xor-live/screens/xor-live-375.png`](../xor-live/screens/xor-live-375.png): the same page on a phone.
+3. [`docs/xor-live/screens/badge-sim.png`](../xor-live/screens/badge-sim.png): the Breakpoint badge's XOR tab, drawn by
+   the badge's own Lua app running in the live simulator, with "Data by CoinGecko".
+4. A still of the pad's decision screen from the film take (added when the take is recorded).
 
 ## How CoinGecko data is used
 
-It is core: discovery, the screen, the deep read, the model's inputs and the spoken reason all come from it. See the
-README table of endpoints and where each one shows. Attribution: "Data by CoinGecko", linked, appears on the Long tail
-tab, on every deep-read card and in each spoken call ("Long-tail call from CoinGecko data…").
+It is the whole input. Discovery, the screen, the deep reads (OHLCV, token info, top holders), the live trade stream that
+triggers a decision, the agent's tools, the badge's tape and the position grading all come from CoinGecko's Analyst API:
+REST at `pro-api.coingecko.com` and the WebSocket at `stream.coingecko.com` (`OnchainTrade`). "Data by CoinGecko"
+appears on the live page, on the badge's XOR tab and in the desk's Long tail tab.
 
 ## How Solana is used
 
-- **Reads:** mainnet mint accounts (authorities, decimals).
-- **Trades:** Jupiter v6 one-hop swaps on the called pool, built unsigned and signed by the desk's session wallet only
-  after ✓.
-- **Fork:** a local mainnet fork carrying the real program bytecode plus a one-slot snapshot of each pool's accounts.
+- **Reads:** each survivor's mint account (mint and freeze authority, decimals) from Solana mainnet RPC.
+- **Trades:** Jupiter v6 swaps on the called pool. On the pad, built by the desk and signed after YES. On the badge, a
+  Solana Pay transaction request (the badge server builds it with a `xorr xor <callId>` memo); the user's own wallet
+  signs, since the badge holds no key.
+- **Simulation for the film:** the pad on a local mainnet fork with the called pool's accounts snapshotted in one slot;
+  the badge on a local validator holding copies of the live Jupiter route's mainnet accounts.
 
-## Proofs in the repo
+## Tests
 
-| File | What it shows |
+| Suite | Result (2026-12-15) |
 |---|---|
-| [docs/proof/longtail-call-fork.json](../proof/longtail-call-fork.json) | **XOR's own call.** 40 pools read; the model picked QBTC. Its reason was rebuilt from the numbers because it was over the 25-word speech limit; the model's text is kept. Accepted, then filled `nyYSNq86…` on the fork |
-| [docs/proof/longtail-fork.json](../proof/longtail-fork.json) | **XOR passing.** XOR passed on the one survivor ("volume about 12 times liquidity looks like churn"). The owner took it and ✓ filled 17,100.02494 QBTC through `JUP6…` → `pAMM…`, signature `4CzuJuQv…` |
-| `desk/test/longtail.test.mjs` | normalisation, screen, candles, plan selection |
+| `apps/xor-live` unit (flow, live trigger incl. one-wallet rejection, badge view) + live (hosted agent hears trades) | 4/4 |
+| `desk/test/longtail.test.mjs` | 5/5 |
+| `badge/server` unit | 12/12 |
+| `badge/server` simulated badge trading on a local copy of mainnet | 14/14 |
+| `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | Runs only while XOR has an open call; not yet run to completion |
 
 ## Honest limits
 
-- **The film uses a CoinGecko Demo key on the official endpoints.** The two earlier proof files were recorded keyless:
-  there, OHLCV and token info came from GeckoTerminal's public API (CoinGecko's own on-chain dataset), labelled as such.
-- **Top holders is Analyst-only.** The Demo key refuses it (401).
-- **With the Analyst key** (`COINGECKO_PLAN=pro`), the same calls go to `pro-api.coingecko.com` and top holders are added.
-- **Fills are fork fills.** They are real transactions run by real programs, but no mainnet money moved and there is no
-  traction yet.
-- **The public demo is read-only.** Calls are shown, not filled. Filling needs the pad's YES on a desk; the repo's fills are on the fork.
+- **Calls are rare by design.** In most scans no pool survives, or XOR passes. The live page shows every pass with its
+  numbers.
+- **Fills in the film are simulated** (fork / local validator) and labelled `fork` / `sim` everywhere, including on the
+  live page. No mainnet money moved. The badge server is deployed for mainnet: a real trade needs only a wallet scan.
+- **Mint reads use the public Solana RPC** since the Helius key ran out of credits on Dec 15.
 
 ## Nick's checklist
 
-1. Claim the Analyst key by Dec 12 and put `COINGECKO_API_KEY` (+ `COINGECKO_PLAN=pro`) in `xorrpad/.env`.
-2. Upload the film unlisted and paste the link.
-3. The demo URL is live: https://xorrpad-longtail.vercel.app.
-4. Add the team's X handles.
-5. Submit on Superteam Earn under **AI Agents** before 2026-12-15 23:59 UTC.
+1. Upload the film and paste the link.
+2. Add the team's X handles.
+3. Submit on Superteam Earn under **AI Agents** before 2026-12-15 23:59 UTC (05:29 IST Dec 16).

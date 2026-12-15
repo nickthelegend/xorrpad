@@ -34,6 +34,54 @@ Recorded Dec 8 with the film rig; every shot is labelled live, mainnet simulatio
 - Film, stills and proof files: [Drive folder](https://drive.google.com/drive/folders/1c58rpyxruZaNMjbhzg1eEn5ukKZZaIk8).
 - Form: [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md). Real-money mainnet run: [docs/NICK.md](docs/NICK.md) (waits on funding).
 
+## Long Tail entry (Dec 15): XOR Live, one agent on two pieces of hardware
+
+> **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** New from Dec 15, 2026.
+> **Live demo: https://xor-live.201-18-198-162.sslip.io** (the hosted agent, its live tape and every decision it made).
+> Data by [CoinGecko](https://www.coingecko.com/en/api).
+
+XOR is an agent that watches Solana's long tail **trade by trade** and says no to almost all of it. It runs as one hosted
+service, **XOR Live** ([`apps/xor-live`](apps/xor-live)). Two pieces of hardware take its calls:
+
+- **xorrpad** (this repo's trading pad): the call is spoken aloud and lands on the pad as a decision; hold YES and it
+  fills through Jupiter v6 on the exact pool.
+- **Breakpoint 2026 badge** ([`badge/`](badge)): the badge's first tab shows XOR's call, the live tape and the last
+  minute's buyers vs sellers, with the LEDs pulsing; SELECT puts a Solana Pay QR on the badge and your own wallet signs.
+
+How XOR decides, end to end:
+
+1. **Scan** (every 5 min) with CoinGecko's REST API (Analyst plan): trending and new Solana pools, a numbers-only
+   screen, then deep reads of the few that pass (hourly OHLCV, token info, top holders) plus the mint's authorities from
+   Solana. This is the long-tail scout in [`desk/main/longtail/`](desk/main/longtail).
+2. **Listen** to every swap on the survivors (and the hottest rejected pools) through **CoinGecko's WebSocket**
+   (`OnchainTrade`): side, USD size, price and trader wallet, as it happens.
+3. **Trigger** when one survivor's last 60 s look like real buying: at least 8 trades from 4+ wallets, buyers
+   outnumbering sellers, $300+ bought and 1.5× the selling, and the price not already vertical.
+4. **Decide** with Claude (Haiku) in a tool loop: `survivors`, `live_tape`, `minute_candles`, `top_holders`, then
+   `call_trade` or `pass`. Every number in its reason must be one it read; otherwise the reason is rebuilt from the
+   numbers. Most of the time it passes, and says why.
+5. **Speak** with Deepgram: the call is read out in Aura's voice, and "Ask XOR" on the page takes a spoken question
+   (Nova-3) and answers from the same tools.
+6. **Take** on the pad (YES) or the badge (QR → wallet). Each fill is reported back (`POST /api/fills`), and XOR then
+   grades the position from the live trade stream.
+
+| Piece | Where | Tests |
+|---|---|---|
+| XOR Live (agent, WebSocket, Deepgram, page) | [`apps/xor-live`](apps/xor-live), contract [`docs/xor-live/CONTRACT.md`](docs/xor-live/CONTRACT.md) | 3 unit + 1 live against the hosted agent (`npm test`, `npm run test:live`) |
+| Desk follows XOR Live → pad | [`desk/main/longtail/xorlive.mjs`](desk/main/longtail/xorlive.mjs), `LongTail.adopt` | `desk/test/longtail.test.mjs` 5/5 |
+| Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; the XOR sim suite (`test/sim/xor.fork.test.ts`) runs when XOR has an open call |
+| Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
+
+**Simulated, and labelled so:** the film's pad fills are on a local mainnet fork, and the badge's are on a local
+validator holding copies of the live Jupiter route's mainnet accounts, paid by a throwaway wallet. Both report their fill
+to XOR Live as `fork` or `sim`, and the live page shows that label next to each position. No mainnet money moved.
+
+Run XOR Live locally: `(cd desk && npm i)`, copy [`apps/xor-live/.env.example`](apps/xor-live/.env.example) to
+`apps/xor-live/.env` and fill in the keys, then `cd apps/xor-live && node --env-file=.env server.mjs` and open
+http://127.0.0.1:8790 (or `docker build -f apps/xor-live/Dockerfile .` from the repo root). Point the desk at it with `XOR_LIVE_URL`, and the badge server with the same variable.
+
+![XOR Live](docs/xor-live/screens/xor-live-1440.png)
+
 ## New since Dec 1: XOR reads the long tail (CoinGecko × Solana)
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** This feature is new, built from Dec 7, 2026 and
