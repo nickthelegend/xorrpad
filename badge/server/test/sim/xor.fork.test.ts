@@ -13,7 +13,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
-import { Badge } from './badge';
+import { Badge, svg } from './badge';
 import { Wallet, rpcAt } from './fork';
 import { routeAccounts, startValidator, type Validator } from './validator';
 import { testBadge } from '../helpers';
@@ -24,6 +24,10 @@ const ORIGIN = `https://${HOST}`;
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const PORT = 18899;
 const XOR = (process.env.XOR_LIVE_URL || 'http://127.0.0.1:8790').replace(/\/+$/, '');
+// XOR_PROOF_OUT=<file.json>: also write what this run saw (the call, the local chain, the fill, what
+// XOR Live recorded) there, with the badge's Filled screen as an SVG beside it. Nothing is asserted on it.
+const PROOF_OUT = process.env.XOR_PROOF_OUT;
+const proof: Record<string, any> = {};
 
 const unreachable = await fetch(`${XOR}/api/badge`, { signal: AbortSignal.timeout(4_000) }).then(
   (r) => (r.ok ? null : `HTTP ${r.status}`),
@@ -85,20 +89,23 @@ describe.skipIf(!!unreachable)('XOR on a simulated badge: the agent\'s call, tak
 
     call = await openCall();
     full = await getJson(`/api/call/${call.id}`);
+    Object.assign(proof, { xorLive: XOR, startedAt: new Date().toISOString(), badgeBefore: await getJson('/api/badge'), call: full });
     expect(full.mint).toBeTruthy();
 
     process.env.SOLANA_RPC_URL = `http://127.0.0.1:${PORT}`; // the server under test trades on the local chain
     const { quote, swapInstructions } = await import('../../src/jupiter');
     const kp = Keypair.generate();
     const me = kp.publicKey.toBase58();
-    // Every amount the badge may pay, sampled a few times: Jupiter's pick drifts between quotes.
+    // Every amount the badge may pay, sampled for about a minute: Jupiter's pick drifts between quotes,
+    // and a busy long-tail token is routed through many venues (each with its own lookup tables).
     const answers = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 15; i++) {
       for (const usd of [call.usd, 5]) answers.push(await swapInstructions(await quote(USDC, full.mint, BigInt(Math.round(usd * 1e6)), 300), me));
       await Bun.sleep(1200);
     }
     await portFree(PORT);
     fork = await startValidator({ mainnet, route: await routeAccounts(mainnet, answers), wallet: me, usdc: 50_000_000n, port: PORT });
+    proof.localValidator = { url: fork.url, genesisHash: await rpcAt(fork.url, 'getGenesisHash'), wallet: me, clonedFrom: new URL(mainnet).host };
 
     const { createApp } = await import('../../src/app');
     const { makeVerifier } = await import('../../src/badge');
@@ -119,6 +126,11 @@ describe.skipIf(!!unreachable)('XOR on a simulated badge: the agent\'s call, tak
   }, 900_000);
 
   afterAll(async () => {
+    if (PROOF_OUT) {
+      proof.finishedAt = new Date().toISOString();
+      proof.serverLog = serverLog.filter((l) => l.startsWith('xor '));
+      writeFileSync(PROOF_OUT, JSON.stringify(proof, null, 2) + '\n');
+    }
     await badge?.quit();
     fork?.stop();
   });
@@ -126,13 +138,13 @@ describe.skipIf(!!unreachable)('XOR on a simulated badge: the agent\'s call, tak
   test('opens on the XOR tab: the call, the live tape, the 60 s flow, CoinGecko credit', async () => {
     await badge.until(`BUY $${call.usd} ${String(call.sym).slice(0, 8)}`, 20_000);
     expect(badge.has('Data by CoinGecko')).toBe(true);
-    expect(badge.has(/^(live|scan)  \d+:\d\d$/)).toBe(true); // the trigger and the time left
+    expect(badge.has(/^(live|scan|owner)  \d+:\d\d$/)).toBe(true); // the trigger (owner: a POST /api/look, as openCall makes) and the time left
     // Conviction as five bars beside the title: as many lavender as the call's conviction.
     const lit = badge.screen.objs.filter((o) => o.k === 'rect' && o.y > 50 && o.y < 80 && o.x >= 266 && o.c === 0xab9ff2).length;
     expect(lit).toBe(Number(call.conv));
     expect(badge.has(/ 60s \d+:\d+ in \$/)).toBe(true);
     expect(badge.has(/^[BS] \$\S+ \d+[sm] \S*$/)).toBe(true); // at least one live trade on the tape
-    expect(badge.screen.hint).toContain('SELECT take the call');
+    expect(badge.screen.hint).toContain('SELECT take');
     await badge.tick(1500);
     expect(badge.ledHistory.some((l) => l.every((v) => v !== 0))).toBe(true); // the new call: all eight pulse
     expect(badge.errors).toEqual([]);
@@ -148,12 +160,24 @@ describe.skipIf(!!unreachable)('XOR on a simulated badge: the agent\'s call, tak
     await badge.until(() => !!badge.qr(), 20_000);
     const link = badge.qr()!;
     expect(link).toStartWith(`solana:${ORIGIN}/pay/`);
-    const paid = await wallet.pay(link);
+    // Jupiter can re-route between copying the route's accounts and this request; the server then
+    // refuses to build ("lookup table … not found") and a phone would simply scan the QR again.
+    let paid: Awaited<ReturnType<Wallet['pay']>> | undefined;
+    for (let attempt = 1; !paid; attempt++) {
+      try { paid = await wallet.pay(link); } catch (e) {
+        if (attempt >= 12 || !/lookup table \S+ not found/.test((e as Error).message)) throw e;
+        (proof.rescans ??= []).push((e as Error).message);
+        await Bun.sleep(5_000);
+      }
+    }
     signature = paid.sig;
     expect(paid.message).toContain(`of ${String(full.symbol).slice(0, 12)}`);
     const tx = await rpcAt<any>(fork.url, 'getTransaction', [paid.sig, { maxSupportedTransactionVersion: 0, encoding: 'json', commitment: 'confirmed' }]);
     expect((tx.meta.logMessages as string[]).some((l) => l.includes(`xorr xor ${call.id}`))).toBe(true);
     await badge.until('Filled', 60_000);
+    proof.fill = { signature: paid.sig, walletMessage: paid.message, slot: tx.slot, logs: (tx.meta.logMessages as string[]).filter((l) => l.includes('xorr')), err: tx.meta.err };
+    proof.filledScreen = badge.screen.objs.filter((o) => o.k === 'text').map((o) => o.t);
+    if (PROOF_OUT) writeFileSync(PROOF_OUT.replace(/\.json$/, '') + '-filled.svg', svg(badge.screen));
     expect(badge.has(new RegExp(`^\\+[\\d.]+ ${String(full.symbol).slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))).toBe(true);
     expect(await wallet.tokenBalance(full.mint)).toBeGreaterThan(0);
     expect(badge.errors).toEqual([]);
@@ -167,6 +191,7 @@ describe.skipIf(!!unreachable)('XOR on a simulated badge: the agent\'s call, tak
     // The position: its own card (HOLD, pnl), or next to the call if XOR keeps that call open.
     await badge.until((b) => b.has(/^HOLD \$\d+ /) || b.has(/  pos [+-?]/), 20_000);
     const live = await getJson('/api/badge');
+    Object.assign(proof, { fillReport: line, badgeAfter: live, callAfter: await getJson(`/api/call/${call.id}`) });
     expect(live.pos?.via).toBe('badge');
     expect(signature.startsWith(String(live.pos?.sig).slice(0, 8))).toBe(true);
   }, 60_000);

@@ -1,0 +1,321 @@
+{
+  "what": "XOR's real call on a CoinGecko long-tail pool, taken by a simulated Breakpoint badge running the badge's own app/main.lua: Solana Pay QR -> a throwaway wallet pays a live Jupiter route on a LOCAL solana-test-validator (Agave 4.4.2) holding copies of that route's mainnet accounts -> fill reported to the hosted XOR Live as network 'sim'. No mainnet transaction was sent.",
+  "suite": "badge/server/test/sim/xor.fork.test.ts (bun test test/sim/xor.fork.test.ts --timeout 900000, XOR_PROOF_OUT set)",
+  "result": {
+    "pass": 4,
+    "fail": 0,
+    "expectCalls": 26,
+    "seconds": 105.21,
+    "output": [
+      "bun test v1.3.11 (af24e281)",
+      "",
+      " 4 pass",
+      " 0 fail",
+      " 26 expect() calls",
+      "Ran 4 tests across 1 file. [105.21s]"
+    ]
+  },
+  "xorLive": "https://xor-live.201-18-198-162.sslip.io",
+  "startedAt": "2026-12-15T11:34:17.975Z",
+  "finishedAt": "2026-12-15T11:36:02.802Z",
+  "call": {
+    "id": "d61d4d",
+    "at": "2026-12-15T11:34:09.013Z",
+    "expiresAt": "2026-12-15T11:44:09.013Z",
+    "trigger": "scan",
+    "symbol": "TWO",
+    "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+    "pool": "HdngvFTYVLFETcmv5ND3G3upH4yNR5r6NLyFUJtYD5mo",
+    "cgPool": "HdngvFTYVLFETcmv5ND3G3upH4yNR5r6NLyFUJtYD5mo",
+    "dex": "Pump.fun Amm",
+    "quoteMint": "So11111111111111111111111111111111111111112",
+    "usd": 5,
+    "conviction": 2,
+    "priceUsd": 0.004697303887640458,
+    "reason": "TWO passes every check: $190k liquidity, 5-min flow 57 buyers vs 45 sellers, mint revoked, 12.3% off 30-min high. Small size.",
+    "reasonFrom": "model",
+    "model": "claude-haiku-5-5",
+    "live60s": {
+      "seconds": 60,
+      "trades": 23,
+      "buys": 16,
+      "sells": 7,
+      "buyUsd": 1063,
+      "sellUsd": 275,
+      "buyers": 13,
+      "sellers": 7,
+      "biggestBuyUsd": 236,
+      "changePct": 1.14
+    },
+    "page": "https://www.geckoterminal.com/solana/pools/HdngvFTYVLFETcmv5ND3G3upH4yNR5r6NLyFUJtYD5mo"
+  },
+  "localValidator": {
+    "url": "http://127.0.0.1:18899",
+    "genesisHash": "HM3U9gkWoRbu4vf3syVsgeFKVF6SeHu2duxx5VqNHFt7",
+    "wallet": "7VojdRK9FK7ab5wqaysxgK8KeFyt6wCnn36bTnJkGZWt",
+    "clonedFrom": "api.mainnet-beta.solana.com"
+  },
+  "fill": {
+    "signature": "4YxGLU3pEiL2vBicuESVLrZtN68wC5RtbQMTSZHsMXX2es6xZZGiSYmQwDMztZ1GLt544ZdsfVAMma5oYEBEK22C",
+    "walletMessage": "Buy $5 of TWO: pay 5 USDC, get \u22481057.1992 TWO",
+    "slot": 33,
+    "logs": [
+      "Program log: Memo (len 15): \"xorr xor d61d4d\""
+    ],
+    "err": null
+  },
+  "rescans": [],
+  "fillReport": {
+    "serverLog": "xor fill F_fS7dXO5pKb call=d61d4d reported: reported (200)",
+    "note": "the badge server's POST /api/fills answered HTTP 200; XOR Live's position for the call below shows what it recorded"
+  },
+  "xorLivePosition": {
+    "id": "d61d4d-badge",
+    "callId": "d61d4d",
+    "symbol": "TWO",
+    "cgPool": "HdngvFTYVLFETcmv5ND3G3upH4yNR5r6NLyFUJtYD5mo",
+    "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+    "usd": 5,
+    "via": "badge",
+    "network": "sim",
+    "signature": "4YxGLU3pEiL2vBicuESVLrZtN68wC5RtbQMTSZHsMXX2es6xZZGiSYmQwDMztZ1GLt544ZdsfVAMma5oYEBEK22C",
+    "outAmount": "1057199245",
+    "at": "2026-12-15T11:36:01.401Z",
+    "entryPx": 0.004742084899075633,
+    "nowPx": 0.004814629770594982,
+    "pnlPct": 1.53,
+    "open": true,
+    "lastTradeAt": "2026-12-15T11:36:25.000Z"
+  },
+  "callAfter": {
+    "id": "d61d4d",
+    "state": "filled",
+    "filledVia": "badge",
+    "signature": "4YxGLU3pEiL2vBicuESVLrZtN68wC5RtbQMTSZHsMXX2es6xZZGiSYmQwDMztZ1GLt544ZdsfVAMma5oYEBEK22C"
+  },
+  "badgeBefore": {
+    "v": 1,
+    "at": 1797334458,
+    "state": "call",
+    "note": "40 pools read \u00b7 1 survive \u00b7 8 live",
+    "call": {
+      "id": "d61d4d",
+      "sym": "TWO",
+      "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "dec": 6,
+      "usd": 5,
+      "why": "TWO passes every check: $190k liquidity, 5-min flow 57 buyers vs 45 sellers, mint revoked, 12.3% off 30-min\u2026",
+      "px": "0.004697",
+      "conv": 2,
+      "trig": "scan",
+      "age": 9,
+      "exp": 591
+    },
+    "tapeSym": "TWO",
+    "tape": [
+      {
+        "s": "s",
+        "usd": "23",
+        "age": 9,
+        "who": "AgmL"
+      },
+      {
+        "s": "s",
+        "usd": "7.04",
+        "age": 8,
+        "who": "51hg"
+      },
+      {
+        "s": "b",
+        "usd": "26",
+        "age": 8,
+        "who": "AgmL"
+      },
+      {
+        "s": "b",
+        "usd": "6.51",
+        "age": 10,
+        "who": "AgmL"
+      },
+      {
+        "s": "s",
+        "usd": "44",
+        "age": 10,
+        "who": "3Szn"
+      },
+      {
+        "s": "b",
+        "usd": "26",
+        "age": 15,
+        "who": "9uuU"
+      },
+      {
+        "s": "s",
+        "usd": "12",
+        "age": 14,
+        "who": "Fuct"
+      },
+      {
+        "s": "s",
+        "usd": "5.04",
+        "age": 17,
+        "who": "TFaW"
+      }
+    ],
+    "flow": {
+      "b": 17,
+      "s": 11,
+      "busd": "1.1k",
+      "susd": "362",
+      "chg": "+1.4%"
+    },
+    "pos": null,
+    "last": {
+      "k": "call",
+      "sym": "TWO",
+      "why": "TWO passes every check: $190k liquidity, 5-min flow 57 buyers vs 45 sellers, mint revoked, 12.3% off 30-min\u2026",
+      "age": 15
+    },
+    "src": "Data by CoinGecko",
+    "record": {
+      "n": 2,
+      "wins": 1,
+      "losses": 1,
+      "pnlPct": -0.82,
+      "last": [
+        {
+          "sym": "TWO",
+          "result": "open",
+          "pnlPct": null,
+          "ago": 9
+        },
+        {
+          "sym": "TWO",
+          "result": "loss",
+          "pnlPct": -4.52,
+          "ago": 3203
+        },
+        {
+          "sym": "BASILISK",
+          "result": "win",
+          "pnlPct": 2.88,
+          "ago": 12700
+        }
+      ]
+    },
+    "handoff": null
+  },
+  "badgeAfter": {
+    "v": 1,
+    "at": 1797334561,
+    "state": "filled",
+    "note": "40 pools read \u00b7 1 survive \u00b7 8 live",
+    "call": null,
+    "tapeSym": "TWO",
+    "tape": [
+      {
+        "s": "s",
+        "usd": "131",
+        "age": 4,
+        "who": "5h1F"
+      },
+      {
+        "s": "s",
+        "usd": "178",
+        "age": 7,
+        "who": "AFmx"
+      },
+      {
+        "s": "b",
+        "usd": "317",
+        "age": 8,
+        "who": "AgmL"
+      },
+      {
+        "s": "b",
+        "usd": "1.99",
+        "age": 9,
+        "who": "FHpc"
+      },
+      {
+        "s": "s",
+        "usd": "0.29",
+        "age": 8,
+        "who": "8L2y"
+      },
+      {
+        "s": "b",
+        "usd": "32",
+        "age": 9,
+        "who": "7DYN"
+      },
+      {
+        "s": "b",
+        "usd": "99",
+        "age": 13,
+        "who": "HJy6"
+      },
+      {
+        "s": "s",
+        "usd": "9.95",
+        "age": 13,
+        "who": "5cva"
+      }
+    ],
+    "flow": {
+      "b": 33,
+      "s": 10,
+      "busd": "1.5k",
+      "susd": "1.6k",
+      "chg": "-0.8%"
+    },
+    "pos": {
+      "sym": "TWO",
+      "usd": 5,
+      "pnl": "+0.0%",
+      "via": "badge",
+      "sig": "4YxGLU3pEiL2vBicuESVLrZtN68wC5RtbQMTSZHsMXX2es6xZZGiSYmQwDMztZ1GLt544ZdsfVAMma5oYEBEK22C",
+      "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "callId": "d61d4d"
+    },
+    "last": {
+      "k": "call",
+      "sym": "TWO",
+      "why": "TWO passes every check: $190k liquidity, 5-min flow 57 buyers vs 45 sellers, mint revoked, 12.3% off 30-min\u2026",
+      "age": 118
+    },
+    "src": "Data by CoinGecko",
+    "record": {
+      "n": 2,
+      "wins": 1,
+      "losses": 1,
+      "pnlPct": -0.82,
+      "last": [
+        {
+          "sym": "TWO",
+          "result": "open",
+          "pnlPct": 0,
+          "ago": 113
+        },
+        {
+          "sym": "TWO",
+          "result": "loss",
+          "pnlPct": -4.52,
+          "ago": 3307
+        },
+        {
+          "sym": "BASILISK",
+          "result": "win",
+          "pnlPct": 2.88,
+          "ago": 12803
+        }
+      ]
+    },
+    "handoff": null
+  },
+  "filledScreen": {
+    "svg": "xor-loop-2026-12-15-filled.svg",
+    "text": []
+  },
+  "grade": null
+}
