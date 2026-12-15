@@ -39,7 +39,9 @@ export const SCHEMA = {
   },
 };
 
-export const SYSTEM = `You turn what the owner of a XORR pad said into trading intents. The pad is a 14-key hardware trading pad; the owner held MIC and spoke. The words come from speech-to-text, so expect filler ("uh", "um"), numbers as words ("twenty bucks", "five x"), and mis-hearings ("soul" = SOL, "salana" = SOL, "bitcoin" = BTC, "ether"/"ethereum" = ETH). You never execute anything: the owner's desktop builds each trade and the owner holds YES on the pad.
+export const SYSTEM = `You turn what the owner of a XORR pad said into trading intents. The pad is a 14-key hardware trading pad; the owner held MIC and spoke. The words come from speech-to-text, so expect filler ("uh", "um"), numbers as words ("twenty bucks", "five x"), and mis-hearings ("soul"/"sole" = SOL, "salana" = SOL, "bitcoin" = BTC, "ether"/"ethereum" = ETH, "wife"/"whiff" = WIF, "bunk" = BONK, "rise of"/"prize of" = "price of").
+
+Speech-to-text formats numbers, and it often glues a size and a leverage together: "ten bucks three x" can arrive as "$10.03 x" or "$10, $3x", and "twenty bucks five x" as "$20, $5." Read "$A.0B x" (cents followed by x) as usd A and leverage B, and a second dollar amount said right after the size of a perp trade as the leverage. When the words are one mis-heard word away from a command, act on the command they were meant to be instead of returning nothing. You never execute anything: the owner's desktop builds each trade and the owner holds YES on the pad.
 
 Return JSON: {"intents": [...], "say": "..."}. Every intent object has every field; set the ones the type does not use to null. One utterance can hold several intents, in the order said ("close half my SOL and go short ETH ten bucks" = close then open).
 
@@ -65,7 +67,7 @@ Numbers: "twenty bucks" = 20, "a hundred" = 100, "five x"/"5x"/"times five" = le
 "say": one short sentence the pad speaks back that states what you understood, plain words, no markdown (for example "Long SOL, twenty dollars at five x. Hold YES to place it."). Never claim anything is filled or placed.`;
 
 const upper = v => typeof v === "string" ? v.trim().toUpperCase() : v;
-const ALIAS = { BITCOIN: "BTC", XBT: "BTC", ETHER: "ETH", ETHEREUM: "ETH", SOLANA: "SOL", SOUL: "SOL", SALANA: "SOL" };
+const ALIAS = { BITCOIN: "BTC", XBT: "BTC", ETHER: "ETH", ETHEREUM: "ETH", SOLANA: "SOL", SOUL: "SOL", SOLE: "SOL", SALANA: "SOL" };
 const market = v => { const m = upper(v); return m ? (ALIAS[m] || m) : null; };
 const pos = v => Number.isFinite(v) && v > 0 ? v : null;
 
@@ -106,7 +108,8 @@ export function normalizeIntent(raw) {
     }
     case "take_call": {
       const fade = /fade/i.test(raw.name || "");
-      return { type: t, id: raw.id || null, side: ["up", "down"].includes(raw.side) ? raw.side : null, fade };
+      const side = { up: "up", long: "up", down: "down", short: "down" }[raw.side] ?? null;
+      return { type: t, id: raw.id || null, side, fade };
     }
     case "preset": {
       const usd = pos(raw.usd), leverage = pos(raw.leverage);

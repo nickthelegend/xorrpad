@@ -24,6 +24,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { SCHEMA, SYSTEM, normalize } from "./intents.mjs";
 import { speechRequest } from "../../desk/main/voice-deepgram.mjs";
 import { LLM } from "../../desk/main/llm.mjs";
+import { pcmToWav } from "./wav.mjs";
 
 const env = process.env, PORT = Number(env.PORT || 8080);
 const MODEL = env.XORR_BRAIN_MODEL || "claude-haiku-5-5";
@@ -56,18 +57,13 @@ export class Limiter {
 const limiter = new Limiter([[60_000, Number(env.XORR_BRAIN_PER_MIN || 30)], [86_400_000, Number(env.XORR_BRAIN_PER_DAY || 600)]]);
 
 // ---------- Deepgram Nova-3 ----------
-/** 16 kHz mono s16le PCM -> a 44-byte-header WAV. */
-export function pcmToWav(pcm, rate = 16000) {
-  const h = Buffer.alloc(44);
-  h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVE", 8);
-  h.write("fmt ", 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
-  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
-  h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([h, pcm]);
-}
+// On top of the desk's keyterms (SOL, BONK, JUP, WIF, venues, long/short): the other perp markets and the pad's own words.
+// Measured on the spoken matrix: without "ETH", "on ETH" was heard as "on F".
+const EXTRA_TERMS = ["ETH", "BTC", "Ethereum", "Bitcoin", "ape", "fade", "preset", "badge", "P&L", "trending", "price"].map(k => "&keyterm=" + encodeURIComponent(k)).join("");
 async function hear(pcm) {
   if (!env.DEEPGRAM_API_KEY) throw Object.assign(new Error("Setup required: DEEPGRAM_API_KEY"), { status: 503 });
-  const r = await fetch(speechRequest("listen", pcmToWav(pcm), env.DEEPGRAM_API_KEY));
+  const base = speechRequest("listen", pcmToWav(pcm), env.DEEPGRAM_API_KEY);
+  const r = await fetch(new Request(base.url + EXTRA_TERMS, base));
   if (!r.ok) throw Object.assign(new Error(`Deepgram listen HTTP ${r.status}`), { status: 502 });
   return (await r.json()).results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || "";
 }
@@ -155,8 +151,8 @@ const latestCalls = () => { const x = scanner.latest(); return Array.isArray(x) 
 if (existsSync(SCANNER_FILE)) {
   try {
     const { CallScanner } = await import(SCANNER_FILE.href);
-    scanner = new CallScanner({ coingeckoKey: env.COINGECKO_API_KEY || "", emit: call => { for (const res of streams) sse(res, "call", call); } });
-    scanner.start();
+    scanner = new CallScanner({ coingeckoKey: env.COINGECKO_API_KEY || "", log, emit: call => { log(`call ${call.asset} ${call.direction} (${call.strategy})`); for (const res of streams) sse(res, "call", call); } });
+    Promise.resolve(scanner.start()).catch(e => { scannerError = e.message; log("call scanner stopped:", e.message); });
     log("call scanner started");
   } catch (e) { scanner = null; scannerError = e.message; log("call scanner failed to start:", e.message); }
 }
