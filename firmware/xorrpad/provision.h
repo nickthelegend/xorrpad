@@ -22,6 +22,19 @@ public:
   // Starts the portal without blocking USB/BLE; poll() services it in loop().
   bool run(Settings &s) {
     _settings=&s;
+#ifdef XORR_WIFI_SSID
+    // Build-time Wi-Fi (passed with -D at compile time, never committed): join it directly and
+    // take the backend URL and pad token from the same build, for a bench where the portal can't be used.
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(XORR_WIFI_SSID, XORR_WIFI_PASS);
+    for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+    if (WiFi.status() == WL_CONNECTED) {
+#if defined(XORR_BACKEND_URL) && defined(XORR_PAD_TOKEN)
+      if (validUrl(XORR_BACKEND_URL)) s.set(XORR_BACKEND_URL, XORR_PAD_TOKEN);
+#endif
+      return true;
+    }
+#endif
     _wm.setDebugOutput(false);
     _url=new WiFiManagerParameter("url", "Backend URL (http://LAN:port or https://machine.ts.net)",s.backendUrl,120);
     _token=new WiFiManagerParameter("token", "Pad token",s.padToken,90);

@@ -51,6 +51,9 @@
 #include "health.h"
 #include "tilt-guard.h"
 #include "journal.h"
+// The secure ready/config path runs HTTP + TLS client, ChaCha decrypt and every settings handler on the
+// loop task; the default 8 KB stack overflows there on hardware (panic reset right after pairing).
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 Factory factory;
 xorr::FactoryReset factoryReset;
@@ -169,6 +172,12 @@ bool usbDebugAllowed() {
   return usbDebugGate.check(padlink.secureReady(), padlink.active() == PadLink::USB,
                             padlink.connectionEpoch());
 }
+#ifdef XORR_BENCH
+void benchLog(const char *fmt, ...) {
+  char b[240]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+  telnet.logf("%s", b);
+}
+#endif
 void onPadMessage(JsonVariantConst d) {
   if (factory.active || factoryReset.active) return;
   tradeJournal.message(d,padlink.secureReady(),pad);
@@ -260,6 +269,9 @@ void onPadMessage(JsonVariantConst d) {
     if(!killSwitch.killed)pad.flatten=xorr::Flatten();
     showKillState();
   } else if(type=="keymap") {
+#ifdef XORR_FORCE_LEGACY
+    return;  // bench build keeps the built-in key layout
+#endif
     uint32_t previousRevision=keymapRevision;
     bool ok=applyKeymap(d);
     JsonDocument ack;ack["type"]="keymap_state";ack["revision"]=d["revision"];ack["ok"]=ok;padlink.send(ack);
@@ -704,8 +716,16 @@ bool talkKeyHeldAtBoot() {
 
 // ── lifecycle ────────────────────────────────────────────────────────────────
 void setup() {
+#ifdef XORR_BENCH
+  // Keep Wi-Fi TX buffers in internal RAM. The default dynamic+PSRAM-cached TX buffers crashed the Wi-Fi
+  // driver on this S3 (ppCalTxAMPDULength / rcReachRetryLimit LoadProhibited) under steady desk traffic.
+  WiFi.useStaticBuffers(true);
+#endif
   telnet.debugAllowed = usbDebugAllowed;
   if (XORR_RELEASE) esp_log_level_set("*", ESP_LOG_NONE);
+  // Desk frames (pair, ready, keymap, ticks) are longer than the 256-byte default USB CDC RX buffer, and
+  // the loop is busy drawing between reads: the tail of a frame was dropped and USB pairing never answered.
+  Serial.setRxBufferSize(8192);
   Serial.begin(115200);
   uint32_t s = millis(); while (!Serial && millis() - s < 1200) {}
   led(0, 0, 60);                        // blue = booting
@@ -783,7 +803,11 @@ void setup() {
                    (pad.armed ? "Armed, " : "Trading is stopped, ") +
                    pad.market + " in hand." +
                    (pad.remembers ? "" : " Memory is wiped — it will refuse anything but the smallest trade.");
+#ifdef XORR_BENCH
+    audio.beep(1320, 40);   // bench build: no spoken greeting (a speech burst on USB power can brown the board out)
+#else
     if (!net.speak(hello, audio)) audio.beep(1320, 120);
+#endif
   } else {
     if (!XORR_RELEASE) Serial.println("!! backend not reachable — check the URL in the portal (reset-wifi to change)");
     audio.beep(880, 60); audio.beep(660, 120);   // fell-back chime
@@ -997,7 +1021,11 @@ void loop() {
     }
   }
   pad.knobMode=knobControl.name();pad.knobValue=knobControl.values[knobControl.mode];
+#ifdef XORR_BENCH
+  pad.pairCode = "";  // bench build: no pairing screen
+#else
   pad.pairCode = padlink.secureReady() && !padlink.blePairing ? "" : padlink.identity.code;
+#endif
   pad.pairQr = padlink.identity.qr();
   if(!XORR_RELEASE && WiFi.isConnected() && !telnetStarted){telnet.begin(TELNET_PORT);telnet.onCommand(onTelnetCommand);telnetStarted=true;}
   static uint32_t tickScreen=0;

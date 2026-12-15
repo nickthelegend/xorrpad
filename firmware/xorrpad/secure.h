@@ -69,6 +69,9 @@ public:
     device = id;
     snprintf(c, sizeof c, "%06lu", (unsigned long)(esp_random() % 1000000));
     code = c;
+#ifdef XORR_BENCH_PAIR_CODE
+    code = XORR_BENCH_PAIR_CODE;  // bench build: fixed code so the desk pairs on its own
+#endif
     ok = true;
     return true;
   }

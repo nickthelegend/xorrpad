@@ -10,7 +10,11 @@
 // Record and playback are sequential in hold-to-talk, so they never fight.
 class Audio {
 public:
+#ifdef XORR_BENCH_VOLUME
+  int volume = XORR_BENCH_VOLUME;
+#else
   int volume = 80;
+#endif
   xorr::SoundOptions sounds;
   std::function<void(xorr::Chime)> onChime;
   xorr::Chime active=xorr::Chime::Accept;
@@ -22,7 +26,11 @@ public:
     if(configured && next.volume==sounds.volume && next.mute==sounds.mute && next.knobTick==sounds.knobTick && next.quietStart==sounds.quietStart && next.quietEnd==sounds.quietEnd && volume==next.volume)return true;
     if(persist){String raw;serializeJson(d,raw);Preferences p;if(!p.begin("xorrsound",false))return false;
       bool ok=p.putString("settings",raw)==raw.length();p.end();if(!ok)return false;}
-    sounds=next;volume=next.volume;playing=false;configured=true;return true;
+    sounds=next;volume=next.volume;
+#ifdef XORR_BENCH_VOLUME
+    if(volume>XORR_BENCH_VOLUME)volume=XORR_BENCH_VOLUME;
+#endif
+    playing=false;configured=true;return true;
   }
   I2SClass mic;
   I2SClass spk;
@@ -88,7 +96,11 @@ public:
     uint32_t n = (AUDIO_SAMPLE_RATE * ms) / 1000;
     for (uint32_t i = 0; i < n; i++) {
       float t = (float)i / AUDIO_SAMPLE_RATE;
+#ifdef XORR_BENCH_VOLUME
+      int16_t s = (int16_t)(amp * XORR_BENCH_VOLUME / 100 * sinf(2.0f * PI * hz * t));
+#else
       int16_t s = (int16_t)(amp * sinf(2.0f * PI * hz * t));
+#endif
       writeSpk(&s, 1);
     }
   }

@@ -262,7 +262,8 @@ export class PadLink extends EventEmitter {
             s.live?.abort();
             peer.streams.delete(id);
           }
-        if (now - peer.last >= 15000)
+        // A Wi-Fi pad polls over HTTP and backs off after failures, so its gaps run longer than a socket's.
+        if (now - peer.last >= (peer.httpDevice ? 60000 : 15000))
           this.remove(peer);
         else if (peer.device) {
           if (peer.secure && peer.verified) this.send(peer, { type: "ping" });
@@ -1182,7 +1183,14 @@ export class PadLink extends EventEmitter {
   }
   async ingress(p, m) {
     if (!this.peers.has(p)) return;
+    // Any frame proves the link is alive. Without this, a Wi-Fi pad that is still pairing (no encrypted frame yet)
+    // ages past maintain()'s 15 s cut-off and is dropped between our pair challenge and its proof.
+    if (!p.secure) p.last = Date.now();
     if (p.secure && m.v !== 2) throw Error("encrypted frame required");
+    // The pad keeps announcing itself every 5 s until it opens the desk's "ready". Over Wi-Fi polling that hello
+    // can land between its pair proof and our ready: ignore it while the fresh handshake (< 10 s) completes,
+    // instead of failing it as a bad encrypted frame and dropping the peer mid-pairing.
+    if (m.v === 2 && m.type === "hello" && p.secure && !p.verified && Date.now() - p.handshake?.at < 10000) return;
     if (m.v === 2) {
       if (m.type === "hello" && (!p.secure ||
           (!p.verified && Date.now() - p.handshake?.at >= 10000))) {

@@ -1,4 +1,7 @@
 #pragma once
+#ifdef XORR_BENCH
+void benchLog(const char *fmt, ...);
+#endif
 #include <ArduinoJson.h>
 #ifndef CONFIG_BT_NIMBLE_SM_SC_ONLY
 #define CONFIG_BT_NIMBLE_SM_SC_ONLY 1
@@ -50,6 +53,12 @@ public:
     Preferences cfg;
     cfg.begin("xorrv2", true);
     legacy = cfg.getBool("legacy", false);
+#ifdef XORR_BENCH
+    legacy = false;  // bench build: always the secure v2 link
+#endif
+#ifdef XORR_FORCE_LEGACY
+    legacy = true;  // bench build: token-authenticated v1 link, no pairing handshake
+#endif
     cfg.end();
     _settings = settings;
     _handler = handler;
@@ -59,6 +68,12 @@ public:
     snprintf(id, sizeof id, "%08lx", (unsigned long)esp_random());
     _boot = id;
     _queue = xQueueCreate(32, sizeof(Packet));
+#ifdef XORR_BENCH
+    // Bench build is Wi-Fi only. With the BLE controller up, coexistence time-slicing made Wi-Fi RTS/CTS
+    // time out and the S3 Wi-Fi driver crashed in rcReachRetryLimit (LoadProhibited). Release BLE entirely.
+    NimBLEDevice::deinit(true);
+    return;
+#endif
     NimBLEDevice::setMTU(247);
     NimBLEDevice::setSecurityAuth(true, true, true);
     NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
@@ -167,8 +182,13 @@ public:
     return false;
   }
   void tick() {
+#ifdef XORR_BENCH
+    if (!identity.ok)  // bench: no BLE server (Wi-Fi only)
+      return;
+#else
     if (!_server || !identity.ok)
       return;
+#endif
     Transport chosen = active();
     if (chosen != _previous) {
       _out = "";
@@ -191,7 +211,7 @@ public:
     while (_queue && xQueueReceive(_queue, &p, 0) == pdTRUE)
       for (size_t i = 0; i < p.n; i++)
         feed(BLE, p.data[i]);
-    if (!_server->getConnectedCount()) {
+    if (!_server || !_server->getConnectedCount()) {
       _subscribed = false;
       _subscribeRequested = false;
       blePairing = false;
@@ -232,6 +252,10 @@ public:
           old["type"] = "hello";
           old["device"] = identity.device;
           old["fw"] = "1.0.0";
+#ifdef XORR_FORCE_LEGACY
+          old["reset"] = (int)esp_reset_reason();  // bench: why the pad last restarted
+          old["up"] = millis() / 1000;
+#endif
           String legacyLine;
           serializeJson(old, legacyLine);
           write(via, legacyLine + '\n');
@@ -250,6 +274,10 @@ public:
         doc["pk"] = secure::hex(identity.epub, 32);
         doc["xpk"] = secure::hex(identity.xpub, 32);
         doc["nonce"] = _sessions[i].nonce();
+#ifdef XORR_BENCH
+        doc["reset"] = (int)esp_reset_reason();
+        doc["up"] = millis() / 1000;
+#endif
         write(via, secure::line(doc, via == USB));
       }
     }
@@ -284,9 +312,14 @@ public:
         _out = "";
         if (http.POST(body) == 200) {
           String reply = http.getString();
+          // Close the socket before handling the reply: handlers write flash (NVS), and keeping the
+          // connection open across that stall let lwIP free the same pbuf twice (tiT pbuf_free assert).
+          http.end();
           for (size_t i = 0; i < reply.length(); i++)
             feed(WIFI, reply[i]);
-          if (_seen[WIFI]) {
+          // A 200 before the session opens is the desk answering a pairing pad: keep polling fast, or the
+          // pair proof lands after the desk's 10 s challenge window and pairing over Wi-Fi never completes.
+          if (_seen[WIFI] || !_sessions[WIFI].established) {
             _wifiDelay = 1000;
             _wifiFailures = 0;
           } else
