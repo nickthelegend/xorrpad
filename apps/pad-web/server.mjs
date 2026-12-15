@@ -15,7 +15,7 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LLM } from "../../desk/main/llm.mjs";
-import { HostedPad, Limiter } from "../../desk/main/hosted-pad.mjs";
+import { HostedPad, Limiter, TOOL_COUNT } from "../../desk/main/hosted-pad.mjs";
 import { plainSpeech } from "../../desk/main/spoken.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -105,7 +105,7 @@ export function createPadServer({ env = process.env, llm, pad, limiter, deepgram
         return res.end(await readFile(path.join(HERE, "public", "fonts", `${font[1]}.woff2`)));
       }
       if (req.method === "GET" && p === "/pad/api/health")
-        return json(res, 200, { ok: true, keys: keys(), setup: setup(["anthropic", "deepgram"]), model, sessions: pad.sessions.size, maxAudioS: MAX_AUDIO_S, signing: false, wallet: null });
+        return json(res, 200, { ok: true, keys: keys(), setup: setup(["anthropic", "deepgram"]), model, tools: TOOL_COUNT, sessions: pad.sessions.size, maxAudioS: MAX_AUDIO_S, signing: false, wallet: null });
       if (req.method === "POST" && p === "/pad/api/session") {
         const ip = ipOf(req), mine = (sessionsPerIp.get(ip) || []).filter(id => pad.sessions.has(id));
         if (mine.length >= 8) pad.drop(mine.shift());

@@ -26,6 +26,7 @@ export const NO_WALLET = "This web pad has no wallet: the real pad's wallet is a
 export const VOICE_RULE = "\n\nThis reply is spoken aloud by the pad. Answer in at most three short sentences of plain speech: no markdown, no lists, no headings. Round prices to cents and name only the venues that matter. Still say plainly when something is a quote and not a fill.";
 export const WEB_RULE = `\n\nYou are answering on the web pad: a drawn xorrpad in a visitor's browser at XOR Live. It runs the pad's own tools on live data, but it has no wallet, no on-chain grant and no signing key. A trade ends at a real quote or a ticket: say "${WEB_SIGN}" and never call anything filled or placed. Alerts and armed strategies last only for this browser session. Do not use send_to_badge: the badge belongs to the pad's owner.`;
 export const MAX_ANSWER = 700;
+export const TOOL_COUNT = TOOLS.length;
 const json = v => JSON.stringify(v, (_k, x) => typeof x === "bigint" ? x.toString() : x);
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 
@@ -62,6 +63,8 @@ export function summarize(name, r) {
     case "pad_perp": return r.quote ? `${r.quote.side} ${r.quote.market} $${r.quote.collateralUsd} ${r.quote.leverage}x @ ${usd(r.quote.entryPrice)} · can't sign here` : short(r.detail || r, 100);
     case "pad_perp_when": return `armed ${r.side} ${r.market} $${r.usd} ${r.leverage}x when ${r.when}`;
     case "set_alert": return r.alert ? `alert ${r.alert.asset} ${r.alert.direction || ""} ${r.alert.level ?? r.alert.at ?? ""} · now ${usd(r.nowPrice)}` : short(r);
+    case "xor_record": return `${r.graded} calls graded · ${r.wins} won · ${r.losses} lost${Number.isFinite(r.pnlPct) ? ` · avg ${r.pnlPct.toFixed(2)}%` : ""}`;
+    case "trending": return `top: ${(r.pools || []).slice(0, 3).map(x => x.symbol).join(", ") || "none"} · Data by CoinGecko`;
     case "order_book": return (r.rows || []).filter(x => !x.error).slice(0, 2).map(x => `${x.name} ${x.spreadBps != null ? x.spreadBps.toFixed(1) + " bps" : ""}`).join(" · ") || short(r);
   }
   for (const k of ["say", "text", "note", "detail", "headline"]) if (typeof r[k] === "string") return short(r[k], 110);
@@ -221,6 +224,8 @@ export class HostedPad {
         return { signalId: id, signalState: proposal.verdict.action === "EXECUTE" ? `quote only: ${WEB_SIGN}` : "refused", signal: proposal.signal, verdict: proposal.verdict, routing: proposal.routing };
       }
       case "/portfolio": case "/pad/venue-owner": case "/pad/perp-positions": return { owner: null, wallet: null, note: NO_WALLET };
+      case "/pad": return { sizeUsd: s.sizeUsd };
+      case "/agent/settings": fail(`The spoken-confirm threshold is the owner's desk setting. The web pad signs nothing, so every trade here already stops at a quote: ${WEB_SIGN}`, 403);
       case "/perps/positions": {
         if (!q.authority) return { positions: [], note: NO_WALLET + " Give an owner address to read its Phoenix positions." };
         return { positions: await (await import("./chains/phoenix.mjs")).positions(q.authority, q), cluster: "mainnet-beta" };
@@ -263,13 +268,14 @@ export class HostedPad {
   }
 
   /** One tool call the way the desk would make it, with the web pad's refusals in front. */
-  async tool(s, name, args) {
+  async tool(s, name, args, transcript = []) {
     if (name === "send_to_badge") return { sent: false, error: "The web pad can't send to a badge: the badge belongs to the pad's owner and signs with their phone wallet." };
     const request = async (route, body) => {
       try { return await this.request(s, route, body); }
       catch (e) { throw Object.assign(new Error(e.message), { status: e.status }); }
     };
-    const out = await executeTool(name, args, { request, signals: s.signals });
+    // The transcript lets "turn it on" find the last backtest (s.backtestTrail keeps it across turns).
+    const out = await executeTool(name, args, { request, signals: s.signals, transcript: [...(s.backtestTrail || []), ...transcript] });
     // The desk's propose_trade answer is trimmed to the decision; the web pad also draws its ticket.
     if (name === "propose_trade" && out?.verdict?.action === "EXECUTE" && out.routing?.best)
       return { ...out, ticket: { title: `${out.signal.side} ${out.signal.symbol} $${out.verdict.sizeUsd}`, lines: [`${out.routing.best.venue} · ${out.routing.best.network}`, `price ${usd(out.routing.best.price)}`] } };
@@ -297,8 +303,11 @@ export class HostedPad {
           const t0 = Date.now(); let result;
           try {
             if (++calls > 10) throw new Error("tool call limit for one web turn reached");
-            result = await this.tool(s, call.name, call.arguments);
+            result = await this.tool(s, call.name, call.arguments, transcript);
           } catch (e) { result = { error: e.message }; }
+          if (call.name === "backtest" && !result?.error)
+            s.backtestTrail = [{ role: "assistant", content: "", toolCalls: [call] },
+              { role: "tool", name: call.name, toolCallId: call.id, content: json({ symbol: result.symbol, strategy: result.strategy, venue: result.venue, returnPct: result.returnPct, tradeCount: result.tradeCount }) }];
           if (result?.ticket) tickets.push(result.ticket);
           let content = json(result);
           if (content.length > 16_000) content = content.slice(0, 16_000) + "…(truncated)";

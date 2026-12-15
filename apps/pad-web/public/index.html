@@ -120,7 +120,7 @@
   </header>
 
   <h1>Hold MIC and talk to the pad.</h1>
-  <p class="lede">This is the xorrpad's own voice agent: the same <b>32 desk tools</b>, Claude Haiku, Deepgram Nova-3 to hear you and Aura to answer, on live data (Jupiter, Phoenix, Jupiter Perps, Pyth, CoinGecko through XOR Live). It has <b>no wallet and no signing key</b>, so a trade ends at a real quote and a ticket: on the real pad you'd hold YES; this web pad can't sign.</p>
+  <p class="lede">This is the xorrpad's own voice agent: the same <b id="toolCount">desk tools</b>, Claude Haiku, Deepgram Nova-3 to hear you and Aura to answer, on live data (Jupiter, Phoenix, Jupiter Perps, Pyth, CoinGecko through XOR Live). It has <b>no wallet and no signing key</b>, so a trade ends at a real quote and a ticket: on the real pad you'd hold YES; this web pad can't sign.</p>
 
   <div class="grid">
     <section aria-label="The xorrpad">
@@ -366,6 +366,7 @@
       health = await api("/pad/api/health");
       if (health.setup) { setStatus("bad", health.setup); show(`<div class="err">${esc(health.setup)}</div><div class="hint" style="margin-top:6px">The pad's agent can't answer until the server has its keys.</div>`); }
       else setStatus("on", `Agent ready · ${health.model}`);
+      if (health.tools) $("toolCount").textContent = `${health.tools} desk tools`;
       await session();
     } catch (e) { setStatus("bad", "Offline"); show(`<div class="err">Can't reach the web pad: ${esc(e.message)}</div>`); }
     setInterval(() => { if (sid && !document.hidden) api(`/pad/api/session/${sid}`).then(render).catch(() => {}); }, 15000);
