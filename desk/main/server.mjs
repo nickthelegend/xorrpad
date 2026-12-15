@@ -777,6 +777,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
           ...(body.source==="agent-proposal"?{source:body.source}:{}),
           ...(body.source==="pad-market-ticket" && kind==="predict"?{source:body.source,device:body.device}:{}),
           ...(body.reduceOnly===true?{reduceOnly:true,reducePct:body.reducePct,positionId:body.positionId,venue:body.venue}:{}),outcomeSide:kind==="predict"?side.toLowerCase():undefined,
+          ...(typeof body.marketName==="string" && body.marketName.trim()?{marketName:body.marketName.trim().slice(0,40)}:{}),
           sizeUsd:Number(body.size),leverage:Number(body.leverage ?? 1),reason:body.reason || "agent propose tool"};
         const proposal = await propose(sig,await mem.recallBrief());
         const queued = await signals.create(proposal);
@@ -1165,7 +1166,9 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       // Teach it its limits again. Without this a wipe is one-way until the
       // process restarts, so the demo could only ever be run once.
       if (url.pathname === "/memory/seed" && req.method === "POST") {
-        const limits = body.limits || CHAIN_LIMITS;
+        // allowExtra: extra allowlist entries on top of the chain defaults (the film rig adds the pm-AMM markets it made).
+        const extra = Array.isArray(body.allowExtra) ? body.allowExtra.filter(x => typeof x === "string" && x.length <= 80).slice(0, 20) : [];
+        const limits = body.limits || (extra.length ? { ...CHAIN_LIMITS, allow: [...CHAIN_LIMITS.allow, ...extra] } : CHAIN_LIMITS);
         await mem.setReference("risk/limits", limits);
         note(`re-taught: $${limits.max_trade_usd}/trade, $${limits.max_day_usd}/day`);
         return send(200, { limits });

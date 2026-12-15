@@ -128,6 +128,9 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.signalSize = trusted["size"] | String(d["sizeUsd"].as<float>(), 2);
     pad.signalPrice = trusted["price"] | "";
     pad.signalFee = trusted["fee"] | "";
+    // What the ticket trades, in words: the desk's title (an outcome market's name), else the signal's own symbol.
+    // Empty keeps the old behaviour (the market in hand).
+    pad.signalTitle = String(d["title"] | "").substring(0, 40);
   } else if (type == "tick" && !pad.pending) {
     // A live price tick (CoinGecko, via the desk) for the market in hand: move the price and the chart's last point
     // between pulses. `closes` (optional) replaces the whole window, as a pulse does; `roll` means a bucket closed, so

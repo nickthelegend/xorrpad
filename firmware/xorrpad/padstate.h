@@ -73,7 +73,7 @@ struct PadState {
   double knobValue=100;
   float rearmProgress = 0;
   bool killed=false,rearmRequested=false,holdRequired=false,listening=false,highContrast=false;
-  String fingerprint,signalSide,signalSize,signalPrice,signalFee,profile="Scalper",layer="Spot",pairCode,pairQr,errorCode,errorFix,reply;
+  String fingerprint,signalSide,signalSize,signalPrice,signalFee,signalTitle,profile="Scalper",layer="Spot",pairCode,pairQr,errorCode,errorFix,reply;
   uint8_t otaProgress=0;bool updating=false;float holdProgress=0;int waveform[32]={};
 
   String keyLabels[14];uint32_t keymapUntil=0;

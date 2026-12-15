@@ -99,10 +99,12 @@ const fund = async (who, sol, usdc, mints = [USDC]) => {
 };
 await fund(owner, 2, 50, [USDC, MUSDC]);
 const pm = PmAmmClient.fromProvider(new AnchorProvider(conn, new Wallet(trader), { commitment: "confirmed" }), new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"), MUSDC);
+const pmMarkets = [];
 for (const [name, bps] of [["SOL above 80 in 1h", 5600], ["BTC above 90k in 1h", 4300]])
-  await pm.send.createMarket({ name, durationSecs: 3600, initialPriceBps: bps, depositUsdc: 100 });
-// The operator's first-run step (the desk seeds remembered limits) and a $5 knob size, as keys-capture does.
-await api("/memory/seed", {}); await api("/size", { usd: 5 });
+  pmMarkets.push((await pm.send.createMarket({ name, durationSecs: 3600, initialPriceBps: bps, depositUsdc: 100 })).marketPda.toString());
+// The operator's first-run step (the desk seeds remembered limits, here plus the two pm-AMM markets this rig made,
+// so a spoken "BTC up" can fill on the fork) and a $5 knob size, as keys-capture does.
+await api("/memory/seed", { allowExtra: pmMarkets.flatMap(m => [`pmamm:${m}:yes`, `pmamm:${m}:no`]) }); await api("/size", { usd: 5 });
 // The desk's agent wallet (pays hired strategies), created through the desk's own route.
 // Keep the real pre-wallet response for the setup state on this disposable desk.
 const setupKey = pad.key("portfolio");

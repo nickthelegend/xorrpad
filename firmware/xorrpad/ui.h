@@ -358,7 +358,7 @@ void drawConfirm(const PadState &pad, const ChartState &ch) {
   header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
   // the title: side, market, size, as sent
   const String side = pad.signalReduceOnly ? String("Reduce") : lowerWord(fold(pad.signalSide));
-  const String rest = " " + fold(pad.market) + " \xC2\xB7 $" + pad.signalSize;
+  const String rest = " " + fold(pad.signalTitle.length() ? pad.signalTitle : pad.market) + " \xC2\xB7 $" + pad.signalSize;
   lv_obj_t *sl = label(S, &xp_inter_20, pad.signalReduceOnly ? XP_DOWN : sideColour(pad.signalSide), side, M, BAR + 6);
   const int sw = xp_height(sl) ? lv_obj_get_width(sl) : 0;
   const int room = W - 2 * M - sw - (pad.autoAccept ? 56 : 0);

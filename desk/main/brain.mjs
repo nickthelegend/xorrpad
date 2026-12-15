@@ -148,7 +148,7 @@ async function runIntent(i, ctx) {
         const { markets = [] } = await ctx.request("/pm/markets");
         const m = markets.filter(x => new RegExp(`\\b${i.asset}\\b`, "i").test(x.name || "") && (x.endTs * 1000 > Date.now() + 60000)).sort((a, b) => a.endTs - b.endTs)[0];
         if (!m) throw Error(`No open ${i.asset} prediction market on this fork`);
-        const p = await ctx.request("/signals", { kind: "predict", market: m.market, side: i.direction === "up" ? "yes" : "no", size: usd, source: "pad-predict", reason: `spoken: ${i.asset} ${i.direction}${i.window ? " in " + i.window : ""}` });
+        const p = await ctx.request("/signals", { kind: "predict", market: m.market, marketName: m.name, side: i.direction === "up" ? "yes" : "no", size: usd, source: "pad-predict", reason: `spoken: ${i.asset} ${i.direction}${i.window ? " in " + i.window : ""}` });
         if (p.verdict?.action !== "EXECUTE") throw Error(`Desk refused: ${(p.verdict?.why || []).at(-1) || p.verdict?.ruleId}`);
         return { ok: true, signalId: p.signalId, market: m.market, detail: `${i.asset} ${i.direction}: $${usd} on "${m.name}". Press YES on the pad to take it.` };
       }

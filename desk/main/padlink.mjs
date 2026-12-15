@@ -776,6 +776,9 @@ export class PadLink extends EventEmitter {
         remainingMs,
         autoAccept: !!v.autoAccept,
         market: s.symbol,
+        // The ticket's title in words (firmware shows it instead of the market in hand): an outcome market's name,
+        // else the symbol without its mint.
+        title: s.marketName || (String(s.symbol || "").startsWith("pmamm:") ? "Outcome" : String(s.symbol || "").split("@")[0]),
         side: s.side,
         sizeUsd: v.sizeUsd,
         reduceOnly:s.reduceOnly===true,
