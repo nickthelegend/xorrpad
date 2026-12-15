@@ -1,6 +1,8 @@
 # XORR on the Breakpoint badge
 
-Trade tokenized stocks, SOL and memecoins on Solana mainnet from the Breakpoint 2026 badge.
+Trade tokenized stocks, SOL and memecoins on Solana from the Breakpoint 2026 badge. The server builds mainnet
+transactions; every fill so far was made on a local validator holding copies of mainnet's accounts (see Tests), and a
+first real-badge mainnet trade waits on a claimed badge.
 Pick a market, pick buy or sell and a dollar amount, then scan the badge's QR code with Phantom or
 Solflare. Your wallet signs a real Jupiter swap. The badge watches the chain, lights up when the
 swap fills, and checks the signature with its own RPC.
@@ -95,7 +97,7 @@ rpc getSignatureStatuses (badge's own RPC) ─▶ "Confirmed on mainnet"
 
 - **Buys** pay with USDC when the wallet has enough, otherwise with SOL. It always keeps 0.015 SOL for fees.
 - **Sells** go to USDC. They sell at most what the wallet holds.
-- **Amounts** are $1, 2, 5, 10, 25, 50 or 100. The server refuses anything else.
+- **Amounts** are any whole dollar from $1 to $100 (`MAX_USD`), or "all" on a sell. The server refuses anything else.
 - **The wallet sees one signer (itself).** It also sees the exact amounts in the Solana Pay message and its own simulation.
 - **Taking an order:** the first wallet that scans an order owns it, and a second wallet is refused.
 - **Order lifetime:** orders expire after 5 minutes.
@@ -120,13 +122,14 @@ Prices come live from Jupiter's price API. Routes come from Jupiter's Swap API (
 
 ## Tests
 
-| Suite | Command | Result (2026-12-11) |
+| Suite | Command | Result (2026-12-15) |
 |---|---|---|
 | Unit: badge signature check, formatting, market table, XOR routes when XOR Live is down | `cd server && bun test test/unit` | 12 / 12 pass |
 | Live mainnet: real prices, real wallets found on chain, every transaction the wallet would get simulated by a mainnet node (nothing spent) | `cd server && SOLANA_RPC_URL=… bun run test:live` | 8 / 8 pass |
 | Typecheck | `cd server && bunx tsc --noEmit -p .` | clean |
 | **End to end on a simulated badge** (below) | `cd server && SOLANA_RPC_URL=… SOLANA_TEST_VALIDATOR=… bun run test:sim` | 14 / 14 pass |
-| Badge app on the official Solana OS 2.5.1 emulator | console `lua put` and `lua run` | every screen drawn (chart on the real canvas), 56 KB of Lua heap |
+| The 1.1 features against the hosted XOR Live (Trending buy to the QR, a real backtest, XOR's record, a pad handoff, an alert that buys, a mesh call) | `cd server && XOR_LIVE_URL=… XOR_FILL_TOKEN=… bun test test/sim/features.live.test.ts` | 6 / 6 pass |
+| Badge app on the official Solana OS 2.5.1 emulator | console `lua put` and `lua run` | 1.0.0, Dec 11: every screen drawn (chart on the real canvas), 56 KB of Lua heap. Dec 15: installed next to every built-in app, boots to "Badge not claimed" without a claimed badge. 1.1.0: files uploaded and hash-checked on Dec 15, not yet run there |
 
 The live suite covers:
 - a $5 USDC to TSLAx buy, which carries the reference and memo and simulates with `err: null`;

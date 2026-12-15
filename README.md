@@ -16,24 +16,6 @@ a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 
-## Perps & Prediction Markets entry (Dec 8)
-
-**Pitch video (2:10):** [Google Drive](https://drive.google.com/file/d/11yu1-iU9lCIyYMCSTIH1giNF9AvxggIo/view?usp=drivesdk). The first 22 s are a story intro (AI video and a CAD render); the rest is the live product.
-Recorded Dec 8 with the film rig; every shot is labelled live, mainnet simulation or local fork.
-
-- **BOOK** reads the live Imperial and Phoenix top of book for the market in hand (Solana mainnet, read-only).
-- **MIC**: ask "what is the SOL book looking like?" and the desk answers aloud from that live book
-  (`desk/main/voice.mjs`; Deepgram Nova-3 hears it, Claude Haiku answers, Deepgram Aura speaks; local Whisper and
-  Chatterbox when no Deepgram key is set).
-- **Perps and predictions from the pad**: Jupiter Perps and Jupiter Prediction simulated on mainnet
-  ([Dec 8 simulations](docs/proof/pad-perps-mainnet-2026-12-08.json)); Phoenix and XORR Markets fills are local-fork tests.
-- **Trade by voice and strategy on the pad's own key**: "go long SOL on Jupiter Perps, fifteen dollars at two x" puts
-  the order on the pad; "if SOL drops below 59, short fifteen dollars at two x" arms a trigger on Jupiter's mark price
-  that chimes the pad when it fires. Nothing signs until you hold YES (`desk/main/pad-voice-perps.mjs`,
-  `desk/test/pad-voice-perps.live.test.mjs`). The key is generated on the pad and never leaves it.
-- Film, stills and proof files: [Drive folder](https://drive.google.com/drive/folders/1c58rpyxruZaNMjbhzg1eEn5ukKZZaIk8).
-- Form: [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md). Real-money mainnet run: [docs/NICK.md](docs/NICK.md) (waits on funding).
-
 ## Long Tail entry (Dec 15): XOR Live, one agent on two pieces of hardware
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** New from Dec 15, 2026.
@@ -67,16 +49,16 @@ How XOR decides, end to end:
 
 | Piece | Where | Tests |
 |---|---|---|
-| XOR Live (agent, WebSocket, Deepgram, page) | [`apps/xor-live`](apps/xor-live), contract [`docs/xor-live/CONTRACT.md`](docs/xor-live/CONTRACT.md) | 3 unit + 1 live against the hosted agent (`npm test`, `npm run test:live`) |
+| XOR Live (agent, WebSocket, Deepgram, page) | [`apps/xor-live`](apps/xor-live), contract [`docs/xor-live/CONTRACT.md`](docs/xor-live/CONTRACT.md) | 9: agent 3 unit + 1 live, badge API 4 unit + 1 live against the hosted agent (`npm test`, `npm run test:live`) |
 | Desk follows XOR Live → pad | [`desk/main/longtail/xorlive.mjs`](desk/main/longtail/xorlive.mjs), `LongTail.adopt` | `desk/test/longtail.test.mjs` 5/5 |
-| Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; the XOR sim suite (`test/sim/xor.fork.test.ts`) runs when XOR has an open call |
-| Pad voice agent (hold MIC: 32 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 29/29 desk agent tests; 7/7 spoken turns on the fork rig (Dec 15) |
+| Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; 6 newer flows against the hosted XOR Live (`test/sim/features.live.test.ts`); the XOR sim suite (`test/sim/xor.fork.test.ts`) runs only while XOR has an open call |
+| Pad voice agent (hold MIC: 33 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 28 desk agent tests (3 skip without keys); 7/7 spoken turns on the fork rig (Dec 15) |
 | Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
 
 ### Hold MIC on the pad: one voice agent for everything
 
 Hold MIC (or the knob) and speak. Deepgram Nova-3 hears it, Claude Haiku answers with the desk's tools, and Deepgram
-Aura speaks the answer on the pad. The agent has 32 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
+Aura speaks the answer on the pad. The agent has 33 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
 
 | Say | Tools it uses |
 |---|---|
@@ -102,10 +84,10 @@ http://127.0.0.1:8790 (or `docker build -f apps/xor-live/Dockerfile .` from the 
 
 ![XOR Live](docs/xor-live/screens/xor-live-1440.png)
 
-## New since Dec 1: XOR reads the long tail (CoinGecko × Solana)
+## How XOR started (Dec 7): the long-tail scout (CoinGecko × Solana)
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** This feature is new, built from Dec 7, 2026 and
-> separate from the v1 pad below. **Live demo (read-only): https://xorrpad-longtail.vercel.app**.
+> separate from the v1 pad below. **The Dec 7 scout's read-only demo: https://xorrpad-longtail.vercel.app** (cached scans; XOR Live above is the current agent).
 > It lives in [`desk/main/longtail/`](desk/main/longtail) and the desk's **Long tail** tab,
 > and the pad's **TAIL** key triggers it. Data by [CoinGecko](https://www.coingecko.com/en/api).
 
@@ -227,6 +209,24 @@ Each proof records what XOR read, every pool's checks, the pick, the decision an
   - The pad's BOOK key.
 - **XOR demo:** a shareable guest link to talk to the agent and take its calls ([proof](docs/proof/guest-demo-fork.json)).
 - **Downloadable strategy files** and the [trader.dev MCP importer](docs/venues/TRADER-DEV-MCP.md) ([proof](docs/proof/strategy-files-fork.json)).
+
+## Perps & Prediction Markets entry (Dec 8)
+
+**Pitch video (2:10):** [Google Drive](https://drive.google.com/file/d/11yu1-iU9lCIyYMCSTIH1giNF9AvxggIo/view?usp=drivesdk). The first 22 s are a story intro (AI video and a CAD render); the rest is the live product.
+Recorded Dec 8 with the film rig; every shot is labelled live, mainnet simulation or local fork.
+
+- **BOOK** reads the live Imperial and Phoenix top of book for the market in hand (Solana mainnet, read-only).
+- **MIC**: ask "what is the SOL book looking like?" and the desk answers aloud from that live book
+  (`desk/main/voice.mjs`; Deepgram Nova-3 hears it, Claude Haiku answers, Deepgram Aura speaks; local Whisper and
+  Chatterbox when no Deepgram key is set).
+- **Perps and predictions from the pad**: Jupiter Perps and Jupiter Prediction simulated on mainnet
+  ([Dec 8 simulations](docs/proof/pad-perps-mainnet-2026-12-08.json)); Phoenix and XORR Markets fills are local-fork tests.
+- **Trade by voice and strategy on the pad's own key**: "go long SOL on Jupiter Perps, fifteen dollars at two x" puts
+  the order on the pad; "if SOL drops below 59, short fifteen dollars at two x" arms a trigger on Jupiter's mark price
+  that chimes the pad when it fires. Nothing signs until you hold YES (`desk/main/pad-voice-perps.mjs`,
+  `desk/test/pad-voice-perps.live.test.mjs`). The key is generated on the pad and never leaves it.
+- Film, stills and proof files: [Drive folder](https://drive.google.com/drive/folders/1c58rpyxruZaNMjbhzg1eEn5ukKZZaIk8).
+- Form: [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md). Real-money mainnet run: [docs/NICK.md](docs/NICK.md) (waits on funding).
 
 ## xorrpad v1 is open source (MIT)
 
@@ -755,8 +755,9 @@ wait for Nick's funded `tools/mainnet/go.sh` (real money: Nick's call).
 
 ## Prior work and what is new (disclosure)
 
-The event page says only "Launches Dec 1, 2026" and "One week to build", with no rule on earlier
-code. Everything below existed **before Dec 1** and is listed so judges can separate it:
+The Long Tail listing allows an existing project only with a new feature built from Dec 1, 2026, described in the
+README. That feature is **XOR Live** and everything it runs on, all built from Dec 7 (listed after the table). Everything
+in the table existed **before Dec 1** and is listed so judges can separate it:
 
 | When | Commits | What |
 |---|---|---|
@@ -767,7 +768,16 @@ code. Everything below existed **before Dec 1** and is listed so judges can sepa
 | 2026-11-27/28 | `e818e15` … `3f845c5` | Local-fork rehearsal (real pm-AMM and Meteora DLMM programs), the first end-to-end fills through the session wallet, open → read back → close for predictions and memes from the pad, `:close` key for outcome positions, sells capped to on-chain holdings, a fix so pad-approved pm-AMM trades can execute at all, fresh reads for signing and read-back, local Chatterbox speech for auto-accept announcements |
 | 2026-11-28 | `53e74e7` … (this change) | Autopilot: the XORR grant program (on-chain caps, markets, expiry; vault the agent cannot withdraw from), the pad decoding and signing grants and revokes, a Claude Haiku agent that trades alone inside the grant with visible tool calls, the Autopilot tab, an `autopilot` pad key, KILL stops it, 14-step adversarial chain proof and the pad → agent → chain → revoke proof on a local fork |
 
-Work done during the event window (Dec 1 onward) will be listed here with its own commit range.
+**Built from Dec 1 (the event window):**
+
+| When | Commits | What |
+|---|---|---|
+| Dec 1–8 | `928558e` … (Dec 1–4, Dec 8) | Pad screens and keys, perps and prediction work for the separate Perps & Prediction Markets entry (not part of the Long Tail entry) |
+| Dec 7 | `a36d4a9`, `16c0ca1` and the commits after them in `desk/main/longtail/` | The long-tail scout: CoinGecko on-chain client, rule screen, Jupiter one-hop route, the TAIL key, the read-only demo (`apps/longtail-demo`) |
+| Dec 11 | the badge app's own history, kept under `badge/` by the subtree merge `2e25208` | XORR on the Breakpoint badge: Lua app, Solana Pay orders, badge server, simulator |
+| Dec 15 | `a95588b` … `926915e` and later | **XOR Live**: the hosted agent on CoinGecko's REST and live trade stream (WebSocket), Claude's decisions, Deepgram voice, the badge's XOR tab and its 1.1 features, the pad's voice agent tools for XOR, pad → badge handoff, record, trending, backtests |
+
+`git log --since=2026-12-01 -- apps/xor-live desk/main/longtail badge` lists every one of them.
 
 ## Hackathon: Solana Perps & Prediction Markets
 

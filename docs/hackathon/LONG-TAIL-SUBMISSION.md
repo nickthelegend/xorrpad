@@ -39,7 +39,7 @@ XOR Live is one hosted agent, with two pieces of hardware as its hands:
   up on the badge to sign. Installing it from the badge store keeps Solana OS's built-in apps (checked in the
   official Solana OS 2.5.1 emulator: XORR under Apps, every built-in app still in the launcher; see `badge/README.md`).
 
-On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 32 desk tools, Aura out). Ask what XOR is
+On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 33 desk tools, Aura out). Ask what XOR is
 watching, change your trade size, backtest strategies on real history, arm "short SOL below $50", set buy-the-dip
 rules, start strategy bots, take Jupiter Prediction's 15-minute BTC rounds, or just buy. Nothing signs without you: a
 trade is a ticket you hold YES on, or runs inside the on-chain grant you signed on the pad.
@@ -71,7 +71,7 @@ funnel. Data by CoinGecko.
 |---|---|
 | GitHub (public) | `https://github.com/nickthelegend/xorrpad` (README → "Long Tail entry (Dec 15)") |
 | Live app / demo URL | **https://xor-live.201-18-198-162.sslip.io**: the hosted agent. Live tape from CoinGecko's WebSocket, XOR's current call or last pass with its reason, every decision with its tool calls, positions with their network label, Ask XOR (voice) |
-| Video (≤ 3 min) | 2:58 cut (`tools/film/xor-live-cut.py`): hosted XOR Live tape and decisions (LIVE), the badge app taking XOR's signal and filling a TSLAx buy on a local copy of mainnet (SIM), four spoken turns with the pad agent (FORK). Every scene is labelled with where it ran. **Nick uploads it** and pastes the link |
+| Video (≤ 3 min) | 2:58 cut (`tools/film/xor-live-cut.py`): hosted XOR Live tape and decisions (LIVE), the badge app showing XOR's latest decision (a pass on BASILISK, with its reason), then a TSLAx buy from its Stocks tab filled on a local copy of mainnet (SIM), four spoken turns with the pad agent (FORK). Every scene is labelled with where it ran. **Nick uploads it** and pastes the link |
 | Setup | README → "Long Tail entry" → Run XOR Live locally; [`apps/xor-live/.env.example`](../../apps/xor-live/.env.example); the badge server in [`badge/README.md`](../../badge/README.md) |
 
 ## Screenshots (2–4)
@@ -108,8 +108,8 @@ appears on the live page, on the badge's XOR tab and in the desk's Long tail tab
 | `badge/server` unit | 12/12 |
 | `badge/server` simulated badge trading on a local copy of mainnet | 14/14 |
 | `badge/server/test/sim/features.live.test.ts`: the badge app against the hosted XOR Live (Trending buy by mint to the QR, a real SOL backtest, XOR's record, a pad handoff taken and cleared, an alert that buys, a call shared over the mesh) | 6/6 |
-| `apps/xor-live` badge API (record, trending, strategies, backtest, handoff, sell fills) | 7/7 |
-| `desk` agent tools (`agent.test.mjs`, `agent.http.test.mjs`, `backtest.test.mjs`, `strategy-voice.test.mjs`) | 29/29 |
+| `apps/xor-live` badge API (record, trending, strategies, backtest, handoff, sell fills): 4 unit + 1 live | 5/5 |
+| `desk` agent tools (`agent.test.mjs`, `agent.http.test.mjs`, `backtest.test.mjs`, `strategy-voice.test.mjs`) | 28 (25 pass, 3 skip without keys) |
 | Pad voice agent, live on the fork rig (`tools/film/voice-pad.sh`): 7 spoken turns via Deepgram → Claude Haiku → Aura | 7/7 answered from tools: size set, XOR Live read, month backtest (15 trades), SOL short trigger armed, BTC 15-min round routed (refused: pad wallet has no mainnet USDC), BONK dip rule, $10 BONK bought inside the grant (fork tx `3Kos58e…`) |
 | `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | Runs only while XOR has an open call; not yet run to completion |
 

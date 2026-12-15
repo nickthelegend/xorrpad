@@ -1,3 +1,19 @@
+# Long Tail entry: XOR Live, the badge and the pad voice agent (2026-12-15)
+
+| Suite | Command | Result |
+|---|---|---|
+| XOR Live agent + badge API (record, trending, strategies, backtest, handoff, sell fills) | `cd apps/xor-live && npm test && npm run test:live` | 9: 7 unit + 2 live against the hosted agent, pass |
+| Desk follows XOR Live → pad | `node --test desk/test/longtail.test.mjs` | 5 / 5 |
+| Desk agent tools (33 tools) | `node --test desk/test/agent.test.mjs desk/test/agent.http.test.mjs desk/test/backtest.test.mjs desk/test/strategy-voice.test.mjs` | 28: 25 pass, 3 skip without keys |
+| Pad voice agent on the fork rig (`tools/film/voice-pad.sh`) | Deepgram → Claude Haiku → Aura, 7 spoken turns | 7 / 7 answered from tools |
+| Badge server unit | `cd badge/server && bun test test/unit` | 12 / 12 |
+| Badge app end to end on a simulated badge, local validator with mainnet route copies | `cd badge/server && bun run test:sim` | 14 / 14 |
+| Badge 1.1 features against the hosted XOR Live | `cd badge/server && bun test test/sim/features.live.test.ts` | 6 / 6 |
+| XOR's call → badge QR → wallet → fill → reported (`badge/server/test/sim/xor.fork.test.ts`) | needs an open XOR call | not yet run to completion |
+
+No mainnet money moved in any of these. Fills are on a local fork or a local validator and are reported to XOR Live as
+`fork` / `sim`.
+
 # Pad market rehearsals
 
 ## Haiku and pad voice
