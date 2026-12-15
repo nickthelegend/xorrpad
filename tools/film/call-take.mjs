@@ -77,6 +77,9 @@ const { Memory } = await import("../../desk/main/memory.mjs");
 const { CrewPadSimulator } = await import("../padsim/crew.mjs");
 const mem = new Memory({ db: path.join(work, "memory.db") }), server = createServer(mem);
 const pad = new CrewPadSimulator({ device: "xorrpad-calls", serial: true });
+// The crew pad has no session wallet. It answers the desk's session-status read with no venue key, so a Jupiter Perps
+// ticket uses the public simulation owner (JUPPERPS_AUTHORITY, as in desk/test/pad-jupiter-sim.test.mjs). Nothing signs.
+pad.on("message", m => { if (m?.type === "session_status") pad.send({ type: "session_state", requestId: m.requestId, ok: true, configured: false }); });
 pad.firmware = "4.0.0";
 const inbox = [], seen = [];
 pad.on("message", m => { inbox.push(m); seen.push({ at: Date.now(), m }); });
@@ -154,7 +157,8 @@ try {
     console.log(`call-take: chart ${ticks.length} ticks, ${proof.chart.distinctPrices} distinct prices`);
     proof.chart.warmMinutes = +((Date.now() - startedAt) / 60000).toFixed(1); proof.chart.stream = stream;
   };
-  if (!chartWarmMs) await recordChart();
+  if (!chartSec) chartDone = true;
+  else if (!chartWarmMs) await recordChart();
   else console.log(`call-take: chart after ${chartWarmMs / 60000} min of live CoinGecko (${new Date(startedAt + chartWarmMs).toISOString()})`);
 
   const todo = [...answers], handled = new Set();
@@ -168,7 +172,8 @@ try {
     if (!rec) break;
     handled.add(rec.id);
     const callInfo = server.callDesk.calls.get(rec.id);
-    const answer = todo.find(a => a === "skip" || rec.symbol === "SOL");
+    // Every call takes the next answer: SOL fills on the Phoenix fork, BTC / ETH go to the Jupiter Perps ticket (mainnet simulation).
+    const answer = todo[0];
     if (!answer) { console.log(`call-take: ${rec.headline} (${rec.symbol}) left to expire: the fork fills SOL only and ${todo.join("/")} remain`); proof.unanswered.push({ call: callInfo && server.callDesk.view(callInfo), why: "the fork trades SOL only; no skip left to give" }); continue; }
     todo.splice(todo.indexOf(answer), 1); n++;
     const d = path.join(out, `call-${n}-${answer}`); await mkdir(d, { recursive: true }); const s = segment(d);
@@ -194,14 +199,32 @@ try {
       if (!review?.ok) throw Error("no clear-sign review: " + JSON.stringify(review));
       s.mark("review");
       const rows = review.reviewRows, sel = Math.max(0, rows.findIndex(r => r.startsWith("Desk quote:")));
-      await call({ cmd: "review", rows, reviewed: true, heldMs: 0, selected: sel, localFork: true, remainingMs: review.remainingMs, fingerprint: review.fingerprint });
+      const sim = next.venue === "Jupiter Perps";
+      await call({ cmd: "review", rows, reviewed: true, heldMs: 0, selected: sel, localFork: !sim, remainingMs: review.remainingMs, fingerprint: review.fingerprint });
       await s.run(1.5, "04-review.png");
-      for (let i = 1; i <= 24; i++) { await call({ cmd: "review", rows, reviewed: true, heldMs: Math.round(3800 * i / 24), selected: sel, localFork: true, remainingMs: review.remainingMs, fingerprint: review.fingerprint }); await s.frame(i === 18 ? "05-hold-yes.png" : null); }
-      const approval = await pad.approveCrew({ reviewed: true, heldMs: 800 });
+      for (let i = 1; i <= 24; i++) { await call({ cmd: "review", rows, reviewed: true, heldMs: Math.round(3800 * i / 24), selected: sel, localFork: !sim, remainingMs: review.remainingMs, fingerprint: review.fingerprint }); await s.frame(i === 18 ? "05-hold-yes.png" : null); }
+      let approval;
+      if (sim) {
+        // A simulation review: the native crew driver approves the reviewed message, and the pad answers clear_approval
+        // (what the firmware sends for a review that signs nothing). The desk then simulates on mainnet and sends nothing.
+        const r = await pad.driver.call({ command: "approve", reviewed: true, heldMs: 800 });
+        if (!r.ok || r.messageHash !== review.messageHash) throw Error("native review approval refused: " + JSON.stringify(r));
+        pad.send({ type: "clear_approval", signalId: pad.crewSignal, messageHash: review.messageHash, fingerprint: review.fingerprint, accepted: true, blind: false, heldMs: 800 });
+        pad.review = null; approval = { ok: true, messageHash: review.messageHash };
+      } else approval = await pad.approveCrew({ reviewed: true, heldMs: 800 });
       if (!approval.ok) throw Error("approval refused: " + approval.error);
       s.mark("YES held 800 ms (approved)", { messageHash: approval.messageHash });
       await call({ cmd: "review_done" });
       const fill = await s.until(() => seen.slice(fromSign).find(x => x.m.type === "hardware" && x.m.page !== "perp")?.m, 60);
+      if (sim) {
+        if (fill?.headline !== "Request simulated") throw Error("no simulation: " + JSON.stringify(fill));
+        const row = k => fill.rows?.find(r => r[0] === k)?.[1];
+        s.mark("SIM: Request simulated (mainnet simulation · not sent)", { slot: row("Slot"), computeUnits: row("Compute units") });
+        await s.run(3.0, "06-simulated.png");
+        Object.assign(step, { ticket: { id: next.id, venue: next.venue, network: next.network, side: next.side, size: next.size, leverage: next.leverage, summary: next.summary, liquidation: next.liquidation },
+          review: { rows, messageHash: approval.messageHash }, simulation: { label: "mainnet simulation · not sent", headline: fill.headline, slot: row("Slot"), computeUnits: row("Compute units"), transport: row("Transport"), owner: process.env.JUPPERPS_AUTHORITY, detail: fill.detail } });
+        inbox.length = 0; await call({ cmd: "record", record: { type: "hardware", page: "" } });
+      } else {
       if (fill?.page !== "perp_fill") throw Error("no fill: " + JSON.stringify(fill));
       s.mark("FILLED", { signature: fill.signature });
       await s.run(3.0, "06-filled.png");
@@ -223,6 +246,7 @@ try {
         step.closedAfter = { signature: closed.signature || null, page: closed.page, approved: ok.ok };
       } else step.closedAfter = { page: closeTicket.page, detail: closeTicket.detail };
       inbox.length = 0; await call({ cmd: "record", record: { type: "hardware", page: "" } });
+      }
     } else { s.mark(`no ticket: ${next?.headline} ${next?.detail || ""}`); await s.run(3.0, "03-no-ticket.png"); }
     await s.close();
     // The spoken call (Chatterbox through the desk's pad speech path): the first tts stream after the call landed.
@@ -240,7 +264,7 @@ try {
     proof.calls.push(step);
     console.log(`call-take: ${answer} done${step.fill ? " · " + step.fill.signature : ""}`);
   }
-  if (!chartDone) { while (Date.now() - startedAt < chartWarmMs && Date.now() < until) await delay(1000); await recordChart(); }
+  if (!chartDone && chartSec) { while (Date.now() - startedAt < chartWarmMs && Date.now() < until) await delay(1000); await recordChart(); }
 
   proof.remaining = todo;
   proof.callDesk = server.callDesk.status();
