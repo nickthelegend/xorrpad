@@ -35,7 +35,11 @@ const until = Date.parse(arg("until", new Date(Date.now() + 90 * 60000).toISOStr
 const chartWarmMs = Number(arg("chart-warm", 0)) * 60000, startedAt = Date.now();
 if (!arg("out")) { console.error("usage: call-take.mjs --out <dir> [--answers agree,skip,fade] [--chart 26] [--until ISO] [--proof file]"); process.exit(2); }
 const root = fileURLToPath(new URL("../../", import.meta.url));
-for (const k of ["SOLANA_RPC", "XORR_PHOENIX_FORK_DIR", "COINGECKO_API_KEY"]) if (!process.env[k]) { console.error(`Setup required: ${k}`); process.exit(2); }
+// --sim-only: no fork. Every call (SOL too) goes to the Jupiter Perps ticket, reviewed on the pad and simulated on mainnet;
+// nothing is signed or sent. Needs XORR_MAINNET_RPC and the public simulation owner in JUPPERPS_AUTHORITY.
+const simOnly = process.argv.includes("--sim-only");
+if (simOnly) { delete process.env.XORR_PHOENIX_FORK_DIR; delete process.env.XORR_LOCALFORK; delete process.env.XORR_ALLOW_MAINNET; process.env.SOLANA_RPC = process.env.XORR_MAINNET_RPC || ""; }
+for (const k of simOnly ? ["XORR_MAINNET_RPC", "JUPPERPS_AUTHORITY", "COINGECKO_API_KEY"] : ["SOLANA_RPC", "XORR_PHOENIX_FORK_DIR", "COINGECKO_API_KEY"]) if (!process.env[k]) { console.error(`Setup required: ${k}`); process.exit(2); }
 
 // The call source: the hosted brain when its feed answers, else this desk's own scanner, said out loud.
 if (!process.env.XORR_CALLS && process.env.XORR_BRAIN_URL) {
@@ -50,11 +54,13 @@ console.log(`call-take: call source = ${process.env.XORR_CALLS === "local" ? "LO
 
 const { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram } = (await import("../../desk/node_modules/@solana/web3.js/lib/index.cjs.js")).default;
 const rpc = process.env.SOLANA_RPC, c = new Connection(rpc, "confirmed");
+let dir = null, data = null, meta = {}, flows = null;
+if (!simOnly) {
 process.env.XORR_LOCALFORK_GENESIS = await c.getGenesisHash();
 const { isLocalForkGenesis } = await import("../../desk/main/localfork.mjs");
 if (!isLocalForkGenesis(process.env.XORR_LOCALFORK_GENESIS, rpc)) throw Error("SOLANA_RPC is not a local fork");
-const dir = process.env.XORR_PHOENIX_FORK_DIR, data = name => JSON.parse(readFileSync(path.join(dir, name + ".json"), "utf8"));
-const meta = data("meta"), flows = data("flows");
+dir = process.env.XORR_PHOENIX_FORK_DIR; data = name => JSON.parse(readFileSync(path.join(dir, name + ".json"), "utf8"));
+meta = data("meta"); flows = data("flows");
 // The fork's Phoenix trader: register and deposit 45 USDC once (as desk/test/pad-perp-fork.test.mjs does).
 if (!(await c.getAccountInfo(new PublicKey(meta.traderPda)))) {
   const trader = Keypair.fromSecretKey(Uint8Array.from(data("trader"))), onboarder = Keypair.fromSecretKey(Uint8Array.from(data("onboarder")));
@@ -69,6 +75,7 @@ if (!(await c.getAccountInfo(new PublicKey(meta.traderPda)))) {
     console.log(`call-take: fork trader ${flow === flows.register ? "registered" : "funded"} ${sig}`);
   }
 }
+}
 
 const work = await mkdtemp(path.join(tmpdir(), "xorr-call-take-"));
 process.env.PAD_TOKEN = "call-take-" + process.pid; process.env.XORR_USER_DATA = work;
@@ -76,10 +83,15 @@ const { createServer } = await import("../../desk/main/server.mjs");
 const { Memory } = await import("../../desk/main/memory.mjs");
 const { CrewPadSimulator } = await import("../padsim/crew.mjs");
 const mem = new Memory({ db: path.join(work, "memory.db") }), server = createServer(mem);
-const pad = new CrewPadSimulator({ device: "xorrpad-calls", serial: true });
+// --sim-only uses the session pad (the native session driver reviews a simulation request, as in
+// desk/test/pad-jupiter-sim.test.mjs); the fork run uses the crew pad (the native crew driver co-signs Phoenix orders).
+const { SessionPadSimulator } = await import("../padsim/session.mjs");
+const { base58 } = await import("../../desk/main/pad-v2.mjs");
+const pad = simOnly ? new SessionPadSimulator({ device: "xorrpad-calls", serial: true, sessionStateFile: path.join(work, "pad-session") })
+  : new CrewPadSimulator({ device: "xorrpad-calls", serial: true });
 // The crew pad has no session wallet. It answers the desk's session-status read with no venue key, so a Jupiter Perps
 // ticket uses the public simulation owner (JUPPERPS_AUTHORITY, as in desk/test/pad-jupiter-sim.test.mjs). Nothing signs.
-pad.on("message", m => { if (m?.type === "session_status") pad.send({ type: "session_state", requestId: m.requestId, ok: true, configured: false }); });
+if (!simOnly) pad.on("message", m => { if (m?.type === "session_status") pad.send({ type: "session_state", requestId: m.requestId, ok: true, configured: false }); });
 pad.firmware = "4.0.0";
 const inbox = [], seen = [];
 pad.on("message", m => { inbox.push(m); seen.push({ at: Date.now(), m }); });
@@ -121,7 +133,7 @@ function segment(dir) {
   };
 }
 
-const proof = { at: new Date().toISOString(), network: "local fork (Phoenix, mainnet state)", rpc, genesis: process.env.XORR_LOCALFORK_GENESIS,
+const proof = { at: new Date().toISOString(), network: simOnly ? "no fork: Jupiter Perps mainnet simulation, nothing sent" : "local fork (Phoenix, mainnet state)", rpc: simOnly ? "mainnet RPC (XORR_MAINNET_RPC, read and simulate only)" : rpc, genesis: process.env.XORR_LOCALFORK_GENESIS,
   forkedFromSlot: meta.forkedFromSlot, callSource: process.env.XORR_CALLS === "local" ? "local CallScanner (CoinGecko WebSocket + REST) in the desk" : process.env.XORR_BRAIN_URL,
   chart: null, calls: [], unanswered: [] };
 try {
@@ -151,7 +163,7 @@ try {
     const prices = [];
     for (let i = 0; i < chartSec * 30; i++) { const r = await s.frame(i === chartSec * 30 - 1 ? "02-home-live-end.png" : null); if (i % 30 === 0) prices.push(r.price); }
     s.mark("end"); await s.close(); chartOnly = false;
-    const ticks = seen.slice(from).filter(x => x.m.type === "tick").map(x => ({ at: new Date(x.at).toISOString(), market: x.m.market, price: x.m.price, closes: x.m.closes?.length || 0 }));
+    const ticks = seen.slice(from).filter(x => x.m.type === "tick").map(x => ({ at: new Date(x.at).toISOString(), market: x.m.market, price: x.m.price, closes: x.m.closes?.length || 0, roll: x.m.roll === true }));
     proof.chart = { seconds: chartSec, market: ticks[0]?.market, ticks: ticks.length, distinctPrices: new Set(ticks.map(t => t.price)).size, renderedPricePerSecond: prices, first: ticks[0], last: ticks.at(-1), source: "CoinGecko" };
     await writeFile(path.join(d, "manifest.json"), JSON.stringify({ part: "chart", fps: 30, frames: s.frames(), marks: s.marks, stills: s.stills, ticks }, null, 2) + "\n");
     console.log(`call-take: chart ${ticks.length} ticks, ${proof.chart.distinctPrices} distinct prices`);
@@ -195,7 +207,11 @@ try {
       s.mark("ticket", { ticket: next.id }); await s.run(2.5, "03-ticket.png");
       const fromSign = seen.length;
       pad.send({ type: "key", edge: "down", id: `call-sign-${n}`, action: "desk:perp_sign", ticket: next.id });
-      const review = await s.until(() => pad.review, 30);
+      let review = await s.until(() => pad.review, 30);
+      if (simOnly && review?.reviewRows?.length && pad.request) {
+        const h = createHash("sha256").update(Buffer.from(pad.request.message, "hex")).digest();
+        review = { ...review, ok: true, messageHash: h.toString("hex"), fingerprint: base58(h).slice(0, 6), remainingMs: pad.request.remainingMs };
+      }
       if (!review?.ok) throw Error("no clear-sign review: " + JSON.stringify(review));
       s.mark("review");
       const rows = review.reviewRows, sel = Math.max(0, rows.findIndex(r => r.startsWith("Desk quote:")));
@@ -207,9 +223,8 @@ try {
       if (sim) {
         // A simulation review: the native crew driver approves the reviewed message, and the pad answers clear_approval
         // (what the firmware sends for a review that signs nothing). The desk then simulates on mainnet and sends nothing.
-        const r = await pad.driver.call({ command: "approve", reviewed: true, heldMs: 800 });
-        if (!r.ok || r.messageHash !== review.messageHash) throw Error("native review approval refused: " + JSON.stringify(r));
-        pad.send({ type: "clear_approval", signalId: pad.crewSignal, messageHash: review.messageHash, fingerprint: review.fingerprint, accepted: true, blind: false, heldMs: 800 });
+        if (!simOnly) throw Error("a Jupiter simulation review needs --sim-only (the session pad)");
+        await pad.approveReview({ reviewed: true, heldMs: 800 });   // the native session driver's clear_approve, then clear_approval
         pad.review = null; approval = { ok: true, messageHash: review.messageHash };
       } else approval = await pad.approveCrew({ reviewed: true, heldMs: 800 });
       if (!approval.ok) throw Error("approval refused: " + approval.error);
