@@ -39,6 +39,8 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
         const r = await fetch(`${base}/api/stream`, { signal: ctrl.signal, headers: { accept: "text/event-stream" } });
         if (!r.ok || !r.body) throw new Error(`stream HTTP ${r.status}`);
         status.connected = true; status.error = null; backoff = 2000;
+        // A call made before the desk connected is still the owner's to take while it is open.
+        fetch(`${base}/api/live`, { signal: AbortSignal.timeout(15_000) }).then(x => x.json()).then(l => l.openCall && onCall(l.openCall)).catch(() => {});
         const dec = new TextDecoder(); let buf = "";
         for await (const chunk of r.body) {
           buf += dec.decode(chunk, { stream: true });
