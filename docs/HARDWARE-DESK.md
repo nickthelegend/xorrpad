@@ -11,6 +11,7 @@ single key press keeps its usual action. KILL remains available during review.
 | Alert hit | Hear the alert, read its actual threshold and propose a $5 BUY. Compare the code and press YES to place it. | [Threshold, compare code and fill](proof/pad-alert-fork.json) | [Alert through confirmation](../desk/test/pad-alert-fork.test.mjs) |
 | Phoenix SOL | Open long or short, change collateral, close half or all. The position screen reads the registered trader. | [Six fills and decoded reviews](proof/pad-perps.json) | [Phoenix fork](../desk/test/pad-perp-fork.test.mjs) |
 | Jupiter Perps | Select SOL, BTC or ETH. Manage margin, close size and TP/SL from the position. The pad distinguishes simulation from owner signing. | [Mainnet RPC simulations](proof/pad-perps.json) | [Paired rehearsal](../desk/test/pad-jupiter-sim.test.mjs) |
+| Strategy call | A live CoinGecko call (Momentum or Fade on BTC / ETH / SOL) arrives with the preset and a countdown. BUY ↑ agrees, SELL ↓ fades, ✗ skips. Agree and fade open the perp ticket through `decide()`, and YES held after the review fills it. | [Calls, tickets and fills](proof/xorrpad-calls-2026-12-15.json) | [Rules on recorded CoinGecko tapes](../desk/test/strategy-calls.test.mjs) · [Desk subscriber and chart](../desk/test/call-subscriber.test.mjs) · [CALL keys (native)](../firmware/test/call.cpp) |
 | Prediction | Browse Jupiter Up/Down or the XORR keeper’s funded markets. Review YES/NO purchases, positions and eligible claims on the pad. | [Outcome buys and oracle status](proof/pad-predict.json) | [Prediction ticket](../desk/test/pad-prediction-fork.test.mjs) |
 
 The funded grant begins with one pm-AMM market. Its initial deposit and
@@ -23,6 +24,12 @@ loopback RPC and genesis to its running validator. For grants, alerts and
 Markets, use the shared fork on port 8930. Fund the pad signer with fork SOL
 and mUSDC for Limits. Authorize the selected outcomes in desk risk limits. Markets reads the keeper’s public metadata under
 `XORR_LOCALFORK_DIR/xorr-keeper`.
+
+The home chart for SOL, BTC and ETH is a rolling 30-minute window of live CoinGecko prices (120 points of 15 s). The
+desk sends a `tick` record about once a second and a `roll` each time a bucket closes. The pad labels the line
+"30 MIN · LIVE · DATA · COINGECKO" and its change "24h". Fills still happen at the venue's price. Strategy calls come from
+the hosted brain's `/v1/calls/stream` (`XORR_BRAIN_URL`), or from `XORR_CALLS=local` in development. See
+[Strategy calls](KEYS.md#strategy-calls-the-call-page).
 
 [Pad screens and contact sheet](screens/v5/contact-sheet.png) · [Key guide](KEYS.md#hardware-desk) · [Validation and blockers](../TESTING.md#hardware-desk)
 

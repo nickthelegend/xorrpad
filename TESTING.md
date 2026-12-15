@@ -11,6 +11,10 @@
 | Badge app end to end on a simulated badge, local validator with mainnet route copies | `cd badge/server && bun run test:sim` | 14 / 14 |
 | Badge 1.1 features against the hosted XOR Live | `cd badge/server && bun test test/sim/features.live.test.ts` | 6 / 6 |
 | XOR's call → badge QR → wallet → fill → reported (`badge/server/test/sim/xor.fork.test.ts`) | `cd badge/server && bun test test/sim/xor.fork.test.ts --timeout 900000` while XOR has a call open (Agave 4.4.2 `SOLANA_TEST_VALIDATOR`) | 4 / 4 on Dec 15: XOR's call `d61d4d` (buy $5 TWO, Pump.fun AMM pool) taken on the simulated badge, filled on a local validator (fill `4YxGLU3…EK22C`), reported to the hosted XOR Live as `sim`; XOR graded it 30 min later from CoinGecko candles: win, +4.32% ([proof](docs/proof/xor-loop-2026-12-15.json)) |
+| Strategy calls: rules on recorded CoinGecko tapes (BTC / ETH / SOL, 24 h of 5-minute prices) | `node --test desk/test/strategy-calls.test.mjs` | 6 / 6 |
+| Desk call subscriber, CALL page, decide() gate, 30-minute live chart with roll ticks | `node --test desk/test/call-subscriber.test.mjs` | 8 / 8 |
+| CALL keys and countdown (native firmware), live chart stays on screen with nothing open | `bash firmware/test/run.sh` | 345 cases / 6,800 assertions, plus 48 mirror-view checks; ESP32-S3 Pro + Core compile |
+| Real calls answered on the pad (`tools/film/call-take.mjs`) | the hosted brain's live CoinGecko calls on Dec 15 | 3 / 3: ETH skip (journalled); SOL agree → Phoenix fork fill `4hurVBfa…VQGv`; ETH fade → Jupiter Perps short, mainnet simulation, not sent (slot 481873185) ([proof](docs/proof/xorrpad-calls-2026-12-15.json)) |
 
 No mainnet money moved in any of these. Fills are on a local fork or a local validator and are reported to XOR Live as
 `fork` / `sim`.

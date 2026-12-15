@@ -154,3 +154,50 @@ boards with the documented SELL switch fault.
 
 Authorize each market side in the desk risk limits before buying. The outcome
 identifiers are `pmamm:<market>:yes` and `pmamm:<market>:no`.
+
+## Strategy calls (the CALL page)
+
+A strategy call is a rule from the strategy book holding on live CoinGecko prices for BTC, ETH or SOL
+(`desk/main/strategy-calls.mjs`). Momentum fires when the price moves 0.25% or more in 5 minutes and leaves the
+prior hour's range. Fade fires when the price sits 2.2 standard deviations or more from its 100-minute mean and has
+stopped extending. The hosted brain runs the scanner and streams the calls (`/v1/calls/stream`). The desk follows
+that stream (`desk/main/call-subscriber.mjs`, `XORR_BRAIN_URL`). For development, `XORR_CALLS=local` runs the
+scanner on the desk instead. The desk logs which source it uses.
+
+The pad shows one call at a time, and the call chimes. The page shows the ghost, NEW CALL, "BTC moving up", the
+strategy, the reason and the preset (`$10 · 5x long`, from `callPreset` in agent settings), with a countdown. Its
+key hints are BUY ↑ agree, SELL ↓ fade and ✗ skip. The desk also speaks the call (Chatterbox) and adds it as a
+Notifications row.
+
+| Key on the CALL page | Sent | What happens |
+|---|---|---|
+| BUY ↑ / ✓ YES | `desk:call_agree` | Opens a perp ticket in the call's direction at the preset, after `decide()` |
+| SELL ↓ | `desk:call_fade` | Same, in the opposite direction |
+| ✗ NO | `desk:call_skip` | Journals the skip (`CALL_SKIPPED`). Nothing trades. |
+| KILL | (unchanged) | Stops everything. A killed desk refuses agree and fade. |
+| any other key | (unchanged) | Closes the page |
+
+Agree and fade open the existing perp ticket (`pad-perp-ticket.mjs`). Nothing signs until the owner reads the
+clear-sign review and holds YES. SOL calls fill on the Phoenix fork when `XORR_PHOENIX_FORK_DIR` is set. BTC and
+ETH calls open the Jupiter Perps ticket, which is a mainnet simulation unless mainnet is enabled. The firmware
+mapping lives in `firmware/xorrpad/logic/call.h` and is tested in `firmware/test/call.cpp`. The desk side is
+tested in `desk/test/call-subscriber.test.mjs`, and the rules in `desk/test/strategy-calls.test.mjs` against
+recorded CoinGecko tapes. [Proof on the fork](proof/xorrpad-calls-2026-12-15.json) ·
+[Stills](screens/calls/)
+
+**Live chart.** On the home screen, SOL, BTC and ETH show a rolling 30-minute window of live CoinGecko prices: 120
+points, one per 15 s. The desk sends a smoothed `tick` record about once a second, so the price, the live dot and its
+tag follow every CoinGecko update. When a 15 s bucket closes, the tick carries `roll` and the pad shifts the window one
+point left. The whole window is re-sent every minute. The line is coloured by the window's direction. The change pill
+reads "24h" (for example "-4.36% 24h") because it is the 24 h figure, not the window's. The caption reads
+"30 MIN · LIVE · DATA · COINGECKO", and the CALL page shows "Data · CoinGecko". CoinGecko's history is 5-minute at best,
+so until the stream has run for 30 minutes the oldest part of the window is drawn straight between those 5-minute
+prices. With nothing open, the pad stays on the live chart instead of flipping to an empty positions page. Fills
+still happen at the venue's price, shown on the ticket.
+
+**Rehearsal.** Run `tools/film/call-take.mjs` against a real desk and a paired pad simulator to answer real calls and
+film them. Pass `--sim-only` to send every call to the Jupiter Perps ticket (a mainnet simulation, nothing signed or
+sent). Without it, SOL calls fill on a local Phoenix fork (`XORR_PHOENIX_FORK_DIR`, `SOLANA_RPC`). The Dec 15
+rehearsal used ports 8750–8755 for the desk, the pad and the validator's RPC, faucet and gossip. Agave needs a dynamic
+range of at least 26 ports, so the validator ran on 8770–8796. EMSDK is not installed, so the desktop mirror's WASM
+build was not rebuilt and predates the CALL page.
