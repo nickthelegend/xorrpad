@@ -31,9 +31,13 @@ XOR Live is one hosted agent, with two pieces of hardware as its hands:
   through Jupiter v6 on the exact pool;
 - the Breakpoint 2026 badge: its first tab is XOR's signal, a call or its latest pass with the reason, plus the live
   trade tape and the last minute's buyers vs sellers, with the LEDs pulsing. SELECT takes a call: a Solana Pay QR, and
-  your own wallet signs. The badge app's other tabs still trade too (xStocks, crypto, memes, alerts, wallet, trades),
-  and installing it from the badge store keeps Solana OS's built-in apps (checked in the official Solana OS 2.5.1
-  emulator: XORR under Apps, every built-in app still in the launcher; see `badge/README.md`).
+  your own wallet signs. With no call open, SELECT closes XOR's position (sells all of it); DOWN shows XOR's graded
+  record; UP passes the call to badges nearby over the badge mesh. Its other tabs: **Trending** (CoinGecko's trending
+  Solana pools, any of them bought by mint), Stocks, Crypto, Memes, **Strategies** (the desk's strategy book,
+  backtested on real candles from the badge), Wallet (sells any priced token, or all of it) and Trades. Alerts can be
+  armed to open the buy and its QR on their own. A trade said out loud to the xorrpad ("send it to my badge") shows
+  up on the badge to sign. Installing it from the badge store keeps Solana OS's built-in apps (checked in the
+  official Solana OS 2.5.1 emulator: XORR under Apps, every built-in app still in the launcher; see `badge/README.md`).
 
 On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 32 desk tools, Aura out). Ask what XOR is
 watching, change your trade size, backtest strategies on real history, arm "short SOL below $50", set buy-the-dip
@@ -103,6 +107,8 @@ appears on the live page, on the badge's XOR tab and in the desk's Long tail tab
 | `desk/test/longtail.test.mjs` | 5/5 |
 | `badge/server` unit | 12/12 |
 | `badge/server` simulated badge trading on a local copy of mainnet | 14/14 |
+| `badge/server/test/sim/features.live.test.ts`: the badge app against the hosted XOR Live (Trending buy by mint to the QR, a real SOL backtest, XOR's record, a pad handoff taken and cleared, an alert that buys, a call shared over the mesh) | 6/6 |
+| `apps/xor-live` badge API (record, trending, strategies, backtest, handoff, sell fills) | 7/7 |
 | `desk` agent tools (`agent.test.mjs`, `agent.http.test.mjs`, `backtest.test.mjs`, `strategy-voice.test.mjs`) | 29/29 |
 | Pad voice agent, live on the fork rig (`tools/film/voice-pad.sh`): 7 spoken turns via Deepgram → Claude Haiku → Aura | 7/7 answered from tools: size set, XOR Live read, month backtest (15 trades), SOL short trigger armed, BTC 15-min round routed (refused: pad wallet has no mainnet USDC), BONK dip rule, $10 BONK bought inside the grant (fork tx `3Kos58e…`) |
 | `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | Runs only while XOR has an open call; not yet run to completion |
@@ -114,6 +120,12 @@ appears on the live page, on the badge's XOR tab and in the desk's Long tail tab
 - **Fills in the film are simulated** (fork / local validator) and labelled `fork` / `sim` everywhere, including on the
   live page. No mainnet money moved. The badge server is deployed for mainnet: a real trade needs only a wallet scan.
 - **Mint reads use the public Solana RPC** since the Helius key ran out of credits on Dec 15.
+- **The badge can't sign or hear.** Solana OS gives apps no keys, and the badge has no microphone: every badge trade
+  (an armed alert and a pad handoff included) is signed in the player's phone wallet, and voice lives on the pad.
+  Perps and shorts stay on the pad, since Jupiter Perps needs its relay to co-sign, which a Solana Pay QR can't do.
+- **Backtests:** SOL, BTC, ETH, JUP and the xStocks only (GeckoTerminal history); the four BTC-gated strategies take
+  no trades because GeckoTerminal won't page 200 days back, and the result says so. A cold run takes 1–3 minutes.
+- **Mesh sharing** needs the event Wi-Fi on the mesh channel; otherwise XORR gives the radio back to Wi-Fi and says so.
 
 ## Nick's checklist
 
