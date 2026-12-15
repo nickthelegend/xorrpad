@@ -6,6 +6,8 @@
  * hire_strategy: it hires a real listing with its spend capped at the desk's daily strategy cap
  * (strategy-voice.mjs); each signal is then paid by the desk scheduler, and KILL cancels every hire. */
 import { validateBacktest } from './backtest.mjs';
+import { BOOK } from './strategies.mjs';
+const BOOK_NAMES = Object.keys(BOOK).join(', ');
 import { TOOLS as AUTOPILOT_TOOLS } from './agent-desk.mjs';
 import { validatePrediction } from './prediction-backtest.mjs';
 const object = (properties={},required=[]) => ({type:'object',properties,required,additionalProperties:false});
@@ -13,11 +15,11 @@ const str = {type:'string',minLength:1}, number = {type:'number',exclusiveMinimu
 const trade = {kind:{enum:['spot','perp','predict']},market:str,side:{enum:['buy','sell','long','short','yes','no']},size:number,leverage:{type:'number',minimum:1}};
 export const TOOLS = [
   {name:'route',description:'Compare real venue quotes. Size is input units for spot, USD collateral for perps, devnet mUSDC for predictions.',parameters:object(trade,['kind','market','side','size'])},
-  {name:'propose_trade',description:'Create a signal through the memory and permissions gate. This is not execution; manual acceptance and a signature may still be required.',parameters:object({...trade,reason:str},['kind','market','side','size','reason'])},
+  {name:'propose_trade',description:'Create a signal through the memory and permissions gate; it lands on the pad and the owner holds YES to take it. This is not execution. kind predict here means the devnet pm-AMM markets (pm_markets); for BTC or ETH Up/Down 5- or 15-minute rounds use route_trade with kind prediction.',parameters:object({...trade,reason:str},['kind','market','side','size','reason'])},
   {name:'positions',description:'Read actual wallet balances and remembered positions, Phoenix perps, or devnet pm-AMM shares.',parameters:object({venue:{enum:['spot','phoenix','pmamm']},owner:str},['venue'])},
   {name:'pm_markets',description:'Read live devnet pm-AMM markets.',parameters:object()},
   {name:'pm_stats',description:'Read actual pm-AMM creator transaction statistics.',parameters:object()},
-  {name:'backtest',description:'Replay real GeckoTerminal pool history, with labelled Pyth fallback. Default kind=strategy uses BOOK names, book, or rule, and requires venue (phoenix/jupperps/jupiter). kind=predict requires strike and liquidityUsdc for a counterfactual pm-AMM curve; liquidity is a model input. Fees use current real schedules; funding omissions and slippage are disclosed.',parameters:object({
+  {name:'backtest',description:'Replay real GeckoTerminal pool history, with labelled Pyth fallback. Default kind=strategy: strategy is a BOOK name ('+BOOK_NAMES+'), "book" for all of them, or "rule" with your own rule; requires venue (phoenix/jupperps/jupiter). Times are unix seconds; resolution is minutes as a string ("60") or "1D". kind=predict requires strike and liquidityUsdc for a counterfactual pm-AMM curve; liquidity is a model input. Fees use current real schedules; funding omissions and slippage are disclosed.',parameters:object({
     kind:{enum:['strategy','predict']},symbol:str,strategy:str,from:{type:'integer'},to:{type:'integer'},
     venue:{enum:['phoenix','jupperps','jupiter']},resolution:{enum:['1','5','15','30','60','120','240','1D']},
     initialCash:number,tradeUsd:number,slippageBps:{type:'number',minimum:0,maximum:1000},
@@ -37,7 +39,7 @@ export const TOOLS = [
   {name:'pad_perp_positions',description:'Read the pad wallet\'s open Jupiter Perps positions on mainnet (size, entry, mark, PnL, liquidation).',parameters:object()},
   {name:'hire_strategy',description:'Hire a listed strategy by its author\'s name (e.g. "Momo") or listing id. Spend is capped at the desk\'s daily strategy cap; each delivered signal pays the author in USDC. Say the price per signal and the cap.',parameters:object({name:str,maxSpendUsd:number},['name'])},
   {name:'set_size',description:'Change the default trade size in USD for pad and voice trades. Capped by the remembered per-trade limit; say the size it was set to.',parameters:object({usd:number},['usd'])},
-  {name:'xor_status',description:"XOR's long-tail read of Solana on CoinGecko: the last scan (pools read, survivors), XOR's pick or pass with its reason, the calls on the pad, and XOR Live (the hosted agent on CoinGecko's live trade stream). Data by CoinGecko.",parameters:object()},
+  {name:'xor_status',description:"What XOR is watching on Solana's long tail: XOR Live (the hosted agent on CoinGecko's REST and live trade stream) with its last scan, the pools it listens to and their last minute of buyers vs sellers, its last decisions with reasons, its open call and positions; plus the desk's own scan and the calls on the pad. Answer from xorLiveNow first. Data by CoinGecko.",parameters:object()},
   {name:'xor_look',description:"Have XOR read the long tail now: CoinGecko trending and new Solana pools, the screen, deep reads, then one small call or a pass. A call lands on the pad; the owner holds YES to take it.",parameters:object()},
   {name:'take_xor_call',description:"Put XOR Live's open call (from CoinGecko's live trades) on the pad now. It does not trade: the owner holds YES.",parameters:object()},
 ];
@@ -55,8 +57,12 @@ export function validateTool(name,args) {
   if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('invalid tool arguments');
   const {properties,required} = tool.parameters;
   for (const key of required) if (!(key in args)) throw new Error(`tool requires ${key}`);
-  for (const [key,value] of Object.entries(args)) {
+  for (let [key,value] of Object.entries(args)) {
     const p = properties[key];
+    // Models often send an enum's number as a number ("resolution": 60 for "60"): take it when it names an allowed value.
+    if (p?.enum && typeof value === 'number' && p.enum.includes(String(value))) { value = String(value); args[key] = value; }
+    if (!p) throw new Error(`unknown tool argument ${key}; allowed: ${Object.keys(properties).join(', ')}`);
+    if (p.enum && !p.enum.includes(value)) throw new Error(`invalid tool argument ${key}: use one of ${p.enum.map(v => JSON.stringify(v)).join(', ')}`);
     if (!p || (p.enum && !p.enum.includes(value)) ||
       (p.type === 'string' && (typeof value !== 'string' || !value.trim() || value.length > 1024)) ||
       (['number','integer'].includes(p.type) && (!Number.isFinite(value) || (p.type === 'integer' && !Number.isInteger(value)))) ||
@@ -64,6 +70,8 @@ export function validateTool(name,args) {
       (p.maximum != null && value > p.maximum) || (p.minimum != null && value < p.minimum) || (p.exclusiveMinimum != null && value <= p.exclusiveMinimum)) throw new Error(`invalid tool argument ${key}`);
   }
   if(name==='backtest') {
+    // A rule with no strategy named is a rule backtest.
+    if(args.rule && args.strategy===undefined && args.kind!=='predict') args.strategy='rule';
     const {kind,...input}=args;
     if(kind==='predict')validatePrediction(input);else validateBacktest(input);
   }
@@ -76,7 +84,9 @@ export async function executeTool(name,args,{request,signals}) {
   if (name === 'set_size') return request('/size',{usd:args.usd});
   if (name === 'xor_status') {
     const s = await request('/longtail');
-    return {enabled:s.enabled,capUsd:s.capUsd,plan:s.plan,attribution:s.attribution,xorLive:s.xorLive,
+    // XOR Live is the hosted agent on CoinGecko's live trade stream; the desk's own scan can be off while it runs.
+    const xorLive = await request('/longtail/xor/live').catch(e => ({error:e.message}));
+    return {xorLiveNow:xorLive,deskScanEnabled:s.enabled,capUsd:s.capUsd,plan:s.plan,attribution:s.attribution,xorLive:s.xorLive,
       last:s.last && {at:s.last.at,discovered:s.last.discovered,passed:s.last.passed,survivors:(s.last.callable||[]).map(c=>c.ticker),pick:s.last.pick},
       calls:(s.calls||[]).slice(0,3).map(c=>({symbol:c.symbol,state:c.state,usd:c.usd,xorLive:c.xorLive||null,signature:c.signature||null}))};
   }
@@ -84,7 +94,15 @@ export async function executeTool(name,args,{request,signals}) {
   if (name === 'take_xor_call') return request('/longtail/xor',{});
   if (AUTOPILOT.includes(name)) return request('/autopilot/tool',{name,arguments:args});
   if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
-  if (name === 'propose_trade') return request('/signals',{...args,source:'agent-proposal'});
+  if (name === 'propose_trade') {
+    // The desk's full proposal carries the market snapshot it was judged on; the agent needs the decision.
+    const r = await request('/signals',{...args,source:'agent-proposal'});
+    const best = r.routing?.best;
+    return {signalId:r.signalId,signalState:r.signalState,awaitingPadYes:['proposed','awaiting'].includes(r.signalState),
+      signal:r.signal && {kind:r.signal.kind,side:r.signal.side,symbol:r.signal.symbol,sizeUsd:r.signal.sizeUsd,leverage:r.signal.leverage},
+      verdict:r.verdict && {action:r.verdict.action,sizeUsd:r.verdict.sizeUsd,ruleId:r.verdict.ruleId,why:r.verdict.why},
+      routing:r.routing ? {best:best && {venue:best.venue,status:best.status,price:best.price,fees:best.fees,network:best.network}} : null};
+  }
   if (name === 'positions') {
     if (args.venue === 'spot') return request('/portfolio');
     return request(args.venue === 'phoenix' ? '/perps/positions?'+query(args.owner?{authority:args.owner}:{}) : '/pm/positions?'+query(args.owner?{owner:args.owner}:{}));

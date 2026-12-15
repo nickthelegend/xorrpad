@@ -63,7 +63,7 @@ export function validateBacktest(input) {
   const req=historyRequest(input);
   if(!['phoenix','jupperps','jupiter'].includes(input.venue))throw new Error('invalid venue; use phoenix, jupperps or jupiter');
   if(input.strategy==='rule')validateRule(input.rule);
-  else if(input.strategy!=='book'&&!Object.hasOwn(BOOK,input.strategy))throw new Error('invalid strategy; choose book, a BOOK strategy or rule');
+  else if(input.strategy!=='book'&&!Object.hasOwn(BOOK,input.strategy))throw new Error(`invalid strategy ${JSON.stringify(input.strategy)}; use "book" (every strategy), "rule" with a rule, or one of: ${Object.keys(BOOK).join(', ')}`);
   if(input.strategy!=='rule'&&input.rule!==undefined)throw new Error('rule requires strategy=rule');
   const initialCash=positive(input.initialCash??10000,'initialCash'),tradeUsd=positive(input.tradeUsd??1000,'tradeUsd');
   if(tradeUsd>initialCash)throw new Error('tradeUsd must not exceed initialCash');

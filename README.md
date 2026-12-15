@@ -72,6 +72,25 @@ How XOR decides, end to end:
 | Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; the XOR sim suite (`test/sim/xor.fork.test.ts`) runs when XOR has an open call |
 | Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
 
+### Hold MIC on the pad: one voice agent for everything
+
+Hold MIC (or the knob) and speak. Deepgram Nova-3 hears it, Claude Haiku answers with the desk's tools, and Deepgram
+Aura speaks the answer on the pad. The agent has 32 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
+
+| Say | Tools it uses |
+|---|---|
+| "Set my trade size to ten dollars" | `set_size` (capped by the remembered per-trade limit) |
+| "What is XOR watching?", "Have XOR look now", "Put XOR's call on the pad" | `xor_status`, `xor_look`, `take_xor_call` (CoinGecko long tail + XOR Live) |
+| "Buy ten dollars of SOL", "Long ETH five x" | `route` (real venue quotes), `propose_trade`, `route_trade`, `pad_perp` |
+| "Backtest SOL momentum on Jupiter Perps" | `backtest` (GeckoTerminal history, current fee schedules; predictions as `kind=predict`) |
+| "When SOL drops below 120, short ten dollars at 2x" | `pad_perp_when`, `pad_strategies`, `cancel_pad_strategies` |
+| "Buy the dip on JUP 5%", "Alert me when BTC is above 100k" | `add_rule`, `set_alert` (+ `list_`/`cancel_`) |
+| "Run the momentum bot on SOL", "Hire Momo" | `attach_strategy`, `start_bot`, `stop_bot`, `list_bots`, `hire_strategy`, `strategies` |
+| "Up or down on BTC in 15 minutes?" | `route_trade kind=prediction` (Jupiter Prediction rounds), `pm_markets`, `positions` |
+
+No tool signs. A trade lands on the pad as a ticket and only a held YES signs it; rules and bots trade inside the
+on-chain grant's caps, and KILL stops all of them.
+
 **Simulated, and labelled so:** the film's pad fills are on a local mainnet fork, and the badge's are on a local
 validator holding copies of the live Jupiter route's mainnet accounts, paid by a throwaway wallet. Both report their fill
 to XOR Live as `fork` or `sim`, and the live page shows that label next to each position. No mainnet money moved.

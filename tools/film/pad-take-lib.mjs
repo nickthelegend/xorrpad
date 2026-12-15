@@ -240,6 +240,14 @@ export async function padTaker({ pad, inbox, latest, root }) {
           await press("tail-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
         }
         await state("tail-after");
+      } else if (part === "yes") {
+        // A ticket the voice agent put on the pad (a MIC turn): the owner holds ✓ to take it; nothing else signs.
+        await resting("yes-ready", { view: "home", priced: true, ms: 1500 });
+        for (let k = 0; k < 30 && !awaiting(); k++) { await render(6); await delay(1000); }
+        if (!awaiting()) throw new Error("no ticket is waiting on the pad for ✓ (did the voice turn propose one?)");
+        await state("yes-decision");
+        await press("yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
+        await state("yes-after");
       } else if (part === "xor") {
         // XOR Live (apps/xor-live): the hosted agent made a call from CoinGecko's live trades; the desk follows it
         // (desk/main/longtail/xorlive.mjs) and puts it on the pad as a spoken decision. Nothing is pressed until the call

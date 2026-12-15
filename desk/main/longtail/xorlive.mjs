@@ -29,6 +29,24 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
     return { ok: true, call: l.openCall.id };
   }
 
+  /** What XOR Live sees right now, short enough for a spoken answer: the scan, the survivors' last minute on
+   * CoinGecko's live stream, its last decisions, the open call and the positions it is grading. */
+  async function live() {
+    const r = await fetch(`${base}/api/live`, { signal: AbortSignal.timeout(15_000) });
+    if (!r.ok) throw new Error(`XOR Live answered ${r.status}`);
+    const l = await r.json();
+    return {
+      at: l.at, attribution: l.attribution?.text || "Data by CoinGecko",
+      scan: l.scan && { at: l.scan.at, poolsRead: l.scan.discovered, passedScreen: l.scan.passed, nextScanInSeconds: l.nextScanInSeconds },
+      stream: l.stream && { live: !!l.stream.ready, pools: l.stream.pools, tradesHeard: l.stream.trades, error: l.stream.error },
+      watching: (l.pools || []).slice(0, 8).map(p => ({ symbol: p.symbol, dex: p.dex, survivor: !!p.survivor,
+        last60s: p.live60s && { trades: p.live60s.trades, buyUsd: p.live60s.buyUsd, sellUsd: p.live60s.sellUsd, buyers: p.live60s.buyers, sellers: p.live60s.sellers } })),
+      decisions: (l.agent || []).slice(0, 3).map(a => ({ at: a.at, trigger: a.trigger, outcome: a.outcome })),
+      openCall: l.openCall && { id: l.openCall.id, symbol: l.openCall.symbol, reason: l.openCall.reason, expiresAt: l.openCall.exp },
+      positions: (l.positions || []).slice(0, 5),
+    };
+  }
+
   async function onCall(c) {
     if (c.state !== "open") return;
     const r = await fetch(`${base}/api/call/${encodeURIComponent(c.id)}?deep=1`, { signal: AbortSignal.timeout(15_000) });
@@ -70,5 +88,5 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
       }
     }
   })();
-  return { status: () => ({ ...status }), openNow, stop() { stopped = true; ctrl?.abort(); } };
+  return { status: () => ({ ...status }), openNow, live, stop() { stopped = true; ctrl?.abort(); } };
 }

@@ -109,9 +109,9 @@ test('the voice agent reaches size, XOR and the Autopilot desk through the desk 
   await executeTool('xor_look',{},{request});
   await executeTool('take_xor_call',{},{request});
   await executeTool('list_alerts',{},{request});
-  assert.deepEqual(calls.map(c=>c[0]),['/size','/longtail','/longtail/look','/longtail/xor','/autopilot/tool']);
+  assert.deepEqual(calls.map(c=>c[0]),['/size','/longtail','/longtail/xor/live','/longtail/look','/longtail/xor','/autopilot/tool']);
   assert.deepEqual(calls[0][1],{usd:12});
-  assert.deepEqual(calls[4][1],{name:'list_alerts',arguments:{}});
+  assert.deepEqual(calls[5][1],{name:'list_alerts',arguments:{}});
   assert.throws(()=>validateTool('set_size',{usd:0}));
 });
 test('explain_refusal reads the actual gate and queue; no execution receipt appears',async()=>{
@@ -193,4 +193,12 @@ test('real Electron safeStorage encrypts keys and only lists last four character
   });
   if(result.output.includes('SKIP:'))return t.skip(result.output.trim());
   assert.equal(result.code,0,'Electron safeStorage check failed');assert.match(result.output,/PASS: real Electron safeStorage/);
+});
+test('voice-shaped backtest arguments: a numeric resolution and a rule without strategy are accepted; bad names list the good ones',()=>{
+  const rule={name:'momentum',side:'long',entry:[{left:{indicator:'close'},op:'gt',right:{indicator:'sma',period:20}}]};
+  const a={kind:'strategy',symbol:'SOL',venue:'jupperps',from:1796713680,to:1797318480,resolution:60,rule};
+  validateTool('backtest',a);
+  assert.equal(a.resolution,'60');assert.equal(a.strategy,'rule');
+  assert.throws(()=>{const {rule:_r,...b}=a;validateTool('backtest',{...b,strategy:'momentum'});},/one of: .*volume_thrust/);
+  assert.throws(()=>validateTool('pad_perp',{market:'DOGE',side:'long'}),/use one of "SOL", "ETH", "BTC"/);
 });
