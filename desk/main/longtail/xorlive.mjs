@@ -21,6 +21,14 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
     } catch (e) { publish({ type: "xorlive", error: `fill report failed: ${e.message}` }); }
   };
 
+  /** Take XOR Live's open call, if there is one (on connect, and when the owner switches long-tail calls on). */
+  async function openNow() {
+    const l = await (await fetch(`${base}/api/live`, { signal: AbortSignal.timeout(15_000) })).json();
+    if (!l.openCall) return { ok: true, call: null };
+    await onCall(l.openCall);
+    return { ok: true, call: l.openCall.id };
+  }
+
   async function onCall(c) {
     if (c.state !== "open") return;
     const r = await fetch(`${base}/api/call/${encodeURIComponent(c.id)}?deep=1`, { signal: AbortSignal.timeout(15_000) });
@@ -40,7 +48,7 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
         if (!r.ok || !r.body) throw new Error(`stream HTTP ${r.status}`);
         status.connected = true; status.error = null; backoff = 2000;
         // A call made before the desk connected is still the owner's to take while it is open.
-        fetch(`${base}/api/live`, { signal: AbortSignal.timeout(15_000) }).then(x => x.json()).then(l => l.openCall && onCall(l.openCall)).catch(() => {});
+        openNow().catch(() => {});
         const dec = new TextDecoder(); let buf = "";
         for await (const chunk of r.body) {
           buf += dec.decode(chunk, { stream: true });
@@ -62,5 +70,5 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
       }
     }
   })();
-  return { status: () => ({ ...status }), stop() { stopped = true; ctrl?.abort(); } };
+  return { status: () => ({ ...status }), openNow, stop() { stopped = true; ctrl?.abort(); } };
 }
