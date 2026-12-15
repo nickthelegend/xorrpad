@@ -180,6 +180,9 @@ export function PadModel({
       data-knob-angle={angle}
     >
       {(!ready || mobile) && poster}
+      {live.chart?.live === true && (
+        <span className="model-setup">Data · CoinGecko · live {live.chart.symbol} price</span>
+      )}
       {!mobile && (
         <ModelBoundary
           poster={poster}

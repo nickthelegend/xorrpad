@@ -280,7 +280,7 @@ void drawHome(const PadState &pad, const ChartState &ch) {
     const bool rising = ch.closes[ch.n - 1] >= ch.closes[0];
     xp_chart(S, 2, Y0, W - 4, Y1 - Y0, ch.closes, ch.n, rising, price(ch.closes[ch.n - 1]).c_str());
     // The price and line are live CoinGecko ticks (the desk's `tick` records), not the hourly candle feed.
-    if (ch.live) xp_text_right(S, &xp_inter_12, XP_DIM, "LIVE \xC2\xB7 COINGECKO", M, BAR + 86);
+    if (ch.live) xp_text_right(S, &xp_inter_12, XP_DIM, "LIVE \xC2\xB7 DATA \xC2\xB7 COINGECKO", M, BAR + 86);
   } else {
     xp_spinner(S, W / 2, (Y0 + Y1) / 2 - 8, 22, millis(), XP_ACCENT);
     caption(!pad.chainOk ? "Chain not answering" : ch.error.length() ? "Chart unavailable" : "Waiting for the chart", (Y0 + Y1) / 2 + 10);

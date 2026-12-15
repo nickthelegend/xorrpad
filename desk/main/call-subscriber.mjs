@@ -52,7 +52,7 @@ export class LiveChart {
     const dayAgo = pts.find(([t]) => t >= lastAt - 24 * 60 * MIN);
     const change24h = dayAgo && lastAt - dayAgo[0] > 20 * 60 * MIN ? +((price / dayAgo[1] - 1) * 100).toFixed(2) : null;
     return { symbol: market, asset, price: Number(price.toPrecision(8)), change24h, closes: closes.slice(-this.n), hi: Math.max(...closes), lo: Math.min(...closes),
-      live: true, source: "live price · CoinGecko", at: new Date(lastAt).toISOString() };
+      live: true, source: "Data · CoinGecko (live)", at: new Date(lastAt).toISOString() };
   }
 }
 
@@ -166,16 +166,16 @@ export class CallDesk {
     const headline = `${c.asset} moving ${c.direction}`;
     const record = { type: "hardware", page: "call", id: c.id, symbol: c.asset, side, headline,
       rows: [["Strategy", c.strategy], ["Why", c.reason], ["Preset", `$${p.usd} · ${p.leverage}x ${side}`]], size: p.usd, leverage: p.leverage, ttl,
-      network: "live · CoinGecko", detail: `${c.strategy}: ${c.reason}. ${c.asset} ${dollars(c.price)} on CoinGecko at ${c.at.slice(11, 19)} UTC. BUY agrees (${side}), SELL fades, NO skips.` };
+      network: "Data · CoinGecko", detail: `${c.strategy}: ${c.reason}. ${c.asset} ${dollars(c.price)} on CoinGecko at ${c.at.slice(11, 19)} UTC. BUY agrees (${side}), SELL fades, NO skips.` };
     for (const peer of this.peers()) { peer.strategyCall = { id: c.id, until: Date.parse(c.expiresAt) }; this.link.send(peer, record); }
     call.record = record;
     this.publish({ type: "strategy_call", call: this.view(call) });
-    const text = `New call (CoinGecko): ${headline} · ${c.strategy} · ${c.reason}. Preset $${p.usd} · ${p.leverage}x. BUY agrees, SELL fades, NO skips.`;
+    const text = `New call: ${headline} · ${c.strategy} · ${c.reason}. Preset $${p.usd} · ${p.leverage}x. BUY agrees, SELL fades, NO skips. Data · CoinGecko`;
     const pctWords = `${Math.abs(c.change).toFixed(2)} percent`;
     const speech = c.strategy === "Momentum"
       ? `New call. ${c.asset} moving ${c.direction}, ${c.direction === "up" ? "up" : "down"} ${pctWords} in five minutes. Momentum. Buy to agree, sell to fade.`
       : `New call. ${c.asset} looks stretched, so the fade says ${c.direction}. Buy to agree, sell to fade.`;
-    this.notify("call", text, { pad: false, call: { agent: "calls", headline: `Call: ${headline}` } }, plainSpeech(speech));
+    this.notify("call", text, { pad: false, source: "CoinGecko", call: { agent: "calls", headline: `Call: ${headline}` } }, plainSpeech(speech));
     this.log(`call on the pad: ${headline} · ${c.strategy} · ${c.reason}`);
     setTimeout(() => this.expire(c.id), Math.max(0, Date.parse(c.expiresAt) - Date.now()) + 500).unref?.();
     return record;
@@ -204,7 +204,7 @@ export class CallDesk {
       c.state = "skipped"; c.answeredAt = new Date().toISOString();
       await this.journal({ evaluated: { call: this.view(c) }, acted: { action: "CALL_SKIPPED", usd: 0, executed: false }, forward: { why: "skipped on the pad (NO)" } });
       this.publish({ type: "strategy_call", call: this.view(c) });
-      this.notify("call", `Skipped: ${c.asset} moving ${c.direction} (${c.strategy}). Journaled.`, { pad: false }, "Skipped. Nothing traded.");
+      this.notify("call", `Skipped: ${c.asset} moving ${c.direction} (${c.strategy}). Journaled.`, { pad: false, source: "CoinGecko" }, "Skipped. Nothing traded.");
       setTimeout(() => this.next(), 3000).unref?.();
       return { type: "hardware", page: "" };
     }
@@ -228,7 +228,7 @@ export class CallDesk {
       forward: { ticket: c.ticket, venue, network: c.network, why: c.ticketDetail || "ticket on the pad; nothing signs until the owner holds YES" } });
     this.publish({ type: "strategy_call", call: this.view(c) });
     this.notify("call", `${what === "agree" ? "Agreed" : "Faded"}: ${side} ${c.asset} $${usd} · ${p.leverage}x on ${venue} (${c.network || "no quote"}). ${c.ticket ? "Hold YES on the pad to sign." : c.ticketDetail || ""}`,
-      { pad: false }, c.ticket ? `${what === "agree" ? "Agreed" : "Faded"}. ${side} ${c.asset}, ${usd} dollars at ${p.leverage} x. Hold yes to sign.` : `The ticket failed. ${c.ticketDetail || ""}`);
+      { pad: false, source: "CoinGecko" }, c.ticket ? `${what === "agree" ? "Agreed" : "Faded"}. ${side} ${c.asset}, ${usd} dollars at ${p.leverage} x. Hold yes to sign.` : `The ticket failed. ${c.ticketDetail || ""}`);
     return page;
   }
   /** A fill on a call's ticket (pad-perp-ticket perp_fill page) is recorded on the call. */
@@ -237,7 +237,7 @@ export class CallDesk {
     if (!c) return;
     Object.assign(c, { state: "filled", signature: fill.signature, filledAt: new Date().toISOString() });
     this.publish({ type: "strategy_call", call: this.view(c) });
-    this.notify("call", `Filled: ${c.side} ${c.asset} on ${c.venue} (${c.network}) · ${fill.signature}`, { pad: false, signature: fill.signature }, `Filled. ${c.side} ${c.asset}.`);
+    this.notify("call", `Filled: ${c.side} ${c.asset} on ${c.venue} (${c.network}) · ${fill.signature}`, { pad: false, source: "CoinGecko", signature: fill.signature }, `Filled. ${c.side} ${c.asset}.`);
   }
 
   /** ~1 Hz: each pad's market in hand, eased toward the latest CoinGecko price; closes re-sent every 15 s. */

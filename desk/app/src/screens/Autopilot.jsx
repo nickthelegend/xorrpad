@@ -426,6 +426,7 @@ function AgentBoard({ board, label, onChange }) {
               <li key={n.id}>
                 <span className={"ap-dot " + (n.voice ? "no" : "ok")} aria-hidden="true" />
                 <span className="ap-feed-what">{n.text}</span>
+                {n.source === "CoinGecko" && <span className="ap-feed-why">Data · CoinGecko</span>}
                 <span className="ap-feed-why">{n.voice || "Spoken"}</span>
                 <span className="ap-feed-why">{when(n.at)}</span>
               </li>

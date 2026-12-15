@@ -27,8 +27,8 @@ test("a call becomes the pad's CALL page with the preset, a Notifications row an
   assert.equal(page.type, "hardware"); assert.equal(page.id, c.id); assert.equal(page.symbol, "SOL"); assert.equal(page.side, "long");
   assert.equal(page.headline, "SOL moving up");
   assert.deepEqual(page.rows, [["Strategy", "Momentum"], ["Why", "+0.31% in 5 min, 1h high"], ["Preset", "$10 · 5x long"]]);
-  assert.ok(page.ttl > 80 && page.ttl <= 90); assert.equal(page.network, "live · CoinGecko");
-  assert.equal(notes[0][0], "call"); assert.match(notes[0][1], /CoinGecko/); assert.match(notes[0][3], /Buy to agree, sell to fade/);
+  assert.ok(page.ttl > 80 && page.ttl <= 90); assert.equal(page.network, "Data · CoinGecko");
+  assert.equal(notes[0][0], "call"); assert.match(notes[0][1], /Data · CoinGecko$/); assert.equal(notes[0][2].source, "CoinGecko"); assert.match(notes[0][3], /Buy to agree, sell to fade/);
 });
 
 test("never invents or repeats: malformed, expired and duplicate calls are dropped; a second call waits its turn", async () => {
@@ -88,7 +88,7 @@ test("live chart: 48 closes from CoinGecko prices for SOL / BTC / ETH, labelled,
   const store = new PriceStore(), pts = fixture("SOL"), shift = Date.now() - 5000 - pts.at(-1)[0];
   for (const [t, p] of pts) store.add("SOL", p, t + shift);
   const ch = new LiveChart({ prices: store }).chart("SOL");
-  assert.equal(ch.live, true); assert.equal(ch.source, "live price · CoinGecko"); assert.equal(ch.closes.length, 48);
+  assert.equal(ch.live, true); assert.equal(ch.source, "Data · CoinGecko (live)"); assert.equal(ch.closes.length, 48);
   assert.equal(ch.price, Number(pts.at(-1)[1].toPrecision(8))); assert.ok(Number.isFinite(ch.change24h));
   assert.equal(new LiveChart({ prices: store }).chart("SPYx"), null);
   const { desk, sent } = rig(); desk.prices = store; desk.chart = new LiveChart({ prices: store });
