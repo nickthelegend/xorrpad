@@ -189,7 +189,7 @@ export class XorLive {
   /** Wake XOR. trigger: "scan" | "live" | "owner". */
   decide(trigger, hint = null) {
     if (this.busy) return this.busy;
-    this.busy = this.#decide(trigger, hint).finally(() => { this.busy = null; });
+    this.busy = this.#decide(trigger, hint).then(run => { try { this.onDecision?.(run); } catch { /* the ledger never breaks a decision */ } return run; }).finally(() => { this.busy = null; });
     return this.busy;
   }
   async #decide(trigger, hint) {

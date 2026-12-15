@@ -10,7 +10,7 @@
  *   SCAN_EVERY_S (300) · XOR_USD (5) · SOLANA_READ_RPC · PORT (8080) · DATA_DIR · XORR_USER_DATA (backtest history cache)
  * Routes: docs/xor-live/CONTRACT.md. */
 import http from "node:http";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { timingSafeEqual } from "node:crypto";
@@ -45,6 +45,33 @@ const STATE = path.join(DATA, "state.json");
 try { const s = JSON.parse(await readFile(STATE, "utf8")); xor.calls = s.calls || []; xor.positions = s.positions || []; xor.agentLog = s.agent || []; } catch { /* first run */ }
 let saving = null;
 function saveSoon() { if (saving) return; saving = setTimeout(async () => { saving = null; await writeFile(STATE, JSON.stringify({ calls: xor.calls, positions: xor.positions, agent: xor.agentLog })).catch(e => log("save", e.message)); }, 2000); }
+
+// ---------- the ledger: every decision since launch, append-only (state.json keeps only the last 30) ----------
+const LEDGER = path.join(DATA, "ledger.jsonl");
+const ledgerRow = run => {
+  const o = run.outcome || {};
+  const kind = o.call ? "call" : o.pass ? "pass" : o.error ? "error" : o.skipped ? "skipped" : null;
+  if (!kind) return null;
+  return { id: run.id, at: run.at, trigger: run.trigger, kind, symbol: o.symbol || null, reason: String(o.reason || o.error || o.skipped || "").slice(0, 240), model: run.model || null, tools: (run.steps || []).filter(s => s.tool || s.name).length };
+};
+const ledger = { rows: [], counts: { call: 0, pass: 0, error: 0, skipped: 0 }, since: null };
+function ledgerAdd(r) { ledger.rows.push(r); ledger.counts[r.kind]++; ledger.since ??= r.at; if (ledger.rows.length > 2000) ledger.rows.shift(); }
+try {
+  for (const line of (await readFile(LEDGER, "utf8")).split("\n")) if (line.trim()) { try { ledgerAdd(JSON.parse(line)); } catch { /* a torn last line */ } }
+} catch {
+  // First start with a ledger: seed it from the runs state.json kept, oldest first.
+  const seed = [...xor.agentLog].reverse().map(ledgerRow).filter(Boolean);
+  for (const r of seed) ledgerAdd(r);
+  await writeFile(LEDGER, seed.map(r => JSON.stringify(r) + "\n").join("")).catch(e => log("ledger", e.message));
+}
+xor.onDecision = run => {
+  const r = ledgerRow(run);
+  if (!r) return;
+  ledgerAdd(r);
+  appendFile(LEDGER, JSON.stringify(r) + "\n").catch(e => log("ledger", e.message));
+};
+const ledgerView = (limit = 50) => ({ since: ledger.since, decisions: ledger.rows.length === 0 ? 0 : Object.values(ledger.counts).reduce((a, b) => a + b, 0), ...ledger.counts,
+  rows: ledger.rows.slice(-Math.max(1, Math.min(500, limit))).reverse() });
 
 // ---------- CoinGecko WebSocket: OnchainTrade (G2) on the watched pools ----------
 class Stream {
@@ -174,7 +201,8 @@ http.createServer(async (req, res) => {
       if (!bearer(req, "XOR_FILL_TOKEN")) return json(res, 401, { error: "XOR_FILL_TOKEN required" });
       return handoffs.done(p.split("/")[3]) ? json(res, 200, { ok: true }) : json(res, 404, { error: "unknown handoff" });
     }
-    if (p === "/api/live") return json(res, 200, { ...xor.state(), stream: stream.status(), scanning: !!scanning, scanError: lastScanError, nextScanInSeconds: xor.scan ? Math.max(0, Math.round((Date.parse(xor.scan.at) + SCAN_EVERY - Date.now()) / 1000)) : null });
+    if (p === "/api/ledger") return json(res, 200, ledgerView(Number(url.searchParams.get("limit")) || 50));
+    if (p === "/api/live") return json(res, 200, { ledger: (({ rows, ...v }) => v)(ledgerView(1)), ...xor.state(), stream: stream.status(), scanning: !!scanning, scanError: lastScanError, nextScanInSeconds: xor.scan ? Math.max(0, Math.round((Date.parse(xor.scan.at) + SCAN_EVERY - Date.now()) / 1000)) : null });
     if (p.startsWith("/api/call/")) {
       const c = xor.calls.find(x => x.id === p.slice(10));
       if (!c) return json(res, 404, { error: "unknown call" });

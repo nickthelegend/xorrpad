@@ -107,6 +107,7 @@
   <div class="pools" id="pools"></div>
 
   <h3><span>XOR's decisions <span class="small">every tool call, as it ran</span></span></h3>
+  <p class="small muted" id="ledger" aria-live="polite"></p>
   <div class="runs" id="runs"></div>
 
   <h3><span>Taken <span class="small">fills from the pad and the badge, graded on live trades</span></span></h3>
@@ -165,6 +166,8 @@ function renderPools() {
 }
 const tapeRow = (t, fresh) => `<li class="${fresh ? "new" : ""}"><span class="${t.s}">${t.s === "b" ? "BUY" : "SELL"}</span><span>${usd(t.usd)} · ${esc(String(t.who).slice(0, 4))}…</span><span class="muted">${ago(t.t)} ago</span></li>`;
 function renderRuns() {
+  const L = S.ledger;
+  $("ledger").innerHTML = L && L.decisions ? `Since ${esc(new Date(L.since).toUTCString().slice(5, 22))} UTC: <span style="color:var(--ink)">${L.decisions} decisions</span>, ${L.pass} passes, ${L.call} ${L.call === 1 ? "call" : "calls"}${L.error ? `, ${L.error} failed` : ""}. <a href="/api/ledger?limit=500">The whole ledger</a>.` : "";
   $("runs").innerHTML = (S.agent || []).slice(0, 6).map(r => `<article class="run"><div class="head"><span class="tag ${r.trigger === "live" ? "live" : ""}">${r.trigger === "live" ? "woken by live trades" : r.trigger === "owner" ? "asked by the owner" : "after a scan"}</span><span>${ago(r.at)} ago</span>${r.model ? `<span>${esc(r.model)}</span>` : ""}</div>
     <ul class="tools">${(r.steps || []).map(s => `<li><b>${esc(s.tool)}</b>(${esc(JSON.stringify(s.args || {})).slice(0, 80)})${s.ms != null ? ` · ${s.ms} ms` : ""}${s.result ? ` → ${esc(summary(s.result))}` : ""}</li>`).join("")}</ul>
     <div class="out">${r.outcome?.call ? `<span class="tag call">CALL</span> Buy ${esc(r.outcome.symbol)}: ${esc(r.outcome.reason)}` : r.outcome?.pass ? `<span class="tag">PASS</span> ${esc(r.outcome.reason)}` : r.outcome?.error ? `<span class="err">${esc(r.outcome.error)}</span>` : r.outcome?.skipped ? esc(r.outcome.skipped) : `<span class="muted">thinking…</span>`}</div></article>`).join("") || `<p class="muted">No decision yet.</p>`;
