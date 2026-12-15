@@ -87,6 +87,7 @@ import { LongTail } from './longtail/calls.mjs';
 import { longtailRoute, LONGTAIL_ROUTES } from './longtail/routes.mjs';
 import { followXorLive } from './longtail/xorlive.mjs';
 import { AgentDesk } from './agent-desk.mjs';
+import { CallDesk } from './call-subscriber.mjs';
 
 /** Solana venues share the same read-only interface. */
 const CHAIN = activeChain();
@@ -896,6 +897,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       // read, so the screen can say why instead of freezing on a stale line.
       if (url.pathname === "/pad/chart" && req.method === "GET") {
         const sym = url.searchParams.get("symbol") || state.market;
+        // SOL / BTC / ETH move live from CoinGecko (call-subscriber.mjs LiveChart): 48 closes of 30 s, labelled.
+        // An explicit ?hours= (the ambient screen) keeps the hourly history below.
+        const liveChart = !url.searchParams.has("hours") && srv.callDesk?.chart?.chart(sym);
+        if (liveChart) return send(200, liveChart);
         const hours = Math.min(Math.max(Number(url.searchParams.get("hours")) || 48, 12), 168);
         try {
           if (!MARKETS[sym]) throw new Error(`unknown market '${sym}'`);
@@ -922,6 +927,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       // from the cached candle feed. A pad whose status light goes dark every
       // time the Solana service hiccups is worse than no light at all, so this route
       // must not be able to 503.
+      if (url.pathname === "/calls" && req.method === "GET") return send(200, srv.callDesk ? srv.callDesk.status() : { mode: "off" });
       if (url.pathname === "/pad" && req.method === "GET") {
         const symbol = state.market;
         const brief = await mem.recallBrief().catch(() => null);
@@ -1374,7 +1380,17 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     agent:state.agent,venue:state.pending?.sig?.venue || '',autoAccept:Object.values(permissions.read().autoAccept).some(group => Object.values(group).some(Boolean))})});
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
   agentDesk.padlink=srv.padlink;
+  // Strategy calls (strategy-calls.mjs) on the pad's CALL page, and the home chart's live CoinGecko ticks (call-subscriber.mjs).
+  const callDesk=new CallDesk({link:srv.padlink,settings:agentSettings,notify:(...a) => agentDesk.notify(...a),journal:e => mem.journal(e),brief:() => mem.recallBrief(),
+    publish:e => signals.publish(e),isArmed:() => state.armed,pushTicket:async (peer,order) => {
+      const {padPerpTicket}=await import("./pad-perp-ticket.mjs");
+      if(order.venue==="Jupiter Perps" && !peer.sessionState?.venuePublicKey)await srv.padlink.sessionStatus(peer.device);
+      return padPerpTicket(peer,order);
+    }});
+  srv.callDesk=callDesk;callDesk.start().catch(e => note(`calls: ${e.message}`));
+  srv.once('close',() => callDesk.stop());
   srv.padlink.hardwareAction = async (m, peer) => {
+    if (["desk:call_agree","desk:call_fade","desk:call_skip"].includes(m.action)) return callDesk.action(peer,m);
     if (["desk:prediction","desk:outcome","desk:browse"].includes(m.action)) {
       const {predictionTicket,proposePrediction,predictionBrowse}=await import("./pad-prediction-ticket.mjs");
       if(m.action==="desk:browse")return predictionBrowse(peer,m);
@@ -1404,8 +1420,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         }
         return perpCommand(peer,context,m.command,srv.padlink);
       }
-      return reviewPerp(peer,m,srv.padlink,()=>state.armed && !srv.padlink.killed.has(peer.device) &&
+      const reviewed=await reviewPerp(peer,m,srv.padlink,()=>state.armed && !srv.padlink.killed.has(peer.device) &&
         !signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now()));
+      if(reviewed?.page==="perp_fill" && reviewed.signature)callDesk.filled(m.ticket,reviewed);
+      return reviewed;
     }
     if (m.action==="desk:alert_buy" || m.action==="desk:dismiss") {
       const hit=peer.hardwareAlert;
@@ -1578,7 +1596,7 @@ const ROUTE_METHODS = {
   "/pm/stats": ["GET"], "/pm/resolutions": ["GET"], "/pm/ours": ["GET"],
   "/pm/markets": ["GET"], "/pm/quote": ["GET"], "/pm/positions": ["GET"],
   "/pm/swap": ["POST"], "/pm/create": ["POST"], "/pm/claim": ["POST"],
-  "/pad/chart": ["GET"],
+  "/pad/chart": ["GET"], "/calls": ["GET"],
   "/health": ["GET"], "/pad": ["GET"], "/speak": ["GET"], "/portfolio": ["GET"],
   "/markets": ["GET"], "/memory": ["GET"], "/memory/full": ["GET"], "/log": ["GET"],
   "/briefing": ["GET"], "/reflect": ["GET"], "/pending": ["GET"], "/scan/last": ["GET"], "/scan/history": ["GET"],

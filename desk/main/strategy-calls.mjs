@@ -35,6 +35,7 @@ export const RULES = {
   FADE_BARS: 20,            // 5-minute bars
   COOLDOWN_MIN: 30,         // one call per asset and strategy in this time
   CALL_TTL_S: 90,           // how long the pad shows a call
+  GAP_MIN: 3,               // at least this long between any two calls (one call per scan)
 };
 const MIN = 60_000;
 const pct = v => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
@@ -60,7 +61,7 @@ export function momentumRule(points, { pctMin = RULES.MOMENTUM_PCT, windowMin = 
   if (change > 0 && !(p > hi)) return null;
   if (change < 0 && !(p < lo)) return null;
   return { direction: change > 0 ? "up" : "down", change: +change.toFixed(3), window: `${windowMin} min`,
-    reason: `${pct(change)} in ${windowMin} min, ${change > 0 ? "above the last hour's high" : "below the last hour's low"}` };
+    reason: `${pct(change)} in ${windowMin} min, ${change > 0 ? "1h high" : "1h low"}` };
 }
 /** Mean-revert fade at the last point, on 5-minute bars. Returns {direction, change, z, reason} or null. */
 export function fadeRule(points, { z: zMin = RULES.FADE_Z, bars = RULES.FADE_BARS } = {}) {
@@ -80,7 +81,7 @@ export function fadeRule(points, { z: zMin = RULES.FADE_Z, bars = RULES.FADE_BAR
   if (z > 0 && z > prevZ) return null; // still rising away
   const change = (p / mean - 1) * 100;
   return { direction: z < 0 ? "up" : "down", change: +change.toFixed(3), z: +z.toFixed(2), window: `${bars * 5} min`,
-    reason: `${Math.abs(z).toFixed(1)} sd ${z < 0 ? "below" : "above"} its ${bars * 5}-min mean (${pct(change)}), no longer extending` };
+    reason: `${Math.abs(z).toFixed(1)} sd ${z < 0 ? "under" : "over"} ${bars * 5}-min mean` };
 }
 export const STRATEGIES = { Momentum: momentumRule, Fade: fadeRule };
 
@@ -220,6 +221,7 @@ export class CallScanner {
     this.scans++; this.lastScanAt = new Date().toISOString();
     const now = Date.now();
     let fired = null;
+    if (this.lastCallAt && now - this.lastCallAt < RULES.GAP_MIN * MIN) return null;
     for (const asset of Object.keys(ASSETS)) {
       const pts = this.prices.points[asset];
       if (!pts?.length) continue;
@@ -236,7 +238,8 @@ export class CallScanner {
         this.calls.unshift(call); this.calls.length = Math.min(this.calls.length, 50);
         this.log(`call ${asset} ${r.direction} · ${name} · ${r.reason}`);
         try { this.emit(call); } catch (e) { this.lastError = `emit: ${e.message}`; }
-        fired ||= call;
+        this.lastCallAt = now;
+        return call; // one call per scan
       }
     }
     return fired;

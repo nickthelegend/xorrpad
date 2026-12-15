@@ -627,7 +627,9 @@ export class PadLink extends EventEmitter {
       this.send(p, {
         type: "pulse",
         market: pad.market,
-        price: pad.price,
+        // A live chart (SOL / BTC / ETH from CoinGecko, call-subscriber.mjs) carries its own price; the pad labels it.
+        price: chart.live === true && chart.symbol === pad.market ? chart.price : pad.price,
+        live: chart.live === true && chart.symbol === pad.market,
         change24h: chart.symbol === pad.market ? chart.change24h : null,
         closes: chart.symbol === pad.market ? chart.closes?.slice(-48) || [] : [],
         unrealised: pad.unrealised,

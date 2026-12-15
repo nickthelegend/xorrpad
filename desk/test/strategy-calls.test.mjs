@@ -31,7 +31,8 @@ test("every Momentum call on the recorded tape really moved past the threshold a
       assert.equal(c.direction, change > 0 ? "up" : "down");
       const before = pts.filter(([t]) => t > c.at - 65 * MIN && t <= c.at - 5 * MIN).map(x => x[1]);
       if (c.direction === "up") assert.ok(c.price > Math.max(...before)); else assert.ok(c.price < Math.min(...before));
-      assert.match(c.reason, /^[+-]\d+\.\d\d% in 5 min, (above the last hour's high|below the last hour's low)$/);
+      assert.match(c.reason, /^[+-]\d+\.\d\d% in 5 min, 1h (high|low)$/);
+      assert.equal(c.reason.includes("high"), c.direction === "up");
     }
   }
   assert.ok(n > 0, "the recorded day has momentum calls");

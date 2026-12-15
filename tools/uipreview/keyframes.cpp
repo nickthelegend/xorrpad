@@ -18,6 +18,7 @@
 //   {"cmd":"latch"} / {"cmd":"dismiss"}       latchKill() / a key dismissing the wallet card
 //   {"cmd":"wake"}                            a key press that only clears ACTION NEEDED
 //   {"cmd":"detail"} / {"cmd":"detail_close"} a knob click opening / closing the detail page
+//   {"cmd":"review_done"}                     the clear-sign review was answered (leave it)
 //   {"cmd":"render","out":"f.png","scale":2}  -> {"ok":true,"view":"home","hash":N}
 #define SCREEN_CLOCK
 #define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
@@ -108,6 +109,8 @@ int main() {
       pad.clearPage=d["selected"] | 0;pad.fingerprint=d["fingerprint"] | "";
       pad.signalDeadline=millis()+(d["remainingMs"] | 0u);
     }
+    // The review answered (the desk took the signature or refused it): the screen leaves the review.
+    else if (cmd == "review_done") { pad.pending = pad.clearSigning = pad.clearReviewed = false; pad.clearRows.clear(); pad.holdProgress = 0; pad.fingerprint = ""; }
     else if (cmd == "chart") {
       JsonVariantConst c = d["chart"]; chart = ChartState();
       chart.ok = true; chart.symbol = c["symbol"] | ""; chart.error = c["error"] | ""; chart.price = c["price"] | 0.f;
