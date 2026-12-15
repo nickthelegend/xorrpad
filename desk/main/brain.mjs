@@ -172,7 +172,8 @@ async function runIntent(i, ctx) {
         return { ok: !!x && !out.error, token: { symbol: hit.symbol, mint: hit.mint, rank: n }, proposal: x?.id || null, signalId: x?.signalId || x?.id || null,
           detail: x ? `Trending #${n} ${hit.symbol} (CoinGecko): buy $${usd} routed to ${x.venue}. ${x.status === "awaiting" || x.status === "proposed" ? "Hold YES on the pad." : x.reason || x.status}` : out?.error || "no route" };
       }
-      const p = await ctx.request("/signals", { kind: "spot", market: i.token, side: i.type, size: usd, source: "brain-voice", reason: `spoken: ${i.type} $${usd} of ${i.token}` });
+      // source agent-proposal: manualConfirmation, so a spoken spot trade never auto-accepts; only the pad's YES fills it.
+      const p = await ctx.request("/signals", { kind: "spot", market: i.token, side: i.type, size: usd, source: "agent-proposal", reason: `spoken: ${i.type} $${usd} of ${i.token}` });
       if (p.verdict?.action !== "EXECUTE") throw Error(`Desk refused: ${(p.verdict?.why || []).at(-1) || p.verdict?.ruleId}`);
       ctx.memo.lastTrade = { side: i.type, symbol: i.token, usd };
       return { ok: true, signalId: p.signalId, detail: `${i.type} $${usd} of ${i.token}${p.routing?.best ? ` via ${p.routing.best.venue}` : ""}. Press YES on the pad.` };
