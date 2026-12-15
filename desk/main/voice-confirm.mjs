@@ -55,6 +55,14 @@ export function confirmHeadline(t) {
   return `Confirm ${verb} ${dollars(t.usd)} ${t.asset}?`;
 }
 
+/** The pad's confirm page (pad-market-menu.mjs market_tools: status bar, a headline, three rows, two knob buttons). */
+export function confirmPage(h) {
+  const t = h.trade;
+  return { venue: "Voice confirm", network: "Say yes", headline: h.headline,
+    rows: [["Trade", `${t.side} $${t.usd}${t.leverage > 1 ? ` ${t.leverage}x` : ""} ${t.asset}`.slice(0, 24)], ["Price", sayPrice(h.priceUsd) || "no live price"], ["Expires", "60 s"]],
+    actions: [["Confirm", "confirm"], ["Cancel", "cancel"]], detail: h.say };
+}
+
 /** The answer on the turn after a held trade: "yes", "no", or null for anything else. A yes must be only a yes
  * ("yes", "yeah do it", "confirm please"): "okay, buy SOL instead" is not one, so it drops the held trade instead. */
 const YES = new Set(["yes", "yeah", "yep", "yup", "ya", "yea", "sure", "confirm", "confirmed", "affirmative", "correct", "ok", "okay", "absolutely", "definitely"]);

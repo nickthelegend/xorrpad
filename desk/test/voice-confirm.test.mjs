@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {VoiceConfirm,tradeOf,confirmLine,confirmHeadline,confirmWord,sayPrice,confirmedSpeech,DEFAULT_CONFIRM_OVER_USD} from '../main/voice-confirm.mjs';
+import {VoiceConfirm,tradeOf,confirmLine,confirmHeadline,confirmWord,sayPrice,confirmedSpeech,confirmPage,DEFAULT_CONFIRM_OVER_USD} from '../main/voice-confirm.mjs';
+import {marketMenu,takeCommand} from '../main/pad-market-menu.mjs';
 import {TOOLS,validateTool,executeTool,lastBacktest,turnOnBacktest,assetTicker,sendToBadge} from '../main/agent-tools.mjs';
 import {AgentSettings} from '../main/agent-settings.mjs';
 import {xorRecord,xorTrending,trendingToken} from '../main/longtail/xorlive.mjs';
@@ -55,6 +56,12 @@ test('at or under the threshold runs as today; over it is held, said back, and r
   assert.equal(held.held,true);assert.equal(held.overUsd,25);
   assert.equal(held.say,"That's $50 of BONK at about $0.0000180. Say yes, or press Confirm on the pad.");
   assert.deepEqual(runs,[],'nothing runs before the yes');
+  // The pad's confirm page: the existing market_tools page, whose Confirm / Cancel knob press comes back as this id.
+  const peer={},page=marketMenu(peer,confirmPage(g.pending()),{kind:'voice-confirm',id:held.confirmId});
+  assert.equal(page.page,'market_tools');assert.equal(page.headline,'Confirm buy $50 BONK?');
+  assert.deepEqual(page.rows,[['Trade','buy $50 BONK'],['Price','$0.0000180'],['Expires','60 s']]);
+  assert.deepEqual(page.actions,[['Confirm','confirm'],['Cancel','cancel']]);
+  assert.deepEqual(takeCommand(peer,{ticket:page.id,command:'confirm'}),{kind:'voice-confirm',id:held.confirmId});
   const done=await g.confirm(held.confirmId);
   assert.deepEqual(runs,['c']);assert.equal(confirmedSpeech(done.held,await done.result),'Confirmed. Buy $50 of BONK is on the pad. Hold YES to sign it.');
   await assert.rejects(g.confirm(held.confirmId),/Nothing waiting/);

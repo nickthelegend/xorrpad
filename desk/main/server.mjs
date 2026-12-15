@@ -35,7 +35,7 @@ import { hardwareAction } from "./pad-hardware.mjs";
 import { plainSpeech, sayUsd, sayAsset, sayVenue } from "./spoken.mjs";
 import { AgentCalls } from "./agent-calls.mjs";
 import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
-import { VoiceConfirm, confirmWord, confirmedSpeech } from "./voice-confirm.mjs";
+import { VoiceConfirm, confirmWord, confirmedSpeech, confirmPage } from "./voice-confirm.mjs";
 import { marketMenu } from "./pad-market-menu.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
@@ -291,12 +291,9 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   const voiceConfirm=new VoiceConfirm({
     threshold:() => agentSettings.read().confirmOverUsd,
     show:h => {
-      const t=h.trade,price=h.priceUsd>0 ? '$'+(h.priceUsd>=1 ? h.priceUsd.toFixed(2) : h.priceUsd.toPrecision(3)) : 'no live price';
       h.shownOn=padPeers();
-      for (const p of h.shownOn) srv.padlink.send(p,marketMenu(p,{venue:'Voice confirm',network:'Say yes',headline:h.headline,
-        rows:[['Trade',`${t.side} $${t.usd}${t.leverage>1 ? ` ${t.leverage}x` : ''} ${t.asset}`.slice(0,24)],['Price',price],['Expires','60 s']],
-        actions:[['Confirm','confirm'],['Cancel','cancel']],detail:h.say},{kind:'voice-confirm',id:h.id}));
-      signals.publish({type:'voice_confirm',state:'held',id:h.id,say:h.say,tool:h.name,trade:t,expiresAt:new Date(h.expiresAt).toISOString()});
+      for (const p of h.shownOn) srv.padlink.send(p,marketMenu(p,confirmPage(h),{kind:'voice-confirm',id:h.id}));
+      signals.publish({type:'voice_confirm',state:'held',id:h.id,say:h.say,tool:h.name,trade:h.trade,expiresAt:new Date(h.expiresAt).toISOString()});
     },
     clear:(h,why) => {
       // Close the page where it is still ours (a knob press already took the menu; another page opened since stays).
