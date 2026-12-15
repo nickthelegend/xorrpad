@@ -156,6 +156,15 @@ The tests sign badge requests with a local test key, so they don't exercise the 
    ```
 6. **Publish** from the same page so XORR runs without test runs. Publishing needs the automatic review.
 
+**XORR sits next to the badge's own apps.** Installing it changes nothing else: Wi-Fi, My Badge, Mailbox, Guide,
+X Dex, Trade, Quests, App Store, Services, Collaborator, ESP-NOW, HW Debug, Settings and About stay in the launcher,
+and XORR is listed under **Apps**. Checked on Dec 15 2026 in the official Solana OS 2.5.1 browser emulator
+(solana.com/breakpoint/badge/emulator, the firmware's own C sources built to WebAssembly). The app's six files were
+written with the console's `lua put`, and `lua sums` matched their SHA-256. `lua list` showed
+`xorr 1.0.0 led,http,rpc`. Apps > XORR booted it (`xorr: booted (74777 bytes of Lua heap, main.lua, compiled here)`)
+to its "Badge not claimed" screen: its `http` calls go through the badge server, which needs a claimed badge and a
+signed-in test run.
+
 To trade, open XORR, pick a market and press SELECT. Then press SELECT again and scan the QR code with your wallet's own **scan** button, with the wallet on **mainnet**. Approve the trade in the wallet.
 
 ## Run the server

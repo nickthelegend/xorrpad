@@ -32,7 +32,8 @@ XOR Live is one hosted agent, with two pieces of hardware as its hands:
 - the Breakpoint 2026 badge: its first tab is XOR's signal, a call or its latest pass with the reason, plus the live
   trade tape and the last minute's buyers vs sellers, with the LEDs pulsing. SELECT takes a call: a Solana Pay QR, and
   your own wallet signs. The badge app's other tabs still trade too (xStocks, crypto, memes, alerts, wallet, trades),
-  and installing it from the badge store keeps Solana OS's built-in apps.
+  and installing it from the badge store keeps Solana OS's built-in apps (checked in the official Solana OS 2.5.1
+  emulator: XORR under Apps, every built-in app still in the launcher; see `badge/README.md`).
 
 On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 32 desk tools, Aura out). Ask what XOR is
 watching, change your trade size, backtest strategies on real history, arm "short SOL below $50", set buy-the-dip
