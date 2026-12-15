@@ -3,6 +3,8 @@
 # The pad's voice agent, end to end on a local fork (film/rehearsal only): start the fork and the film rig, then hold
 # MIC once per question WAV (16 kHz mono s16) in order; the desk hears it (Deepgram), answers with its tools (Claude
 # Haiku) and speaks (Deepgram Aura). After a turn whose name ends in -yes, ✓ is held on the ticket it proposed.
+# A trade over the spoken-confirm threshold (default $25, desk/main/voice-confirm.mjs) is only said back and held: add a
+# WAV of the owner saying "yes" as the next turn (name it …-yes so ✓ is then held on the ticket that yes put on the pad).
 #   zsh tools/film/voice-pad.sh <outDir> q1.wav q2.wav q5-yes.wav …   (keys by name from KEY_ENV_FILES)
 set -euo pipefail
 OUT="${1:?usage: voice-pad.sh <outDir> <question.wav>…}"; shift; mkdir -p "$OUT"; OUT="${OUT:A}"
