@@ -58,6 +58,7 @@
   .call .arrow { font-size:22px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#30d1581f; color:var(--up); }
   .call.down .arrow { background:#ff453a1f; color:var(--down); }
   .call .t { font-weight:600; font-size:16px; } .call .r { color:var(--muted); font-size:13px; grid-column:2; }
+  .call.old { opacity:.62; }
   .call .when { color:var(--muted); font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
   .empty { color:var(--muted); background:var(--raised); border-radius:16px; padding:14px; font-size:14px; }
   .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
@@ -289,13 +290,14 @@ async function refreshStats() {
 }
 function drawCalls(list) {
   const ul = $("callList");
-  if (!list.length) { ul.innerHTML = '<li class="empty">No call right now: no strategy rule holds on the live CoinGecko prices. The pad stays quiet until one does.</li>'; return; }
+  if (!list.length) { ul.innerHTML = '<li class="empty">No call yet: no strategy rule has held on the live CoinGecko prices. The pad stays quiet until one does.</li>'; return; }
   ul.innerHTML = list.slice(0, 8).map(c => {
     const down = c.direction === "down";
     const chg = c.change != null ? (typeof c.change === "number" ? (c.change > 0 ? "+" : "") + c.change.toFixed(2) + "%" : c.change) : "";
     const price = c.price != null ? "$" + Number(c.price).toLocaleString("en-US", { maximumFractionDigits: c.price < 10 ? 4 : 2 }) : "";
-    return '<li class="call'+(down ? " down" : "")+'"><span class="arrow" aria-hidden="true">'+(down ? "↓" : "↑")+'</span>'
-      + '<span class="t">'+esc(c.asset)+' moving '+(down ? "down" : "up")+'</span><span class="when">'+(c.at ? ago(c.at) : "")+'</span>'
+    const old = c.expired === true || (c.expiresAt && Date.parse(c.expiresAt) < Date.now());
+    return '<li class="call'+(down ? " down" : "")+(old ? " old" : "")+'"><span class="arrow" aria-hidden="true">'+(down ? "↓" : "↑")+'</span>'
+      + '<span class="t">'+esc(c.asset)+' moving '+(down ? "down" : "up")+'</span><span class="when">'+(old ? "expired · " : "live · ")+(c.at ? ago(c.at) : "")+'</span>'
       + '<span class="r">'+esc([c.strategy, chg && (chg + (c.window ? " in " + c.window : "")), price, c.reason].filter(Boolean).join(" · "))+'</span></li>';
   }).join("");
 }
@@ -311,7 +313,7 @@ async function loadCalls() {
 function streamCalls() {
   if (!window.EventSource) return;
   const es = new EventSource("/v1/calls/stream");
-  es.onmessage = ev => { try { const c = JSON.parse(ev.data); if (c && c.asset) { calls = [c, ...calls.filter(x => x.id !== c.id)]; drawCalls(calls); $("callsSrc").textContent = "live stream"; } } catch {} };
+  es.onmessage = ev => { try { const c = JSON.parse(ev.data); if (c && c.asset) { calls = [c, ...calls.filter(x => x.id !== c.id)].slice(0, 20); drawCalls(calls); $("callsSrc").textContent = "live stream"; } } catch {} };
   es.addEventListener("call", ev => es.onmessage(ev));
 }
 refreshStats(); loadCalls(); streamCalls();
