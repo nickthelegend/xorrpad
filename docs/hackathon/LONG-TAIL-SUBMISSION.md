@@ -44,6 +44,10 @@ watching, change your trade size, backtest strategies on real history, arm "shor
 rules, start strategy bots, take Jupiter Prediction's 15-minute BTC rounds, or just buy. Nothing signs without you: a
 trade is a ticket you hold YES on, or runs inside the on-chain grant you signed on the pad.
 
+No pad? Try it in your browser: https://xor-live.201-18-198-162.sslip.io/pad. A drawn xorrpad runs the pad's own
+voice agent (same desk tools, Claude Haiku, Nova-3 and Aura): hold MIC or type, and watch its tool calls. It has no
+wallet and no signing key, so a trade ends at a real quote and "On the real pad you'd hold YES; this web pad can't sign."
+
 How it decides:
 1. Scan with CoinGecko's REST API every 5 minutes: trending and new Solana pools, a numbers-only screen (liquidity,
    volume, FDV, age, buyers vs sellers, no vertical run), then deep reads of the survivors (hourly OHLCV, token info,
@@ -71,6 +75,7 @@ funnel. Data by CoinGecko.
 |---|---|
 | GitHub (public) | `https://github.com/nickthelegend/xorrpad` (README → "Long Tail entry (Dec 15)") |
 | Live app / demo URL | **https://xor-live.201-18-198-162.sslip.io**: the hosted agent. Live tape from CoinGecko's WebSocket, XOR's current call or last pass with its reason, every decision with its tool calls, positions with their network label, Ask XOR (voice) |
+| Try the pad (browser) | **https://xor-live.201-18-198-162.sslip.io/pad**: the pad's own voice agent behind a drawn xorrpad, with no wallet and no signing ([`apps/pad-web`](../../apps/pad-web), [`desk/main/hosted-pad.mjs`](../../desk/main/hosted-pad.mjs)). Hold MIC (push-to-talk, at most 15 s) or type: trade size, XOR's call and why, backtests on real history, alerts and price strategies for the session, quotes, a proposed trade (held for a spoken "yes" over $25, then a real quote that can't sign), "turn it on". Rate-limited per visitor and overall; sessions in memory |
 | Video (≤ 3 min) | 2:58 cut (`tools/film/xor-live-cut.py`): hosted XOR Live tape and decisions (LIVE), the badge app showing XOR's latest decision (a pass on BASILISK, with its reason), then a TSLAx buy from its Stocks tab filled on a local copy of mainnet (SIM), four spoken turns with the pad agent (FORK). Every scene is labelled with where it ran. **Nick uploads it** and pastes the link |
 | Setup | README → "Long Tail entry" → Run XOR Live locally; [`apps/xor-live/.env.example`](../../apps/xor-live/.env.example); the badge server in [`badge/README.md`](../../badge/README.md) |
 
@@ -82,6 +87,8 @@ funnel. Data by CoinGecko.
 3. [`docs/xor-live/screens/badge-sim.png`](../xor-live/screens/badge-sim.png): the Breakpoint badge's XOR tab, drawn by
    the badge's own Lua app running in the live simulator, with "Data by CoinGecko".
 4. A still of the pad's decision screen from the film take (added when the take is recorded).
+5. [`docs/xor-live/screens/pad-web-spoken-1440.png`](../xor-live/screens/pad-web-spoken-1440.png): the web pad after a
+   spoken question, with the agent's tool calls (also `pad-web-1440.png` idle, `pad-web-typed-*.png`, `pad-web-confirm-*.png` for a held trade and YES, and 375 px versions).
 
 ## How CoinGecko data is used
 
@@ -111,6 +118,7 @@ appears on the live page, on the badge's XOR tab and in the desk's Long tail tab
 | `apps/xor-live` badge API (record, trending, strategies, backtest, handoff, sell fills): 4 unit + 1 live | 5/5 |
 | `desk` agent tools (`agent.test.mjs`, `agent.http.test.mjs`, `backtest.test.mjs`, `strategy-voice.test.mjs`) | 28 (25 pass, 3 skip without keys) |
 | Pad voice agent, live on the fork rig (`tools/film/voice-pad.sh`): 7 spoken turns via Deepgram → Claude Haiku → Aura | 7/7 answered from tools: size set, XOR Live read, month backtest (15 trades), SOL short trigger armed, BTC 15-min round routed (refused: pad wallet has no mainnet USDC), BONK dip rule, $10 BONK bought inside the grant (fork tx `3Kos58e…`) |
+| `apps/pad-web` web pad: rate limits, 15 s audio cap, Setup required, refusal to sign, spoken confirm, a real quote that can't sign, one turn on the hosted pad | 10/10 (8 server checks incl. history via CoinGecko's on-chain API + 2 live) |
 | `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | Runs only while XOR has an open call; not yet run to completion |
 
 ## Honest limits

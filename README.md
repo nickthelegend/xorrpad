@@ -30,6 +30,19 @@ service, **XOR Live** ([`apps/xor-live`](apps/xor-live)). Two pieces of hardware
 - **Breakpoint 2026 badge** ([`badge/`](badge)): the badge's first tab shows XOR's call, the live tape and the last
   minute's buyers vs sellers, with the LEDs pulsing; SELECT puts a Solana Pay QR on the badge and your own wallet signs.
 
+**Try the pad in your browser: https://xor-live.201-18-198-162.sslip.io/pad** (no install, no pad needed). A drawn
+xorrpad (its 320×240 screen, the knob and the 14-key map) runs the pad's own voice agent: hold MIC (or type), and
+Deepgram Nova-3 hears you, Claude Haiku answers with the desk's tools (the same `agent-tools.mjs`, 38 of them) and Aura
+speaks the answer while the tool calls show beside the pad. Set your trade size, ask for XOR's call and why, backtest
+strategies on real history, arm alerts and "short SOL below $50" for the session, get live quotes, propose a trade, say
+"yes" to a trade held for a spoken confirm, or "turn it on" after a backtest. It runs on the VPS with **no wallet and no
+signing key** ([`desk/main/hosted-pad.mjs`](desk/main/hosted-pad.mjs), [`apps/pad-web`](apps/pad-web)): a trade ends at a
+real Jupiter / Phoenix / Jupiter Perps quote and "On the real pad you'd hold YES; this web pad can't sign." It never
+sends to the owner's badge, hires nothing, keeps sessions in memory, takes at most 15 s of audio and is rate-limited per
+visitor and overall.
+
+![The web pad](docs/xor-live/screens/pad-web-spoken-1440.png)
+
 How XOR decides, end to end:
 
 1. **Scan** (every 5 min) with CoinGecko's REST API (Analyst plan): trending and new Solana pools, a numbers-only
@@ -53,6 +66,7 @@ How XOR decides, end to end:
 | Desk follows XOR Live → pad | [`desk/main/longtail/xorlive.mjs`](desk/main/longtail/xorlive.mjs), `LongTail.adopt` | `desk/test/longtail.test.mjs` 5/5 |
 | Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; 6 newer flows against the hosted XOR Live (`test/sim/features.live.test.ts`); the XOR sim suite (`test/sim/xor.fork.test.ts`) runs only while XOR has an open call |
 | Pad voice agent (hold MIC: 38 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 39 desk agent tests (4 skip without keys); 7/7 spoken turns on the fork rig (Dec 15) |
+| Web pad (the pad's agent in a browser, no wallet) | [`apps/pad-web`](apps/pad-web), [`desk/main/hosted-pad.mjs`](desk/main/hosted-pad.mjs), live at `/pad` | 10: 8 unit (rate limits, 15 s audio cap, Setup required, refusal to sign, spoken confirm, history via CoinGecko's on-chain API) + 2 live (a real quote that can't sign; one agent turn on the hosted pad) (`npm test`, `npm run test:live`) |
 | Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
 
 ### Hold MIC on the pad: one voice agent for everything

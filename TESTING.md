@@ -3,6 +3,7 @@
 | Suite | Command | Result |
 |---|---|---|
 | XOR Live agent + badge API (record, trending, strategies, backtest, handoff, sell fills) | `cd apps/xor-live && npm test && npm run test:live` | 9: 7 unit + 2 live against the hosted agent, pass |
+| Web pad: the pad's agent in a browser with no wallet (rate limits, 15 s audio cap, Setup required, refusal to sign, spoken confirm, a real quote that can't sign, one turn on the hosted pad) | `cd apps/pad-web && npm run test:live` (`npm test` skips the hosted turn) | 10: 8 server checks + 2 live, pass |
 | Desk follows XOR Live → pad | `node --test desk/test/longtail.test.mjs` | 5 / 5 |
 | Desk agent tools (38 tools) | `node --test desk/test/agent.test.mjs desk/test/agent.http.test.mjs desk/test/backtest.test.mjs desk/test/strategy-voice.test.mjs desk/test/voice-confirm.test.mjs desk/test/voice-confirm.http.test.mjs` | 39: 35 pass, 4 skip without keys (with `XOR_LIVE_URL` set the live XOR record / trending test passes too) |
 | Pad voice agent on the fork rig (`tools/film/voice-pad.sh`) | Deepgram → Claude Haiku → Aura, 7 spoken turns | 7 / 7 answered from tools |
