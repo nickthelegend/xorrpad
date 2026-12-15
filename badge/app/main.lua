@@ -846,19 +846,25 @@ show_filled = function()
   label(0, 38, "Filled", 32, C.green, ui.W, "center")
   label(0, 82, o.got and ("+" .. o.got) or o.sym, 20, C.text, ui.W, "center")
   label(0, 108, o.gave and ("paid " .. o.gave) or "", 14, C.dim, ui.W, "center")
-  local proof = label(0, 130, "Mainnet slot " .. tostring(o.slot or ""), 12, C.dim, ui.W, "center")
+  local proof = label(0, 130, "Slot " .. tostring(o.slot or ""), 12, C.dim, ui.W, "center")
   pill(16, 162, 138, 34, "Receipt", false)
   pill(166, 162, 138, 34, "Done", true)
   ui.hint("LEFT receipt   SELECT done")
 
   -- The badge checks the signature with its own RPC (Triton), not only the server's word.
+  -- It names the chain from the RPC's genesis hash, so a test chain is never called mainnet.
   if rpc and o.sig then
-    rpc.call("getSignatureStatuses", {{o.sig}}, function(ok, r)
-      if S.screen ~= "filled" then return end
-      local s = ok and type(r) == "table" and type(r.value) == "table" and r.value[1]
-      if type(s) == "table" and s.err == json.null then
-        proof:text("Confirmed on mainnet, slot " .. tostring(s.slot))
-      end
+    rpc.call("getGenesisHash", {}, function(gok, g)
+      -- Unknown (the call failed): say only "Confirmed"; a genesis that is not mainnet's: say so.
+      local where = (gok and g == "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d") and " on mainnet"
+        or (gok and type(g) == "string") and " on a local test chain" or ""
+      rpc.call("getSignatureStatuses", {{o.sig}}, function(ok, r)
+        if S.screen ~= "filled" then return end
+        local s = ok and type(r) == "table" and type(r.value) == "table" and r.value[1]
+        if type(s) == "table" and s.err == json.null then
+          proof:text("Confirmed" .. where .. ", slot " .. tostring(s.slot))
+        end
+      end)
     end)
   end
 

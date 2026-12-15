@@ -135,7 +135,7 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
     await badge.until('Filled', 60_000);
     expect(badge.has(/^\+[\d.]+ TSLAx$/)).toBe(true);
     expect(badge.has(/paid [\d.]+ USDC/)).toBe(true);
-    await badge.until(/Confirmed on mainnet, slot \d+/, 10_000);
+    await badge.until(/Confirmed on a local test chain, slot \d+/, 10_000); // the badge reads the genesis hash: never "mainnet" here
     expect(await wallet.tokenBalance(TSLAX)).toBeGreaterThan(0);
     expect(badge.errors).toEqual([]);
   }, 180_000);

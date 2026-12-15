@@ -9,6 +9,8 @@
 //
 //   cd badge/server && SOLANA_RPC_URL=<mainnet> XOR_FILL_TOKEN=… [XOR_LIVE_URL=http://127.0.0.1:8790] \
 //     SOLANA_TEST_VALIDATOR=… bun test/sim/live.ts        -> http://127.0.0.1:8824
+// SOLANA_TEST_VALIDATOR must be Agave 4.x: Jupiter v6 on mainnet is an sBPF v3 program, and an older validator
+// answers every swap with "Program is not deployed". POST /prepare?sym=TSLAx copies any badge market's route too.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +19,7 @@ import { Badge, type Screen } from './badge';
 import { Wallet, rpcAt } from './fork';
 import { routeAccounts, startValidator, type Validator } from './validator';
 import { testBadge } from '../helpers';
+import { MARKETS } from '../../src/markets';
 // @ts-ignore: plain CommonJS, MIT (kazuhikoarase/qrcode-generator), already in the repo's site/ dependencies
 import qrcode from '../../../../site/node_modules/qrcode-generator/qrcode.js';
 
@@ -28,6 +31,7 @@ const XOR = (process.env.XOR_LIVE_URL || 'http://127.0.0.1:8790').replace(/\/+$/
 const mainnet = process.env.SOLANA_RPC_URL;
 if (!mainnet || mainnet.includes('127.0.0.1')) throw new Error('Setup required: SOLANA_RPC_URL (mainnet, to copy route accounts from)');
 if (!process.env.XOR_FILL_TOKEN) throw new Error('Setup required: XOR_FILL_TOKEN');
+if (!process.env.SOLANA_TEST_VALIDATOR) throw new Error('Setup required: SOLANA_TEST_VALIDATOR (an Agave 4.x solana-test-validator; Jupiter v6 is sBPF v3)');
 
 process.env.SOLANA_RPC_URL = `http://127.0.0.1:${CHAIN}`; // the badge server trades on the local chain
 const kp = Keypair.generate(), me = kp.publicKey.toBase58();
@@ -49,8 +53,8 @@ let chain: { state: 'none' | 'starting' | 'ready' | 'failed'; mint?: string; err
 let paying = false, lastSig = '';
 
 /** Copy the live Jupiter route for the call's token into a local validator (about a minute). */
-async function prepare(mint: string, usd: number) {
-  if (chain.state === 'starting' || (chain.state === 'ready' && chain.mint === mint)) return;
+async function prepare(mint: string, usd: number, fresh = false) {
+  if (chain.state === 'starting' || (!fresh && chain.state === 'ready' && chain.mint === mint)) return;
   chain.v?.stop();
   chain = { state: 'starting', mint };
   note(`chain: copying the live Jupiter route for ${mint.slice(0, 6)}… from mainnet`);
@@ -92,6 +96,13 @@ Bun.serve({
     if (u.pathname === '/') return new Response(Bun.file(join(import.meta.dir, 'live.html')));
     if (u.pathname.startsWith('/app/') && !u.pathname.includes('..')) return new Response(Bun.file(join(APP_DIR, u.pathname.slice(5))));
     if (u.pathname === '/state') return Response.json(view());
+    // Any badge market (a Stocks or Crypto buy, not only XOR's call): copy its live Jupiter route the same way.
+    if (u.pathname === '/prepare' && req.method === 'POST') {
+      const m = MARKETS.find(x => x.sym.toLowerCase() === (u.searchParams.get('sym') || '').toLowerCase());
+      if (!m) return Response.json({ error: `unknown market; one of ${MARKETS.map(x => x.sym).join(', ')}` }, { status: 400 });
+      prepare(m.mint, Number(u.searchParams.get('usd') || 5), true);
+      return Response.json({ ok: true, sym: m.sym, mint: m.mint });
+    }
     if (u.pathname === '/key' && req.method === 'POST') { const k = u.searchParams.get('k') || ''; if (/^(up|down|left|right|select|back)$/.test(k)) await serial(() => badge.press(k)); return Response.json({ ok: true }); }
     if (u.pathname === '/pay' && req.method === 'POST') {
       const link = badge.qr();
