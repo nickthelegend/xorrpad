@@ -126,8 +126,10 @@ describe.skipIf(!!unreachable)('XOR on a simulated badge: the agent\'s call, tak
   test('opens on the XOR tab: the call, the live tape, the 60 s flow, CoinGecko credit', async () => {
     await badge.until(`BUY $${call.usd} ${String(call.sym).slice(0, 8)}`, 20_000);
     expect(badge.has('Data by CoinGecko')).toBe(true);
-    expect(badge.has(/conv [1-5]\/5/)).toBe(true);
-    expect(badge.has(/^(live|scan)  conv/)).toBe(true);
+    expect(badge.has(/^(live|scan)  \d+:\d\d$/)).toBe(true); // the trigger and the time left
+    // Conviction as five bars beside the title: as many lavender as the call's conviction.
+    const lit = badge.screen.objs.filter((o) => o.k === 'rect' && o.y > 50 && o.y < 80 && o.x >= 266 && o.c === 0xab9ff2).length;
+    expect(lit).toBe(Number(call.conv));
     expect(badge.has(/ 60s \d+:\d+ in \$/)).toBe(true);
     expect(badge.has(/^[BS] \$\S+ \d+[sm] \S*$/)).toBe(true); // at least one live trade on the tape
     expect(badge.screen.hint).toContain('SELECT take the call');

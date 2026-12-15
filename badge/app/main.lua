@@ -267,7 +267,8 @@ local function draw_market_tab()
     label(18, y + 4, row.s, 14, on and C.lav or C.text)
     label(120, y + 4, "$" .. row.p, 14, C.text, 110, "right")
     local t, col = change_text(row.c)
-    label(238, y + 5, t, 12, col, 66, "right")
+    if t ~= "" then ui.rect(240, y + 3, 64, 18, {color = col == C.green and C.gfill or C.rfill, radius = 9}) end
+    label(240, y + 5, t, 12, col, 64, "center")
   end)
 end
 
@@ -351,6 +352,14 @@ local function xor_on() return S.screen == "home" and TABS[S.tab].key == "xor" e
 local function obj(v) if type(v) == "table" and v ~= json.null then return v end end
 
 -- "4.2", "-1.3" out of "+4.2%" / "-1.3%" (nil for "?").
+-- "524", "0.48", "1.2k", "3.4M" (the server's short dollars) as a number; 0 when unreadable.
+local function usd_num(t)
+  if type(t) ~= "string" then return isnum(t) and t or 0 end
+  local n, u = t:match("^([%d%.]+)([kM]?)$")
+  n = tonumber(n) or 0
+  return u == "k" and n * 1000 or u == "M" and n * 1000000 or n
+end
+
 local function pct_num(t) return type(t) == "string" and tonumber((t:gsub("[%%+]", ""))) or nil end
 
 local function xor_base(pos)
@@ -454,6 +463,8 @@ local function xor_fill()
     o.right:text("")
     o.why:text(wrap(S.xerr .. ". Trying again every 3 s.", 38, 3)); o.why:color(C.dim)
     o.flow:text(""); o.chg:text("")
+    o.inbar:size(0, 3); o.outbar:size(0, 3); o.bar:color(C.red); o.dot:color(C.red)
+    for i = 1, 5 do o.conv[i]:show(false) end
     for i = 1, 8 do o.tape[i]:text("") end
     return
   end
@@ -462,14 +473,20 @@ local function xor_fill()
   local word = STATE_WORD[d.state] or tostring(d.state or "")
   if S.xerr then word = "offline, last view" end
   if call and pos then word = word .. "  pos " .. tostring(pos.pnl) end
-  o.state:text(word); o.state:color(S.xerr and C.red or C.lav)
+  o.state:text(word:sub(1, 1):upper() .. word:sub(2)); o.state:color(S.xerr and C.red or C.lav)
+  o.dot:color(S.xerr and C.red or call and C.green or C.lav)
+  local conv = call and tonumber(call.conv) or 0
+  for i = 1, 5 do o.conv[i]:show(call ~= nil); o.conv[i]:color(i <= conv and C.lav or C.ink) end
+  o.right:pos(call and 156 or 200, 65) -- with a call the conviction bars sit on the right
   if call then
     o.title:text("BUY $" .. tostring(call.usd) .. " " .. tostring(call.sym):sub(1, 8)); o.title:color(C.green)
-    o.right:text(tostring(call.trig) .. "  conv " .. tostring(call.conv) .. "/5  " .. mmss(call.exp)); o.right:color(C.lav)
+    o.right:text(tostring(call.trig) .. "  " .. mmss(call.exp)); o.right:color(C.lav)
+    o.bar:color(C.green)
     o.why:text(wrap(call.why, 38, 3)); o.why:color(C.text)
   elseif pos then
     local c = pct_num(pos.pnl)
     o.title:text("HOLD $" .. tostring(pos.usd) .. " " .. tostring(pos.sym):sub(1, 8)); o.title:color(C.text)
+    o.bar:color((c or 0) >= 0 and C.green or C.red)
     o.right:text("pnl " .. tostring(pos.pnl)); o.right:color((c or 0) >= 0 and C.green or C.red)
     o.why:text(wrap("Taken on the " .. tostring(pos.via) .. ", tx " .. tostring(pos.sig) .. ". XOR grades it live from CoinGecko trades.", 38, 3))
     o.why:color(C.dim)
@@ -479,9 +496,11 @@ local function xor_fill()
     if last and last.why and last.why ~= "" then
       o.title:text(type(last.sym) == "string" and ((last.k == "call" and "CALLED " or "PASSED ") .. tostring(last.sym):sub(1, 10)) or (last.k == "call" and "XOR called" or "XOR passed")); o.title:color(last.k == "call" and C.green or C.lav)
       o.right:text(secs(last.age) .. " ago"); o.right:color(C.dim)
+      o.bar:color(last.k == "call" and C.green or C.lav)
       o.why:text(wrap(last.why, 38, 3)); o.why:color(C.text)
     else
       o.title:text(d.state == "scanning" and "Scanning" or "No call yet"); o.title:color(C.dim)
+      o.bar:color(C.panel)
       o.right:text("")
       o.why:text(wrap(d.note, 38, 3)); o.why:color(C.dim)
     end
@@ -490,8 +509,12 @@ local function xor_fill()
   if f then
     o.flow:text(tostring(d.tapeSym or "") .. " 60s " .. tostring(f.b) .. ":" .. tostring(f.s) .. " in $" .. tostring(f.busd) .. " out $" .. tostring(f.susd))
     o.chg:text(tostring(f.chg or "")); o.chg:color((pct_num(f.chg) or 0) >= 0 and C.green or C.red)
+    local bi, so = usd_num(f.busd), usd_num(f.susd)
+    local w = (bi + so) > 0 and (288 * bi) // (bi + so) or 0
+    o.inbar:size(math.max(w - 1, 0), 3); o.outbar:pos(16 + w + 1, 151); o.outbar:size(math.max(288 - w - 1, 0), 3)
   else
     o.flow:text("No live trades yet"); o.chg:text("")
+    o.inbar:size(0, 3); o.outbar:size(0, 3)
   end
   local tape = obj(d.tape) or {}
   for i = 1, 8 do
@@ -531,18 +554,25 @@ end
 local function draw_xor_tab()
   leds_off()
   local o = XO
-  o.head = label(16, 32, "XOR", 20, C.lav)
-  o.state = label(66, 38, "", 12, C.lav)
-  label(160, 38, "Data by CoinGecko", 12, C.dim, 144, "right")
-  ui.rect(8, 58, 304, 72, {color = C.panel, radius = 8})
-  o.title = label(16, 62, "Reading XOR", 20, C.dim)
-  o.right = label(156, 67, "", 12, C.lav, 148, "right")
-  o.why = label(16, 89, "", 12, C.dim, 288)
-  o.flow = label(16, 134, "", 12, C.dim)
-  o.chg = label(244, 134, "", 12, C.dim, 60, "right")
+  o.dot = ui.rect(16, 40, 8, 8, {color = C.dim, radius = 4})
+  o.state = label(30, 35, "", 14, C.lav)
+  label(160, 37, "Data by CoinGecko", 12, C.dim, 144, "right")
+  ui.rect(8, 56, 304, 76, {color = C.panel, radius = 10})
+  o.bar = ui.rect(14, 64, 3, 60, {color = C.lav, radius = 2}) -- the card's accent: green call, lavender pass
+  o.title = label(24, 60, "Reading XOR", 20, C.dim)
+  o.right = label(156, 65, "", 12, C.lav, 104, "right")
+  -- Conviction, 1..5, as five small bars on the right of the title line.
+  o.conv = {}
+  for i = 1, 5 do o.conv[i] = ui.rect(266 + (i - 1) * 8, 76 - i * 2, 5, 4 + i * 2, {color = C.panel, radius = 1}) end
+  o.why = label(24, 88, "", 12, C.dim, 282)
+  o.flow = label(16, 136, "", 12, C.dim)
+  o.chg = label(244, 136, "", 12, C.dim, 60, "right")
+  -- The last minute's money in vs out, as one split bar.
+  o.inbar = ui.rect(16, 151, 0, 3, {color = C.green, radius = 1})
+  o.outbar = ui.rect(16, 151, 0, 3, {color = C.red, radius = 1})
   o.tape = o.tape or {}
   for i = 1, 8 do
-    o.tape[i] = label(i <= 4 and 16 or 164, 149 + ((i - 1) % 4) * 13, "", 12, C.dim)
+    o.tape[i] = label(i <= 4 and 16 or 164, 157 + ((i - 1) % 4) * 15, "", 12, C.dim)
   end
   xor_fill()
 end
@@ -588,7 +618,8 @@ show_home = function()
     fresh("loading")
     leds_off()
     header()
-    label(0, 100, "Loading prices", 14, C.dim, ui.W, "center")
+    ui.image(128, 56, art("mark-64"))
+    label(0, 132, "Loading prices", 14, C.dim, ui.W, "center")
     load_markets(function(ok, title, line)
       if not ok then return message(title, line, function() show_home() end) end
       if S.screen == "loading" then show_home() end
@@ -599,7 +630,7 @@ end
 
 ---------------------------------------------------------------- one market: price, its day, buy/sell
 
-local CHART_W, CHART_H, CHART_X, CHART_Y = 152, 40, 8, 92 -- shown at 2x: 304 x 80
+local CHART_W, CHART_H, CHART_X, CHART_Y = 152, 34, 8, 92 -- shown at 2x: 304 x 68
 
 local function draw_chart(c, pts, up)
   local line, fill = up and C.green or C.red, up and C.gfill or C.rfill
@@ -633,11 +664,12 @@ show_market = function(sym)
   leds_move(m.c)
 
   local canvas = ui.canvas(CHART_X, CHART_Y, CHART_W, CHART_H, {scale = 2, color = C.bg})
-  local note = label(0, CHART_Y + 30, "Loading the day", 12, C.dim, ui.W, "center")
-  local hi = label(16, CHART_Y + 2, "", 12, C.dim)
-  local lo = label(16, CHART_Y + 66, "", 12, C.dim)
-  pill(16, 176, 138, 24, "Buy", true, C.green)
-  pill(166, 176, 138, 24, "Sell", true, C.red)
+  local note = label(0, CHART_Y + 26, "Loading the day", 12, C.dim, ui.W, "center")
+  -- The day's high and low on one line under the chart, never over it.
+  local lo = label(16, CHART_Y + 72, "", 12, C.dim)
+  local hi = label(160, CHART_Y + 72, "", 12, C.dim, 144, "right")
+  pill(16, 184, 138, 28, "Buy", true, C.green)
+  pill(166, 184, 138, 28, "Sell", true, C.red)
   ui.hint("LEFT buy   RIGHT sell   UP alert   CANCEL back")
 
   S.refresh_market = function()
@@ -658,8 +690,8 @@ show_market = function(sym)
     note:text("")
     local up = not isnum(body.c) or body.c >= 0
     draw_chart(canvas, body.p, up)
-    hi:text("H $" .. tostring(body.h))
-    lo:text("L $" .. tostring(body.l))
+    hi:text("High $" .. tostring(body.h))
+    lo:text("Low $" .. tostring(body.l))
   end)
 end
 
@@ -742,6 +774,9 @@ show_ticket = function(sym)
     est = usd .. " USDC"
   end
   label(0, 96, "about " .. est, 14, C.dim, ui.W, "center")
+  -- Where this amount sits among the steps (UP/DOWN moves it).
+  local x0 = 160 - (#AMOUNTS * 12 - 6) // 2
+  for i = 1, #AMOUNTS do ui.rect(x0 + (i - 1) * 12, 120, 6, 6, {color = i == S.amt and C.lav or C.panel, radius = 3}) end
 
   pill(16, 136, 138, 40, "Buy", buy, C.green)
   if xc then
@@ -757,7 +792,8 @@ local function place()
   local sym, side, usd, xc = S.sym, S.side, AMOUNTS[S.amt], S.xc
   fresh("placing")
   header()
-  label(0, 100, xc and "Making your order for XOR's call" or "Making your order", 14, C.dim, ui.W, "center")
+  ui.image(128, 56, art("mark-64"))
+  label(0, 132, xc and "Making your order for XOR's call" or "Making your order", 14, C.dim, ui.W, "center")
   local function placed(ok, body, line)
     if S.screen ~= "placing" then return end
     if not ok then return message(body, line, place) end

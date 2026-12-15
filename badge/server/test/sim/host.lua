@@ -447,9 +447,14 @@ local function flush()
   local list = {}
   for _, o in pairs(objs) do
     if o.show_ then
-      local painted
-      if o.k == "canvas" then painted = 0; for _ in pairs(o.px) do painted = painted + 1 end end
-      list[#list + 1] = {k = o.k, x = o.x, y = o.y, w = o.w, h = o.h, t = o.t, c = o.c, s = o.s, a = o.a, src = o.src, z = o.z, painted = painted}
+      local painted, pix
+      if o.k == "canvas" then
+        -- The painted pixels as flat {index, colour, ...}, so a page can draw what the badge's canvas holds.
+        painted, pix = 0, {}
+        for i, col in pairs(o.px) do painted = painted + 1; pix[#pix + 1] = i; pix[#pix + 1] = col end
+      end
+      list[#list + 1] = {k = o.k, x = o.x, y = o.y, w = o.w, h = o.h, t = o.t, c = o.c, s = o.s, a = o.a, r = o.r, src = o.src, z = o.z,
+        painted = painted, cw = o.cw, pix = pix}
     end
   end
   table.sort(list, function(a, b) return a.z < b.z end)

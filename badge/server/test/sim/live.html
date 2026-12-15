@@ -80,9 +80,13 @@ function draw(s, rows) {
         rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === "1") ctx.fillRect(ox + (c + 2) * cell, oy + (r + 2) * cell, cell + 0.3, cell + 0.3); }); }
     }
     else if (o.k === "image" && o.src) { let im = imgs.get(o.src); if (!im) { im = new Image(); im.src = "/app/" + String(o.src).replace(/^\/+/, ""); imgs.set(o.src, im); } if (im.complete && im.naturalWidth) ctx.drawImage(im, o.x, o.y); }
+    else if (o.k === "canvas" && o.pix && o.cw) {
+      // The badge's canvas pixels (host.lua sends index/colour pairs), drawn at its scale.
+      const sc = o.w / o.cw; for (let i = 0; i < o.pix.length; i += 2) { const n = o.pix[i]; ctx.fillStyle = hex(o.pix[i + 1], "#fff"); ctx.fillRect(o.x + (n % o.cw) * sc, o.y + Math.floor(n / o.cw) * sc, sc, sc); }
+    }
     else if (o.k === "canvas" && o.pts) { ctx.strokeStyle = hex(o.c, "#ab9ff2"); ctx.lineWidth = 1.5; ctx.beginPath(); o.pts.forEach((p, i) => i ? ctx.lineTo(o.x + p[0], o.y + p[1]) : ctx.moveTo(o.x + p[0], o.y + p[1])); ctx.stroke(); }
   }
-  if (s.hint) { ctx.font = "500 10px Inter"; ctx.textAlign = "left"; ctx.fillStyle = "#8a8a95"; ctx.fillText(s.hint, 4, 228); }
+  if (s.hint) { ctx.font = "500 10px Montserrat, Inter, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#8a8a95"; ctx.fillText(s.hint, 4, 228); }
 }
 async function poll() {
   try {

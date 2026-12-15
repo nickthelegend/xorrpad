@@ -98,8 +98,8 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
     expect(badge.label('TSLAx')).toBeTruthy();
     expect(badge.screen.hint).toContain('UP alert');
     await badge.until(() => (badge.canvas()?.painted ?? 0) > 200, 40_000);
-    expect(badge.has(/^H \$[\d.]+$/)).toBe(true);
-    expect(badge.has(/^L \$[\d.]+$/)).toBe(true);
+    expect(badge.has(/^High \$[\d.]+$/)).toBe(true);
+    expect(badge.has(/^Low \$[\d.]+$/)).toBe(true);
   }, 90_000);
 
   test('sets a price alert, changes it, and removes it', async () => {
