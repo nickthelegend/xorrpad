@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakpoint badge · XORR (simulator)</title>
+<style>
+  :root { --bg:#08080a; --ink:#f7f7f8; --muted:#9a9aa5; --accent:#ab9ff2; --up:#30d158; --down:#ff453a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(1200px 700px at 30% 40%, #17151f, var(--bg)); color:var(--ink); font:15px/1.45 Inter, ui-sans-serif, system-ui, sans-serif; display:flex; align-items:center; justify-content:center; gap:48px; padding:32px; }
+  .badge { width:760px; padding:34px 40px 30px; border-radius:46px; background:linear-gradient(160deg,#2a2833,#141318 60%); box-shadow:0 40px 80px #0009, inset 0 1px 0 #ffffff14, inset 0 0 0 2px #00000060; position:relative; }
+  .badge .lanyard { position:absolute; top:-22px; left:50%; width:120px; height:30px; margin-left:-60px; border-radius:16px 16px 6px 6px; background:#1b1a20; box-shadow:inset 0 0 0 2px #2d2b35; }
+  .leds { display:flex; justify-content:space-between; padding:0 30px; margin-bottom:22px; }
+  .led { width:22px; height:22px; border-radius:50%; background:#1d1c22; box-shadow:inset 0 2px 3px #0008; transition:background .08s, box-shadow .08s; }
+  .screen { width:680px; height:510px; border-radius:14px; background:#000; padding:15px; box-shadow:inset 0 0 0 3px #000, 0 0 0 6px #0c0b0f; margin:0 auto; }
+  canvas { width:640px; height:480px; image-rendering:pixelated; display:block; border-radius:4px; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin-top:26px; }
+  .dpad { display:grid; grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,54px); gap:6px; }
+  .btn { border:0; border-radius:14px; background:#25242c; color:#cfcfd6; font:600 13px Inter, sans-serif; letter-spacing:.06em; cursor:pointer; box-shadow:0 4px 0 #0e0d11, inset 0 1px 0 #ffffff12; }
+  .btn:active, .btn.down { transform:translateY(3px); box-shadow:0 1px 0 #0e0d11; background:#302e39; }
+  .btn.round { width:84px; height:84px; border-radius:50%; }
+  .btn.sel { background:#3a3254; color:#e6e0ff; }
+  .brand { text-align:center; color:#6f6c7c; font-size:12px; letter-spacing:.3em; margin-top:22px; }
+  aside { width:420px; display:flex; flex-direction:column; gap:16px; }
+  .card { background:#111114; border-radius:22px; padding:20px; box-shadow:inset 0 0 0 1px #ffffff0d; }
+  .card h2 { margin:0 0 4px; font-size:17px; } .card small { color:var(--muted); }
+  .qr { background:#fff; border-radius:14px; padding:10px; width:220px; margin:14px auto; } .qr svg { display:block; width:100%; height:auto; }
+  .pay { width:100%; padding:14px; border-radius:999px; border:0; font:600 16px Inter, sans-serif; background:var(--ink); color:#000; cursor:pointer; }
+  .pay[disabled] { opacity:.4; cursor:default; }
+  .chain { font-size:13px; color:var(--muted); margin-top:10px; } .chain b { color:var(--ink); font-weight:500; }
+  .log { list-style:none; margin:0; padding:0; font:12px/1.5 ui-monospace, Menlo, monospace; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .log li { overflow-wrap:anywhere; }
+  .tag { display:inline-block; font-size:11px; letter-spacing:.08em; padding:3px 9px; border-radius:999px; background:#ab9ff22a; color:var(--accent); margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="badge">
+  <div class="lanyard"></div>
+  <div class="leds" id="leds"></div>
+  <div class="screen"><canvas id="c" width="320" height="240"></canvas></div>
+  <div class="row">
+    <div class="dpad">
+      <span></span><button class="btn" data-k="up">▲</button><span></span>
+      <button class="btn" data-k="left">◀</button><span></span><button class="btn" data-k="right">▶</button>
+      <span></span><button class="btn" data-k="down">▼</button><span></span>
+    </div>
+    <div style="display:flex;gap:18px"><button class="btn round" data-k="back">BACK</button><button class="btn round sel" data-k="select">SELECT</button></div>
+  </div>
+  <div class="brand">SOLANA BREAKPOINT 2026 · XORR APP</div>
+</div>
+<aside>
+  <div class="card">
+    <span class="tag">SIMULATED PHONE WALLET</span>
+    <h2>Scan the badge's QR</h2>
+    <small>A throwaway wallet on a local validator holding copies of the mainnet accounts of the call's live Jupiter route. It pays the badge server's real Solana Pay request.</small>
+    <div id="qr"></div>
+    <button class="pay" id="pay" disabled>Approve and sign</button>
+    <div class="chain" id="chain"></div>
+  </div>
+  <div class="card"><small>Live log</small><ul class="log" id="log"></ul></div>
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+const leds = $("leds"); for (let i = 0; i < 8; i++) leds.insertAdjacentHTML("beforeend", `<div class="led"></div>`);
+const ctx = $("c").getContext("2d");
+const hex = (c, d) => typeof c === "number" ? "#" + c.toString(16).padStart(6, "0") : d;
+const FONT = { 12: "500 12px", 14: "500 14px", 20: "600 20px", 32: "700 32px" };
+const imgs = new Map();
+function draw(s) {
+  ctx.fillStyle = hex(s.bg, "#000"); ctx.fillRect(0, 0, 320, 240);
+  for (const o of s.objs) {
+    if (o.k === "rect") { ctx.fillStyle = hex(o.c, "#222"); const r = Math.min(o.r || 0, o.w / 2, o.h / 2); ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, r); ctx.fill(); }
+    else if (o.k === "label") {
+      const size = o.s || 14; ctx.font = `${FONT[size] || "500 14px"} Montserrat, Inter, sans-serif`; ctx.fillStyle = hex(o.c, "#fff"); ctx.textBaseline = "top";
+      const x = o.a === "center" ? o.x + (o.w || 0) / 2 : o.a === "right" ? o.x + (o.w || 0) : o.x; ctx.textAlign = o.a === "center" ? "center" : o.a === "right" ? "right" : "left";
+      const lines = String(o.t ?? "").split("\n"); lines.forEach((l, i) => ctx.fillText(l, x, o.y + i * size * 1.2, o.w || 320));
+    } else if (o.k === "qr") { ctx.fillStyle = "#fff"; ctx.fillRect(o.x, o.y, o.w || o.size || 100, o.h || o.size || 100); ctx.fillStyle = "#000"; ctx.font = "600 10px Inter"; ctx.textAlign = "center"; ctx.fillText("Solana Pay", o.x + (o.w || 100) / 2, o.y + (o.h || 100) / 2); }
+    else if (o.k === "image" && o.src) { let im = imgs.get(o.src); if (!im) { im = new Image(); im.src = "/app/" + String(o.src).replace(/^\/+/, ""); imgs.set(o.src, im); } if (im.complete && im.naturalWidth) ctx.drawImage(im, o.x, o.y); }
+    else if (o.k === "canvas" && o.pts) { ctx.strokeStyle = hex(o.c, "#ab9ff2"); ctx.lineWidth = 1.5; ctx.beginPath(); o.pts.forEach((p, i) => i ? ctx.lineTo(o.x + p[0], o.y + p[1]) : ctx.moveTo(o.x + p[0], o.y + p[1])); ctx.stroke(); }
+  }
+  if (s.hint) { ctx.font = "500 10px Inter"; ctx.textAlign = "left"; ctx.fillStyle = "#8a8a95"; ctx.fillText(s.hint, 4, 228); }
+}
+async function poll() {
+  try {
+    const v = await (await fetch("/state")).json();
+    draw(v.screen);
+    [...leds.children].forEach((el, i) => { const c = v.leds[i] || 0; el.style.background = c ? hex(c) : "#1d1c22"; el.style.boxShadow = c ? `0 0 18px ${hex(c)}, inset 0 0 4px #fff8` : "inset 0 2px 3px #0008"; });
+    $("qr").innerHTML = v.qr ? `<div class="qr">${v.qr}</div>` : `<p class="chain">The QR appears here when the badge shows one.</p>`;
+    $("pay").disabled = !v.qr || v.chain.state !== "ready" || v.paying;
+    $("pay").textContent = v.paying ? "Signing…" : "Approve and sign";
+    $("chain").innerHTML = `Local chain: <b>${v.chain.state}</b>${v.chain.error ? " · " + v.chain.error : ""} · wallet ${v.wallet.slice(0, 4)}…${v.wallet.slice(-4)}${v.lastSig ? ` · last tx ${v.lastSig.slice(0, 8)}…` : ""}`;
+    $("log").innerHTML = [...v.errors.map(e => `<li style="color:#ff453a">${e}</li>`), ...v.events.slice().reverse().map(e => `<li>${new Date(e.t).toLocaleTimeString()} ${e.m.replace(/</g, "&lt;")}</li>`)].join("");
+  } catch {}
+  setTimeout(poll, 150);
+}
+poll();
+const press = k => fetch("/key?k=" + k, { method: "POST" });
+document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => press(b.dataset.k)));
+const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "select", Escape: "back", Backspace: "back" };
+addEventListener("keydown", e => { const k = KEYS[e.key]; if (!k) return; e.preventDefault(); const b = document.querySelector(`[data-k="${k}"]`); b?.classList.add("down"); setTimeout(() => b?.classList.remove("down"), 120); press(k); });
+$("pay").addEventListener("click", async () => { $("pay").disabled = true; const r = await fetch("/pay", { method: "POST" }); if (!r.ok) alert((await r.json()).error); });
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+// The Breakpoint badge, simulated live in a browser: the app's own main.lua (under host.lua, with the badge's limits)
+// runs in real time against the real XORR badge server and the real XOR Live agent. Its screen objects and 8 LEDs
+// are drawn in the page; the page's buttons (or the keyboard) press the badge's keys.
+//
+// Taking XOR's call: the badge shows a Solana Pay QR. The "phone wallet" panel in the page is a SIMULATED wallet
+// (a throwaway key) on a local validator that holds copies of the mainnet accounts of the call's live Jupiter route
+// (validator.ts); it pays the real Solana Pay request the badge server built. The fill goes back to XOR Live as
+// network "sim". Nothing on screen is drawn by hand.
+//
+//   cd badge/server && SOLANA_RPC_URL=<mainnet> XOR_FILL_TOKEN=… [XOR_LIVE_URL=http://127.0.0.1:8790] \
+//     SOLANA_TEST_VALIDATOR=… bun test/sim/live.ts        -> http://127.0.0.1:8824
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Keypair } from '@solana/web3.js';
+import { Badge, type Screen } from './badge';
+import { Wallet, rpcAt } from './fork';
+import { routeAccounts, startValidator, type Validator } from './validator';
+import { testBadge } from '../helpers';
+// @ts-ignore: plain CommonJS, MIT (kazuhikoarase/qrcode-generator), already in the repo's site/ dependencies
+import qrcode from '../../../../site/node_modules/qrcode-generator/qrcode.js';
+
+const APP_DIR = join(import.meta.dir, '../../../app');
+const HOST = 'xorr-badge.201-18-198-162.sslip.io';
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const PORT = Number(process.env.LIVE_PORT || 8824), CHAIN = Number(process.env.LIVE_CHAIN_PORT || 18899);
+const XOR = (process.env.XOR_LIVE_URL || 'http://127.0.0.1:8790').replace(/\/+$/, '');
+const mainnet = process.env.SOLANA_RPC_URL;
+if (!mainnet || mainnet.includes('127.0.0.1')) throw new Error('Setup required: SOLANA_RPC_URL (mainnet, to copy route accounts from)');
+if (!process.env.XOR_FILL_TOKEN) throw new Error('Setup required: XOR_FILL_TOKEN');
+
+process.env.SOLANA_RPC_URL = `http://127.0.0.1:${CHAIN}`; // the badge server trades on the local chain
+const kp = Keypair.generate(), me = kp.publicKey.toBase58();
+const { createApp } = await import('../../src/app');
+const { makeVerifier } = await import('../../src/badge');
+const { quote, swapInstructions } = await import('../../src/jupiter');
+const signer = await testBadge('xorr');
+const handler = createApp({ origin: `https://${HOST}`, verify: makeVerifier('xorr', signer.keys), appDir: APP_DIR, xorLive: XOR,
+  xorFillToken: process.env.XOR_FILL_TOKEN, log: (l: string) => events.push({ t: Date.now(), m: `server: ${l}` }) }) as any;
+const wallet = new Wallet(`http://127.0.0.1:${CHAIN}`, handler, kp);
+const store = join(mkdtempSync(join(tmpdir(), 'xorr-live-')), 'storage.json');
+writeFileSync(store, '{}');
+const badge = new Badge({ appDir: APP_DIR, route: { [HOST]: handler }, sign: signer.sign, rpcUrl: `http://127.0.0.1:${CHAIN}`, storage: store });
+await badge.boot();
+
+const events: { t: number; m: string }[] = [];
+const note = (m: string) => { events.push({ t: Date.now(), m }); if (events.length > 40) events.shift(); console.log(m); };
+let chain: { state: 'none' | 'starting' | 'ready' | 'failed'; mint?: string; error?: string; v?: Validator } = { state: 'none' };
+let paying = false, lastSig = '';
+
+/** Copy the live Jupiter route for the call's token into a local validator (about a minute). */
+async function prepare(mint: string, usd: number) {
+  if (chain.state === 'starting' || (chain.state === 'ready' && chain.mint === mint)) return;
+  chain.v?.stop();
+  chain = { state: 'starting', mint };
+  note(`chain: copying the live Jupiter route for ${mint.slice(0, 6)}… from mainnet`);
+  try {
+    const answers = [];
+    for (let i = 0; i < 5; i++) {
+      for (const u of [...new Set([usd, 5, 10])]) answers.push(await swapInstructions(await quote(USDC, mint, BigInt(Math.round(u * 1e6)), 300), me));
+      await Bun.sleep(1000);
+    }
+    for (let i = 0; i < 40 && (await rpcAt(`http://127.0.0.1:${CHAIN}`, 'getHealth').then(() => true, () => false)); i++) await Bun.sleep(500);
+    chain.v = await startValidator({ mainnet: mainnet!, route: await routeAccounts(mainnet!, answers), wallet: me, usdc: 50_000_000n, port: CHAIN });
+    chain.state = 'ready';
+    note('chain: ready (local validator with the route\'s mainnet accounts; the wallet holds 50 USDC)');
+  } catch (e) { chain = { state: 'failed', mint, error: (e as Error).message }; note(`chain: failed: ${(e as Error).message}`); }
+}
+
+// Real time: the badge's clock runs at wall speed; each new XOR call starts its chain copy.
+let lastCall = '', lock: Promise<unknown> = Promise.resolve();
+const serial = <T,>(fn: () => Promise<T>) => { const p = lock.then(fn, fn); lock = p.catch(() => {}); return p; };
+let ticking = false;
+setInterval(() => { if (ticking) return; ticking = true; serial(() => badge.tick(100, 100)).finally(() => { ticking = false; }); }, 100);
+setInterval(async () => {
+  try {
+    const b = await (await fetch(`${XOR}/api/badge`, { signal: AbortSignal.timeout(5000) })).json() as any;
+    if (b.call && b.call.id !== lastCall) { lastCall = b.call.id; note(`XOR call ${b.call.sym}: ${b.call.why}`); prepare(b.call.mint, b.call.usd); }
+  } catch { /* XOR Live offline: the badge says so itself */ }
+}, 3000);
+
+function qrSvg(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+function view() {
+  const s: Screen = badge.screen, link = badge.qr();
+  return { screen: s, leds: badge.leds, qr: link ? qrSvg(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
+}
+
+Bun.serve({
+  port: PORT, hostname: '127.0.0.1', idleTimeout: 0,
+  async fetch(req) {
+    const u = new URL(req.url);
+    if (u.pathname === '/') return new Response(Bun.file(join(import.meta.dir, 'live.html')));
+    if (u.pathname.startsWith('/app/') && !u.pathname.includes('..')) return new Response(Bun.file(join(APP_DIR, u.pathname.slice(5))));
+    if (u.pathname === '/state') return Response.json(view());
+    if (u.pathname === '/key' && req.method === 'POST') { const k = u.searchParams.get('k') || ''; if (/^(up|down|left|right|select|back)$/.test(k)) await serial(() => badge.press(k)); return Response.json({ ok: true }); }
+    if (u.pathname === '/pay' && req.method === 'POST') {
+      const link = badge.qr();
+      if (!link) return Response.json({ error: 'the badge shows no QR' }, { status: 400 });
+      if (chain.state !== 'ready') return Response.json({ error: `the local chain is ${chain.state}${chain.error ? ': ' + chain.error : ''}` }, { status: 409 });
+      paying = true;
+      try { const r = await wallet.pay(link); lastSig = r.sig; note(`wallet: signed and sent ${lastSig.slice(0, 8)}… (${r.label})`); return Response.json({ signature: lastSig }); }
+      catch (e) { note(`wallet: ${(e as Error).message.split('\n')[0]}`); return Response.json({ error: (e as Error).message.split('\n')[0] }, { status: 500 }); }
+      finally { paying = false; }
+    }
+    return new Response('not found', { status: 404 });
+  },
+});
+console.log(`badge simulator on http://127.0.0.1:${PORT} · XOR Live ${XOR} · wallet ${me}`);
+const stop = async () => { chain.v?.stop(); await badge.quit(); process.exit(0); };
+process.on('SIGINT', stop); process.on('SIGTERM', stop);
