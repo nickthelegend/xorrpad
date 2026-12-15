@@ -1,0 +1,46 @@
+-- XORR's server, reached through the badge server's `http` (it signs who is calling).
+local M = {}
+
+M.BASE = "https://xorr-badge.201-18-198-162.sslip.io"
+
+-- Short, screen-sized words for what went wrong: a title and one line.
+local REASONS = {
+  ["offline"] = {"Offline", "Turn on Wi-Fi"},
+  ["not linked"] = {"Badge not claimed", "Claim it on the site"},
+  ["denied"] = {"Not allowed yet", "Open XORR from the store"},
+  ["busy"] = {"Busy", "Try again"},
+  ["too fast"] = {"Slow down", "Try in a minute"},
+  ["timeout"] = {"No answer", "Try again"},
+  ["unreachable"] = {"Server down", "Try again soon"},
+  ["host not allowed"] = {"Not allowed yet", "Update XORR"},
+}
+
+function M.reason(err)
+  local r = REASONS[err]
+  if r then return r[1], r[2] end
+  return "Something broke", tostring(err):sub(1, 28)
+end
+
+-- cb(true, table) or cb(false, title, line)
+local function done(cb)
+  return function(ok, res)
+    if not ok then return cb(false, M.reason(res)) end
+    local body = json.decode(res.body or "")
+    if res.status ~= 200 then
+      local msg = body and (body.err or body.error) or ("HTTP " .. tostring(res.status))
+      return cb(false, "Server said no", tostring(msg):sub(1, 28))
+    end
+    if type(body) ~= "table" then return cb(false, "Bad answer", "Try again") end
+    cb(true, body)
+  end
+end
+
+function M.markets(cb) http.get(M.BASE .. "/b/markets", done(cb)) end
+function M.order(sym, side, usd, cb)
+  http.post(M.BASE .. "/b/order", {m = sym, side = side, usd = usd}, done(cb))
+end
+function M.status(id, cb) http.get(M.BASE .. "/b/order/" .. id, done(cb)) end
+function M.wallet(addr, cb) http.get(M.BASE .. "/b/wallet/" .. addr, done(cb)) end
+function M.chart(sym, cb) http.get(M.BASE .. "/b/chart/" .. sym, done(cb)) end
+
+return M

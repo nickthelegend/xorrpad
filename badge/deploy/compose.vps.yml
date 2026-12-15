@@ -1,0 +1,30 @@
+# XORR badge server on the hackathon VPS, behind Coolify's Traefik.
+#   cd /opt/hk/xorr-badge && docker compose -f deploy/compose.vps.yml up -d --build
+# Env (mode 600, never committed): /opt/hk/xorr-badge/env/server.env with SOLANA_RPC_URL.
+name: xorr-badge
+services:
+  server:
+    image: hk-xorr-badge:latest
+    build: ../server
+    restart: unless-stopped
+    env_file: ../env/server.env
+    environment:
+      PUBLIC_ORIGIN: https://xorr-badge.201-18-198-162.sslip.io
+      BADGE_APP_ID: xorr
+      MAX_USD: "100"
+      APP_DIR: /srv/app
+    volumes:
+      - ../app:/srv/app:ro
+    mem_limit: 256m
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-xorr-badge.rule=Host(`xorr-badge.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-xorr-badge.entrypoints=https
+      - traefik.http.routers.hk-xorr-badge.tls=true
+      - traefik.http.routers.hk-xorr-badge.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-xorr-badge.loadbalancer.server.port=8790
+networks:
+  coolify:
+    external: true

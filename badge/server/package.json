@@ -1,0 +1,22 @@
+{
+  "name": "xorr-badge-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "bun src/server.ts",
+    "test": "bun test test/unit",
+    "test:live": "bun test test/live --timeout 60000",
+    "typecheck": "tsc --noEmit",
+    "test:sim": "bun test test/sim --timeout 300000"
+  },
+  "dependencies": {
+    "@solana/web3.js": "1",
+    "bs58": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}
