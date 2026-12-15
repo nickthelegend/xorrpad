@@ -17,8 +17,10 @@ const NETWORK = "solana";
 
 export function cgPlan(env = process.env) {
   const key = (env.COINGECKO_API_KEY || "").trim();
-  const plan = key ? ((env.COINGECKO_PLAN || "demo").trim().toLowerCase()) : "keyless";
-  if (!["pro", "demo", "keyless"].includes(plan)) throw new Error("Setup required: COINGECKO_PLAN must be pro or demo");
+  let plan = key ? ((env.COINGECKO_PLAN || "demo").trim().toLowerCase()) : "keyless";
+  // CoinGecko's paid plans (Analyst, Lite, Pro, Enterprise) all use the pro-api host and header.
+  if (["analyst", "lite", "enterprise", "paid"].includes(plan)) plan = "pro";
+  if (!["pro", "demo", "keyless"].includes(plan)) throw new Error("Setup required: COINGECKO_PLAN must be pro (or analyst/lite/enterprise) or demo");
   return {
     plan, hasKey: !!key,
     base: plan === "pro" ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3",
