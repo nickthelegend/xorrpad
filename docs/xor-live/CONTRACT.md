@@ -93,6 +93,9 @@ back, the warnings say so and those strategies take no trades.
 
 ## Others
 
+- `GET /api/ledger?limit=50` (max 500): every decision since launch, newest first, from an append-only file:
+  `{ since, decisions, call, pass, error, skipped, rows: [ { id, at, trigger, kind, symbol, reason, model, tools } ] }`.
+  `/api/live` carries the same counts as `ledger`.
 - `GET /api/live`: the whole state (scan, watched pools with their live flow, calls, positions, the agent log with tool calls).
 - `GET /api/stream`: server-sent events `scan`, `trade` (throttled), `agent`, `call`, `fill`, `position`.
 - `POST /api/look` (bearer): scan and decide now (the pad's TAIL key).
