@@ -37,6 +37,8 @@ async function xfetch(url: string, init?: RequestInit): Promise<Response> {
 
 // The badge reads json numbers as 32-bit: keep only what the tab draws, and keep it small.
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : v == null ? null : String(v).slice(0, max));
+/** A signed percent as text (the badge's numbers are 32-bit integers): "+4.2" / "-1.0". */
+const pct = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${(Math.round(v * 10) / 10).toFixed(1)}` : null);
 const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-2147483647, Math.min(2147483647, Math.round(v))) : null);
 
 /** XOR Live's badge view, trimmed to what the tab shows. Throws XorOffline when it can't be read. */
@@ -67,7 +69,18 @@ export async function xorBadgeView(base: string) {
       ? { b: int(b.flow.b), s: int(b.flow.s), busd: str(b.flow.busd, 8), susd: str(b.flow.susd, 8), chg: str(b.flow.chg, 8) }
       : null,
     pos: p && typeof p === 'object'
-      ? { sym: str(p.sym, 12), usd: int(p.usd), pnl: str(p.pnl, 10), via: str(p.via, 6), sig: str(p.sig, 12) }
+      ? { sym: str(p.sym, 12), usd: int(p.usd), pnl: str(p.pnl, 10), via: str(p.via, 6), sig: str(p.sig, 12), mint: str(p.mint, 44), callId: str(p.callId, 24) }
+      : null,
+    record: b?.record && typeof b.record === 'object'
+      ? {
+          n: int(b.record.n) ?? 0, w: int(b.record.wins) ?? 0, l: int(b.record.losses) ?? 0, pnl: pct(b.record.pnlPct),
+          last: Array.isArray(b.record.last)
+            ? b.record.last.slice(0, 5).map((r: any) => ({ sym: str(r?.sym, 12) ?? '?', r: ['win', 'loss', 'open', 'flat'].includes(r?.result) ? r.result : 'flat', pnl: pct(r?.pnlPct), age: int(r?.ago) }))
+            : [],
+        }
+      : null,
+    handoff: b?.handoff && typeof b.handoff === 'object' && typeof b.handoff.id === 'string'
+      ? { id: str(b.handoff.id, 24), side: b.handoff.side === 'sell' ? 'sell' : 'buy', sym: str(b.handoff.sym, 12), mint: str(b.handoff.mint, 44), usd: int(b.handoff.usd), note: str(b.handoff.note, 60) ?? '', age: int(typeof b.handoff.at === 'number' ? (Date.now() - b.handoff.at) / 1000 : Date.parse(b.handoff.at) ? (Date.now() - Date.parse(b.handoff.at)) / 1000 : null) }
       : null,
     last: b?.last && typeof b.last === 'object'
       ? { k: b.last.k === 'call' ? 'call' : 'pass', ...(str(b.last.sym, 12) ? { sym: str(b.last.sym, 12) } : {}), why: str(b.last.why, 110) ?? '', age: int(b.last.age) }
@@ -119,6 +132,7 @@ export function network(rpcUrl = RPC_URL): 'mainnet' | 'sim' {
 export interface FillReport {
   callId: string;
   via: 'badge';
+  side?: 'buy' | 'sell';
   network: 'mainnet' | 'sim';
   signature: string;
   outAmount?: string;
@@ -139,4 +153,30 @@ export async function reportFill(base: string, token: string | undefined, fill: 
   } catch (e) {
     return { ok: false, why: (e as Error).message };
   }
+}
+
+/** XOR Live's GET JSON at path (trending, strategies), or a thrown XorOffline. */
+export async function xorGet(base: string, path: string): Promise<any> {
+  const res = await xfetch(`${base}${path}`);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new XorRefusal(String(body?.error ?? `XOR Live answered HTTP ${res.status}`).slice(0, 100), res.status);
+  return body;
+}
+
+/** POSTs JSON to XOR Live (backtest, handoff done), with the fill bearer when given; a long timeout for backtests. */
+export async function xorPost(base: string, path: string, body: unknown, token?: string, timeoutMs = 5_000): Promise<any> {
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (e) {
+    throw new XorOffline(`XOR Live unreachable at ${new URL(base).origin}: ${(e as Error).message}`);
+  }
+  const j = await res.json().catch(() => null);
+  if (!res.ok) throw new XorRefusal(String(j?.error ?? `XOR Live answered HTTP ${res.status}`).slice(0, 100), res.status);
+  return j;
 }

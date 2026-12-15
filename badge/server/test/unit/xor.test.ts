@@ -29,7 +29,14 @@ test('GET /b/xor with XOR Live down answers "XOR offline" (503) and logs why', a
 test('an order for an XOR call is buy only, from the amount menu, and needs XOR Live', async () => {
   const { call } = await setup();
   expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'sell', usd: 5 }))).body.err).toBe('XOR calls are buy only');
-  expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'buy', usd: 7 }))).status).toBe(400);
+  expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'buy', usd: 2.5 }))).status).toBe(400);
+  expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'buy', usd: 101 }))).status).toBe(400);
+  // Any whole dollar is an amount now: $7 gets as far as asking XOR Live (offline in this test).
+  expect(await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'buy', usd: 7 }))).toEqual({ status: 503, body: { err: 'XOR offline' } });
+  // Closing XOR's position needs its mint; a malformed mint is refused before anything is built.
+  expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'sell', all: true }))).body.err).toBe('unknown market');
+  expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'sell', all: true, mint: 'not-a-mint' }))).body.err).toBe('bad mint');
+  expect((await call('POST', '/b/order', JSON.stringify({ mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', side: 'buy', usd: 0 }))).status).toBe(400);
   expect(await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: 'c7f3a1', side: 'buy', usd: 5 }))).toEqual({ status: 503, body: { err: 'XOR offline' } });
   expect((await call('POST', '/b/order', JSON.stringify({ market: 'xor', callId: '../x', side: 'buy', usd: 5 }))).body.err).toBe('bad call id');
 });

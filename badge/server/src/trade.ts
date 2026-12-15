@@ -39,13 +39,13 @@ export interface Plan {
 }
 
 /** Picks what the wallet pays with. Buys use USDC when it has enough, else SOL. */
-export async function plan(market: Market, side: Side, usd: number, wallet: string): Promise<Plan> {
+export async function plan(market: Market, side: Side, usd: number, wallet: string, all = false, priceUsd?: number | null): Promise<Plan> {
   const px = await prices();
   const solPx = px.get(WSOL)?.usd;
-  const mPx = px.get(market.mint)?.usd;
+  const mPx = px.get(market.mint)?.usd ?? priceUsd ?? undefined;
   // A buy is sized in USDC or by SOL's price, never by the token's own, so a long-tail token that
   // Jupiter's price API doesn't list (an XOR call) can still be bought.
-  if (!solPx || (side === 'sell' && !mPx)) throw new Error(`No live price for ${market.sym}`);
+  if (!solPx || (side === 'sell' && !all && !mPx)) throw new Error(`No live price for ${market.sym}`);
 
   const sol = await solBalance(wallet);
   if (sol < 5_000_000n) throw new TradeRefusal('This wallet needs a little SOL for fees');
@@ -66,13 +66,15 @@ export async function plan(market: Market, side: Side, usd: number, wallet: stri
 
   // Sell: the market's token for USDC, at most what the wallet holds.
   if (market.mint === WSOL) {
+    if (all) throw new TradeRefusal('Sell SOL by the dollar, not all of it');
     const lamports = toUnits(usd, solPx, 9);
     if (sol < lamports + SOL_RESERVE) throw new TradeRefusal('Not enough SOL to sell');
     return { inputMint: WSOL, outputMint: USDC, amount: lamports, pay: `${fmtUnits(lamports, 9, 4)} SOL`, payWith: 'SOL' };
   }
   const held = await tokenBalance(wallet, market.mint);
   if (held === 0n) throw new TradeRefusal(`No ${market.sym} in this wallet`);
-  let units = toUnits(usd, mPx!, market.decimals);
+  // "all" closes the position: every unit the wallet holds (how XOR's position is closed).
+  let units = all ? held : toUnits(usd, mPx!, market.decimals);
   if (units > held) units = held; // sell what's there
   return {
     inputMint: market.mint,
@@ -97,8 +99,10 @@ export async function buildOrderTx(args: {
   wallet: string;
   reference: PublicKey;
   memo: string;
+  all?: boolean;
+  priceUsd?: number | null;
 }): Promise<Built> {
-  const p = await plan(args.market, args.side, args.usd, args.wallet);
+  const p = await plan(args.market, args.side, args.usd, args.wallet, args.all, args.priceUsd);
   const q = await quote(p.inputMint, p.outputMint, p.amount, args.market.kind === 'meme' ? 300 : 100);
   const ixs = await swapInstructions(q, args.wallet);
   const [tables, blockhash] = await Promise.all([lookupTables(ixs.addressLookupTableAddresses), latestBlockhash()]);

@@ -7,9 +7,12 @@ import { portfolio } from './portfolio';
 import { chart } from './chart';
 import { TradeRefusal, buildOrderTx, type Side } from './trade';
 import type { BadgeCaller } from './badge';
-import { XorRefusal, network, reportFill, xorBadgeView, xorBase, xorCall } from './xor';
+import { XorRefusal, network, reportFill, xorBadgeView, xorBase, xorCall, xorGet, xorPost } from './xor';
+import { tokenInfos, tokenMarket } from './token';
 
+/** The ticket's quick picks; any whole dollar from 1 to the server's maximum is accepted. */
 export const AMOUNTS = [1, 2, 5, 10, 25, 50, 100];
+const okUsd = (usd: number, max: number) => Number.isInteger(usd) && usd >= 1 && usd <= max;
 
 export interface AppOptions {
   origin: string; // public https origin, e.g. https://xorr-badge.example.com
@@ -64,6 +67,7 @@ export function createApp(opts: AppOptions) {
     const r = await reportFill(xorUrl(), opts.xorFillToken ?? process.env.XOR_FILL_TOKEN, {
       callId: o.xorCall,
       via: 'badge',
+      side: o.side,
       network: network(),
       signature: o.signature,
       outAmount: o.outUnits,
@@ -77,7 +81,7 @@ export function createApp(opts: AppOptions) {
   async function xorOrder(caller: BadgeCaller, input: { callId?: string; side?: string; usd?: number }): Promise<Response> {
     const usd = Number(input.usd);
     if (input.side && input.side !== 'buy') return json({ err: 'XOR calls are buy only' }, 400);
-    if (!AMOUNTS.includes(usd) || usd > maxUsd) return json({ err: `amount must be one of ${AMOUNTS.filter((a) => a <= maxUsd).join(', ')}` }, 400);
+    if (!okUsd(usd, maxUsd)) return json({ err: `amount must be a whole $1 to $${maxUsd}` }, 400);
     if (book.countRecent(caller.badge, 60_000) >= 10) return json({ err: 'too many orders, wait a minute' }, 429);
     let call;
     try {
@@ -122,25 +126,40 @@ export function createApp(opts: AppOptions) {
     }
 
     if (req.method === 'POST' && path === '/b/order') {
-      let input: { m?: string; market?: string; callId?: string; side?: string; usd?: number } = {};
+      let input: { m?: string; market?: string; callId?: string; side?: string; usd?: number; mint?: string; all?: boolean; handoff?: string } = {};
       try {
         input = JSON.parse(body || '{}');
       } catch {}
-      if (input.market === 'xor' || input.m === 'xor') return await xorOrder(caller, input);
-      const market = bySym(String(input.m ?? ''));
       const side = input.side === 'sell' ? 'sell' : input.side === 'buy' ? 'buy' : null;
-      const usd = Number(input.usd);
-      if (!market) return json({ err: 'unknown market' }, 400);
+      const all = input.all === true && side === 'sell';
+      // Closing XOR's position: a sell of all of its token, reported back to XOR as the exit.
+      if ((input.market === 'xor' || input.m === 'xor') && !(side === 'sell' && all)) return await xorOrder(caller, input);
+      const xorExit = (input.market === 'xor' || input.m === 'xor') ? String(input.callId ?? '').slice(0, 32) || undefined : undefined;
+      const usd = all ? 0 : Number(input.usd);
       if (!side) return json({ err: 'side must be buy or sell' }, 400);
-      if (!AMOUNTS.includes(usd) || usd > maxUsd) return json({ err: `amount must be one of ${AMOUNTS.filter((a) => a <= maxUsd).join(', ')}` }, 400);
+      if (!all && !okUsd(usd, maxUsd)) return json({ err: `amount must be a whole $1 to $${maxUsd}` }, 400);
       if (book.countRecent(caller.badge, 60_000) >= 10) return json({ err: 'too many orders, wait a minute' }, 429);
-      const px = (await prices()).get(market.mint);
-      if (!px) return json({ err: `no live price for ${market.sym}` }, 503);
-      const o = book.create(caller.badge, market, side as Side, usd);
-      const est = side === 'buy' ? `≈${fmtUnitsFloat(usd / px.usd)} ${market.sym}` : `≈${usd} USDC`;
+      // A listed market by symbol, or any token by mint (trending, an xorrpad handoff, XOR's position).
+      let market = input.mint ? undefined : bySym(String(input.m ?? ''));
+      let priceUsd: number | null = null;
+      if (!market && input.mint) {
+        try {
+          const t = await tokenMarket(String(input.mint));
+          market = t.market;
+          priceUsd = t.priceUsd;
+        } catch (e) {
+          return json({ err: (e as Error).message.slice(0, 60) }, 400);
+        }
+      }
+      if (!market) return json({ err: 'unknown market' }, 400);
+      if (priceUsd === null) priceUsd = (await prices()).get(market.mint)?.usd ?? null;
+      if (!priceUsd && !all && side === 'sell') return json({ err: `no live price for ${market.sym}` }, 503);
+      const handoff = typeof input.handoff === 'string' && /^[A-Za-z0-9_-]{3,32}$/.test(input.handoff) ? input.handoff : undefined;
+      const o = book.create(caller.badge, market, side as Side, usd, xorExit, { all, priceUsd, handoff });
+      const est = all ? `all your ${market.sym}` : side === 'buy' ? (priceUsd ? `≈${fmtUnitsFloat(usd / priceUsd)} ${market.sym}` : `$${usd} of ${market.sym}`) : `≈${usd} USDC`;
       o.receive = est;
-      log(`order ${o.id} badge=${caller.badge} ${side} $${usd} ${market.sym}`);
-      return json({ id: o.id, url: `solana:${opts.origin}/pay/${o.id}`, ref: o.reference.toBase58(), est, px: fmtPrice(px.usd) });
+      log(`order ${o.id} badge=${caller.badge} ${side} ${all ? 'all' : `$${usd}`} ${market.sym}${xorExit ? ` closes xor ${xorExit}` : ''}${handoff ? ` handoff ${handoff}` : ''}`);
+      return json({ id: o.id, url: `solana:${opts.origin}/pay/${o.id}`, ref: o.reference.toBase58(), est, px: priceUsd ? fmtPrice(priceUsd) : null, s: market.sym });
     }
 
     const om = path.match(/^\/b\/order\/([A-Za-z0-9_-]{6,20})$/);
@@ -168,6 +187,70 @@ export function createApp(opts: AppOptions) {
       }
     }
 
+    // CoinGecko's trending Solana pools, through XOR Live (which holds the CoinGecko key).
+    if (req.method === 'GET' && path === '/b/trending') {
+      try {
+        const t = await xorGet(xorUrl(), '/api/trending');
+        const pools = (Array.isArray(t?.pools) ? t.pools : []).slice(0, 10).filter((p: any) => typeof p?.mint === 'string' && p.mint.length <= 44);
+        return json({
+          src: 'Data by CoinGecko',
+          r: pools.map((p: any) => ({
+            s: String(p.sym ?? '?').replace(/[^\x20-\x7e]/g, '').slice(0, 10),
+            n: String(p.name ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 22),
+            m: p.mint,
+            p: Number(p.priceUsd) > 0 ? fmtPrice(Number(p.priceUsd)) : null,
+            c: Number.isFinite(Number(p.change24h)) ? Math.round(Number(p.change24h) * 10) / 10 : null,
+            v: compactUsd(p.volume24h),
+            l: compactUsd(p.liquidityUsd),
+          })),
+        });
+      } catch (e) {
+        log(`trending: ${(e as Error).message}`);
+        return json({ err: e instanceof XorRefusal ? e.message.slice(0, 60) : 'XOR offline' }, 503);
+      }
+    }
+
+    // The strategy book and its backtests, run by XOR Live on real candles.
+    if (req.method === 'GET' && path === '/b/strategies') {
+      try {
+        const t = await xorGet(xorUrl(), '/api/strategies');
+        return json({ r: (Array.isArray(t?.strategies) ? t.strategies : []).slice(0, 16).map((x: any) => ({ n: String(x.name).slice(0, 32), a: String(x.about ?? '').slice(0, 90) })) });
+      } catch (e) {
+        log(`strategies: ${(e as Error).message}`);
+        return json({ err: 'XOR offline' }, 503);
+      }
+    }
+    if (req.method === 'POST' && path === '/b/backtest') {
+      let input: { s?: string; n?: string; d?: number } = {};
+      try {
+        input = JSON.parse(body || '{}');
+      } catch {}
+      try {
+        const r = await xorPost(xorUrl(), '/api/backtest', { symbol: String(input.s ?? 'SOL'), strategy: String(input.n ?? 'all'), days: Number(input.d ?? 30) }, undefined, 25_000);
+        const f = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? `${v >= 0 && v !== 0 ? '+' : ''}${(Math.round(v * 10) / 10).toFixed(1)}` : '-');
+        const rows = (Array.isArray(r?.results) ? r.results : []).slice().sort((a: any, b: any) => (b.returnPct ?? -1e9) - (a.returnPct ?? -1e9));
+        return json({
+          s: String(r?.symbol ?? input.s).slice(0, 10), d: Number(r?.days) || 30, src: String(r?.source ?? '').slice(0, 30),
+          r: rows.slice(0, 8).map((x: any) => ({ n: String(x.strategy).slice(0, 24), ret: f(x.returnPct), win: typeof x.winRate === 'number' ? Math.round(x.winRate <= 1 ? x.winRate * 100 : x.winRate) : null, t: Number.isFinite(x.trades) ? x.trades : null, dd: f(x.maxDrawdownPct) })),
+        });
+      } catch (e) {
+        log(`backtest: ${(e as Error).message}`);
+        return json({ err: e instanceof XorRefusal ? e.message.slice(0, 60) : 'backtest took too long' }, e instanceof XorRefusal ? 400 : 504);
+      }
+    }
+
+    // The badge signed what the xorrpad sent it (or dismissed it): XOR Live forgets that handoff.
+    const hm = path.match(/^\/b\/handoff\/([A-Za-z0-9_-]{3,32})\/done$/);
+    if (req.method === 'POST' && hm) {
+      try {
+        await xorPost(xorUrl(), `/api/handoff/${hm[1]}/done`, {}, opts.xorFillToken ?? process.env.XOR_FILL_TOKEN);
+        return json({ ok: true });
+      } catch (e) {
+        log(`handoff done ${hm[1]}: ${(e as Error).message}`);
+        return json({ err: 'XOR offline' }, 503);
+      }
+    }
+
     const wm = path.match(/^\/b\/wallet\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
     if (req.method === 'GET' && wm) {
       try {
@@ -176,7 +259,7 @@ export function createApp(opts: AppOptions) {
         return json({ err: 'bad address' }, 400);
       }
       const p = await portfolio(wm[1]);
-      return json({ t: p.total.toFixed(2), r: p.rows.slice(0, 8).map((r) => ({ s: r.sym, a: r.amount, v: r.usd.toFixed(2) })) });
+      return json({ t: p.total.toFixed(2), r: p.rows.slice(0, 8).map((r) => ({ s: r.sym, a: r.amount, v: r.usd.toFixed(2), m: r.mint })) });
     }
 
     return json({ err: 'not found' }, 404);
@@ -202,7 +285,7 @@ export function createApp(opts: AppOptions) {
       return json({ error: 'Bad wallet address' }, 400, CORS);
     }
     if (o.wallet && o.wallet !== wallet.toBase58()) return json({ error: 'Another wallet already took this order.' }, 409, CORS);
-    if (o.xorCall) {
+    if (o.xorCall && o.side === 'buy') {
       try {
         await xorCall(xorUrl(), o.xorCall);
       } catch (e) {
@@ -218,7 +301,9 @@ export function createApp(opts: AppOptions) {
         usd: o.usd,
         wallet: wallet.toBase58(),
         reference: o.reference,
-        memo: o.xorCall ? `xorr xor ${o.xorCall}` : `XORR badge ${o.badge} ${o.side} ${o.market.sym} #${o.id}`,
+        memo: o.xorCall ? `xorr xor ${o.side === 'sell' ? 'exit ' : ''}${o.xorCall}` : `XORR badge ${o.badge} ${o.side} ${o.market.sym} #${o.id}`,
+        all: o.all,
+        priceUsd: o.priceUsd,
       });
       o.wallet = wallet.toBase58();
       o.state = 'scanned';
@@ -231,7 +316,7 @@ export function createApp(opts: AppOptions) {
       return json(
         {
           transaction: Buffer.from(built.tx.serialize()).toString('base64'),
-          message: `${verb} $${o.usd} of ${o.market.sym}: pay ${built.plan.pay}, get ${built.receive}`,
+          message: o.all ? `Sell all your ${o.market.sym}: pay ${built.plan.pay}, get ${built.receive}` : `${verb} $${o.usd} of ${o.market.sym}: pay ${built.plan.pay}, get ${built.receive}`,
         },
         200,
         CORS,
@@ -279,4 +364,14 @@ function fmtUnitsFloat(x: number): string {
   if (x >= 1) return x.toFixed(2);
   const digits = Math.min(10, Math.max(4, Math.ceil(-Math.log10(x)) + 3));
   return x.toFixed(digits).replace(/0+$/, '');
+}
+
+/** "$1.2M" / "$34k" / "$512": dollars for a 320 px row. */
+function compactUsd(v: unknown): string | null {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return null;
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `$${Math.round(n / 1e3)}k`;
+  return `$${Math.round(n)}`;
 }

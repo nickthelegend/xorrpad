@@ -27,7 +27,10 @@ export interface Order {
   gave?: string;
   error?: string;
   checkedAt?: number;
-  xorCall?: string; // the XOR Live call this order takes (market "xor")
+  xorCall?: string; // the XOR Live call this order takes (market "xor"), or closes (side sell)
+  all?: boolean; // sell every unit the wallet holds
+  priceUsd?: number | null; // the token's price when the order was made (tokens outside MARKETS)
+  handoff?: string; // the xorrpad handoff this order carries out
   outUnits?: string; // what the wallet received, in the output token's base units
   report?: 'sending' | 'done' | 'skipped' | 'failed';
   reportTries?: number;
@@ -39,7 +42,7 @@ const KEEP_MS = 60 * 60_000;
 export class OrderBook {
   private orders = new Map<string, Order>();
 
-  create(badge: string, market: Market, side: Side, usd: number, xorCall?: string): Order {
+  create(badge: string, market: Market, side: Side, usd: number, xorCall?: string, extra: Partial<Order> = {}): Order {
     this.sweep();
     const id = Buffer.from(crypto.getRandomValues(new Uint8Array(9))).toString('base64url');
     const o: Order = {
@@ -52,6 +55,7 @@ export class OrderBook {
       createdAt: Date.now(),
       state: 'waiting',
       xorCall,
+      ...extra,
     };
     this.orders.set(id, o);
     return o;
