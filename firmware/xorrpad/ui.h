@@ -279,6 +279,8 @@ void drawHome(const PadState &pad, const ChartState &ch) {
   if (fresh && ch.n >= 2 && ch.hi > ch.lo) {
     const bool rising = ch.closes[ch.n - 1] >= ch.closes[0];
     xp_chart(S, 2, Y0, W - 4, Y1 - Y0, ch.closes, ch.n, rising, price(ch.closes[ch.n - 1]).c_str());
+    // The price and line are live CoinGecko ticks (the desk's `tick` records), not the hourly candle feed.
+    if (ch.live) xp_text_right(S, &xp_inter_12, XP_DIM, "LIVE \xC2\xB7 COINGECKO", M, BAR + 86);
   } else {
     xp_spinner(S, W / 2, (Y0 + Y1) / 2 - 8, 22, millis(), XP_ACCENT);
     caption(!pad.chainOk ? "Chain not answering" : ch.error.length() ? "Chart unavailable" : "Waiting for the chart", (Y0 + Y1) / 2 + 10);
@@ -878,6 +880,37 @@ inline void drawKeyAnim(const PadState &pad, uint32_t now, bool sheetHost) {
  * Returns whether the screen hosts the key-answer sheet (home, positions, offline, receipt, ability, keymap).
  */
 static void drawHardware(const PadState &p) {
+  if(p.deskPage=="call"){
+    // A strategy call from the desk (CoinGecko data): the ghost, NEW CALL, which way, why, the preset, the countdown,
+    // and the three keys that answer it. Green / red only say up / down.
+    const bool up=p.deskSide!="short";
+    const uint32_t now=millis(),col=up?XP_UP:XP_DOWN;
+    const int left=xorr::callSecondsLeft(p.deskCallUntil,now);
+    xp_status_bar("Strategy call",p.deskNetwork.c_str(),XP_MUTED);
+    lv_obj_t *hero=xp_hero(S,M,30,W-2*M,86);
+    xp_image(hero,&xp_ghost_alerts,0,7);
+    xp_eyebrow(hero,"NEW CALL",78,12);
+    xp_text_right(hero,&xp_inter_16,XP_ACCENT,(String(left)+"s").c_str(),12,8);
+    const char *arrow=up?"\xE2\x86\x91":"\xE2\x86\x93";
+    xp_text_at(hero,&xp_inter_20,col,arrow,78,34);
+    const int aw=xp_text_width(&xp_inter_20,arrow,0)+4;
+    label(hero,&xp_inter_20,XP_TEXT,fit(fold(p.deskHeadline),&xp_inter_20,W-2*M-78-aw-6),78+aw,34);
+    const float frac=p.deskCallMs?std::clamp(float(int32_t(p.deskCallUntil-now))/float(p.deskCallMs),0.f,1.f):0.f;
+    xp_meter(hero,78,68,W-2*M-78-12,3,frac,XP_ACCENT);
+    rows(124,{{p.deskRowNames[0].length()?p.deskRowNames[0]:String("Strategy"),fold(p.deskRowValues[0]),XP_TEXT},
+              {p.deskRowNames[1].length()?p.deskRowNames[1]:String("Why"),fold(p.deskRowValues[1]),col},
+              {p.deskRowNames[2].length()?p.deskRowNames[2]:String("Preset"),fold(p.deskRowValues[2]),XP_TEXT}});
+    const char *caps[]={"BUY \xE2\x86\x91","SELL \xE2\x86\x93","\xE2\x9C\x97"},*words[]={"agree","fade","skip"};
+    int total=0,widths[3];
+    for(int i=0;i<3;i++){widths[i]=xp_text_width(&xp_inter_12,caps[i],0)+12+5+xp_text_width(&xp_inter_12,words[i],0);total+=widths[i];}
+    const int gap=(W-2*M-total)/2;
+    for(int i=0,x=M;i<3;i++){
+      xp_keycap(S,caps[i],x,H-25);
+      label(S,&xp_inter_12,XP_MUTED,words[i],x+xp_text_width(&xp_inter_12,caps[i],0)+12+5,H-23);
+      x+=widths[i]+gap;
+    }
+    return;
+  }
   if(p.deskPage=="market_tools"){
     xp_status_bar(p.deskVenue.c_str(),p.deskNetwork.c_str(),XP_MUTED);
     label(S,&xp_inter_20,XP_TEXT,fit(p.deskHeadline,&xp_inter_20,W-2*M),M,32);

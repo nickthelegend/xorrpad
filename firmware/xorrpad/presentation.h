@@ -68,6 +68,9 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.deskAlertId=d["id"] | "";
     pad.deskPer=d["per"] | 1;pad.deskDay=d["day"] | 5;pad.deskMinutes=d["minutes"] | 60;
     pad.deskExpiry=d["expiry"] | "";pad.deskEditing=false;
+    // A strategy call answers only while its countdown runs (logic/call.h); the desk sends the seconds left.
+    pad.deskCallMs=pad.deskPage=="call"?uint32_t(std::max(0L,std::min(600L,(long)(d["ttl"] | 0L))))*1000u:0;
+    pad.deskCallUntil=pad.deskPage=="call"?xorr::callDeadline(millis(),d["ttl"] | 0L):0;
     if(d["refresh"]!=true)pad.deskChoice=0;pad.reply="";pad.keyAnim=xorr::KeyAnimation();
   } else if(type=="scan") {
     if(xorr::parseScan(d,pad.scan,millis())) {
@@ -125,6 +128,28 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     pad.signalSize = trusted["size"] | String(d["sizeUsd"].as<float>(), 2);
     pad.signalPrice = trusted["price"] | "";
     pad.signalFee = trusted["fee"] | "";
+  } else if (type == "tick" && !pad.pending) {
+    // A live price tick (CoinGecko, via the desk) for the market in hand: move the price and the chart's last point
+    // between pulses. `closes` (optional) replaces the whole line, as a pulse does.
+    const String symbol = d["market"] | "";
+    const float price = d["price"] | 0.f;
+    if (!symbol.length() || (pad.market.length() && pad.market != symbol) || !std::isfinite(price) || price <= 0) return;
+    pad.price = price;
+    chart.symbol = symbol; chart.price = price; chart.ok = true; chart.live = true;
+    if (d["closes"].is<JsonArrayConst>()) {
+      chart.n = 0;
+      for (auto value : d["closes"].as<JsonArrayConst>()) {
+        if (chart.n == 48) break;
+        float close = value.as<float>();
+        if (!value.is<float>() || !std::isfinite(close) || close <= 0) continue;
+        chart.closes[chart.n++] = close;
+        if (chart.n == 1) chart.lo = chart.hi = close;
+        else { chart.lo = std::min(chart.lo, close); chart.hi = std::max(chart.hi, close); }
+      }
+    }
+    if (chart.n == 0) { chart.closes[chart.n++] = price; chart.lo = chart.hi = price; }
+    else chart.closes[chart.n - 1] = price;
+    chart.lo = std::min(chart.lo, price); chart.hi = std::max(chart.hi, price);
   } else if (type == "pulse" && !pad.pending) {
     if (d["market"].is<const char*>()) {
       const String symbol = d["market"].as<String>();
@@ -163,5 +188,6 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
       else { chart.lo = std::min(chart.lo, price); chart.hi = std::max(chart.hi, price); }
     }
     chart.ok = std::isfinite(chart.price) && chart.price > 0;
+    chart.live = d["live"] == true;
   }
 }

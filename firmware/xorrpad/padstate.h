@@ -9,6 +9,7 @@
 #include "logic/predict-state.h"
 #include "logic/perps-state.h"
 #include "logic/flatten-state.h"
+#include "logic/call.h"
 #include "logic/key-anim.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -39,6 +40,7 @@ struct PadState {
   int deskYesCents=0,deskNoCents=0;
   int deskSize=50,deskLeverage=2;
   double deskLiquidation=0;
+  uint32_t deskCallUntil=0,deskCallMs=0;   // the CALL page's countdown (pad millis), and its whole length
   bool deskQuoted=false;
   bool deskEditing=false;
   bool deskOpen=false, deskRunning=false;
@@ -132,6 +134,7 @@ inline void selectMarket(PadState &p, const String &symbol) {
 
 inline bool padDeskAvailable(const PadState &p,uint32_t now) {
  return p.ok && !p.pending && !p.killed && !p.updating && !p.factory && !p.listening &&
+   !(p.deskPage=="call" && !xorr::callLive(p.deskCallUntil,now)) &&
    !p.tiltBlocked && !p.abilityReview && !p.alertsOnly && !p.errorCode.length() && !p.pairCode.length() &&
    !p.detailVisible && !p.liqGuard.fresh(now) && !padScanVisible(p,now);
 }
@@ -160,6 +163,7 @@ struct ChartState {
   String  symbol, error;
   float   price = 0, change24h = 0, hi = 0, lo = 0;
   bool    hasChange = false;
+  bool    live = false;   // the desk marked the price as a live CoinGecko tick, not the hourly candle feed
   uint8_t n = 0;
   float   closes[169];
 };

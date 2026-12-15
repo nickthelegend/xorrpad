@@ -80,6 +80,7 @@ public:
   String operator+(const char *o) const { return String(_s + (o ? o : "")); }
   String &operator+=(const String &o) { _s += o._s; return *this; }
   String &operator+=(const char *o) { if (o) _s += o; return *this; }
+  String &operator+=(char c) { _s += c; return *this; }   // Arduino appends the character (grouped() builds "$45,051" this way)
   String &operator+=(int v) { char b[24]; snprintf(b, sizeof b, "%d", v); _s += b; return *this; }
 
   int indexOf(const char *n, int from) const {

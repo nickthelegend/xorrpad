@@ -198,7 +198,7 @@ void onPadMessage(JsonVariantConst d) {
   }
   std::string priorGuard=pad.liqGuard.id;bool hadGuard=pad.liqGuard.fresh(millis());
   if(debugType=="hardware" && !padlink.secureReady())return;
-  if(debugType=="hardware" && d["page"]=="alert" && pad.deskAlertId!=(d["id"] | "")){
+  if(debugType=="hardware" && (d["page"]=="alert" || d["page"]=="call") && pad.deskAlertId!=(d["id"] | "")){
     accessibility.idle.wake(millis());screenHoldUntil=0;audio.chime(xorr::Chime::Error);
   }
   if (debugType == "result" && pad.keyAnim.kind == xorr::KeyAnim::Refuse && !(d["headline"] | "")[0])
@@ -485,6 +485,11 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
     if(const char *action=xorr::deskShortcut(kb.id,knob.down(),recording)) {
       if(!strcmp(action,"desk:perp")){pad.deskOperation="open";pad.deskSide="long";pad.deskVenue="";pad.deskMarket="SOL";}
       deskChord=true;dismissedKeys|=bit;deskRequest(action);return;
+    }
+    // A strategy call (logic/call.h): BUY / YES agree, SELL fades, NO skips. The desk answers with the perp ticket
+    // (which still needs YES / hold-to-sign) or closes the page; any other key closes it as on every desk page.
+    if(pad.deskPage=="call") if(const char *action=xorr::callKeyAction(kb.id)) {
+      audio.chime(xorr::keyChime(xorr::keyClass(kb.id)));dismissedKeys|=bit;deskRequest(action);return;
     }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
   }
@@ -876,6 +881,7 @@ void loop() {
     event=Knob::None;
   }
   if(!padlink.secureReady())pad.deskPage="";
+  if(pad.deskPage=="call" && !xorr::callLive(pad.deskCallUntil,millis())){pad.deskPage="";screenDirty=true;}
   bool ambientKnob=accessibility.ambientWake.knob(knob.down(),event!=Knob::None,event==Knob::Click || event==Knob::TalkEnd,pad.ambient.visible);
   if(ambientKnob){pad.ambient.visible=false;accessibility.idle.wake(millis());event=Knob::None;screenDirty=true;}
   bool wakeKnob=event!=Knob::None && accessibility.idle.blank(millis());
@@ -938,6 +944,7 @@ void loop() {
         if(pad.deskChoice<3)pad.deskEditing=!pad.deskEditing;
         else if(pad.deskChoice==3 || pad.deskOpen)deskRequest(pad.deskChoice==3?"desk:set":"desk:revoke");
       }
+      else if(pad.deskPage=="call"){pad.detailText="Call\n"+pad.deskDetail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();}
       else if(!home && pad.deskChoice==1){pad.detailText="Desk\n"+pad.deskDetail;pad.detailVisible=true;pad.detailPage=0;pad.detailAt=millis();}
       else if(!home)deskRequest(pad.deskPage=="perp_fill"?"desk:perp_tools":"desk:autopilot");
       else if(pad.deskChoice==2)deskRequest("desk:limits");
@@ -1071,7 +1078,8 @@ void loop() {
     JsonDocument view;view["type"]="pad_view";view["screen"]=mirrorView;view["selected"]=mirrorSelected;view["millis"]=millis();padlink.send(view);
     lastView=mirrorView;lastSelected=mirrorSelected;lastViewAt=millis();viewEpoch=padlink.connectionEpoch();
   }
-  static uint32_t ambientSecond=0;
+  static uint32_t ambientSecond=0,callSecond=0;
+  if(pad.deskPage=="call" && callSecond!=millis()/1000){callSecond=millis()/1000;screenDirty=true;}   // the countdown
   if(ambient && ambientSecond!=millis()/1000){ambientSecond=millis()/1000;screenDirty=true;}
   if (screenDirty && millis() >= screenHoldUntil) {
     screenDirty = false;
