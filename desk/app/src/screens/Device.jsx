@@ -5,6 +5,7 @@ import { BlurWords } from "../brand/BlurWords";
 import { DeviceControls } from "../components/DeviceControls";
 import { PadKeys } from "../components/PadKeys";
 import { Icon } from "../brand/Icon";
+import { BrainHint } from "../components/BrainStatus";
 const fixed = ["mic", "kill", "yes", "no"];
 const actions = [
   "momentum",
@@ -114,6 +115,7 @@ export function Device() {
             <BlurWords text={"Your edge, at your fingertips."} immediate />
           </h1>
           <p>Your pad. Your abilities. Your rules.</p>
+          <BrainHint />
         </div>
         <a className="subtle-link" href="#connect">
           {device ? "Manage connection" : "Meet your pad"}{" "}

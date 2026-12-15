@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useDesk, useRead, State, Field } from "../core";
 import { LoopVideo } from "../brand/LoopVideo";
 import { Icon } from "../brand/Icon";
+import { BrainLines } from "../components/BrainStatus";
 import { BlurWords } from "../brand/BlurWords";
 import { attestationState } from "../../../renderer/ui/device-attestation.mjs";
 
@@ -352,6 +353,7 @@ export function Connect() {
                 <span>Backend</span>
                 <b className="success">Reachable</b>
               </div>
+              <BrainLines />
               <div className="connection-line">
                 <span>Tailscale</span>
                 <b>

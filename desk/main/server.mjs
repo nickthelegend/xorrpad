@@ -88,6 +88,7 @@ import { longtailRoute, LONGTAIL_ROUTES } from './longtail/routes.mjs';
 import { followXorLive } from './longtail/xorlive.mjs';
 import { AgentDesk } from './agent-desk.mjs';
 import { CallDesk } from './call-subscriber.mjs';
+import { BrainClient, runIntents, spokenReply } from './brain.mjs';
 
 /** Solana venues share the same read-only interface. */
 const CHAIN = activeChain();
@@ -363,6 +364,31 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     if(held && held!==before)return dropped+held.say;
     return dropped+answer.text;
   }
+  // Hosted brain, local keys (brain.mjs): with XORR_BRAIN_URL + XORR_BRAIN_TOKEN the MIC audio is heard and parsed on the
+  // VPS (Nova-3 -> Haiku intents) and every intent runs here, through this desk's own gate, tickets and pad YES.
+  const brain=new BrainClient(), brainMemo={};
+  const brainRequest=async (route,body) => {
+    const response=await fetch(`http://127.0.0.1:${srv.address().port}`+route,{method:body?'POST':'GET',
+      headers:{authorization:`Bearer ${TOKEN}`,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(90000)});
+    const result=await response.json();
+    if(!response.ok)throw Object.assign(new Error(result.error || `HTTP ${response.status}`),{status:response.status});
+    return result;
+  };
+  async function brainTurn(heard,device='desk') {
+    // A trade held for a spoken yes is answered first, exactly as on the local path.
+    if(voiceConfirm.pending() && heard.transcript && confirmWord(heard.transcript))return {...heard,results:[],reply:await voiceAnswer(heard.transcript,device)};
+    const results=await runIntents(heard.intents,{link:srv.padlink,device,request:brainRequest,settings:agentSettings,callDesk:srv.callDesk,signals,
+      isArmed:() => state.armed && !srv.padlink?.killed?.size,brief:() => mem.recallBrief(),memo:brainMemo});
+    const reply=spokenReply(heard,results);
+    note(`brain heard "${heard.transcript}" -> ${heard.intents.map(i => i.type).join(', ') || 'nothing'} (${heard.timings?.rttMs ?? '?'} ms)`);
+    signals.publish({type:'brain_turn',device,transcript:heard.transcript,intents:heard.intents,results:results.map(({intent,...r}) => r),timings:heard.timings,brain:brain.status()});
+    await mem.journal({evaluated:{heard:heard.transcript,intents:heard.intents},acted:{action:'BRAIN',executed:false},forward:{reply,results:results.map(r => ({type:r.type,ok:r.ok,detail:r.detail}))}}).catch(() => {});
+    return {...heard,results,reply};
+  }
+  if(brain.enabled()){
+    const ping=() => brain.ping().then(() => signals.publish({type:'brain_status',brain:brain.status()}));
+    ping();const brainTimer=setInterval(ping,30000);brainTimer.unref();
+  }
   const srv = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     // Raw chain amounts can be bigints; JSON has no bigint, so
@@ -438,6 +464,27 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       for await (const c of req) {bytes+=c.length;if(bytes>384000)return send(413,{error:'voice message exceeds 12 seconds'});chunks.push(c);}
       return guestRoute(url,req,send,Buffer.concat(chunks),req.headers['x-guest-token']);
     }
+    if (url.pathname === "/brain" && req.method === "GET") {
+      if(url.searchParams.get('ping')==='1' && brain.enabled())await brain.ping();
+      return send(200,brain.status());
+    }
+    if ((url.pathname === "/brain/voice" || url.pathname === "/brain/text") && req.method === "POST") {
+      const chunks=[];let bytes=0;
+      for await (const c of req) {bytes+=c.length;if(bytes>384000)return send(413,{error:'voice utterance exceeds 12 seconds'});chunks.push(c);}
+      const raw=Buffer.concat(chunks);
+      try{
+        let device='desk',heard;
+        if(url.pathname==='/brain/text'){
+          let b;try{b=JSON.parse(raw.toString('utf8')||'{}');}catch{return send(400,{error:'body must be JSON {text, device?}'});}
+          if(typeof b.text!=='string' || !b.text.trim() || b.text.length>500)return send(400,{error:'body must be {text: what the owner said}'});
+          if(typeof b.device==='string' && /^[\w.-]{1,64}$/.test(b.device))device=b.device;
+          heard=await brain.text(b.text.trim());
+        }else heard=await brain.voice(raw);
+        const out=await brainTurn(heard,url.searchParams.get('device') || device);
+        if(url.searchParams.get('speak')==='1')await speakAnswer(out.reply,device);
+        return send(200,{...out,brain:brain.status()});
+      }catch(e){return send(e.status || (/^Setup required/.test(e.message)?503:502),{error:e.message,brain:brain.status()});}
+    }
     if (url.pathname === "/voice/text" && req.method === "POST") {
       let raw='';for await (const c of req){raw+=c;if(raw.length>8000)return send(413,{error:'text too long'});}
       let body;try{body=JSON.parse(raw||'{}');}catch{return send(400,{error:'body must be JSON {text, device?}'});}
@@ -471,6 +518,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         return res.end(audio.pcm);
       };
       try {
+        if (brain.enabled() && url.searchParams.get('fallback') !== 'legacy') {
+          const out=await brainTurn(await brain.voice(pcm),'desk');
+          return await respond(out.transcript, out.reply, 'BRAIN', `hosted ${brain.host} ${out.timings?.rttMs ?? ''}ms`);
+        }
         if (url.searchParams.get('fallback') !== 'legacy' && sttProvider() === 'deepgram') {
           const transcript=await deepgram.transcribe(pcm,{onTranscript:t => signals.publish({type:'transcript',device:'desk',...t})});
           return await respond(transcript, await voiceAnswer(transcript,'desk'), 'ANSWER');
@@ -1357,6 +1408,17 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   refreshPadBrief();const padBriefTimer=setInterval(refreshPadBrief,5000);padBriefTimer.unref();
   srv.once('close',() => clearInterval(padBriefTimer));
   srv.padlink = new PadLink({token:TOKEN,signals,acceptOnPad:(id,fp)=>acceptTrade(id,fp,true),speak:speakReply,voiceInput:async device => {
+    // Hosted brain: buffer the pad's PCM (12 s at most) and send the utterance to the VPS when MIC is released.
+    if(brain.enabled()){
+      let pcm=[],bytes=0,aborted=false;
+      return {write:chunk => {if(aborted)throw new Error('voice aborted');if((bytes+=chunk.length)>384000)throw new Error('invalid PCM input or utterance limit');pcm.push(chunk);},
+        abort:() => {aborted=true;pcm=[];},
+        finish:async () => {
+          const out=await brainTurn(await brain.voice(Buffer.concat(pcm)),device);
+          signals.publish({type:'transcript',device,text:out.transcript,final:true});
+          await speakAnswer(out.reply,device);
+        }};
+    }
     if(sttProvider() === 'whisper' || !(await credentials.get('deepgram')))return null;
     // Don't hold the pad's voice frames while the Deepgram socket opens: the pad keeps streaming, and a
     // blocked first frame lets its input queue pass the link's backlog limit and drop the pad. Buffer instead.
@@ -1602,7 +1664,7 @@ const ROUTE_METHODS = {
   "/briefing": ["GET"], "/reflect": ["GET"], "/pending": ["GET"], "/scan/last": ["GET"], "/scan/history": ["GET"],
   "/memory/contradictions": ["GET"], "/memory/at": ["GET"], "/memory/diff": ["GET"],
   "/padqr": ["GET"], "/scan": ["GET"], "/chains": ["GET"], "/quote": ["GET"],
-  "/voice": ["POST"], "/voice/text": ["POST"], "/key": ["POST"], "/arm": ["POST"], "/panic": ["POST"],
+  "/voice": ["POST"], "/voice/text": ["POST"], "/brain": ["GET"], "/brain/voice": ["POST"], "/brain/text": ["POST"], "/key": ["POST"], "/arm": ["POST"], "/panic": ["POST"],
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
