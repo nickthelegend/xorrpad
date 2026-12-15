@@ -1,8 +1,12 @@
-/** Tools only read or propose. Acceptance, signing and policy writes are absent. pad_perp and pad_perp_when put a
+/** Tools read, propose or arm; none signs. Acceptance and signing stay on the pad (YES), and every size goes through the
+ * remembered limits. set_size changes the desk's default trade size (capped by the remembered per-trade limit). The XOR
+ * tools read the long tail (CoinGecko) and put XOR Live's open call on the pad. The Autopilot desk tools (alerts, rules,
+ * bots, route_trade) run through POST /autopilot/tool, inside the on-chain grant. Acceptance, signing and policy writes are absent. pad_perp and pad_perp_when put a
  * Jupiter Perps ticket on the pad's screen; only the owner's 3.8 s YES hold makes the pad sign it. The one commitment is
  * hire_strategy: it hires a real listing with its spend capped at the desk's daily strategy cap
  * (strategy-voice.mjs); each signal is then paid by the desk scheduler, and KILL cancels every hire. */
 import { validateBacktest } from './backtest.mjs';
+import { TOOLS as AUTOPILOT_TOOLS } from './agent-desk.mjs';
 import { validatePrediction } from './prediction-backtest.mjs';
 const object = (properties={},required=[]) => ({type:'object',properties,required,additionalProperties:false});
 const str = {type:'string',minLength:1}, number = {type:'number',exclusiveMinimum:0};
@@ -32,7 +36,15 @@ export const TOOLS = [
   {name:'cancel_pad_strategies',description:'Cancel one armed pad strategy by id, or all of them when no id is given.',parameters:object({id:str})},
   {name:'pad_perp_positions',description:'Read the pad wallet\'s open Jupiter Perps positions on mainnet (size, entry, mark, PnL, liquidation).',parameters:object()},
   {name:'hire_strategy',description:'Hire a listed strategy by its author\'s name (e.g. "Momo") or listing id. Spend is capped at the desk\'s daily strategy cap; each delivered signal pays the author in USDC. Say the price per signal and the cap.',parameters:object({name:str,maxSpendUsd:number},['name'])},
+  {name:'set_size',description:'Change the default trade size in USD for pad and voice trades. Capped by the remembered per-trade limit; say the size it was set to.',parameters:object({usd:number},['usd'])},
+  {name:'xor_status',description:"XOR's long-tail read of Solana on CoinGecko: the last scan (pools read, survivors), XOR's pick or pass with its reason, the calls on the pad, and XOR Live (the hosted agent on CoinGecko's live trade stream). Data by CoinGecko.",parameters:object()},
+  {name:'xor_look',description:"Have XOR read the long tail now: CoinGecko trending and new Solana pools, the screen, deep reads, then one small call or a pass. A call lands on the pad; the owner holds YES to take it.",parameters:object()},
+  {name:'take_xor_call',description:"Put XOR Live's open call (from CoinGecko's live trades) on the pad now. It does not trade: the owner holds YES.",parameters:object()},
 ];
+// The Autopilot desk's tools (agent-desk.mjs), minus the ones the voice agent already has under its own name.
+const AUTOPILOT = ['set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade'];
+for (const t of AUTOPILOT_TOOLS) if (AUTOPILOT.includes(t.name)) TOOLS.push(t);
+
 function ruleCondition() {
   const value={anyOf:[{type:'number'},object({indicator:{enum:['close','sma','ema','rsi','returnPct','relativeVolume']},period:{type:'integer',minimum:2,maximum:500}},['indicator'])]};
   return object({left:value,op:{enum:['lt','lte','gt','gte']},right:value},['left','op','right']);
@@ -61,6 +73,16 @@ export async function executeTool(name,args,{request,signals}) {
   validateTool(name,args);
   const query = data => new URLSearchParams(data).toString();
   if (name === 'route') return request('/route?'+query(args));
+  if (name === 'set_size') return request('/size',{usd:args.usd});
+  if (name === 'xor_status') {
+    const s = await request('/longtail');
+    return {enabled:s.enabled,capUsd:s.capUsd,plan:s.plan,attribution:s.attribution,xorLive:s.xorLive,
+      last:s.last && {at:s.last.at,discovered:s.last.discovered,passed:s.last.passed,survivors:(s.last.callable||[]).map(c=>c.ticker),pick:s.last.pick},
+      calls:(s.calls||[]).slice(0,3).map(c=>({symbol:c.symbol,state:c.state,usd:c.usd,xorLive:c.xorLive||null,signature:c.signature||null}))};
+  }
+  if (name === 'xor_look') return request('/longtail/look',{});
+  if (name === 'take_xor_call') return request('/longtail/xor',{});
+  if (AUTOPILOT.includes(name)) return request('/autopilot/tool',{name,arguments:args});
   if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
   if (name === 'propose_trade') return request('/signals',{...args,source:'agent-proposal'});
   if (name === 'positions') {

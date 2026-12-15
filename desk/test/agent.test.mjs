@@ -96,11 +96,23 @@ test('chat turn lock rejects overlapping mutations and repairs an interrupted to
 }));
 test('agent tools reject gate bypass fields and signing tools',()=>{
   // order_book is a read-only top-of-book read. hire_strategy is the one capped commitment (strategy-voice.mjs caps spend at the desk's daily strategy cap).
-  assert.deepEqual(TOOLS.map(t=>t.name),['route','propose_trade','positions','pm_markets','pm_stats','backtest','order_book','explain_refusal','strategies','my_strategies','pad_wallet','pad_perp','pad_perp_when','pad_strategies','cancel_pad_strategies','pad_perp_positions','hire_strategy']);
+  assert.deepEqual(TOOLS.map(t=>t.name),['route','propose_trade','positions','pm_markets','pm_stats','backtest','order_book','explain_refusal','strategies','my_strategies','pad_wallet','pad_perp','pad_perp_when','pad_strategies','cancel_pad_strategies','pad_perp_positions','hire_strategy','set_size','xor_status','xor_look','take_xor_call','set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade']);
   const proposal={kind:'spot',market:'SOL',side:'buy',size:1,reason:'operator request'};
   validateTool('propose_trade',proposal);
   for(const extra of [{autoAccept:true},{signature:'not-a-receipt'},{verdict:{action:'EXECUTE'}},{size:0},{size:NaN},{size:'1'},{leverage:0}])assert.throws(()=>validateTool('propose_trade',{...proposal,...extra}));
   for(const name of ['sign','accept','execute','set_policy'])assert.throws(()=>validateTool(name,{}),/unknown/);
+});
+test('the voice agent reaches size, XOR and the Autopilot desk through the desk routes',async()=>{
+  const calls=[];const request=async (route,body)=>{calls.push([route,body]);return route==='/longtail'?{enabled:true,calls:[],last:null}:{ok:true};};
+  await executeTool('set_size',{usd:12},{request});
+  await executeTool('xor_status',{},{request});
+  await executeTool('xor_look',{},{request});
+  await executeTool('take_xor_call',{},{request});
+  await executeTool('list_alerts',{},{request});
+  assert.deepEqual(calls.map(c=>c[0]),['/size','/longtail','/longtail/look','/longtail/xor','/autopilot/tool']);
+  assert.deepEqual(calls[0][1],{usd:12});
+  assert.deepEqual(calls[4][1],{name:'list_alerts',arguments:{}});
+  assert.throws(()=>validateTool('set_size',{usd:0}));
 });
 test('explain_refusal reads the actual gate and queue; no execution receipt appears',async()=>{
   const policy=validatePolicy({}),signal={side:'BUY',kind:'spot',venue:'jupiter',symbol:'SOL',sizeUsd:10};
