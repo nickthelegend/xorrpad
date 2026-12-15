@@ -30,6 +30,9 @@ import { wav } from "../earcons/generate.mjs";
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const out = path.resolve(arg("out", "")), answers = arg("answers", "agree,skip,fade").split(","), chartSec = Number(arg("chart", 26));
 const until = Date.parse(arg("until", new Date(Date.now() + 90 * 60000).toISOString())), proofFile = arg("proof", null);
+// --chart-warm <min>: film the chart only after the desk has streamed CoinGecko that long, so its 30-minute window is all
+// live ticks rather than the 5-minute history it starts from (0 films it straight away).
+const chartWarmMs = Number(arg("chart-warm", 0)) * 60000, startedAt = Date.now();
 if (!arg("out")) { console.error("usage: call-take.mjs --out <dir> [--answers agree,skip,fade] [--chart 26] [--until ISO] [--proof file]"); process.exit(2); }
 const root = fileURLToPath(new URL("../../", import.meta.url));
 for (const k of ["SOLANA_RPC", "XORR_PHOENIX_FORK_DIR", "COINGECKO_API_KEY"]) if (!process.env[k]) { console.error(`Setup required: ${k}`); process.exit(2); }
@@ -134,8 +137,11 @@ try {
   await until_(() => seen.some(s => s.m.type === "pulse" && s.m.live === true), 30000).catch(() => console.log("call-take: no live pulse yet"));
   await mkdir(out, { recursive: true });
 
-  // (b) the home chart moving: real time, live CoinGecko ticks at ~1 Hz.
-  { const d = path.join(out, "chart"); await mkdir(d, { recursive: true }); const s = segment(d); chartOnly = true;
+  // (b) the home chart moving: real time, live CoinGecko ticks at ~1 Hz, the window rolling every 15 s.
+  let chartDone = false;
+  const recordChart = async () => { chartDone = true;
+    const stream = server.callDesk.prices?.status?.() || null;
+    const d = path.join(out, "chart"); await mkdir(d, { recursive: true }); const s = segment(d); chartOnly = true;
     await call({ cmd: "record", record: { type: "hardware", page: "" } });
     const from = seen.length; s.mark("start");
     await s.run(0.6, "01-home-live.png");
@@ -146,7 +152,10 @@ try {
     proof.chart = { seconds: chartSec, market: ticks[0]?.market, ticks: ticks.length, distinctPrices: new Set(ticks.map(t => t.price)).size, renderedPricePerSecond: prices, first: ticks[0], last: ticks.at(-1), source: "CoinGecko" };
     await writeFile(path.join(d, "manifest.json"), JSON.stringify({ part: "chart", fps: 30, frames: s.frames(), marks: s.marks, stills: s.stills, ticks }, null, 2) + "\n");
     console.log(`call-take: chart ${ticks.length} ticks, ${proof.chart.distinctPrices} distinct prices`);
-  }
+    proof.chart.warmMinutes = +((Date.now() - startedAt) / 60000).toFixed(1); proof.chart.stream = stream;
+  };
+  if (!chartWarmMs) await recordChart();
+  else console.log(`call-take: chart after ${chartWarmMs / 60000} min of live CoinGecko (${new Date(startedAt + chartWarmMs).toISOString()})`);
 
   const todo = [...answers], handled = new Set();
   let n = 0;
@@ -155,7 +164,7 @@ try {
     const open = () => seen.filter(x => x.m.type === "hardware" && x.m.page === "call" && !handled.has(x.m.id)).map(x => x.m)
       .filter(m => server.callDesk.calls.get(m.id)?.state === "shown" && Date.parse(server.callDesk.calls.get(m.id).expiresAt) - Date.now() > 20000).at(-1);
     let rec = null;
-    while (Date.now() < until && !(rec = open())) await delay(250);
+    while (Date.now() < until && !(rec = open())) { if (!chartDone && Date.now() - startedAt >= chartWarmMs) await recordChart(); await delay(250); }
     if (!rec) break;
     handled.add(rec.id);
     const callInfo = server.callDesk.calls.get(rec.id);
@@ -231,6 +240,8 @@ try {
     proof.calls.push(step);
     console.log(`call-take: ${answer} done${step.fill ? " · " + step.fill.signature : ""}`);
   }
+  if (!chartDone) { while (Date.now() - startedAt < chartWarmMs && Date.now() < until) await delay(1000); await recordChart(); }
+
   proof.remaining = todo;
   proof.callDesk = server.callDesk.status();
   delete proof.callDesk.prices; // counts only below
