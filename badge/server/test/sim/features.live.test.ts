@@ -41,6 +41,13 @@ describe.skipIf(!!missing)('the badge\'s newer features, on the real XOR Live', 
   };
 
   beforeAll(async () => {
+    // A handoff left by an earlier run would show over every screen here: mark any waiting one done first.
+    const token = process.env.XOR_FILL_TOKEN;
+    for (let i = 0; token && i < 20; i++) {
+      const h = ((await (await fetch(`${XOR}/api/badge`)).json()) as any).handoff;
+      if (!h) break;
+      await fetch(`${XOR}/api/handoff/${h.id}/done`, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+    }
     const { createApp } = await import('../../src/app');
     const { makeVerifier } = await import('../../src/badge');
     signer = await testBadge('xorr');
@@ -73,10 +80,10 @@ describe.skipIf(!!missing)('the badge\'s newer features, on the real XOR Live', 
     expect(b.has('Backtest')).toBe(true);
     expect(b.has('SOL')).toBe(true);
     await b.press('select');
-    await b.until(/^SOL, 30 days$/, 180_000, 3_000);
+    await b.until(/^SOL, 30 days$/, 480_000, 3_000); // XOR Live can take minutes on a cold cache
     expect(b.texts().some((t) => /^[+-]?\d+\.\d%$/.test(t)) || b.has('No trades in this window')).toBe(true);
     expect(b.errors).toEqual([]);
-  }, 240_000);
+  }, 600_000);
 
   test('XOR: DOWN shows its graded record (or says there is none yet)', async () => {
     const b = await newBadge({});

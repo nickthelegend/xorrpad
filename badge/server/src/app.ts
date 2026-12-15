@@ -243,7 +243,19 @@ export function createApp(opts: AppOptions) {
       if (!job || job.err) {
         job = { at: Date.now(), done: false } as Job;
         const j = job;
-        j.promise = xorPost(xorUrl(), '/api/backtest', args, undefined, 120_000).then((r) => { j.result = r; }, (e) => { j.err = e as Error; }).finally(() => { j.done = true; });
+        // XOR Live answers 504 past 150 s and keeps running; asking again returns the finished run. Ask until it
+        // answers, for at most 8 minutes.
+        j.promise = (async () => {
+          for (;;) {
+            try {
+              j.result = await xorPost(xorUrl(), '/api/backtest', args, undefined, 170_000);
+              return;
+            } catch (e) {
+              const again = (e instanceof XorRefusal && (e as any).status === 504) || (e instanceof Error && /timed? ?out|abort/i.test(e.message));
+              if (!again || Date.now() - j.at > 8 * 60_000) { j.err = e as Error; return; }
+            }
+          }
+        })().finally(() => { j.done = true; });
         jobs.set(key, job);
       }
       if (!job.done) await Promise.race([job.promise, Bun.sleep(4_000)]);

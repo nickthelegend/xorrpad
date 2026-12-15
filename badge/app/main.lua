@@ -850,7 +850,7 @@ show_handoff = function(h)
   ui.image(128, 10, art("mark-64"))
   label(0, 80, "From your xorrpad", 14, C.dim, ui.W, "center")
   local sell = h.side == "sell"
-  label(0, 100, (sell and "Sell $" or "Buy $") .. tostring(h.usd) .. " " .. tostring(h.sym), 24, sell and C.red or C.green, ui.W, "center")
+  label(0, 100, (sell and "Sell $" or "Buy $") .. tostring(h.usd) .. " " .. tostring(h.sym), 20, sell and C.red or C.green, ui.W, "center")
   label(0, 134, (type(h.note) == "string" and h.note ~= "") and h.note or "Asked by voice on the pad", 12, C.dim, ui.W, "center")
   pill(16, 162, 138, 34, "Dismiss", false)
   pill(166, 162, 138, 34, "Sign", true)
@@ -889,10 +889,12 @@ draw_home = function()
     every(3000, poll_xor)
     poll_xor()
   elseif key == "trend" then
+    if not S.trend and not S.terr then fetch_trend() end
     draw_trend_tab()
     ui.hint(S.trend and S.trend.r and #S.trend.r > 0 and "UP/DOWN pick   L/R tabs   SELECT buy" or "L/R tabs   CANCEL exit")
     every(60000, fetch_trend)
   elseif key == "strat" then
+    if not S.strats and not S.serr then fetch_strats() end
     draw_strat_tab()
     ui.hint(S.strats and "UP/DOWN pick   SELECT backtest   L/R tabs" or "L/R tabs   CANCEL exit")
   elseif key == "wallet" then
