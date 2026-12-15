@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XORR pad · say the trade, your desk signs it</title>
+<meta name="description" content="XORR pad: a 14-key trading pad for Solana. Hold MIC and say the trade. The XORR pad brain hears it (Deepgram), turns it into intents (Claude Haiku) and watches CoinGecko for strategy calls. Your desktop holds the keys and signs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000'/%3E%3Cpath d='M28 28 72 72M72 28 28 72' stroke='%23AB9FF2' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#000; --raised:#1d1d21; --surface:#111114; --ink:#f7f7f8; --muted:#a0a0aa; --faint:#6b6b75; --accent:#ab9ff2; --up:#30d158; --down:#ff453a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { max-width:1180px; margin:0 auto; padding:18px 20px 56px; }
+  header.top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .mark { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:20px; letter-spacing:.02em; text-decoration:none; }
+  .mark svg { width:26px; height:26px; }
+  .sub { color:var(--muted); font-size:13px; border-left:1px solid #f7f7f817; padding-left:12px; }
+  .top .right { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  .pill { color:var(--muted); font-size:13px; text-decoration:none; background:var(--surface); border-radius:999px; padding:6px 12px; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--faint); display:inline-block; flex:none; }
+  .dot.on { background:var(--up); animation:beat 1.6s infinite; }
+  @keyframes beat { 0% { box-shadow:0 0 0 0 #30d15866 } 70% { box-shadow:0 0 0 8px #30d15800 } 100% { box-shadow:0 0 0 0 #30d15800 } }
+  .hero { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:24px; align-items:center; margin:26px 0 8px; }
+  h1 { font-size:clamp(34px,5.6vw,60px); line-height:1.02; margin:0 0 14px; letter-spacing:-.03em; }
+  h1 em { font-style:normal; color:var(--accent); }
+  .lede { color:var(--muted); max-width:620px; margin:0 0 22px; font-size:17px; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; text-decoration:none; border-radius:999px; padding:10px 16px; background:var(--raised); color:var(--ink); font:inherit; font-size:14px; min-height:44px; }
+  .btn.primary { background:var(--ink); color:#000; font-weight:600; }
+  .btn:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .btn[disabled] { opacity:.5; cursor:default; }
+  .padvid { width:100%; aspect-ratio:1; border-radius:28px; background:#000; object-fit:cover; display:block; }
+  section { margin-top:44px; }
+  h2 { font-size:26px; letter-spacing:-.02em; margin:0 0 6px; }
+  .h2sub { color:var(--muted); margin:0 0 16px; max-width:760px; }
+  .surface { background:var(--surface); border-radius:22px; padding:20px; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:14px; }
+  .muted { color:var(--muted); } .small { font-size:12px; } .up { color:var(--up); } .down { color:var(--down); }
+  form.say { display:flex; gap:8px; }
+  form.say input { flex:1; min-width:0; background:var(--raised); color:var(--ink); border:0; border-radius:999px; padding:10px 16px; font:inherit; min-height:44px; }
+  .mic.rec { background:var(--down); color:#fff; }
+  .examples { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0; }
+  .examples button { background:transparent; color:var(--muted); border:0; box-shadow:inset 0 0 0 1px #f7f7f81f; border-radius:999px; padding:6px 11px; font:inherit; font-size:12.5px; cursor:pointer; min-height:32px; }
+  .examples button:hover { color:var(--ink); }
+  .pipe { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:16px; }
+  .stage { background:var(--raised); border-radius:14px; padding:10px 12px; min-height:88px; }
+  .stage dt { color:var(--muted); font-size:11px; display:flex; justify-content:space-between; gap:6px; }
+  .stage dd { margin:6px 0 0; font-size:14px; overflow-wrap:anywhere; }
+  .stage.live { box-shadow:inset 0 0 0 1px var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { font:12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background:#ab9ff21f; color:var(--ink); border-radius:8px; padding:4px 7px; }
+  .chip b { color:var(--accent); font-weight:500; }
+  .say-out { margin-top:12px; font-size:15px; min-height:22px; }
+  .err { color:var(--down); }
+  .calls { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .call { background:var(--raised); border-radius:16px; padding:12px 14px; display:grid; grid-template-columns:auto 1fr auto; gap:4px 12px; align-items:center; }
+  .call .arrow { font-size:22px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#30d1581f; color:var(--up); }
+  .call.down .arrow { background:#ff453a1f; color:var(--down); }
+  .call .t { font-weight:600; font-size:16px; } .call .r { color:var(--muted); font-size:13px; grid-column:2; }
+  .call .when { color:var(--muted); font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
+  .empty { color:var(--muted); background:var(--raised); border-radius:16px; padding:14px; font-size:14px; }
+  .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
+  .stats div { background:var(--raised); border-radius:12px; padding:9px 11px; } .stats dt { color:var(--muted); font-size:11px; } .stats dd { margin:2px 0 0; font-variant-numeric:tabular-nums; }
+  .flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; counter-reset:s; }
+  .flow li { list-style:none; background:var(--surface); border-radius:20px; padding:16px; counter-increment:s; }
+  .flow li::before { content:counter(s); display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#ab9ff22a; color:var(--accent); font-size:13px; font-weight:600; margin-bottom:10px; }
+  .flow b { display:block; font-size:16px; margin-bottom:4px; } .flow p { margin:0; color:var(--muted); font-size:14px; }
+  .flow li.key { box-shadow:inset 0 0 0 1px var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:500; font-size:12px; padding:8px 10px; }
+  td { padding:10px; border-top:1px solid #f7f7f812; vertical-align:top; }
+  td code, .mono { font:12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ink); }
+  .k { display:inline-block; background:var(--raised); border-radius:7px; padding:2px 7px; font-size:12px; white-space:nowrap; }
+  footer { margin-top:48px; color:var(--muted); font-size:13px; display:flex; gap:14px; flex-wrap:wrap; justify-content:space-between; }
+  @media (max-width:900px) { .hero, .grid2 { grid-template-columns:1fr; } .flow { grid-template-columns:1fr 1fr; } .pipe { grid-template-columns:1fr 1fr; } .padvid { max-width:420px; margin:0 auto; } }
+  @media (max-width:520px) { .flow, .pipe { grid-template-columns:1fr; } .sub { display:none; } table .hide-s { display:none; } }
+  @media (prefers-reduced-motion:reduce) { .dot.on { animation:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/" aria-label="XORR pad home"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#1d1d21"/><path d="M28 28 72 72M72 28 28 72" stroke="#AB9FF2" stroke-width="12" stroke-linecap="round"/></svg>XORR pad</a>
+    <span class="sub">The pad brain, live on our server</span>
+    <div class="right">
+      <span class="pill" id="health"><span class="dot" id="hdot"></span><span id="htxt">Checking the brain…</span></span>
+      <span class="pill"><span id="desks">– desks connected</span></span>
+      <a class="pill" href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Hold a key. Say the trade.<br><em>Your desk signs it.</em></h1>
+      <p class="lede">XORR pad is a 14-key trading pad for Solana. Hold MIC and talk. This server hears you with Deepgram, turns what you said into intents with Claude Haiku, and watches CoinGecko for strategy calls. The trade goes back to your desktop, which holds the key and signs only after you press YES on the pad.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try">Try a command</a>
+        <a class="btn" href="#calls">Live strategy calls</a>
+        <a class="btn" href="https://github.com/nickthelegend/xorrpad" rel="noopener">Source on GitHub</a>
+      </div>
+    </div>
+    <video class="padvid" src="pad-turn.mp4" poster="pad-poster.jpg" autoplay muted loop playsinline aria-label="The XORR pad turning on a turntable"></video>
+  </div>
+
+  <section id="try">
+    <h2>Try what the pad hears</h2>
+    <p class="h2sub">Type or speak a command, the way you would into the pad. This page runs the same brain the pad uses: speech to text, then intents. It executes nothing and has no wallet; on the pad, the intent becomes a ticket on its screen and only YES signs it.</p>
+    <div class="surface">
+      <form class="say" id="say">
+        <label for="q" class="small muted" style="position:absolute;left:-9999px">Command</label>
+        <input id="q" name="q" maxlength="300" autocomplete="off" placeholder="Long SOL, twenty dollars, five x">
+        <button class="btn mic" id="mic" type="button" aria-pressed="false" title="Hold to talk">🎙 Hold to talk</button>
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+      <div class="examples" id="ex" aria-label="Example commands">
+        <button type="button">Long SOL, twenty dollars, five x</button>
+        <button type="button">BTC up in the next fifteen minutes, five dollars</button>
+        <button type="button">Close half my SOL</button>
+        <button type="button">Close everything</button>
+        <button type="button">Buy five dollars of the top trending coin</button>
+        <button type="button">Make my preset ten dollars three x</button>
+        <button type="button">Tell me when ETH crosses three thousand, then go long</button>
+        <button type="button">What's my P&amp;L?</button>
+      </div>
+      <dl class="pipe" aria-live="polite">
+        <div class="stage" id="s-mic"><dt><span>1 · You</span><span id="t-mic"></span></dt><dd id="d-mic" class="muted">—</dd></div>
+        <div class="stage" id="s-stt"><dt><span>2 · Deepgram Nova-3</span><span id="t-stt"></span></dt><dd id="d-stt" class="muted">—</dd></div>
+        <div class="stage" id="s-brain"><dt><span>3 · Claude Haiku → intents</span><span id="t-brain"></span></dt><dd id="d-brain" class="muted">—</dd></div>
+        <div class="stage" id="s-desk"><dt><span>4 · Your desktop</span><span></span></dt><dd id="d-desk" class="muted">Builds the ticket, signs with its own key after YES on the pad. Not on this page.</dd></div>
+      </dl>
+      <p class="say-out" id="out"></p>
+    </div>
+  </section>
+
+  <section id="calls">
+    <h2>Strategy calls, live</h2>
+    <p class="h2sub">The brain runs strategy rules on CoinGecko prices for BTC, ETH and SOL. When one fires, every paired pad lights up with the call at its owner's preset: BUY ↑ agrees, SELL ↓ fades it, ✗ skips. Nothing here is replayed or invented; when no rule holds, there is no call.</p>
+    <div class="grid2">
+      <div class="surface">
+        <ul class="calls" id="callList"><li class="empty">Loading calls…</li></ul>
+        <p class="small muted" style="margin:12px 0 0">Data by CoinGecko · <span id="callsSrc"></span></p>
+      </div>
+      <div class="surface">
+        <b>The brain right now</b>
+        <dl class="stats" id="stats">
+          <div><dt>Uptime</dt><dd id="st-up">–</dd></div>
+          <div><dt>Turns today</dt><dd id="st-turns">–</dd></div>
+          <div><dt>Speech to text, median</dt><dd id="st-stt">–</dd></div>
+          <div><dt>Intents, median</dt><dd id="st-brain">–</dd></div>
+          <div><dt>Calls fired today</dt><dd id="st-calls">–</dd></div>
+          <div><dt>Desks connected</dt><dd id="st-desks">–</dd></div>
+        </dl>
+        <p class="small muted" style="margin:12px 0 0">Latest intents (names only):</p>
+        <div class="chips" id="st-last" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hosted brain, local keys</h2>
+    <p class="h2sub">The hard parts (hearing, understanding, watching the market) run here. The part that can lose you money stays on your machine.</p>
+    <ol class="flow" style="padding:0;margin:0">
+      <li><b>Pad</b><p>Hold MIC, say the trade. Or a call lights the screen and you press BUY ↑ or SELL ↓. Paired to your desktop over USB-C or Bluetooth.</p></li>
+      <li><b>Desktop</b><p>XORR pad desktop streams your voice to the brain and keeps the pad's screen, chart and keys in sync.</p></li>
+      <li><b>Brain, on this server</b><p>Deepgram Nova-3 hears it, Claude Haiku turns it into intents, and the CoinGecko scanner sends strategy calls.</p></li>
+      <li class="key"><b>Desktop signs</b><p>Intents come back as a ticket on the pad. Only YES on the pad signs it, with the key on your desktop. This server never holds a key.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What you can say, and which key does it</h2>
+    <div class="surface" style="padding:6px 10px">
+      <table>
+        <thead><tr><th>You say or press</th><th>Intent</th><th class="hide-s">On the pad</th></tr></thead>
+        <tbody>
+          <tr><td>"Long SOL, twenty dollars, five x"</td><td><code>open</code></td><td class="hide-s">Perp ticket → hold <span class="k">✓ YES</span> → filled</td></tr>
+          <tr><td>A strategy call lights the screen</td><td><code>take_call</code></td><td class="hide-s"><span class="k">BUY ↑</span> agree · <span class="k">SELL ↓</span> fade · <span class="k">✗</span> skip</td></tr>
+          <tr><td>"BTC up in the next fifteen minutes, five dollars"</td><td><code>predict</code></td><td class="hide-s">Up/Down ticket → <span class="k">✓ YES</span></td></tr>
+          <tr><td>"Close half my SOL" · "Close everything"</td><td><code>close</code> · <code>close_all</code></td><td class="hide-s">Reduce-only ticket → <span class="k">✓ YES</span></td></tr>
+          <tr><td>"Buy five dollars of the top trending coin"</td><td><code>buy</code></td><td class="hide-s">CoinGecko trending → best route → <span class="k">✓ YES</span></td></tr>
+          <tr><td>"Make my preset ten dollars three x"</td><td><code>preset</code></td><td class="hide-s">The size every call uses</td></tr>
+          <tr><td>"Tell me when ETH crosses three thousand, then go long"</td><td><code>alert</code></td><td class="hide-s">Armed; the ticket appears on the cross</td></tr>
+          <tr><td>"What's my P&amp;L?" · "Where's BTC?"</td><td><code>pnl</code> · <code>price</code></td><td class="hide-s">Spoken answer; the chart ticks live</td></tr>
+          <tr><td>"Send that call to my badge"</td><td><code>send_to_badge</code></td><td class="hide-s">The XORR app on the Solana badge</td></tr>
+          <tr><td>Hold <span class="k">KILL</span> 2 s</td><td><code>kill</code></td><td class="hide-s">Everything stops, then a flatten-all plan</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>XORR pad · MIT · <a href="https://github.com/nickthelegend/xorrpad" rel="noopener">github.com/nickthelegend/xorrpad</a></span>
+    <span><a href="https://xor-live.201-18-198-162.sslip.io" rel="noopener">XOR Live</a> · <a href="https://xor-live.201-18-198-162.sslip.io/pad" rel="noopener">Web pad</a> · Data by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko</a></span>
+  </footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const ms = v => v == null || !isFinite(v) ? "" : (v >= 1000 ? (v/1000).toFixed(1)+" s" : Math.round(v)+" ms");
+const ago = t => { const s = Math.max(0, (Date.now() - new Date(t).getTime())/1000); return s < 60 ? Math.round(s)+" s ago" : s < 3600 ? Math.round(s/60)+" min ago" : Math.round(s/3600)+" h ago"; };
+
+function intentChips(list) {
+  if (!Array.isArray(list) || !list.length) return '<span class="muted">No intent</span>';
+  return '<div class="chips">' + list.map(i => {
+    const name = i.intent || i.type || i.name || "intent";
+    const rest = Object.entries(i).filter(([k,v]) => !["intent","type","name"].includes(k) && v !== null && v !== undefined && v !== "")
+      .map(([k,v]) => esc(k)+"="+esc(typeof v === "object" ? JSON.stringify(v) : v)).join(" ");
+    return '<span class="chip"><b>'+esc(name)+'</b>'+(rest ? " "+rest : "")+'</span>';
+  }).join("") + '</div>';
+}
+function stage(id, on) { $(id).classList.toggle("live", !!on); }
+function timing(t, ...keys) { if (!t) return null; for (const k of keys) if (t[k] != null) return t[k]; return null; }
+
+async function runTry(body, isAudio, said) {
+  $("out").textContent = ""; $("out").className = "say-out";
+  $("d-mic").textContent = said; $("d-mic").className = "";
+  $("d-stt").textContent = isAudio ? "Listening to your recording…" : "Typed, no speech to text"; $("d-stt").className = "muted";
+  $("d-brain").textContent = "Thinking…"; $("d-brain").className = "muted";
+  ["t-stt","t-brain","t-mic"].forEach(i => $(i).textContent = "");
+  stage("s-stt", isAudio); stage("s-brain", !isAudio);
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/v1/try", { method:"POST", headers:{ "content-type": isAudio ? "application/octet-stream" : "application/json" }, body: isAudio ? body : JSON.stringify({ text: body }) });
+    const j = await r.json().catch(() => ({ error: "The brain answered with something that is not JSON (HTTP "+r.status+")." }));
+    if (!r.ok || j.error) throw new Error(j.error || ("HTTP "+r.status));
+    const t = j.timings || {};
+    if (isAudio) { $("d-stt").textContent = j.transcript ? "“"+j.transcript+"”" : "Heard nothing."; $("d-stt").className = ""; $("t-stt").textContent = ms(timing(t,"stt_ms","sttMs","stt")); }
+    $("d-brain").innerHTML = intentChips(j.intents); $("t-brain").textContent = ms(timing(t,"brain_ms","brainMs","intent_ms","intentMs","llm_ms","brain"));
+    $("t-mic").textContent = "round trip " + ms(performance.now() - t0);
+    stage("s-stt", false); stage("s-brain", false); stage("s-desk", true); setTimeout(() => stage("s-desk", false), 1600);
+    if (j.say) $("out").textContent = j.say;
+    refreshStats();
+  } catch (e) {
+    stage("s-stt", false); stage("s-brain", false);
+    $("d-brain").textContent = "—"; $("out").className = "say-out err"; $("out").textContent = e.message;
+  }
+}
+$("say").addEventListener("submit", e => { e.preventDefault(); const v = $("q").value.trim(); if (v) runTry(v, false, "“"+v+"” (typed)"); });
+$("ex").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { $("q").value = e.target.textContent; runTry(e.target.textContent, false, "“"+e.target.textContent+"” (typed)"); } });
+
+// Hold to talk: 16 kHz mono 16-bit PCM, the same format the pad streams.
+let rec = null;
+async function startRec() {
+  if (rec) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const ctx = new AudioContext(); const src = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(4096, 1, 1); const chunks = []; const ratio = ctx.sampleRate / 16000;
+    node.onaudioprocess = ev => { const inp = ev.inputBuffer.getChannelData(0); const n = Math.floor(inp.length / ratio); const out = new Int16Array(n);
+      for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, inp[Math.floor(i * ratio)])); out[i] = s < 0 ? s * 0x8000 : s * 0x7fff; } chunks.push(out); };
+    src.connect(node); node.connect(ctx.destination);
+    rec = { stream, ctx, node, chunks, t: performance.now() };
+    $("mic").classList.add("rec"); $("mic").setAttribute("aria-pressed", "true"); $("mic").textContent = "● Listening… release to send";
+    setTimeout(() => { if (rec && performance.now() - rec.t > 7900) stopRec(); }, 8000);
+  } catch (e) { $("out").className = "say-out err"; $("out").textContent = "Microphone not available: " + e.message; }
+}
+function stopRec() {
+  if (!rec) return; const r = rec; rec = null;
+  r.node.disconnect(); r.stream.getTracks().forEach(t => t.stop()); r.ctx.close();
+  $("mic").classList.remove("rec"); $("mic").setAttribute("aria-pressed", "false"); $("mic").textContent = "🎙 Hold to talk";
+  const len = r.chunks.reduce((a, c) => a + c.length, 0); if (len < 16000 * 0.4) { $("out").className = "say-out err"; $("out").textContent = "Hold the button while you talk, then let go."; return; }
+  const pcm = new Int16Array(len); let o = 0; for (const c of r.chunks) { pcm.set(c, o); o += c.length; }
+  runTry(new Blob([pcm.buffer], { type: "application/octet-stream" }), true, "Your voice, " + (len / 16000).toFixed(1) + " s");
+}
+const mic = $("mic");
+mic.addEventListener("pointerdown", e => { e.preventDefault(); startRec(); });
+["pointerup","pointerleave","pointercancel"].forEach(ev => mic.addEventListener(ev, stopRec));
+mic.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startRec(); } });
+mic.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") stopRec(); });
+
+// Health, stats and calls.
+async function refreshStats() {
+  try {
+    const h = await fetch("/health").then(r => r.ok);
+    $("hdot").classList.toggle("on", h); $("htxt").textContent = h ? "Brain live" : "Brain not answering";
+  } catch { $("hdot").classList.remove("on"); $("htxt").textContent = "Brain not answering"; }
+  try {
+    const s = await fetch("/v1/stats").then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)));
+    const up = s.uptime_s ?? s.uptimeS ?? s.uptime; $("st-up").textContent = up == null ? "–" : (up > 3600 ? (up/3600).toFixed(1)+" h" : Math.round(up/60)+" min");
+    $("st-turns").textContent = s.turns_today ?? s.turnsToday ?? s.turns ?? "–";
+    const med = s.median_ms || s.medianMs || s.latency || {};
+    $("st-stt").textContent = ms(med.stt ?? med.stt_ms) || "–"; $("st-brain").textContent = ms(med.brain ?? med.intent ?? med.brain_ms ?? med.llm) || "–";
+    $("st-calls").textContent = s.calls_today ?? s.callsToday ?? "–";
+    const d = s.desks ?? 0; $("st-desks").textContent = d; $("desks").textContent = d + (d === 1 ? " desk connected" : " desks connected");
+    const last = s.last_intents || s.lastIntents || s.last || [];
+    $("st-last").innerHTML = last.length ? last.slice(0, 10).map(x => '<span class="chip">'+esc(Array.isArray(x.intents) ? x.intents.join("+") : (x.intent || x.name || x))+(x.total_ms || x.ms ? " · "+ms(x.total_ms || x.ms) : "")+'</span>').join("") : '<span class="muted small">None yet today.</span>';
+  } catch {}
+}
+function drawCalls(list) {
+  const ul = $("callList");
+  if (!list.length) { ul.innerHTML = '<li class="empty">No call right now: no strategy rule holds on the live CoinGecko prices. The pad stays quiet until one does.</li>'; return; }
+  ul.innerHTML = list.slice(0, 8).map(c => {
+    const down = c.direction === "down";
+    const chg = c.change != null ? (typeof c.change === "number" ? (c.change > 0 ? "+" : "") + c.change.toFixed(2) + "%" : c.change) : "";
+    const price = c.price != null ? "$" + Number(c.price).toLocaleString("en-US", { maximumFractionDigits: c.price < 10 ? 4 : 2 }) : "";
+    return '<li class="call'+(down ? " down" : "")+'"><span class="arrow" aria-hidden="true">'+(down ? "↓" : "↑")+'</span>'
+      + '<span class="t">'+esc(c.asset)+' moving '+(down ? "down" : "up")+'</span><span class="when">'+(c.at ? ago(c.at) : "")+'</span>'
+      + '<span class="r">'+esc([c.strategy, chg && (chg + (c.window ? " in " + c.window : "")), price, c.reason].filter(Boolean).join(" · "))+'</span></li>';
+  }).join("");
+}
+let calls = [];
+async function loadCalls() {
+  try {
+    const r = await fetch("/v1/calls/latest"); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+    calls = Array.isArray(j) ? j : (j.calls || (j.call ? [j.call] : []));
+    drawCalls(calls); $("callsSrc").textContent = "updated " + new Date().toLocaleTimeString();
+  } catch (e) { $("callList").innerHTML = '<li class="empty err">' + esc(e.message) + '</li>'; }
+}
+function streamCalls() {
+  if (!window.EventSource) return;
+  const es = new EventSource("/v1/calls/stream");
+  es.onmessage = ev => { try { const c = JSON.parse(ev.data); if (c && c.asset) { calls = [c, ...calls.filter(x => x.id !== c.id)]; drawCalls(calls); $("callsSrc").textContent = "live stream"; } } catch {} };
+  es.addEventListener("call", ev => es.onmessage(ev));
+}
+refreshStats(); loadCalls(); streamCalls();
+setInterval(refreshStats, 15000); setInterval(() => drawCalls(calls), 30000);
+</script>
+</body>
+</html>
