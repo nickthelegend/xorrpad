@@ -28,17 +28,17 @@ LIVE, SIM, FORK = "LIVE · XOR Live, hosted", "SIM · badge app, local copy of m
 # (name, kind, source, start, end, label, [(wav, offset_s, gain)], question text for pad turns)
 SHOTS = [
     ("01-live-tape", "video", film / "tour1" / "tour.webm", 0.5, 9.2, LIVE, [(VO / "n1.wav", 0.3, 1.0)], None),
-    ("02-live-decisions", "video", film / "tour1" / "tour.webm", 30.1, 40.5, LIVE, [], None),
-    ("03-badge-signal", "video", film / "badge4" / "badge-tour.webm", 1.0, 10.4, SIM, [(VO / "n2.wav", 0.3, 1.0)], None),
-    ("04-badge-tabs", "video", film / "badge4" / "badge-tour.webm", 10.4, 20.0, SIM, [(VO / "n3.wav", 0.3, 1.0)], None),
-    ("05-badge-buy", "video", film / "badge4" / "badge-tour.webm", 21.0, 42.0, SIM, [(VO / "n4.wav", 1.2, 1.0)], None),
-    ("06-badge-trades", "video", film / "badge4" / "badge-tour.webm", 46.5, 56.0, SIM, [(VO / "n5.wav", 0.6, 1.0)], None),
+    ("02-live-decisions", "video", film / "tour1" / "tour.webm", 30.1, 37.5, LIVE, [], None),
+    ("03-badge-signal", "video", film / "badge5" / "badge-tour.webm", 1.0, 10.4, SIM, [(VO / "n2.wav", 0.3, 1.0)], None),
+    ("04-badge-tabs", "video", film / "badge5" / "badge-tour.webm", 10.4, 20.0, SIM, [(VO / "n3.wav", 0.3, 1.0)], None),
+    ("05-badge-buy", "video", film / "badge5" / "badge-tour.webm", 21.0, 42.0, SIM, [(VO / "n4.wav", 1.2, 1.0)], None),
+    ("06-badge-trades", "video", film / "badge5" / "badge-tour.webm", 46.5, 54.0, SIM, [(VO / "n5.wav", 0.6, 1.0)], None),
     ("07-pad-intro", "padstill", PAD / "01-q1", 0, 3.2, FORK, [(VO / "n6.wav", 0.2, 1.0)], None),
     ("08-pad-size", "pad", PAD / "01-q1", 0, None, FORK, [], "Set my trade size to ten dollars."),
     ("09-pad-backtest", "pad", PAD / "03-q3b", 0, None, FORK, [], "Backtest every book strategy on SOL over the last month."),
     ("10-pad-trigger", "pad", PAD / "04-q4b", 0, None, FORK, [], "When SOL drops below fifty, short ten dollars at two x."),
     ("11-pad-buy", "pad", PAD / "07-q5b-yes", 0, None, FORK, [], "Buy ten dollars of Bonk."),
-    ("12-end", "card", None, 0, 7.0, None, [(VO / "n7.wav", 0.4, 1.0)], None),
+    ("12-end", "card", None, 0, 5.5, None, [(VO / "n7.wav", 0.4, 1.0)], None),
 ]
 QWAV = {"01-q1": "q1", "03-q3b": "q3b", "04-q4b": "q4b", "07-q5b-yes": "q5b-yes"}
 

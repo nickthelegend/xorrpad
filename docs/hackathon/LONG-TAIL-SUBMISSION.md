@@ -67,7 +67,7 @@ funnel. Data by CoinGecko.
 |---|---|
 | GitHub (public) | `https://github.com/nickthelegend/xorrpad` (README → "Long Tail entry (Dec 15)") |
 | Live app / demo URL | **https://xor-live.201-18-198-162.sslip.io**: the hosted agent. Live tape from CoinGecko's WebSocket, XOR's current call or last pass with its reason, every decision with its tool calls, positions with their network label, Ask XOR (voice) |
-| Video (≤ 3 min) | Film in progress: the badge and pad simulators taking a real XOR call. **Nick uploads it** and pastes the link |
+| Video (≤ 3 min) | 2:58 cut (`tools/film/xor-live-cut.py`): hosted XOR Live tape and decisions (LIVE), the badge app taking XOR's signal and filling a TSLAx buy on a local copy of mainnet (SIM), four spoken turns with the pad agent (FORK). Every scene is labelled with where it ran. **Nick uploads it** and pastes the link |
 | Setup | README → "Long Tail entry" → Run XOR Live locally; [`apps/xor-live/.env.example`](../../apps/xor-live/.env.example); the badge server in [`badge/README.md`](../../badge/README.md) |
 
 ## Screenshots (2–4)
