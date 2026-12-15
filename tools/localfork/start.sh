@@ -35,7 +35,9 @@ fi
 # for real (the mainnet deploy dry run).
 GRANT=(--bpf-program 84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ "$GRANT_SO")
 [ "${XORR_FORK_NO_GRANT:-}" = 1 ] && GRANT=()
-solana-test-validator --ledger ledger --reset --rpc-port 8930 --faucet-port 8933 --gossip-port 8932 --dynamic-port-range 8934-8959 \
+# Ports: defaults unchanged; XORR_LOCALFORK_PORTS="rpc faucet gossip dynamic-range" moves them (e.g. a run beside other forks).
+read RPC_PORT FAUCET_PORT GOSSIP_PORT DYN_PORTS <<< "${XORR_LOCALFORK_PORTS:-8930 8933 8932 8934-8959}"
+solana-test-validator --ledger ledger --reset --rpc-port $RPC_PORT --faucet-port $FAUCET_PORT --gossip-port $GOSSIP_PORT --dynamic-port-range $DYN_PORTS \
   --url https://api.devnet.solana.com \
   --clone-upgradeable-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y \
   --clone-upgradeable-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s \
@@ -43,8 +45,8 @@ solana-test-validator --ledger ledger --reset --rpc-port 8930 --faucet-port 8933
   --bpf-program LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo accounts/mainnet/dlmm.so \
   "${GRANT[@]}" "${MAINNET[@]}" --quiet > validator.log 2>&1 &
 echo $! > validator.pid
-for i in {1..40}; do solana cluster-version --url http://127.0.0.1:8930 >/dev/null 2>&1 && break; sleep 1; done
-U=http://127.0.0.1:8930; T=$(solana-keygen pubkey keys/trader.json)
+for i in {1..40}; do solana cluster-version --url http://127.0.0.1:$RPC_PORT >/dev/null 2>&1 && break; sleep 1; done
+U=http://127.0.0.1:$RPC_PORT; T=$(solana-keygen pubkey keys/trader.json)
 solana airdrop 100 $T --url $U >/dev/null; solana airdrop 10 $A --url $U >/dev/null
 spl-token create-account 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ --owner $T --fee-payer keys/trader.json --url $U >/dev/null 2>&1
 spl-token mint 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ 1000 --recipient-owner $T --mint-authority keys/mint-authority.json --fee-payer keys/mint-authority.json --url $U >/dev/null
