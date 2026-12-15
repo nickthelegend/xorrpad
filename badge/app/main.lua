@@ -2,7 +2,8 @@
 -- market, look at its day, buy or sell a dollar amount, then scan the badge's QR with Phantom or
 -- Solflare. The wallet signs a real Jupiter swap; the badge watches the chain, lights up when it
 -- fills, and checks the signature with its own RPC. It also keeps price alerts (on the LEDs), your
--- wallet's holdings and your trades with their receipts.
+-- wallet's holdings and your trades with their receipts. The first tab is XOR, the agent: it reads
+-- CoinGecko's live trades, makes one small call at a time, and SELECT takes it with the same wallet flow.
 -- The badge never holds a key: every trade is signed in the player's own wallet.
 local api = require("lib.api")
 
@@ -20,6 +21,7 @@ local function art(name)
 end
 
 local TABS = {
+  {key = "xor", name = "XOR"},
   {key = "stock", name = "Stocks"},
   {key = "crypto", name = "Crypto"},
   {key = "meme", name = "Memes"},
@@ -43,6 +45,11 @@ local S = {
   order = nil,
   timers = {},
   breathe = nil,
+  gen = 0,                      -- bumps on every screen change, so late answers don't touch old objects
+  xd = nil,                     -- XOR's last view {state, note, call, tapeSym, tape, flow, pos, src}
+  xerr = nil,                   -- why XOR can't be read right now
+  xbusy = false,
+  xc = nil,                     -- the XOR call being taken {id, sym, px, usd}
 }
 
 ---------------------------------------------------------------- helpers
@@ -61,6 +68,7 @@ local function fresh(screen)
   ui.bg(C.bg)
   S.screen = screen
   S.refresh_market = nil
+  S.gen = S.gen + 1
 end
 
 local function label(x, y, text, size, color, w, align)
@@ -209,7 +217,7 @@ local function poll_prices()
     if not ok then return end
     check_alerts()
     local key = TABS[S.tab].key
-    if S.screen == "home" and key ~= "wallet" and key ~= "trades" then draw_home()
+    if S.screen == "home" and key ~= "wallet" and key ~= "trades" and key ~= "xor" then draw_home()
     elseif S.screen == "market" and S.refresh_market then S.refresh_market() end
   end)
 end
@@ -217,9 +225,10 @@ end
 ---------------------------------------------------------------- home: markets, wallet, trades
 
 local function draw_tabs()
-  label(150, 8, TABS[S.tab].name, 14, C.lav, 116, "right")
+  local x0 = 311 - (#TABS - 1) * 9
+  label(150, 8, TABS[S.tab].name, 14, C.lav, x0 - 156, "right")
   for i = 1, #TABS do
-    ui.rect(272 + (i - 1) * 9, 15, 5, 5, {color = i == S.tab and C.lav or C.panel, radius = 3})
+    ui.rect(x0 + (i - 1) * 9, 15, 5, 5, {color = i == S.tab and C.lav or C.panel, radius = 3})
   end
 end
 
@@ -326,12 +335,231 @@ local function draw_trades_tab()
   end)
 end
 
+---------------------------------------------------------------- XOR: the agent's call, the live tape, its LEDs
+
+-- The LEDs on the XOR tab: one flash per new trade on the tape, sweeping across all eight (green
+-- buy, red sell); all eight pulse lavender for a new call; a held position shows its pnl on the
+-- top six like the day readout. Tables made once and reused.
+local XL = {base = {0, 0, 0, 0, 0, 0, 0, 0}, lvl = {0, 0, 0, 0, 0, 0, 0, 0}, col = {0, 0, 0, 0, 0, 0, 0, 0},
+  q = {}, qn = 0, sweep = 0, acc = 0, pulse = 0, key = nil, call = nil}
+local XO = {}            -- the XOR tab's labels, made once per draw and updated on each poll
+local GREEN_RGB, RED_RGB = {0, 180, 90}, {200, 30, 60}
+
+local function xor_on() return S.screen == "home" and TABS[S.tab].key == "xor" end
+
+-- A JSON object or nil (the badge decodes null as nil; json.null where a host keeps it).
+local function obj(v) if type(v) == "table" and v ~= json.null then return v end end
+
+-- "4.2", "-1.3" out of "+4.2%" / "-1.3%" (nil for "?").
+local function pct_num(t) return type(t) == "string" and tonumber((t:gsub("[%%+]", ""))) or nil end
+
+local function xor_base(pos)
+  local b = XL.base
+  for i = 1, 8 do b[i] = 0 end
+  local c = pos and pct_num(pos.pnl)
+  if not c then return end
+  local n = math.max(1, math.min(6, math.floor(math.abs(c) / 0.5 + 0.5)))
+  for i = 1, n do b[i] = c >= 0 and 0x004623 or 0x500A19 end
+end
+
+-- New trades since the last answer: those in front of the newest one seen before.
+local function xor_new_trades(tape)
+  local first = obj(tape[1])
+  if not first then return end
+  local prev = XL.key
+  XL.key = tostring(first.s) .. tostring(first.usd) .. tostring(first.who)
+  if prev == nil then return end
+  local n = 0
+  for i = 1, #tape do
+    local t = obj(tape[i])
+    if not t or tostring(t.s) .. tostring(t.usd) .. tostring(t.who) == prev then break end
+    if not (isnum(t.age) and t.age <= 6) then break end
+    n = i
+  end
+  for i = n, 1, -1 do               -- oldest first, so the sweep runs in the tape's order
+    if XL.qn < 8 then XL.qn = XL.qn + 1; XL.q[XL.qn] = tape[i].s == "s" and "s" or "b" end
+  end
+end
+
+local function xor_tick(ms)
+  if not led then return end
+  XL.acc = XL.acc + ms
+  if XL.qn > 0 and XL.acc >= 140 then
+    XL.acc = 0
+    local side = XL.q[1]
+    for i = 1, XL.qn - 1 do XL.q[i] = XL.q[i + 1] end
+    XL.q[XL.qn] = nil
+    XL.qn = XL.qn - 1
+    XL.sweep = XL.sweep % 8 + 1
+    XL.lvl[XL.sweep] = 255
+    XL.col[XL.sweep] = side == "s" and 2 or 1
+  end
+  local fade = ms * 255 // 700
+  if XL.pulse > 0 then
+    XL.pulse = math.max(0, XL.pulse - ms)
+    local t = (2400 - XL.pulse) % 1200
+    local v = (t < 600 and t or 1200 - t) * 255 // 600
+    led.fill(v * 0xAB // 255, v * 0x9F // 255, v * 0xF2 // 255)
+    if XL.pulse > 0 then return end
+  end
+  for i = 1, 8 do
+    local l = XL.lvl[i]
+    if l > 0 then
+      local rgb = XL.col[i] == 2 and RED_RGB or GREEN_RGB
+      led.set(i, rgb[1] * l // 255, rgb[2] * l // 255, rgb[3] * l // 255)
+      XL.lvl[i] = math.max(0, l - fade)
+    else
+      led.hex(i, XL.base[i])
+    end
+  end
+end
+
+-- `why` in lines of 38 mono characters (size 12 fills 288 px with 38), at most three.
+local function wrap(text, width, max_lines)
+  local out, line, more = {}, "", false
+  for whole in tostring(text or ""):gmatch("%S+") do
+    if #out == max_lines then more = true; break end
+    local word = whole:sub(1, width)
+    if #line == 0 then line = word
+    elseif #line + 1 + #word <= width then line = line .. " " .. word
+    else out[#out + 1] = line; line = word end
+  end
+  if #line > 0 then
+    if #out < max_lines then out[#out + 1] = line else more = true end
+  end
+  if more then out[max_lines] = out[max_lines]:sub(1, width - 3) .. "..." end
+  return table.concat(out, "\n")
+end
+
+local function secs(t)
+  if not isnum(t) then return "" end
+  if t < 60 then return t .. "s" end
+  return (t // 60) .. "m"
+end
+
+local function mmss(t)
+  if not isnum(t) then return "" end
+  return string.format("%d:%02d", t // 60, t % 60)
+end
+
+local STATE_WORD = {scanning = "scanning", watching = "watching", call = "call open", filled = "holding"}
+
+-- Fills the XOR tab's labels from S.xd (or S.xerr). No objects are made here.
+local function xor_fill()
+  local d, o = S.xd, XO
+  if not o.title then return end
+  if S.xerr and not d then
+    o.state:text("offline"); o.state:color(C.red)
+    o.title:text("XOR offline"); o.title:color(C.dim)
+    o.right:text("")
+    o.why:text(wrap(S.xerr .. ". Trying again every 3 s.", 38, 3)); o.why:color(C.dim)
+    o.flow:text(""); o.chg:text("")
+    for i = 1, 8 do o.tape[i]:text("") end
+    return
+  end
+  if not d then return end
+  local call, pos = obj(d.call), obj(d.pos)
+  local word = STATE_WORD[d.state] or tostring(d.state or "")
+  if S.xerr then word = "offline, last view" end
+  if call and pos then word = word .. "  pos " .. tostring(pos.pnl) end
+  o.state:text(word); o.state:color(S.xerr and C.red or C.lav)
+  if call then
+    o.title:text("BUY $" .. tostring(call.usd) .. " " .. tostring(call.sym):sub(1, 8)); o.title:color(C.green)
+    o.right:text(tostring(call.trig) .. "  conv " .. tostring(call.conv) .. "/5  " .. mmss(call.exp)); o.right:color(C.lav)
+    o.why:text(wrap(call.why, 38, 3)); o.why:color(C.text)
+  elseif pos then
+    local c = pct_num(pos.pnl)
+    o.title:text("HOLD $" .. tostring(pos.usd) .. " " .. tostring(pos.sym):sub(1, 8)); o.title:color(C.text)
+    o.right:text("pnl " .. tostring(pos.pnl)); o.right:color((c or 0) >= 0 and C.green or C.red)
+    o.why:text(wrap("Taken on the " .. tostring(pos.via) .. ", tx " .. tostring(pos.sig) .. ". XOR grades it live from CoinGecko trades.", 38, 3))
+    o.why:color(C.dim)
+  else
+    o.title:text(d.state == "scanning" and "Scanning" or "No call yet"); o.title:color(C.dim)
+    o.right:text("")
+    o.why:text(wrap(d.note, 38, 3)); o.why:color(C.dim)
+  end
+  local f = obj(d.flow)
+  if f then
+    o.flow:text(tostring(d.tapeSym or "") .. " 60s " .. tostring(f.b) .. ":" .. tostring(f.s) .. " in $" .. tostring(f.busd) .. " out $" .. tostring(f.susd))
+    o.chg:text(tostring(f.chg or "")); o.chg:color((pct_num(f.chg) or 0) >= 0 and C.green or C.red)
+  else
+    o.flow:text("No live trades yet"); o.chg:text("")
+  end
+  local tape = obj(d.tape) or {}
+  for i = 1, 8 do
+    local t = obj(tape[i])
+    if t then
+      local buy = t.s ~= "s"
+      o.tape[i]:text((buy and "B $" or "S $") .. tostring(t.usd) .. " " .. secs(t.age) .. " " .. tostring(t.who))
+      o.tape[i]:color(buy and C.green or C.red)
+    else
+      o.tape[i]:text("")
+    end
+  end
+  ui.hint(call and "SELECT take the call   L/R tabs" or "L/R tabs   CANCEL exit")
+end
+
+local function poll_xor()
+  if S.xbusy or not xor_on() then return end
+  S.xbusy = true
+  local gen = S.gen
+  api.xor(function(ok, body, line)
+    S.xbusy = false
+    if not ok then
+      S.xerr = (line and line ~= "" and line ~= body) and line or body
+    else
+      S.xerr = nil
+      S.xd = body
+      xor_new_trades(obj(body.tape) or {})
+      local call = obj(body.call)
+      if call and call.id ~= XL.call then XL.pulse = 2400 end
+      XL.call = call and call.id or nil
+      xor_base(obj(body.pos))
+    end
+    if xor_on() and S.gen == gen then xor_fill() end
+  end)
+end
+
+local function draw_xor_tab()
+  leds_off()
+  local o = XO
+  o.head = label(16, 32, "XOR", 20, C.lav)
+  o.state = label(66, 38, "", 12, C.lav)
+  label(160, 38, "Data by CoinGecko", 12, C.dim, 144, "right")
+  ui.rect(8, 58, 304, 72, {color = C.panel, radius = 8})
+  o.title = label(16, 62, "Reading XOR", 20, C.dim)
+  o.right = label(156, 67, "", 12, C.lav, 148, "right")
+  o.why = label(16, 89, "", 12, C.dim, 288)
+  o.flow = label(16, 134, "", 12, C.dim)
+  o.chg = label(244, 134, "", 12, C.dim, 60, "right")
+  o.tape = o.tape or {}
+  for i = 1, 8 do
+    o.tape[i] = label(i <= 4 and 16 or 164, 149 + ((i - 1) % 4) * 13, "", 12, C.dim)
+  end
+  xor_fill()
+end
+
+-- SELECT on the XOR tab: the open call goes to the ticket (buy only, the amount picker).
+local function take_xor_call()
+  local call = S.xd and obj(S.xd.call)
+  if not call or not (isnum(call.exp) and call.exp > 0) then return ui.toast("No open call") end
+  S.xc = {id = call.id, sym = tostring(call.sym), px = tostring(call.px), usd = call.usd}
+  for i, a in ipairs(AMOUNTS) do if a == call.usd then S.amt = i end end
+  S.side = "buy"
+  show_ticket()
+end
+
 draw_home = function()
   fresh("home")
   header()
   draw_tabs()
   local key = TABS[S.tab].key
-  if key == "wallet" then
+  S.xc = nil
+  if key == "xor" then
+    draw_xor_tab()
+    every(3000, poll_xor)
+    poll_xor()
+  elseif key == "wallet" then
     draw_wallet_tab()
     ui.hint(#wallet_rows() > 0 and "UP/DOWN pick   SELECT sell   L/R tabs" or (S.wallet and "L/R tabs   SELECT refresh" or "L/R tabs   CANCEL exit"))
     every(30000, fetch_wallet)
@@ -481,11 +709,13 @@ end
 ---------------------------------------------------------------- trade ticket
 
 show_ticket = function(sym)
-  local m = market_by_sym(sym)
+  local xc = S.xc -- taking XOR's call: its token, buy only
+  local m = xc and {s = xc.sym, p = xc.px} or market_by_sym(sym)
   if not m then return show_home() end
   fresh("ticket")
   S.sym = sym
   local usd = AMOUNTS[S.amt]
+  if xc then S.side = "buy" end
   local buy = S.side == "buy"
 
   label(16, 6, (buy and "Buy " or "Sell ") .. m.s, 20, C.text)
@@ -506,21 +736,27 @@ show_ticket = function(sym)
   label(0, 96, "about " .. est, 14, C.dim, ui.W, "center")
 
   pill(16, 136, 138, 40, "Buy", buy, C.green)
+  if xc then
+    pill(166, 136, 138, 40, "XOR call", false)
+    ui.hint("UP/DOWN amount   SELECT go   CANCEL back")
+    return
+  end
   pill(166, 136, 138, 40, "Sell", not buy, C.red)
   ui.hint("UP/DOWN amount   L/R side   SELECT go")
 end
 
 local function place()
-  local sym, side, usd = S.sym, S.side, AMOUNTS[S.amt]
+  local sym, side, usd, xc = S.sym, S.side, AMOUNTS[S.amt], S.xc
   fresh("placing")
   header()
-  label(0, 100, "Making your order", 14, C.dim, ui.W, "center")
-  api.order(sym, side, usd, function(ok, body, line)
+  label(0, 100, xc and "Making your order for XOR's call" or "Making your order", 14, C.dim, ui.W, "center")
+  local function placed(ok, body, line)
     if S.screen ~= "placing" then return end
     if not ok then return message(body, line, place) end
-    S.order = {id = body.id, url = body.url, ref = body.ref, sym = sym, side = side, usd = usd, est = body.est, st = "waiting"}
+    S.order = {id = body.id, url = body.url, ref = body.ref, sym = xc and xc.sym or sym, side = side, usd = usd, est = body.est, st = "waiting", xor = xc and xc.id}
     show_scan()
-  end)
+  end
+  if xc then api.xorder(xc.id, usd, placed) else api.order(sym, side, usd, placed) end
 end
 
 ---------------------------------------------------------------- scan with the wallet
@@ -647,11 +883,14 @@ KEYS.home = function(k)
     draw_home()
     if TABS[S.tab].key == "wallet" then fetch_wallet() end
   elseif k == "up" or k == "down" then
+    if key == "xor" then return true end
     if key == "wallet" then move(k, #wallet_rows())
     elseif key == "trades" then move(k, #S.trades)
     else move(k, #tab_markets()) end
   elseif k == "select" then
-    if key == "wallet" then
+    if key == "xor" then
+      take_xor_call()
+    elseif key == "wallet" then
       local r = wallet_rows()[S.pick[S.tab] or 1]
       if r and r.s ~= "USDC" and market_by_sym(r.s) then S.side = "sell"; show_ticket(r.s) else fetch_wallet() end
     elseif key == "trades" then
@@ -693,6 +932,8 @@ KEYS.alert = function(k)
 end
 
 KEYS.ticket = function(k)
+  if S.xc and (k == "left" or k == "right") then return true end
+  if S.xc and k == "back" then S.xc = nil; show_home(); return true end
   if k == "up" or k == "down" then
     S.amt = math.max(1, math.min(#AMOUNTS, S.amt + (k == "up" and 1 or -1)))
     storage.set("amt", S.amt)
@@ -743,6 +984,7 @@ function on_key(k)
 end
 
 function on_tick(ms)
+  if xor_on() then xor_tick(ms) end
   -- Lavender breathing on the LEDs while the wallet has the order.
   if S.screen == "scan" and S.breathe and led then
     S.breathe = (S.breathe + ms) % 2400

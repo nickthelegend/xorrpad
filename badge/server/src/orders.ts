@@ -27,6 +27,10 @@ export interface Order {
   gave?: string;
   error?: string;
   checkedAt?: number;
+  xorCall?: string; // the XOR Live call this order takes (market "xor")
+  outUnits?: string; // what the wallet received, in the output token's base units
+  report?: 'sending' | 'done' | 'skipped' | 'failed';
+  reportTries?: number;
 }
 
 export const PAY_WINDOW_MS = 5 * 60_000; // the wallet must fetch the transaction within this
@@ -35,7 +39,7 @@ const KEEP_MS = 60 * 60_000;
 export class OrderBook {
   private orders = new Map<string, Order>();
 
-  create(badge: string, market: Market, side: Side, usd: number): Order {
+  create(badge: string, market: Market, side: Side, usd: number, xorCall?: string): Order {
     this.sweep();
     const id = Buffer.from(crypto.getRandomValues(new Uint8Array(9))).toString('base64url');
     const o: Order = {
@@ -47,6 +51,7 @@ export class OrderBook {
       reference: Keypair.generate().publicKey, // only its address is used; no key is kept
       createdAt: Date.now(),
       state: 'waiting',
+      xorCall,
     };
     this.orders.set(id, o);
     return o;
@@ -117,6 +122,7 @@ export async function refresh(o: Order): Promise<Order> {
   };
   const dec = (mint: string) => (mint === USDC ? 6 : mint === WSOL ? 9 : o.market.decimals);
   const sym = (mint: string) => (mint === USDC ? 'USDC' : mint === WSOL ? 'SOL' : o.market.sym);
+  if (o.outputMint) o.outUnits = delta(o.outputMint).toString();
   if (o.outputMint) o.got = `${fmtUnits(delta(o.outputMint), dec(o.outputMint), 4)} ${sym(o.outputMint)}`;
   if (o.inputMint) {
     const d = -delta(o.inputMint);

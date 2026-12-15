@@ -7,6 +7,7 @@ import { portfolio } from './portfolio';
 import { chart } from './chart';
 import { TradeRefusal, buildOrderTx, type Side } from './trade';
 import type { BadgeCaller } from './badge';
+import { XorRefusal, network, reportFill, xorBadgeView, xorBase, xorCall } from './xor';
 
 export const AMOUNTS = [1, 2, 5, 10, 25, 50, 100];
 
@@ -17,6 +18,8 @@ export interface AppOptions {
   icon?: Uint8Array<ArrayBuffer>;
   appDir?: string; // the badge app's folder, served read-only at /app/*
   log?: (line: string) => void;
+  xorLive?: string; // XOR Live's base URL (else XOR_LIVE_URL, else http://xor-live:8080)
+  xorFillToken?: string; // bearer for XOR Live's POST /api/fills (else XOR_FILL_TOKEN)
 }
 
 const CORS = {
@@ -50,6 +53,46 @@ export function createApp(opts: AppOptions) {
   const book = new OrderBook();
   const maxUsd = opts.maxUsd ?? 100;
   const log = opts.log ?? ((l: string) => console.log(l));
+  const xorUrl = () => xorBase(opts.xorLive);
+
+  /** Tells XOR Live a badge took its call. Once per order; a failed report is tried again on the next poll (3 tries). */
+  async function reportXorFill(o: Order) {
+    if (!o.xorCall || o.state !== 'filled' || !o.signature || o.report === 'done' || o.report === 'skipped' || o.report === 'sending') return;
+    if ((o.reportTries ?? 0) >= 3) return;
+    o.report = 'sending';
+    o.reportTries = (o.reportTries ?? 0) + 1;
+    const r = await reportFill(xorUrl(), opts.xorFillToken ?? process.env.XOR_FILL_TOKEN, {
+      callId: o.xorCall,
+      via: 'badge',
+      network: network(),
+      signature: o.signature,
+      outAmount: o.outUnits,
+      usd: o.usd,
+    });
+    o.report = r.ok ? 'done' : r.why.startsWith('XOR_FILL_TOKEN') ? 'skipped' : 'failed';
+    log(`xor fill ${o.id} call=${o.xorCall} ${r.ok ? 'reported' : 'not reported'}: ${r.why}`);
+  }
+
+  /** An order for XOR's open call: buy only, the amount from the menu, the token from XOR Live. */
+  async function xorOrder(caller: BadgeCaller, input: { callId?: string; side?: string; usd?: number }): Promise<Response> {
+    const usd = Number(input.usd);
+    if (input.side && input.side !== 'buy') return json({ err: 'XOR calls are buy only' }, 400);
+    if (!AMOUNTS.includes(usd) || usd > maxUsd) return json({ err: `amount must be one of ${AMOUNTS.filter((a) => a <= maxUsd).join(', ')}` }, 400);
+    if (book.countRecent(caller.badge, 60_000) >= 10) return json({ err: 'too many orders, wait a minute' }, 429);
+    let call;
+    try {
+      call = await xorCall(xorUrl(), String(input.callId ?? ''));
+    } catch (e) {
+      if (e instanceof XorRefusal) return json({ err: e.message }, e.status === 502 ? 502 : 400);
+      log(`xor order: ${(e as Error).message}`);
+      return json({ err: 'XOR offline' }, 503);
+    }
+    const o = book.create(caller.badge, call.market, 'buy', usd, call.id);
+    const est = call.priceUsd ? `≈${fmtUnitsFloat(usd / call.priceUsd)} ${call.market.sym}` : `$${usd} of ${call.market.sym}`;
+    o.receive = est;
+    log(`order ${o.id} badge=${caller.badge} buy $${usd} ${call.market.sym} xor call ${call.id}`);
+    return json({ id: o.id, url: `solana:${opts.origin}/pay/${o.id}`, ref: o.reference.toBase58(), est, px: call.priceUsd ? fmtPrice(call.priceUsd) : null });
+  }
 
   async function badgeRoute(req: Request, path: string, body: string): Promise<Response> {
     const url = new URL(req.url);
@@ -69,11 +112,21 @@ export function createApp(opts: AppOptions) {
       });
     }
 
+    if (req.method === 'GET' && path === '/b/xor') {
+      try {
+        return json(await xorBadgeView(xorUrl()));
+      } catch (e) {
+        log(`xor: ${(e as Error).message}`);
+        return json({ err: 'XOR offline' }, 503);
+      }
+    }
+
     if (req.method === 'POST' && path === '/b/order') {
-      let input: { m?: string; side?: string; usd?: number } = {};
+      let input: { m?: string; market?: string; callId?: string; side?: string; usd?: number } = {};
       try {
         input = JSON.parse(body || '{}');
       } catch {}
+      if (input.market === 'xor' || input.m === 'xor') return await xorOrder(caller, input);
       const market = bySym(String(input.m ?? ''));
       const side = input.side === 'sell' ? 'sell' : input.side === 'buy' ? 'buy' : null;
       const usd = Number(input.usd);
@@ -99,6 +152,7 @@ export function createApp(opts: AppOptions) {
       } catch (e) {
         log(`refresh ${o.id}: ${(e as Error).message}`);
       }
+      await reportXorFill(o);
       return json(badgeView(o));
     }
 
@@ -148,6 +202,15 @@ export function createApp(opts: AppOptions) {
       return json({ error: 'Bad wallet address' }, 400, CORS);
     }
     if (o.wallet && o.wallet !== wallet.toBase58()) return json({ error: 'Another wallet already took this order.' }, 409, CORS);
+    if (o.xorCall) {
+      try {
+        await xorCall(xorUrl(), o.xorCall);
+      } catch (e) {
+        const msg = e instanceof XorRefusal ? `XOR: ${e.message}. Make a new order on the badge.` : 'XOR is offline right now. Try again soon.';
+        log(`pay ${o.id} refused: ${(e as Error).message}`);
+        return json({ error: msg }, e instanceof XorRefusal ? 410 : 503, CORS);
+      }
+    }
     try {
       const built = await buildOrderTx({
         market: o.market,
@@ -155,7 +218,7 @@ export function createApp(opts: AppOptions) {
         usd: o.usd,
         wallet: wallet.toBase58(),
         reference: o.reference,
-        memo: `XORR badge ${o.badge} ${o.side} ${o.market.sym} #${o.id}`,
+        memo: o.xorCall ? `xorr xor ${o.xorCall}` : `XORR badge ${o.badge} ${o.side} ${o.market.sym} #${o.id}`,
       });
       o.wallet = wallet.toBase58();
       o.state = 'scanned';

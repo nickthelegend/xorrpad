@@ -21,3 +21,4 @@ const handle = createApp({
 const port = Number(process.env.PORT || 8790);
 Bun.serve({ port, fetch: handle });
 console.log(`xorr-badge server on :${port} for app "${appId}" at ${origin}`);
+console.log(`XOR Live at ${process.env.XOR_LIVE_URL || 'http://xor-live:8080 (default; set XOR_LIVE_URL)'}; fills ${process.env.XOR_FILL_TOKEN ? 'reported' : 'NOT reported (XOR_FILL_TOKEN unset)'}`);

@@ -42,5 +42,10 @@ end
 function M.status(id, cb) http.get(M.BASE .. "/b/order/" .. id, done(cb)) end
 function M.wallet(addr, cb) http.get(M.BASE .. "/b/wallet/" .. addr, done(cb)) end
 function M.chart(sym, cb) http.get(M.BASE .. "/b/chart/" .. sym, done(cb)) end
+-- XOR, the agent: its live view (call, tape, flow, position), and an order for its open call.
+function M.xor(cb) http.get(M.BASE .. "/b/xor", done(cb)) end
+function M.xorder(call_id, usd, cb)
+  http.post(M.BASE .. "/b/order", {market = "xor", callId = call_id, side = "buy", usd = usd}, done(cb))
+end
 
 return M

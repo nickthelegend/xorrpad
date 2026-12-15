@@ -43,7 +43,9 @@ export async function plan(market: Market, side: Side, usd: number, wallet: stri
   const px = await prices();
   const solPx = px.get(WSOL)?.usd;
   const mPx = px.get(market.mint)?.usd;
-  if (!solPx || !mPx) throw new Error(`No live price for ${market.sym}`);
+  // A buy is sized in USDC or by SOL's price, never by the token's own, so a long-tail token that
+  // Jupiter's price API doesn't list (an XOR call) can still be bought.
+  if (!solPx || (side === 'sell' && !mPx)) throw new Error(`No live price for ${market.sym}`);
 
   const sol = await solBalance(wallet);
   if (sol < 5_000_000n) throw new TradeRefusal('This wallet needs a little SOL for fees');
@@ -70,7 +72,7 @@ export async function plan(market: Market, side: Side, usd: number, wallet: stri
   }
   const held = await tokenBalance(wallet, market.mint);
   if (held === 0n) throw new TradeRefusal(`No ${market.sym} in this wallet`);
-  let units = toUnits(usd, mPx, market.decimals);
+  let units = toUnits(usd, mPx!, market.decimals);
   if (units > held) units = held; // sell what's there
   return {
     inputMint: market.mint,

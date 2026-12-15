@@ -31,7 +31,15 @@ let signer: Awaited<ReturnType<typeof testBadge>>;
 let wallet: Wallet;
 const badges: Badge[] = [];
 
+// XOR is the first tab; these tests start from a badge last left on Stocks (tab 2).
+function onStocks() {
+  const file = join(mkdtempSync(join(tmpdir(), 'xorr-store-')), 'storage.json');
+  writeFileSync(file, JSON.stringify({ tab: 2 }));
+  return file;
+}
+
 async function newBadge(extra: Partial<ConstructorParameters<typeof Badge>[0]> = {}) {
+  if (!extra.storage) extra = { ...extra, storage: onStocks() };
   const b = new Badge({ appDir: APP_DIR, route: { [HOST]: handler }, sign: signer.sign, rpcUrl: fork.url, ...extra });
   badges.push(b);
   return b.boot();
@@ -75,7 +83,7 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
   let storageFile: string;
 
   test('boots to live prices, and the LEDs show the day', async () => {
-    storageFile = join(mkdtempSync(join(tmpdir(), 'xorr-store-')), 'storage.json');
+    storageFile = onStocks();
     badge = await newBadge({ storage: storageFile });
     await badge.until(/^\$\d/, 20_000);
     expect(badge.has('TSLAx')).toBe(true);
@@ -134,7 +142,7 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
 
   test('the trade is in the Trades tab, with its Solscan receipt', async () => {
     await badge.press('select'); // done -> home (Stocks)
-    await badge.press('left'); // Stocks -> Trades
+    await badge.press('left', 'left'); // Stocks -> XOR -> Trades
     expect(badge.has('Buy TSLAx')).toBe(true);
     expect(badge.has(/^\+[\d.]+ TSLAx$/)).toBe(true);
     await badge.press('select');
@@ -215,7 +223,7 @@ describe('price alerts fire on the badge', () => {
   test('a crossed alert flashes the LEDs, shows the price, and opens the market', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xorr-store-'));
     const file = join(dir, 'storage.json');
-    writeFileSync(file, JSON.stringify({ alerts: [{ s: 'NVDAx', above: true, px: '1.00' }] }));
+    writeFileSync(file, JSON.stringify({ tab: 2, alerts: [{ s: 'NVDAx', above: true, px: '1.00' }] }));
     const b = await newBadge({ storage: file });
     await b.until('NVDAx above $1.00', 20_000);
     expect(b.has(/^Now \$[\d.]+$/)).toBe(true);

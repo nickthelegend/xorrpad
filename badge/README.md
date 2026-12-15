@@ -12,6 +12,7 @@ that rule: every trade is signed in your own wallet.
 
 | Screen | What you see | Keys |
 |---|---|---|
+| **XOR** (first tab) | XOR's open call, the live CoinGecko tape and the last minute's flow (see [XOR on the badge](#xor-on-the-badge)) | SELECT take the call, L/R tabs |
 | **Stocks, Crypto, Memes** | Live price of the picked market, its day, three rows; the top six LEDs show the day (one per half percent, green up, red down) | UP/DOWN pick, L/R tabs, SELECT open |
 | **Market** | Price, the day's move, a 24 h chart (48 points from GeckoTerminal), high and low | LEFT buy, RIGHT sell, UP alert |
 | **Alert** | A target a whole percent above or below now (-20%..+20%); prices refresh every 30 s on every screen, and a crossed alert flashes all eight LEDs and offers the market | UP/DOWN price, SELECT set, LEFT remove |
@@ -20,6 +21,46 @@ that rule: every trade is signed in your own wallet.
 | **Filled** | What you got and paid, the slot, then "Confirmed on mainnet" from the badge's own RPC; a green LED chase | LEFT receipt (Solscan QR) |
 | **Wallet** | The linked wallet's holdings at live prices | UP/DOWN pick, SELECT sells that holding |
 | **Trades** | The last 10 fills, kept across launches | SELECT shows the Solscan receipt QR |
+
+## XOR on the badge
+
+XOR is the agent behind XORR. It runs as XOR Live, a hosted service. It watches CoinGecko's live trades
+on Solana's long tail and makes one small call at a time with Claude. The badge is one of its two clients;
+the xorrpad is the other.
+
+**What the tab shows.** XOR is the first tab. The tab asks the XORR server for XOR's view every 3 seconds
+while it is on screen (`GET /b/xor`), so it uses 20 of the badge's 60 http calls a minute.
+- The header line: "XOR" and its state (scanning, watching, call open, holding).
+- The call card, when there is a call: "BUY $5 SYM", the trigger ("live" trades or the "scan"), the
+  conviction out of 5, the time left, and XOR's reason in up to three lines.
+- With no call, the card shows what XOR is doing ("40 pools read · 3 survive · 5 live").
+- With a position, the card shows "HOLD $5 SYM" and its live pnl.
+- Below the card: the last minute on the watched pool (buys:sells, dollars in and out, price change),
+  then the tape of the last eight trades: B or S in green or red, the dollars, the age and the wallet.
+- "Data by CoinGecko" is always on the tab.
+- If XOR Live can't be reached, the tab says "XOR offline" and keeps trying. Nothing is made up.
+
+**The LEDs.** Each new trade on the tape flashes one LED (green buy, red sell), sweeping across all
+eight. A new call pulses all eight lavender. A position shows its pnl on the top six, like the day
+readout on the market tabs (one LED per half percent).
+
+**Keys.** SELECT takes the call. L/R change tabs. CANCEL exits.
+
+**How a call is taken.**
+1. SELECT opens the ticket for the call's token. It is buy only; UP/DOWN pick the dollar amount
+   (XOR's own size is picked first).
+2. SELECT sends `POST /b/order {market: "xor", callId, usd}`. The server reads the call from XOR Live
+   (`GET /api/call/:id`) and refuses unknown or expired calls.
+3. The badge shows the Solana Pay QR. The wallet gets a Jupiter swap to the call's mint, with the
+   order's reference and the memo `xorr xor <callId>`. The server checks the call again when the wallet scans.
+4. When the swap fills, the badge shows it as for any trade. The server reports the fill to XOR Live
+   (`POST /api/fills`, `via: "badge"`, with the signature and amount). XOR then grades the position live
+   and the tab shows it.
+
+**Server settings.**
+- `XOR_LIVE_URL`: where XOR Live is. The default is `http://xor-live:8080` (its name on the VPS network).
+- `XOR_FILL_TOKEN`: XOR Live's bearer for fills. Without it, fills are logged as not reported.
+- Fills are reported with `network: "sim"` when `SOLANA_RPC_URL` is a local validator, else `"mainnet"`.
 
 ## How a trade flows
 
@@ -66,7 +107,7 @@ Prices come live from Jupiter's price API. Routes come from Jupiter's Swap API (
 
 | Suite | Command | Result (2026-12-11) |
 |---|---|---|
-| Unit: badge signature check, formatting, market table | `cd server && bun test test/unit` | 8 / 8 pass |
+| Unit: badge signature check, formatting, market table, XOR routes when XOR Live is down | `cd server && bun test test/unit` | 12 / 12 pass |
 | Live mainnet: real prices, real wallets found on chain, every transaction the wallet would get simulated by a mainnet node (nothing spent) | `cd server && SOLANA_RPC_URL=… bun run test:live` | 8 / 8 pass |
 | Typecheck | `cd server && bunx tsc --noEmit -p .` | clean |
 | **End to end on a simulated badge** (below) | `cd server && SOLANA_RPC_URL=… SOLANA_TEST_VALIDATOR=… bun run test:sim` | 14 / 14 pass |
