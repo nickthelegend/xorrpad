@@ -19,7 +19,7 @@ export function cgPlan(env = process.env) {
   const key = (env.COINGECKO_API_KEY || "").trim();
   let plan = key ? ((env.COINGECKO_PLAN || "demo").trim().toLowerCase()) : "keyless";
   // CoinGecko's paid plans (Analyst, Lite, Pro, Enterprise) all use the pro-api host and header.
-  if (["analyst", "lite", "enterprise", "paid"].includes(plan)) plan = "pro";
+  if (/^(analyst|lite|enterprise|paid)\b/.test(plan)) plan = "pro";   // e.g. "analyst-hackathon-until-2026-12-31"
   if (!["pro", "demo", "keyless"].includes(plan)) throw new Error("Setup required: COINGECKO_PLAN must be pro (or analyst/lite/enterprise) or demo");
   return {
     plan, hasKey: !!key,
