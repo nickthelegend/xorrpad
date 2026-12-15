@@ -253,7 +253,7 @@ export class XorLive {
     const surv = [...this.pools.values()].filter(p => p.survivor).length;
     return { v: 1, at: Math.floor(now / 1000), state: this.busy ? "scanning" : c ? "call" : pos ? "filled" : "watching",
       note: this.scan ? `${this.scan.discovered} pools read · ${surv} survive · ${this.pools.size} live`.slice(0, 48) : "first CoinGecko scan running",
-      call: c ? { id: c.id, sym: c.symbol, mint: c.mint, dec: c.decimals, usd: c.usd, why: c.reason.slice(0, 110), px: String(Number(c.priceUsd).toPrecision(4)), conv: c.conviction,
+      call: c ? { id: c.id, sym: c.symbol, mint: c.mint, dec: c.decimals, usd: c.usd, why: clip(c.reason, 110), px: String(Number(c.priceUsd).toPrecision(4)), conv: c.conviction,
         trig: c.trigger, age: Math.round((now - Date.parse(c.at)) / 1000), exp: Math.max(0, Math.round((Date.parse(c.expiresAt) - now) / 1000)) } : null,
       tapeSym: tp?.sym || null,
       tape: (tp?.trades || []).slice(0, 8).map(t => ({ s: t.s, usd: kusd(t.usd), age: Math.round((now - t.t) / 1000), who: t.who.slice(0, 4) })),
@@ -262,7 +262,7 @@ export class XorLive {
       // XOR's latest decision (pass or call) with its reason: the badge shows it while no call is open.
       last: (() => { const r = this.agentLog.find(x => x.outcome && (x.outcome.pass || x.outcome.call)); if (!r) return null;
         const o = r.outcome; const sym = o.symbol || [...this.pools.values()].map(p => p.sym).find(t => t && String(o.reason || "").includes(t)) || null;
-        return { k: o.call ? "call" : "pass", sym, why: String(o.reason || "").slice(0, 110), age: Math.round((now - Date.parse(r.at)) / 1000) }; })(),
+        return { k: o.call ? "call" : "pass", sym, why: clip(String(o.reason || ""), 110), age: Math.round((now - Date.parse(r.at)) / 1000) }; })(),
       src: "Data by CoinGecko" };
   }
 
@@ -274,6 +274,8 @@ export class XorLive {
   }
 }
 
+/** Cut text to n characters at a word boundary, with an ellipsis (the badge shows 3 lines of 38). */
+const clip = (t, n) => { t = String(t || ""); if (t.length <= n) return t; const cut = t.slice(0, n - 1); const sp = cut.lastIndexOf(" "); return (sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:]+$/, "") + "…"; };
 export const publicCall = c => { const { deep, ...rest } = c; return rest; };
 function brief(r) {
   const s = JSON.stringify(r);
