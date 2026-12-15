@@ -65,7 +65,7 @@ const ctx = $("c").getContext("2d");
 const hex = (c, d) => typeof c === "number" ? "#" + c.toString(16).padStart(6, "0") : d;
 const FONT = { 12: "500 12px", 14: "500 14px", 20: "600 20px", 32: "700 32px" };
 const imgs = new Map();
-function draw(s) {
+function draw(s, rows) {
   ctx.fillStyle = hex(s.bg, "#000"); ctx.fillRect(0, 0, 320, 240);
   for (const o of s.objs) {
     if (o.k === "rect") { ctx.fillStyle = hex(o.c, "#222"); const r = Math.min(o.r || 0, o.w / 2, o.h / 2); ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, r); ctx.fill(); }
@@ -73,7 +73,12 @@ function draw(s) {
       const size = o.s || 14; ctx.font = `${FONT[size] || "500 14px"} Montserrat, Inter, sans-serif`; ctx.fillStyle = hex(o.c, "#fff"); ctx.textBaseline = "top";
       const x = o.a === "center" ? o.x + (o.w || 0) / 2 : o.a === "right" ? o.x + (o.w || 0) : o.x; ctx.textAlign = o.a === "center" ? "center" : o.a === "right" ? "right" : "left";
       const lines = String(o.t ?? "").split("\n"); lines.forEach((l, i) => ctx.fillText(l, x, o.y + i * size * 1.2, o.w || 320));
-    } else if (o.k === "qr") { ctx.fillStyle = "#fff"; ctx.fillRect(o.x, o.y, o.w || o.size || 100, o.h || o.size || 100); ctx.fillStyle = "#000"; ctx.font = "600 10px Inter"; ctx.textAlign = "center"; ctx.fillText("Solana Pay", o.x + (o.w || 100) / 2, o.y + (o.h || 100) / 2); }
+    } else if (o.k === "qr") {
+      // The badge's QR, drawn from the same modules the badge encodes (a 2-module quiet zone, as the badge draws it).
+      const w = o.w || o.size || 100, h = o.h || o.size || 100; ctx.fillStyle = "#fff"; ctx.fillRect(o.x, o.y, w, h);
+      if (rows) { const n = rows.length + 4, cell = Math.min(w, h) / n, ox = o.x + (w - cell * n) / 2, oy = o.y + (h - cell * n) / 2; ctx.fillStyle = "#000";
+        rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === "1") ctx.fillRect(ox + (c + 2) * cell, oy + (r + 2) * cell, cell + 0.3, cell + 0.3); }); }
+    }
     else if (o.k === "image" && o.src) { let im = imgs.get(o.src); if (!im) { im = new Image(); im.src = "/app/" + String(o.src).replace(/^\/+/, ""); imgs.set(o.src, im); } if (im.complete && im.naturalWidth) ctx.drawImage(im, o.x, o.y); }
     else if (o.k === "canvas" && o.pts) { ctx.strokeStyle = hex(o.c, "#ab9ff2"); ctx.lineWidth = 1.5; ctx.beginPath(); o.pts.forEach((p, i) => i ? ctx.lineTo(o.x + p[0], o.y + p[1]) : ctx.moveTo(o.x + p[0], o.y + p[1])); ctx.stroke(); }
   }
@@ -82,7 +87,7 @@ function draw(s) {
 async function poll() {
   try {
     const v = await (await fetch("/state")).json();
-    draw(v.screen);
+    draw(v.screen, v.qrRows);
     [...leds.children].forEach((el, i) => { const c = v.leds[i] || 0; el.style.background = c ? hex(c) : "#1d1c22"; el.style.boxShadow = c ? `0 0 18px ${hex(c)}, inset 0 0 4px #fff8` : "inset 0 2px 3px #0008"; });
     $("qr").innerHTML = v.qr ? `<div class="qr">${v.qr}</div>` : `<p class="chain">The QR appears here when the badge shows one.</p>`;
     $("pay").disabled = !v.qr || v.chain.state !== "ready" || v.paying;

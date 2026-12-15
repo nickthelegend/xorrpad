@@ -83,10 +83,12 @@ setInterval(async () => {
   } catch { /* XOR Live offline: the badge says so itself */ }
 }, 3000);
 
+/** The QR's modules as rows of 0/1, so the page draws the same code on the badge's own screen. */
+function qrRows(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => (q.isDark(r, c) ? '1' : '0')).join('')); }
 function qrSvg(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 function view() {
   const s: Screen = badge.screen, link = badge.qr();
-  return { screen: s, leds: badge.leds, qr: link ? qrSvg(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
+  return { screen: s, leds: badge.leds, qr: link ? qrSvg(link) : null, qrRows: link ? qrRows(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
 }
 
 Bun.serve({
