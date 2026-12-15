@@ -10,7 +10,7 @@
 | Badge server unit | `cd badge/server && bun test test/unit` | 12 / 12 |
 | Badge app end to end on a simulated badge, local validator with mainnet route copies | `cd badge/server && bun run test:sim` | 14 / 14 |
 | Badge 1.1 features against the hosted XOR Live | `cd badge/server && bun test test/sim/features.live.test.ts` | 6 / 6 |
-| XOR's call → badge QR → wallet → fill → reported (`badge/server/test/sim/xor.fork.test.ts`) | needs an open XOR call | not yet run to completion |
+| XOR's call → badge QR → wallet → fill → reported (`badge/server/test/sim/xor.fork.test.ts`) | `cd badge/server && bun test test/sim/xor.fork.test.ts --timeout 900000` while XOR has a call open (Agave 4.4.2 `SOLANA_TEST_VALIDATOR`) | 4 / 4 on Dec 15: XOR's call `d61d4d` (buy $5 TWO, Pump.fun AMM pool) taken on the simulated badge, filled on a local validator (fill `4YxGLU3…EK22C`), reported to the hosted XOR Live as `sim` ([proof](docs/proof/xor-loop-2026-12-15.json)) |
 
 No mainnet money moved in any of these. Fills are on a local fork or a local validator and are reported to XOR Live as
 `fork` / `sim`.

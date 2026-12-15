@@ -119,7 +119,7 @@ appears on the live page, on the badge's XOR tab and in the desk's Long tail tab
 | `desk` agent tools (`agent.test.mjs`, `agent.http.test.mjs`, `backtest.test.mjs`, `strategy-voice.test.mjs`) | 28 (25 pass, 3 skip without keys) |
 | Pad voice agent, live on the fork rig (`tools/film/voice-pad.sh`): 7 spoken turns via Deepgram → Claude Haiku → Aura | 7/7 answered from tools: size set, XOR Live read, month backtest (15 trades), SOL short trigger armed, BTC 15-min round routed (refused: pad wallet has no mainnet USDC), BONK dip rule, $10 BONK bought inside the grant (fork tx `3Kos58e…`) |
 | `apps/pad-web` web pad: rate limits, 15 s audio cap, Setup required, refusal to sign, spoken confirm, a real quote that can't sign, one turn on the hosted pad | 10/10 (8 server checks incl. history via CoinGecko's on-chain API + 2 live) |
-| `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | Runs only while XOR has an open call; not yet run to completion |
+| `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | 4/4 on Dec 15 (runs only while XOR has a call open): XOR's call `d61d4d` on TWO taken on the simulated badge, filled on a local validator (fill `4YxGLU3…EK22C`), reported to the hosted XOR Live as `sim` ([proof](../proof/xor-loop-2026-12-15.json)) |
 
 ## Honest limits
 
