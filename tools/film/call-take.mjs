@@ -28,11 +28,16 @@ import { setTimeout as delay } from "node:timers/promises";
 import { wav } from "../earcons/generate.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const out = path.resolve(arg("out", "")), answers = arg("answers", "agree,skip,fade").split(","), chartSec = Number(arg("chart", 26));
+const out = path.resolve(arg("out", "")), answers = arg("answers", "agree,skip,fade").split(",").filter(Boolean), chartSec = Number(arg("chart", 26));
 const until = Date.parse(arg("until", new Date(Date.now() + 90 * 60000).toISOString())), proofFile = arg("proof", null);
 // --chart-warm <min>: film the chart only after the desk has streamed CoinGecko that long, so its 30-minute window is all
 // live ticks rather than the 5-minute history it starts from (0 films it straight away).
 const chartWarmMs = Number(arg("chart-warm", 0)) * 60000, startedAt = Date.now();
+const deskPort = Number(arg("desk-port", 8755)), padPort = Number(arg("pad-port", 8754));
+// --voice 01-long-sol,05-close-half,09-close-all [--kill]: spoken orders through the pad's MIC to the hosted brain, each ticket
+// signed with YES held and filled on the fork; --kill then holds KILL for 2 s. WAVs (16 kHz mono) from --cmds <dir>.
+const voiceIds = arg("voice", "") ? arg("voice", "").split(",") : [], killTake = process.argv.includes("--kill");
+const cmdsDir = arg("cmds", "/Volumes/Extreme SSD/Projects/grokbot/films/xorrpad-dec15/cmds");
 if (!arg("out")) { console.error("usage: call-take.mjs --out <dir> [--answers agree,skip,fade] [--chart 26] [--until ISO] [--proof file]"); process.exit(2); }
 const root = fileURLToPath(new URL("../../", import.meta.url));
 // --sim-only: no fork. Every call (SOL too) goes to the Jupiter Perps ticket, reviewed on the pad and simulated on mainnet;
@@ -137,19 +142,22 @@ const proof = { at: new Date().toISOString(), network: simOnly ? "no fork: Jupit
   forkedFromSlot: meta.forkedFromSlot, callSource: process.env.XORR_CALLS === "local" ? "local CallScanner (CoinGecko WebSocket + REST) in the desk" : process.env.XORR_BRAIN_URL,
   chart: null, calls: [], unanswered: [] };
 try {
-  await new Promise(r => server.listen(8755, "127.0.0.1", r));
-  const base = "http://127.0.0.1:8755", headers = { authorization: `Bearer ${process.env.PAD_TOKEN}`, "content-type": "application/json" };
+  await new Promise(r => server.listen(deskPort, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${deskPort}`, headers = { authorization: `Bearer ${process.env.PAD_TOKEN}`, "content-type": "application/json" };
   // The owner's remembered limits for this rehearsal: perps up to 5x on SOL / BTC / ETH, $25 a trade (decide() reads them).
   const limits = { max_trade_usd: 25, max_day_usd: 100, max_leverage: 5, allow: ["SOL", "BTC", "ETH", "USDC"] };
   await fetch(base + "/memory/seed", { method: "POST", headers, body: JSON.stringify({ limits }) });
   proof.limits = limits;
-  await pad.listen(8754);
-  const peer = server.padlink.attach(net.createConnection(8754, "127.0.0.1"), "usb");
+  await pad.listen(padPort);
+  const peer = server.padlink.attach(net.createConnection(padPort, "127.0.0.1"), "usb");
   await until_(() => peer.candidate || server.padlink.pendingPairings.has(pad.device)); server.padlink.pair(pad.pairing);
   await until_(() => peer.verified && pad.verified);
   console.log("call-take: pad paired; waiting for the live chart");
+  // Voice takes start at once (the fork's Phoenix quotes are freshest right after it starts); the others wait for the live chart.
+  if (!(voiceIds.length && !chartSec)) {
   await until_(() => seen.some(s => s.m.type === "tick" && s.m.closes?.length), 60000);
   await until_(() => seen.some(s => s.m.type === "pulse" && s.m.live === true), 30000).catch(() => console.log("call-take: no live pulse yet"));
+  }
   await mkdir(out, { recursive: true });
 
   // (b) the home chart moving: real time, live CoinGecko ticks at ~1 Hz, the window rolling every 15 s.
@@ -172,6 +180,104 @@ try {
   if (!chartSec) chartDone = true;
   else if (!chartWarmMs) await recordChart();
   else console.log(`call-take: chart after ${chartWarmMs / 60000} min of live CoinGecko (${new Date(startedAt + chartWarmMs).toISOString()})`);
+
+  // ---- voice takes: hold MIC, the utterance goes to the hosted brain on release, its intent becomes a ticket on the pad ----
+  if (voiceIds.length || killTake) {
+    const turns = [], events = [];
+    server.signals.on("event", e => { if (e.type === "brain_turn") turns.push({ at: Date.now(), ...e }); if (["kill", "kill_sync", "killed", "pad_kill"].includes(e.type) || /kill/i.test(e.type)) events.push({ at: Date.now(), type: e.type }); });
+    const { wavToPadPcm } = await import("../../desk/main/pad-pcm.mjs");
+    proof.voice = [];
+    const speechAfter = async (fromIdx, d) => {
+      const firstTts = await (async () => { for (let i = 0; i < 240; i++) { const x = seen.slice(fromIdx).find(y => y.m.type === "tts"); if (x) return x; await delay(500); } return null; })();
+      if (!firstTts) return { error: (seen.slice(fromIdx).find(y => y.m.type === "reply" || y.m.type === "error")?.m?.text) || "no speech from the desk within 120 s" };
+      for (let i = 0; i < 240 && !seen.some(y => y.m.type === "tts" && y.m.stream === firstTts.m.stream && y.m.end); i++) await delay(500);
+      const chunks = seen.filter(y => y.m.type === "tts" && y.m.stream === firstTts.m.stream).sort((a, b) => a.m.seq - b.m.seq);
+      const buf = Buffer.concat(chunks.map(y => Buffer.from(y.m.pcm || "", "base64")));
+      if (buf.length) await writeFile(path.join(d, "speech.wav"), wav(new Int16Array(buf.buffer, buf.byteOffset, buf.length >> 1), 16000));
+      return { stream: firstTts.m.stream, firstChunkAfterReleaseMs: firstTts.at - seen[fromIdx]?.at, seconds: +(buf.length / 32000).toFixed(2), complete: chunks.some(y => y.m.end), file: buf.length ? "speech.wav" : null };
+    };
+    let n = 0;
+    for (const id of voiceIds) {
+      n++;
+      const d = path.join(out, `voice-${n}-${id.replace(/^\d+-/, "")}`); await mkdir(d, { recursive: true }); const s = segment(d);
+      const pcm = wavToPadPcm(await readFile(path.join(cmdsDir, id + ".wav"))), secs = pcm.length / 32000;
+      const step = { take: path.basename(d), wav: id + ".wav", audioSeconds: +secs.toFixed(2) };
+      await s.run(1.0, "01-home.png");
+      const turnFrom = turns.length;
+      // The owner holds MIC and speaks: the pad shows Listening for as long as the phrase lasts. The desk (brain mode)
+      // buffers the pad's PCM and sends the utterance to the hosted brain when MIC is released, so it is sent then.
+      await call({ cmd: "anim", kind: "mic", start: now(), tint: 0, value: -1, label: "MIC" });
+      await call({ cmd: "listening", on: true }); s.mark("MIC held (listening)", { wav: id + ".wav" });
+      await s.run(Math.max(1.2, secs), "02-listening.png");
+      await call({ cmd: "listening", on: false });
+      const from = seen.length, tRel = Date.now();
+      await pad.talk(pcm); s.mark("MIC released: the utterance goes to the hosted brain");
+      let turn = await s.until(() => turns[turnFrom], 45);
+      if (!turn) throw Error(`no brain turn for ${id}`);
+      s.mark(`brain heard "${turn.transcript}" -> ${turn.intents.map(i => i.type).join(", ") || "nothing"}`);
+      Object.assign(step, { transcript: turn.transcript, intents: turn.intents, results: turn.results, timings: turn.timings, brain: turn.brain && { host: turn.brain.host, state: turn.brain.state, rttMs: turn.brain.rttMs }, releaseToBrainTurnMs: turn.at - tRel });
+      let next = await s.until(() => seen.slice(from).find(x => x.m.type === "hardware" && x.m.page === "perp" && x.m.id)?.m, 20);
+      if (!next && existsSync(path.join(cmdsDir, "02-yes.wav")) && turn.results?.some(r => /yes|confirm/i.test(r.detail || ""))) {
+        // The desk asked for a spoken confirm: say "Yes." the same way.
+        const yesFrom = seen.length, tf = turns.length;
+        await call({ cmd: "listening", on: true }); s.mark("MIC held: \"Yes.\""); const yes = wavToPadPcm(await readFile(path.join(cmdsDir, "02-yes.wav")));
+        await s.run(Math.max(1.0, yes.length / 32000)); await call({ cmd: "listening", on: false }); await pad.talk(yes);
+        turn = await s.until(() => turns[tf], 45); step.spokenConfirm = turn && { transcript: turn.transcript, intents: turn.intents, results: turn.results, timings: turn.timings };
+        next = await s.until(() => seen.slice(yesFrom).find(x => x.m.type === "hardware" && x.m.page === "perp" && x.m.id)?.m, 20);
+      }
+      if (!next) { s.mark("no ticket: " + JSON.stringify(turn.results).slice(0, 200)); await s.run(3.0, "03-no-ticket.png"); }
+      else {
+        s.mark("ticket", { ticket: next.id }); await s.run(2.5, "03-ticket.png");
+        const fromSign = seen.length; pad.review = null;
+        pad.send({ type: "key", edge: "down", id: `voice-sign-${n}`, action: "desk:perp_sign", ticket: next.id });
+        const review = await s.until(() => pad.review, 30);
+        if (!review?.ok) throw Error("no clear-sign review: " + JSON.stringify(review));
+        s.mark("review");
+        const rows = review.reviewRows, sel = Math.max(0, rows.findIndex(r => r.startsWith("Desk quote:")));
+        await call({ cmd: "review", rows, reviewed: true, heldMs: 0, selected: sel, localFork: true, remainingMs: review.remainingMs, fingerprint: review.fingerprint });
+        await s.run(1.2, "04-review.png");
+        for (let i = 1; i <= 114; i++) { await call({ cmd: "review", rows, reviewed: true, heldMs: Math.round(3800 * i / 114), selected: sel, localFork: true, remainingMs: review.remainingMs, fingerprint: review.fingerprint }); await s.frame(i === 80 ? "05-hold-yes.png" : null); }
+        const approval = await pad.approveCrew({ reviewed: true, heldMs: 3800 });
+        if (!approval.ok) throw Error("approval refused: " + approval.error);
+        s.mark("YES held 3.8 s (approved)", { messageHash: approval.messageHash }); const tYes = Date.now();
+        await call({ cmd: "review_done" });
+        const fill = await s.until(() => seen.slice(fromSign).find(x => x.m.type === "hardware" && x.m.page !== "perp")?.m, 60);
+        if (fill?.page !== "perp_fill") throw Error("no fill: " + JSON.stringify(fill));
+        s.mark("FILLED", { signature: fill.signature });
+        await s.run(3.0, "06-filled.png");
+        const tx = await c.getTransaction(fill.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+        Object.assign(step, { ticket: { id: next.id, venue: next.venue, network: next.network, headline: next.headline, side: next.side, size: next.size, leverage: next.leverage, summary: next.summary },
+          review: { rows: rows.length, heldMs: 3800, messageHash: approval.messageHash },
+          fill: { signature: fill.signature, slot: tx?.slot, err: tx?.meta?.err ?? null, yesToFillMs: Date.now() - tYes, messageHashMatches: tx ? createHash("sha256").update(tx.transaction.message.serialize()).digest("hex") === approval.messageHash : null, headline: fill.headline } });
+        inbox.length = 0; await call({ cmd: "record", record: { type: "hardware", page: "" } });
+      }
+      await s.run(1.0);
+      await s.close();
+      step.speech = await speechAfter(from, d);
+      step.marks = s.marks; step.stills = s.stills.map(x => ({ ...x, file: path.relative(out, path.join(d, x.file)) }));
+      await writeFile(path.join(d, "manifest.json"), JSON.stringify({ part: "voice", fps: 30, frames: s.frames(), ...step }, null, 2) + "\n");
+      proof.voice.push(step);
+      console.log(`call-take: voice ${id} "${step.transcript}" -> ${step.intents?.map(i => i.type).join(",")} ${step.fill ? "· " + step.fill.signature : ""}`);
+    }
+    if (killTake) {
+      const d = path.join(out, `voice-${n + 1}-kill`); await mkdir(d, { recursive: true }); const s = segment(d);
+      const pulse = [...seen].reverse().find(x => x.m.type === "pulse")?.m;
+      const step = { take: path.basename(d), positionsBefore: pulse?.positions ?? null };
+      await s.run(1.0, "01-home.png");
+      const from = seen.length; s.mark("KILL held");
+      for (let i = 1; i <= 60; i++) { await call({ cmd: "hold", kill: i / 60, agent: 0 }); await s.frame(i === 40 ? "02-kill-hold.png" : null); }
+      await call({ cmd: "hold", kill: 0, agent: 0 }); await call({ cmd: "latch" });
+      pad.kill(2000); s.mark("KILL latched after 2 s: the pad disarms locally, then tells the desk");
+      await s.run(3.0, "03-killed.png");
+      const deskSaw = await until_(() => seen.slice(from).find(x => /kill/.test(x.m.type)), 10000).catch(() => null);
+      const status = await fetch(base + "/pad", { headers }).then(r => r.json()).catch(e => ({ error: e.message }));
+      Object.assign(step, { deskReply: deskSaw?.m?.type ?? null, deskArmedAfter: status.armed ?? null, deskKilledAfter: server.padlink.killed?.has?.(pad.device) ?? null });
+      await s.close();
+      step.marks = s.marks; step.stills = s.stills.map(x => ({ ...x, file: path.relative(out, path.join(d, x.file)) }));
+      await writeFile(path.join(d, "manifest.json"), JSON.stringify({ part: "kill", fps: 30, frames: s.frames(), ...step }, null, 2) + "\n");
+      proof.voice.push(step); console.log(`call-take: kill · desk armed after: ${step.deskArmedAfter}`);
+    }
+  }
 
   const todo = [...answers], handled = new Set();
   let n = 0;
