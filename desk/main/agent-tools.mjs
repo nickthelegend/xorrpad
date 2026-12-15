@@ -10,6 +10,7 @@ import { BOOK } from './strategies.mjs';
 const BOOK_NAMES = Object.keys(BOOK).join(', ');
 import { TOOLS as AUTOPILOT_TOOLS } from './agent-desk.mjs';
 import { validatePrediction } from './prediction-backtest.mjs';
+import { tokenOf } from './spot-book.mjs';
 const object = (properties={},required=[]) => ({type:'object',properties,required,additionalProperties:false});
 const str = {type:'string',minLength:1}, number = {type:'number',exclusiveMinimum:0};
 const trade = {kind:{enum:['spot','perp','predict']},market:str,side:{enum:['buy','sell','long','short','yes','no']},size:number,leverage:{type:'number',minimum:1}};
@@ -42,6 +43,7 @@ export const TOOLS = [
   {name:'xor_status',description:"What XOR is watching on Solana's long tail: XOR Live (the hosted agent on CoinGecko's REST and live trade stream) with its last scan, the pools it listens to and their last minute of buyers vs sellers, its last decisions with reasons, its open call and positions; plus the desk's own scan and the calls on the pad. Answer from xorLiveNow first. Data by CoinGecko.",parameters:object()},
   {name:'xor_look',description:"Have XOR read the long tail now: CoinGecko trending and new Solana pools, the screen, deep reads, then one small call or a pass. A call lands on the pad; the owner holds YES to take it.",parameters:object()},
   {name:'take_xor_call',description:"Put XOR Live's open call (from CoinGecko's live trades) on the pad now. It does not trade: the owner holds YES.",parameters:object()},
+  {name:'send_to_badge',description:"Send a spot trade to the owner's Solana Breakpoint badge, through XOR Live: the badge shows the ticket and a Solana Pay QR, and the owner presses SELECT there and approves in their phone wallet. It does not trade by itself. Give a symbol (SOL, BONK, TSLAx...) or a mint, a side and whole dollars 1-100.",parameters:object({side:{enum:['buy','sell']},symbol:str,mint:str,usd:{type:'integer',minimum:1,maximum:100}},['side','usd'])},
 ];
 // The Autopilot desk's tools (agent-desk.mjs), minus the ones the voice agent already has under its own name.
 const AUTOPILOT = ['set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade'];
@@ -69,6 +71,7 @@ export function validateTool(name,args) {
       (p.type === 'object' && (!value || typeof value !== 'object' || Array.isArray(value))) ||
       (p.maximum != null && value > p.maximum) || (p.minimum != null && value < p.minimum) || (p.exclusiveMinimum != null && value <= p.exclusiveMinimum)) throw new Error(`invalid tool argument ${key}`);
   }
+  if(name==='send_to_badge'&&!args.symbol&&!args.mint)throw new Error('send_to_badge needs a symbol or a mint');
   if(name==='backtest') {
     // A rule with no strategy named is a rule backtest.
     if(args.rule && args.strategy===undefined && args.kind!=='predict') args.strategy='rule';
@@ -92,6 +95,7 @@ export async function executeTool(name,args,{request,signals}) {
   }
   if (name === 'xor_look') return request('/longtail/look',{});
   if (name === 'take_xor_call') return request('/longtail/xor',{});
+  if (name === 'send_to_badge') return sendToBadge(args);
   if (AUTOPILOT.includes(name)) return request('/autopilot/tool',{name,arguments:args});
   if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
   if (name === 'propose_trade') {
@@ -126,4 +130,17 @@ export async function executeTool(name,args,{request,signals}) {
   if (!signal) throw new Error('signal not found');
   return {signalId:signal.id,state:signal.state,ruleId:signal.ruleId || signal.proposal.verdict.ruleId,
     why:signal.proposal.verdict.why,verdict:signal.proposal.verdict};
+}
+
+/** Pad -> badge: POST the trade to XOR Live's handoff queue; the badge reads it and the owner signs there. */
+export async function sendToBadge({side,symbol,mint,usd},{env=process.env}={}) {
+  const url=String(env.XOR_LIVE_URL||'').replace(/[/]+$/,''),token=env.XOR_FILL_TOKEN||'';
+  if(!url||!token)throw new Error('Setup required: XOR_LIVE_URL and XOR_FILL_TOKEN');
+  const t=tokenOf(mint||symbol),sym=t.assetClass==='equity'?t.symbol:String(t.symbol).toUpperCase();
+  const r=await fetch(`${url}/api/handoff`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},
+    body:JSON.stringify({side,sym,mint:t.mint,usd,note:'from the xorrpad'}),signal:AbortSignal.timeout(10000)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(`XOR Live refused the handoff: ${j.error||`HTTP ${r.status}`}`);
+  return {sent:true,id:j.id,side,symbol:sym,mint:t.mint,usd,
+    say:`Sent to your badge: ${side} $${usd} of ${sym}. Press SELECT on the badge to sign.`};
 }

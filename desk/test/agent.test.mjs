@@ -13,7 +13,7 @@ import {LLM,providerConfig} from '../main/llm.mjs';
 import {AgentSettings} from '../main/agent-settings.mjs';
 import {Chats} from '../main/chats.mjs';
 import {DEFAULT_PERSONA,assemblePrompt,proposalSpeech} from '../main/persona.mjs';
-import {TOOLS,validateTool,executeTool} from '../main/agent-tools.mjs';
+import {TOOLS,validateTool,executeTool,sendToBadge} from '../main/agent-tools.mjs';
 import {SignalQueue} from '../main/signals.mjs';
 import {decide} from '../main/decide.mjs';
 import {validatePolicy} from '../main/permissions.mjs';
@@ -96,7 +96,7 @@ test('chat turn lock rejects overlapping mutations and repairs an interrupted to
 }));
 test('agent tools reject gate bypass fields and signing tools',()=>{
   // order_book is a read-only top-of-book read. hire_strategy is the one capped commitment (strategy-voice.mjs caps spend at the desk's daily strategy cap).
-  assert.deepEqual(TOOLS.map(t=>t.name),['route','propose_trade','positions','pm_markets','pm_stats','backtest','order_book','explain_refusal','strategies','my_strategies','pad_wallet','pad_perp','pad_perp_when','pad_strategies','cancel_pad_strategies','pad_perp_positions','hire_strategy','set_size','xor_status','xor_look','take_xor_call','set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade']);
+  assert.deepEqual(TOOLS.map(t=>t.name),['route','propose_trade','positions','pm_markets','pm_stats','backtest','order_book','explain_refusal','strategies','my_strategies','pad_wallet','pad_perp','pad_perp_when','pad_strategies','cancel_pad_strategies','pad_perp_positions','hire_strategy','set_size','xor_status','xor_look','take_xor_call','send_to_badge','set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade']);
   const proposal={kind:'spot',market:'SOL',side:'buy',size:1,reason:'operator request'};
   validateTool('propose_trade',proposal);
   for(const extra of [{autoAccept:true},{signature:'not-a-receipt'},{verdict:{action:'EXECUTE'}},{size:0},{size:NaN},{size:'1'},{leverage:0}])assert.throws(()=>validateTool('propose_trade',{...proposal,...extra}));
@@ -201,4 +201,22 @@ test('voice-shaped backtest arguments: a numeric resolution and a rule without s
   assert.equal(a.resolution,'60');assert.equal(a.strategy,'rule');
   assert.throws(()=>{const {rule:_r,...b}=a;validateTool('backtest',{...b,strategy:'momentum'});},/one of: .*volume_thrust/);
   assert.throws(()=>validateTool('pad_perp',{market:'DOGE',side:'long'}),/use one of "SOL", "ETH", "BTC"/);
+});
+
+test('send_to_badge needs a side, whole dollars 1-100 and a symbol or mint, and says Setup required without XOR Live',async()=>{
+  validateTool('send_to_badge',{side:'buy',symbol:'BONK',usd:10});
+  assert.throws(()=>validateTool('send_to_badge',{side:'buy',usd:10}),/symbol or a mint/);
+  assert.throws(()=>validateTool('send_to_badge',{side:'short',symbol:'SOL',usd:10}),/side/);
+  assert.throws(()=>validateTool('send_to_badge',{side:'buy',symbol:'SOL',usd:150}),/usd/);
+  assert.throws(()=>validateTool('send_to_badge',{side:'buy',symbol:'SOL',usd:2.5}),/usd/);
+  await assert.rejects(sendToBadge({side:'buy',symbol:'BONK',usd:10},{env:{}}),/Setup required: XOR_LIVE_URL and XOR_FILL_TOKEN/);
+  await assert.rejects(sendToBadge({side:'buy',symbol:'NOTATOKEN123',usd:10},{env:{XOR_LIVE_URL:'http://127.0.0.1:9',XOR_FILL_TOKEN:'t'}}),/not an unambiguous/);
+});
+test('live: send_to_badge lands on XOR Live and the badge reads it',{skip:!(process.env.XOR_LIVE_URL&&process.env.XOR_FILL_TOKEN)&&'set XOR_LIVE_URL and XOR_FILL_TOKEN'},async()=>{
+  const r=await sendToBadge({side:'buy',symbol:'BONK',usd:10});
+  assert.equal(r.symbol,'BONK');assert.match(r.say,/^Sent to your badge: buy \$10 of BONK/);
+  const b=await (await fetch(`${process.env.XOR_LIVE_URL}/api/badge`)).json();
+  assert.equal(b.handoff?.id,r.id);
+  const done=await fetch(`${process.env.XOR_LIVE_URL}/api/handoff/${r.id}/done`,{method:'POST',headers:{authorization:`Bearer ${process.env.XOR_FILL_TOKEN}`}});
+  assert.equal(done.status,200);
 });
