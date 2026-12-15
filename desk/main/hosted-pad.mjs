@@ -104,7 +104,7 @@ export class HostedPad {
   constructor({ llm, xorLiveUrl = "http://xor-live:8080", maxSessions = 300, idleMs = 30 * 60_000, tickSec = 20, log = () => {} } = {}) {
     Object.assign(this, { llm, xorLiveUrl: xorLiveUrl.replace(/\/+$/, ""), maxSessions, idleMs, tickSec, log });
     this.sessions = new Map();
-    this.backtests = Promise.resolve();
+    this.backtests = Promise.resolve(); this.jobs = new Map(); this.backtestWaitMs = 90_000;
     this.marks = sharedMarks(async () => (await import("./chains/jupperps.mjs")).perpMarkets());
     this.sweeper = setInterval(() => this.sweep(), 60_000); this.sweeper.unref?.();
   }
@@ -271,13 +271,19 @@ export class HostedPad {
         return { ...t, note: `Armed for this browser session. When it fires the web pad shows the ticket and a real quote. ${WEB_SIGN}` };
       }
       case "/backtest": case "/backtest/predict": {
-        // One backtest at a time across all sessions: they read a lot of history and load the venue SDKs.
-        const run = this.backtests.then(async () => {
-          const job = p === "/backtest" ? (await import("./backtest.mjs")).backtest(body) : (await import("./prediction-backtest.mjs")).predictionBacktest(body);
-          return Promise.race([job, new Promise((_, j) => setTimeout(() => j(new Error("backtest took over 120 s; ask for a shorter range")), 120_000).unref?.())]);
-        });
-        this.backtests = run.catch(() => {});
-        return trimBacktest(await run, body);
+        // One backtest at a time across all sessions (they read a lot of history, and GeckoTerminal rate-limits the
+        // server's IP). A run keeps going after the turn stops waiting, and the same question then answers from it.
+        const key = p + JSON.stringify(body), now = Date.now();
+        for (const [k, j] of this.jobs) if (now - j.at > 15 * 60_000) this.jobs.delete(k);
+        let job = this.jobs.get(key);
+        if (!job || job.failed) {
+          const run = this.backtests.then(async () => p === "/backtest" ? (await import("./backtest.mjs")).backtest(body) : (await import("./prediction-backtest.mjs")).predictionBacktest(body));
+          job = { at: now, run }; run.catch(() => { job.failed = true; });
+          this.backtests = run.catch(() => {}); this.jobs.set(key, job);
+        }
+        const waited = await Promise.race([job.run.then(r => ({ r })), new Promise(r => setTimeout(() => r(null), this.backtestWaitMs).unref?.())]);
+        if (!waited) fail("The backtest is still reading real history (a cold run takes 1 to 3 minutes; GeckoTerminal rate-limits). It keeps running: ask the same question again in a minute.", 504);
+        return trimBacktest(waited.r, body);
       }
     }
     fail(`the web pad doesn't serve ${p}`, 404);
@@ -349,7 +355,7 @@ export class HostedPad {
       }
       const system = assemblePrompt({ persona: DEFAULT_PERSONA, brief: this.brief(s) }) + VOICE_RULE + WEB_RULE +
         `\n\nNow: ${new Date().toISOString()} (unix ${Math.floor(Date.now() / 1000)} seconds).`;
-      const transcript = [...s.messages, { role: "user", content: message }], tools = [], before = s.confirm.pending();
+      const transcript = [...s.messages, { role: "user", content: message }], tools = [], before = s.confirm.pending(), started = Date.now();
       let text = null, calls = 0, tickets = [];
       for (let round = 0; round < 5 && text === null; round++) {
         const response = await this.llm.chat({ messages: transcript, system, tools: TOOLS });
@@ -359,6 +365,7 @@ export class HostedPad {
           const t0 = Date.now(); let result;
           try {
             if (++calls > 10) throw new Error("tool call limit for one web turn reached");
+            if (Date.now() - started > 150_000) throw new Error("time limit for one web turn reached: answer with what you have");
             result = await this.tool(s, call.name, call.arguments, transcript);
           } catch (e) { result = { error: e.message }; }
           if (call.name === "backtest" && !result?.error)

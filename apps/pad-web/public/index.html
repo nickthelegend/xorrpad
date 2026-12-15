@@ -283,7 +283,7 @@
   }
   function render(view) {
     if (!view) return;
-    $("barSize").textContent = `SIZE ${view.sizeUsd}`;
+    $("barSize").textContent = `SIZE $${view.sizeUsd}`;
     if (held && !view.confirm) held = null;
     const rows = [...(view.alerts || []).map(a => `alert · ${a.asset} ${a.kind === "price" ? `${a.direction} $${a.level}` : `at ${a.at}`}`),
       ...(view.triggers || []).map(t => `strategy · ${t.side} ${t.market} $${t.usd} ${t.leverage}x when ${t.when} · until ${t.expires.slice(11,16)} UTC`)];
