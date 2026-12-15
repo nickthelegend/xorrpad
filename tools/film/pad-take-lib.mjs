@@ -19,6 +19,7 @@ import { AGENT_KEYS } from "../padsim/v2.mjs";
 // The desk produces the text result after its local speech attempt finishes.
 export function captureResultTimeout(part, speechTimeoutMs) {
   if (part === "mic" && Number.isFinite(speechTimeoutMs)) return Math.max(150000, speechTimeoutMs + 30000);
+  if (part === "xor") return 330000; // waits up to 4 min for XOR Live's call to reach the pad
   return 150000;
 }
 
@@ -239,6 +240,16 @@ export async function padTaker({ pad, inbox, latest, root }) {
           await press("tail-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
         }
         await state("tail-after");
+      } else if (part === "xor") {
+        // XOR Live (apps/xor-live): the hosted agent made a call from CoinGecko's live trades; the desk follows it
+        // (desk/main/longtail/xorlive.mjs) and puts it on the pad as a spoken decision. Nothing is pressed until the call
+        // is on the pad; ✓ fills it through Jupiter on the fork and the desk reports the fill back to XOR Live.
+        await resting("xor-ready", { view: "home", priced: true, ms: 3000 });
+        for (let k = 0; k < 240 && !awaiting(); k++) { await render(6); await delay(1000); }
+        if (!awaiting()) throw new Error("XOR Live's call never reached the pad (is the desk following XOR_LIVE_URL, and is the call still open?)");
+        await state("xor-decision");
+        await press("xor-yes", { anim: "confirm", label: "CONFIRMED", earconKind: "accept", send: () => pad.key("yes", { heldMs: 800 }), frames: 90, stillAt: 60, settle: 5000 });
+        await state("xor-after");
       } else if (part === "book") {
         // BOOK (desk/main/pad-keys.mjs padBook): the market in hand's top of book on Imperial and Phoenix, read live from
         // mainnet; the status row shows the desk's own summary. Then BUY raises a perp decision for the market in hand.
