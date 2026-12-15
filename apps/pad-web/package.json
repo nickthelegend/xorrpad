@@ -1,0 +1,26 @@
+{
+  "name": "xorr-web-pad",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The xorrpad's own voice agent (desk/main/hosted-pad.mjs) behind a drawn pad in the browser: no wallet, no signing. The desk modules it runs need the dependencies below.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:live": "PAD_WEB_URL=${PAD_WEB_URL:-https://xor-live.201-18-198-162.sslip.io} node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@anchor-lang/core": "1.0.1",
+    "@coral-xyz/anchor": "0.32.1",
+    "@ellipsis-labs/rise": "0.7.10",
+    "@meteora-ag/dlmm": "1.9.14",
+    "@orca-so/whirlpools-sdk": "0.22.0",
+    "@pm-amm/sdk": "0.2.0",
+    "@solana/spl-token": "0.4.14",
+    "@solana/web3.js": "1.98.4",
+    "bn.js": "5.2.2",
+    "ws": "8.21.3"
+  }
+}

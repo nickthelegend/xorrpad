@@ -1,0 +1,38 @@
+# The web pad on the hackathon VPS, behind Coolify's Traefik (network "coolify"): /pad on XOR Live's host, and its own host.
+# Redeploy: cd /opt/hk/xorrpad-longtail && git pull -q --ff-only origin main && cd apps/pad-web && docker compose up -d --build
+# .env beside this file (mode 600, never committed): ANTHROPIC_API_KEY and DEEPGRAM_API_KEY only. Nothing that signs.
+services:
+  xor-pad:
+    build:
+      context: ../..
+      dockerfile: apps/pad-web/Dockerfile
+    image: hk-xor-pad:latest
+    container_name: xor-pad
+    restart: unless-stopped
+    mem_limit: 448m        # backtests load the venue SDKs (~150 MB); sessions are small and in memory
+    memswap_limit: 512m
+    cpus: 0.5
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PAD_MODEL: claude-haiku-5-5
+      PAD_PER_IP_MIN: "5"
+      PAD_PER_IP_HOUR: "30"
+      PAD_GLOBAL_MIN: "30"
+      PAD_GLOBAL_DAY: "400"
+    volumes: [xor-pad-data:/data]
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.hk-xor-pad.rule=(Host(`xor-live.201-18-198-162.sslip.io`) && PathPrefix(`/pad`)) || Host(`xor-pad.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-xor-pad.priority=200
+      - traefik.http.routers.hk-xor-pad.entrypoints=https
+      - traefik.http.routers.hk-xor-pad.tls=true
+      - traefik.http.routers.hk-xor-pad.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-xor-pad.loadbalancer.server.port=8080
+volumes:
+  xor-pad-data:
+networks:
+  coolify:
+    external: true
