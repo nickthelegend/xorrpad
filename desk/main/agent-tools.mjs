@@ -11,6 +11,8 @@ const BOOK_NAMES = Object.keys(BOOK).join(', ');
 import { TOOLS as AUTOPILOT_TOOLS } from './agent-desk.mjs';
 import { validatePrediction } from './prediction-backtest.mjs';
 import { tokenOf } from './spot-book.mjs';
+import { TRADE_TOOLS } from './voice-confirm.mjs';
+import { xorRecord, xorTrending, trendingToken } from './longtail/xorlive.mjs';
 const object = (properties={},required=[]) => ({type:'object',properties,required,additionalProperties:false});
 const str = {type:'string',minLength:1}, number = {type:'number',exclusiveMinimum:0};
 const trade = {kind:{enum:['spot','perp','predict']},market:str,side:{enum:['buy','sell','long','short','yes','no']},size:number,leverage:{type:'number',minimum:1}};
@@ -44,6 +46,11 @@ export const TOOLS = [
   {name:'xor_look',description:"Have XOR read the long tail now: CoinGecko trending and new Solana pools, the screen, deep reads, then one small call or a pass. A call lands on the pad; the owner holds YES to take it.",parameters:object()},
   {name:'take_xor_call',description:"Put XOR Live's open call (from CoinGecko's live trades) on the pad now. It does not trade: the owner holds YES.",parameters:object()},
   {name:'send_to_badge',description:"Send a spot trade to the owner's Solana Breakpoint badge, through XOR Live: the badge shows the ticket and a Solana Pay QR, and the owner presses SELECT there and approves in their phone wallet. It does not trade by itself. Give a symbol (SOL, BONK, TSLAx...) or a mint, a side and whole dollars 1-100.",parameters:object({side:{enum:['buy','sell']},symbol:str,mint:str,usd:{type:'integer',minimum:1,maximum:100}},['side','usd'])},
+  {name:'xor_record',description:"XOR's graded record from XOR Live: calls graded, wins, losses, total P&L % and the last calls with how long ago. Answer \"how has XOR been doing?\" from these real numbers in one or two sentences. Data by CoinGecko.",parameters:object()},
+  {name:'trending',description:"CoinGecko's trending Solana pools right now (1 h, read through XOR Live): symbol, price, 24 h change, 24 h volume, liquidity and mint. Answer \"what's trending?\" by naming the top three or four with their 24 h change, in plain words. Data by CoinGecko.",parameters:object()},
+  {name:'buy_trending',description:"Buy a token from the trending list (the trending tool) by its symbol or mint: the desk pins that exact mint and routes a Jupiter spot buy through route_trade, a pad-signed proposal checked against the grant's caps. It does not execute by itself: the owner holds YES on the pad.",parameters:object({symbol:str,mint:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}},['usd'])},
+  {name:'set_confirm_over',description:'Set the spoken-confirm threshold: any trade the voice agent would send above this many dollars (exposure: stake times leverage) waits for the owner to say yes or press Confirm on the pad. "Confirm anything over ten dollars" is 10; 0 confirms every trade. Kept with the desk settings. Say the new threshold.',parameters:object({usd:{type:'number',minimum:0,maximum:100000}},['usd'])},
+  {name:'turn_on_backtest',description:'Turn on the strategy from the last backtest in this conversation ("turn it on", "run that live", "start it"): the same book strategy on the same symbol\'s hourly candles, as a running bot through attach_strategy and start_bot, trading inside the on-chain grant\'s caps. market: the grant token the bot trades when the backtested symbol is not in the grant. usd: size per trade (default the backtest\'s trade size when it was set, else the desk size). Say what it started, or what it needs.',parameters:object({market:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}})},
 ];
 // The Autopilot desk's tools (agent-desk.mjs), minus the ones the voice agent already has under its own name.
 const AUTOPILOT = ['set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade'];
@@ -72,6 +79,7 @@ export function validateTool(name,args) {
       (p.maximum != null && value > p.maximum) || (p.minimum != null && value < p.minimum) || (p.exclusiveMinimum != null && value <= p.exclusiveMinimum)) throw new Error(`invalid tool argument ${key}`);
   }
   if(name==='send_to_badge'&&!args.symbol&&!args.mint)throw new Error('send_to_badge needs a symbol or a mint');
+  if(name==='buy_trending'&&!args.symbol&&!args.mint)throw new Error('buy_trending needs a symbol or a mint from the trending list');
   if(name==='backtest') {
     // A rule with no strategy named is a rule backtest.
     if(args.rule && args.strategy===undefined && args.kind!=='predict') args.strategy='rule';
@@ -80,8 +88,66 @@ export function validateTool(name,args) {
   }
   return tool;
 }
-export async function executeTool(name,args,{request,signals}) {
+/** Run one tool. A trade over the owner's confirm threshold is held by ctx.confirm (voice-confirm.mjs) and runs later,
+ * unchanged, only on their yes; everything else runs as before. */
+export async function executeTool(name,args,ctx) {
   validateTool(name,args);
+  if (name === 'buy_trending') {
+    // Resolve the token before anything is held, so the owner confirms the exact mint and a live price.
+    const token = await trendingToken(args.mint || args.symbol);
+    const routed = {asset:assetTicker(token.symbol),side:'buy',usd:args.usd,kind:'spot',mint:token.mint};
+    const run = async () => ({...(await ctx.request('/autopilot/tool',{name:'route_trade',arguments:routed})),token:{symbol:token.symbol,mint:token.mint,priceUsd:token.priceUsd}});
+    if (ctx.confirm) { const held = await ctx.confirm.hold(name,{...args,symbol:token.symbol,mint:token.mint},run,{device:ctx.device,priceUsd:token.priceUsd}); if (held) return held; }
+    return run();
+  }
+  if (ctx.confirm && TRADE_TOOLS.includes(name)) {
+    const held = await ctx.confirm.hold(name,args,() => runTool(name,args,ctx),{device:ctx.device});
+    if (held) return held;
+  }
+  return runTool(name,args,ctx);
+}
+/** A ticker route_trade accepts (A-Z, 0-9, dot; 16 at most) for a trending token whose symbol may not be one. */
+export const assetTicker = sym => String(sym || '').toUpperCase().replace(/[^A-Z0-9.]/g,'').slice(0,16) || 'TOKEN';
+
+/** The last backtest in this conversation that came back without an error: its arguments and its result. */
+export function lastBacktest(transcript=[]) {
+  for (let i=transcript.length-1;i>=0;i--) {
+    for (const call of [...(transcript[i].toolCalls || [])].reverse()) {
+      if (call.name !== 'backtest') continue;
+      const out = transcript.find(m => m.role === 'tool' && m.toolCallId === call.id);
+      let result=null; try { result = JSON.parse(out?.content ?? 'null'); } catch {}
+      if (!result || result.error) continue;
+      return {args:call.arguments,result};
+    }
+  }
+  return null;
+}
+const PRICE_ASSETS = ['SOL','BTC','ETH'];
+/** "Turn it on": the last backtest's book strategy as a running bot (agent-desk attach_strategy + start_bot). */
+export async function turnOnBacktest(args,{request,transcript}) {
+  const last = lastBacktest(transcript);
+  if (!last) return {started:false,needs:'No backtest in this conversation yet. Ask for one first, for example "backtest SOL volume thrust on Jupiter", then say "turn it on".'};
+  const bt = last.args, symbol = String(bt.symbol || '').toUpperCase();
+  if (bt.kind === 'predict') return {started:false,needs:'That was a prediction-market backtest; only a book strategy backtest can run live as a bot.'};
+  if (!BOOK[bt.strategy]) return {started:false,needs:bt.strategy === 'rule'
+    ? 'A custom-rule backtest cannot run live yet: only the book strategies run as bots. Backtest one of '+BOOK_NAMES+' and say "turn it on".'
+    : 'That backtest ran the whole book; say which strategy to run, for example "turn on volume thrust".'};
+  if (!PRICE_ASSETS.includes(symbol)) return {started:false,needs:`Book strategies run live on SOL, BTC or ETH hourly candles; that backtest was on ${symbol}.`};
+  let usd = args.usd ?? bt.tradeUsd;
+  if (!(usd > 0)) usd = Number((await request('/pad').catch(() => ({}))).sizeUsd);
+  if (!(usd > 0)) return {started:false,needs:'Say a size per trade, for example "turn it on with ten dollars".'};
+  const bot = `${bt.strategy}-${symbol}`.replace(/[^\w-]/g,'').slice(0,24), market = args.market || symbol;
+  const tool = (name,a) => request('/autopilot/tool',{name,arguments:a});
+  let attached;
+  try { attached = await tool('attach_strategy',{bot,strategy:`book:${bt.strategy}`,venue:'meteora',market,usd,signalAsset:symbol}); }
+  catch (e) { return {started:false,error:e.message,needs:/grant/i.test(e.message) ? `${market} is not a market in your grant. Say which grant token the bot should trade, or sign a grant that includes ${market}.` : null}; }
+  const started = await tool('start_bot',{bot});
+  return {started:!!started.bot?.running,bot:started.bot,attached:attached.bot,scheduler:started.scheduler,
+    from:{symbol,strategy:bt.strategy,venue:bt.venue || null,resolution:bt.resolution || null,from:bt.from,to:bt.to,tradeUsd:bt.tradeUsd ?? null},
+    say:`Started ${bt.strategy.replace(/_/g,' ')} on ${symbol} as bot ${bot}: it reads ${symbol} hourly candles like the backtest and trades $${usd} of ${attached.bot?.market || market} inside your grant. KILL stops it.`};
+}
+
+async function runTool(name,args,{request,signals,transcript}) {
   const query = data => new URLSearchParams(data).toString();
   if (name === 'route') return request('/route?'+query(args));
   if (name === 'set_size') return request('/size',{usd:args.usd});
@@ -96,6 +162,13 @@ export async function executeTool(name,args,{request,signals}) {
   if (name === 'xor_look') return request('/longtail/look',{});
   if (name === 'take_xor_call') return request('/longtail/xor',{});
   if (name === 'send_to_badge') return sendToBadge(args);
+  if (name === 'xor_record') return xorRecord();
+  if (name === 'trending') return xorTrending();
+  if (name === 'set_confirm_over') {
+    const s = await request('/agent/settings',{confirmOverUsd:args.usd});
+    return {confirmOverUsd:s.confirmOverUsd,say:s.confirmOverUsd === 0 ? 'Every trade now waits for your yes.' : `Trades over $${s.confirmOverUsd} now wait for your yes.`};
+  }
+  if (name === 'turn_on_backtest') return turnOnBacktest(args,{request,transcript});
   if (AUTOPILOT.includes(name)) return request('/autopilot/tool',{name,arguments:args});
   if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
   if (name === 'propose_trade') {
@@ -136,7 +209,15 @@ export async function executeTool(name,args,{request,signals}) {
 export async function sendToBadge({side,symbol,mint,usd},{env=process.env}={}) {
   const url=String(env.XOR_LIVE_URL||'').replace(/[/]+$/,''),token=env.XOR_FILL_TOKEN||'';
   if(!url||!token)throw new Error('Setup required: XOR_LIVE_URL and XOR_FILL_TOKEN');
-  const t=tokenOf(mint||symbol),sym=t.assetClass==='equity'?t.symbol:String(t.symbol).toUpperCase();
+  let t;
+  try { t=tokenOf(mint||symbol); }
+  catch (e) {
+    // Not in the desk's catalog: a token CoinGecko lists as trending right now (XOR Live) is sent by its exact mint.
+    const hit=await trendingToken(mint||symbol,{env}).catch(() => null);
+    if(!hit)throw e;
+    t={symbol:assetTicker(hit.symbol),mint:hit.mint,assetClass:'crypto'};
+  }
+  const sym=t.assetClass==='equity'?t.symbol:String(t.symbol).toUpperCase();
   const r=await fetch(`${url}/api/handoff`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},
     body:JSON.stringify({side,sym,mint:t.mint,usd,note:'from the xorrpad'}),signal:AbortSignal.timeout(10000)});
   const j=await r.json().catch(()=>({}));

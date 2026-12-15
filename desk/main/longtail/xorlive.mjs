@@ -90,3 +90,45 @@ export function followXorLive({ url = process.env.XOR_LIVE_URL, fillToken = proc
   })();
   return { status: () => ({ ...status }), openNow, live, stop() { stopped = true; ctrl?.abort(); } };
 }
+
+/** XOR Live's public reads for the pad's voice agent: XOR's graded record and CoinGecko's trending Solana pools. */
+function xorLiveBase(env) {
+  const url = String(env.XOR_LIVE_URL || "").replace(/\/+$/, "");
+  if (!url) throw new Error("Setup required: XOR_LIVE_URL (the hosted XOR Live agent)");
+  return url;
+}
+async function xorLiveGet(path, env) {
+  const base = xorLiveBase(env);
+  let r;
+  try { r = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(15_000) }); }
+  catch (e) { throw new Error(`XOR Live did not answer ${path}: ${e.name === "TimeoutError" ? "timed out" : e.message}`); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw new Error(`XOR Live answered ${r.status} on ${path}${j?.error ? `: ${j.error}` : ""}`);
+  return j;
+}
+/** XOR's record from GET /api/badge: calls graded (wins + losses), total P&L %, the last few (open ones not graded yet). */
+export async function xorRecord({ env = process.env } = {}) {
+  const b = await xorLiveGet("/api/badge", env), rec = b.record;
+  if (!rec || !Number.isFinite(rec.n)) throw new Error("XOR Live sent no record");
+  return { graded: rec.n, wins: rec.wins, losses: rec.losses, openNow: (rec.last || []).filter(x => x.result === "open").length, pnlPct: rec.pnlPct,
+    last: (rec.last || []).slice(0, 5).map(x => ({ symbol: x.sym, result: x.result, pnlPct: x.pnlPct, minutesAgo: Number.isFinite(x.ago) ? Math.round(x.ago / 60) : null })),
+    now: { state: b.state, note: b.note, openCall: b.call ? { symbol: b.call.sym ?? b.call.symbol ?? null } : null, position: b.pos ?? null },
+    attribution: b.src || "Data by CoinGecko" };
+}
+/** CoinGecko's trending Solana pools from GET /api/trending: symbol, mint, price, 24 h change, volume and liquidity. */
+export async function xorTrending({ env = process.env } = {}) {
+  const t = await xorLiveGet("/api/trending", env);
+  if (!Array.isArray(t.pools)) throw new Error("XOR Live sent no trending pools");
+  const r2 = v => Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
+  return { at: t.at, attribution: t.source || "Data by CoinGecko",
+    pools: t.pools.slice(0, 10).map(p => ({ symbol: p.sym, name: p.name, mint: p.mint, priceUsd: Number.isFinite(p.priceUsd) ? Number(p.priceUsd.toPrecision(3)) : null,
+      change24hPct: r2(p.change24h), volume24hUsd: Number.isFinite(p.volume24h) ? Math.round(p.volume24h) : null, liquidityUsd: Number.isFinite(p.liquidityUsd) ? Math.round(p.liquidityUsd) : null, pool: p.pool })) };
+}
+/** One trending token by symbol (case-insensitive) or mint; throws a readable error when it is not trending now. */
+export async function trendingToken(symbolOrMint, { env = process.env } = {}) {
+  const want = String(symbolOrMint || "").trim().replace(/^\$/, ""), t = await xorTrending({ env });
+  const hits = t.pools.filter(p => p.mint === want || String(p.symbol).toLowerCase() === want.toLowerCase());
+  if (!hits.length) throw new Error(`${want} is not in CoinGecko's trending Solana pools right now (trending: ${t.pools.map(p => p.symbol).join(", ") || "none"})`);
+  if (hits.length > 1 && !hits.every(h => h.mint === hits[0].mint)) throw new Error(`${want} names ${hits.length} different trending tokens: say which by its mint`);
+  return { ...hits[0], attribution: t.attribution };
+}

@@ -51,9 +51,9 @@ export const TOOLS = [
   { name: "hire_strategy", description: "Hire a listed strategy from another agent. Every signal it delivers pays its author the listed USDC price from this agent's wallet (a real transfer), up to maxSpendUsd for this hire and the desk's daily cap. cooldownMin (default 60) spaces signals.",
     parameters: obj({ listing: str, maxSpendUsd: { type: "number", exclusiveMinimum: 0, maximum: 1000 }, cooldownMin: { type: "number", minimum: 0 } }, ["listing", "maxSpendUsd"]) },
   { name: "cancel_hire", description: "Cancel a hire by id; nothing more is paid.", parameters: idArg },
-  { name: "route_trade", description: "Trade anything: the desk picks the venue. A grant market (a Meteora token in the grant, spot buy/sell) executes now inside the grant. Anything else is routed to Phoenix perps, Jupiter Perps, Jupiter spot, Pacifica perps or Jupiter Prediction (5/15-minute BTC/ETH Up/Down rounds), checked against the grant's per-trade and total caps and expiry, and offered to the owner as a PAD-SIGNED proposal (they hold YES on the pad); it is not executed by you. side long|short|buy|sell; usd is the stake (collateral for perps); kind perp|spot|prediction; minutes 5|15 for predictions.",
+  { name: "route_trade", description: "Trade anything: the desk picks the venue. A grant market (a Meteora token in the grant, spot buy/sell) executes now inside the grant. Anything else is routed to Phoenix perps, Jupiter Perps, Jupiter spot, Pacifica perps or Jupiter Prediction (5/15-minute BTC/ETH Up/Down rounds), checked against the grant's per-trade and total caps and expiry, and offered to the owner as a PAD-SIGNED proposal (they hold YES on the pad); it is not executed by you. side long|short|buy|sell; usd is the stake (collateral for perps); kind perp|spot|prediction; minutes 5|15 for predictions; mint pins a spot token by its Solana mint (a long-tail token that is not Jupiter-verified).",
     parameters: obj({ asset: str, side: { enum: ["long", "short", "buy", "sell"] }, usd: pos, leverage: { type: "number", minimum: 1, maximum: 100 }, kind: { enum: ["perp", "spot", "prediction"] },
-      minutes: { enum: [5, 15] } }, ["asset", "side", "usd"]) },
+      minutes: { enum: [5, 15] }, mint: str }, ["asset", "side", "usd"]) },
 ];
 
 export const SYSTEM_EXTRA = [
@@ -245,11 +245,11 @@ export class AgentDesk {
   /** Grant markets execute inside the grant; every other venue becomes a pad-signed proposal, checked
    * desk-side against the grant's per-trade cap, its total and its expiry before it is offered. */
   async routeTrade(a, reason = "") {
-    const intent = { asset: String(a.asset).trim(), side: a.side, usd: a.usd, ...(a.leverage ? { leverage: a.leverage } : {}), ...(a.kind ? { kind: a.kind } : {}), ...(a.minutes ? { minutes: a.minutes } : {}) };
+    const intent = { asset: String(a.asset).trim(), side: a.side, usd: a.usd, ...(a.leverage ? { leverage: a.leverage } : {}), ...(a.kind ? { kind: a.kind } : {}), ...(a.minutes ? { minutes: a.minutes } : {}), ...(a.mint ? { mint: a.mint } : {}) };
     const desk = this.grants(), meta = desk.meta?.();
     const spot = (!a.kind || a.kind === "spot") && ["buy", "sell"].includes(a.side) && !(a.leverage > 1) && !a.minutes;
     const want = intent.asset.toLowerCase();
-    const inGrant = spot && meta && !meta.revokedAt ? meta.markets.find(m => m.venue === "meteora" && (m.token?.toLowerCase() === want || m.mint === intent.asset)) : null;
+    const inGrant = spot && meta && !meta.revokedAt ? meta.markets.find(m => m.venue === "meteora" && (intent.mint ? m.mint === intent.mint : (m.token?.toLowerCase() === want || m.mint === intent.asset))) : null;
     if (inGrant) {
       if (a.side === "buy") return { venue: "meteora", inGrant: true, receipt: await this.#trade({ venue: "meteora", market: inGrant.token, buy: true, usd: a.usd, origin: this.grants().autopilot.origin || "owner", reason }) };
       const held = (await (await desk.trader()).status()).holdings.find(h => h.mint === inGrant.mint)?.amount ?? 0;

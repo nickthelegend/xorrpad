@@ -35,6 +35,8 @@ import { hardwareAction } from "./pad-hardware.mjs";
 import { plainSpeech, sayUsd, sayAsset, sayVenue } from "./spoken.mjs";
 import { AgentCalls } from "./agent-calls.mjs";
 import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
+import { VoiceConfirm, confirmWord, confirmedSpeech } from "./voice-confirm.mjs";
+import { marketMenu } from "./pad-market-menu.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
 import {verifyManifestSignature,verifyManifest} from "./pad-v2.mjs";
@@ -284,13 +286,42 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   };
   // Voice turns are spoken on the pad's speaker: keep them short and plain (a 75 s markdown read-out is unusable).
   const VOICE_RULE='\n\nThis reply is spoken aloud by the pad. Answer in at most three short sentences of plain speech: no markdown, no lists, no headings. Round prices to cents and name only the venues that matter. Still say plainly when something is a quote and not a fill.';
-  async function answerAgent(message,{chatId,title='Voice conversation',voice=false}={}) {
+  // Spoken confirm before big trades (voice-confirm.mjs): the held trade's page on every paired pad, cleared when it ends.
+  const padPeers=() => [...(srv.padlink?.peers || [])].filter(p => p.device && p.secure && p.verified);
+  const voiceConfirm=new VoiceConfirm({
+    threshold:() => agentSettings.read().confirmOverUsd,
+    show:h => {
+      const t=h.trade,price=h.priceUsd>0 ? '$'+(h.priceUsd>=1 ? h.priceUsd.toFixed(2) : h.priceUsd.toPrecision(3)) : 'no live price';
+      h.shownOn=padPeers();
+      for (const p of h.shownOn) srv.padlink.send(p,marketMenu(p,{venue:'Voice confirm',network:'Say yes',headline:h.headline,
+        rows:[['Trade',`${t.side} $${t.usd}${t.leverage>1 ? ` ${t.leverage}x` : ''} ${t.asset}`.slice(0,24)],['Price',price],['Expires','60 s']],
+        actions:[['Confirm','confirm'],['Cancel','cancel']],detail:h.say},{kind:'voice-confirm',id:h.id}));
+      signals.publish({type:'voice_confirm',state:'held',id:h.id,say:h.say,tool:h.name,trade:t,expiresAt:new Date(h.expiresAt).toISOString()});
+    },
+    clear:(h,why) => {
+      // Close the page where it is still ours (a knob press already took the menu; another page opened since stays).
+      for (const p of h.shownOn || []) if (!p.marketMenu || p.marketMenu.context?.id===h.id) { delete p.marketMenu; srv.padlink.send(p,{type:'hardware',page:''}); }
+      signals.publish({type:'voice_confirm',state:why,id:h.id,tool:h.name});
+    },
+    onExpire:h => { speakAnswer(`No answer in a minute, so I dropped the ${h.trade.asset} trade. Nothing was sent.`,h.device); },
+  });
+  /** Yes / YES / Confirm: run the held call as it was asked, and say what the desk did with it. */
+  async function confirmHeld(id) {
+    let out;
+    try { out=await voiceConfirm.confirm(id); }
+    catch (e) { return {ok:false,error:e.message,reply:'Nothing is waiting for a yes.'}; }
+    const result=await Promise.resolve(out.result).catch(e => ({error:e.message}));
+    return {ok:!result?.error,confirmed:out.held.id,tool:out.held.name,result,reply:confirmedSpeech(out.held,result)};
+  }
+  // The clock, so "backtest the last two weeks" has an end time (backtest takes unix seconds).
+  const nowLine=() => { const d=new Date(); return `\n\nNow: ${d.toISOString()} (unix ${Math.floor(d.getTime()/1000)} seconds).`; };
+  async function answerAgent(message,{chatId,title='Voice conversation',voice=false,device='desk'}={}) {
     const existing=chatId ? chats.get(chatId) : null;
     if(typeof message!=='string' || !message.trim() || message.length>16000)throw Object.assign(new Error('invalid chat message'),{status:400});
     const config=agentSettings.read();
     const llm=new LLM(voice ? {provider:'anthropic',model:process.env.XORR_VOICE_MODEL} : config,{getKey:n => credentials.get(n)});
     const chat=existing || chats.create({title,model:llm.config.model,provider:llm.config.provider});
-    const agent = new Agent({llm,signals,
+    const agent = new Agent({llm,signals,confirm:voice ? voiceConfirm : null,device,
       publish:e => signals.publish({...e,chatId:chat.id}),request:async (route,body) => {
         const response=await fetch(`http://127.0.0.1:${srv.address().port}`+route,{
           method:body?'POST':'GET',headers:{authorization:`Bearer ${TOKEN}`,'content-type':'application/json'},
@@ -300,18 +331,39 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         return result;
       }});
     const result=await chats.turn(chat.id,async c => agent.reply({message,messages:c.messages,
-      system:assemblePrompt({persona:config.persona,brief:await mem.recallBrief()})+(voice ? VOICE_RULE : ''),
+      system:assemblePrompt({persona:config.persona,brief:await mem.recallBrief()})+(voice ? VOICE_RULE : '')+nowLine(),
       onMessage:m => chats.append(c.id,{...m,model:m.model || llm.config.model,provider:m.provider || config.provider})}));
     return {chatId:chat.id,...result};
   }
   async function voiceAnswer(transcript,device) {
     if(!transcript.trim())return "I didn't catch that. Say it again, ser.";
+    // A trade held for a spoken yes: this turn answers it. Yes runs it; no drops it; anything else drops it and is answered.
+    let dropped='';
+    if(voiceConfirm.pending()){
+      const word=confirmWord(transcript),chatId=voiceChats.get(device);
+      if(word==='yes'){
+        const r=await confirmHeld();
+        if(chatId)try{chats.append(chatId,{role:'user',content:transcript});chats.append(chatId,{role:'assistant',content:r.reply});}catch{}
+        return r.reply;
+      }
+      const h=voiceConfirm.cancel(word==='no' ? 'cancelled' : 'dropped');
+      if(word==='no'){
+        const reply=`Cancelled. Nothing was sent for ${h.trade.asset}.`;
+        if(chatId)try{chats.append(chatId,{role:'user',content:transcript});chats.append(chatId,{role:'assistant',content:reply});}catch{}
+        return reply;
+      }
+      dropped=`I dropped the unconfirmed ${h.trade.asset} trade. `;
+    }
     // "What strategies are there?", "hire Momo", "which strategies am I running?": the real market, answered directly.
     const strategy=strategyIntent(transcript);
-    if(strategy)return (await answerStrategy(strategy,agentDesk)).speech;
-    const answer=await answerAgent(transcript,{chatId:voiceChats.get(device),title:`Voice · ${device}`,voice:true});
+    if(strategy)return dropped+(await answerStrategy(strategy,agentDesk)).speech;
+    const before=voiceConfirm.pending();
+    const answer=await answerAgent(transcript,{chatId:voiceChats.get(device),title:`Voice · ${device}`,voice:true,device});
     voiceChats.set(device,answer.chatId);
-    return answer.text;
+    // A trade held on this turn is said back exactly, whatever the model wrapped around it.
+    const held=voiceConfirm.pending();
+    if(held && held!==before)return dropped+held.say;
+    return dropped+answer.text;
   }
   const srv = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -387,6 +439,18 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       const chunks=[];let bytes=0;
       for await (const c of req) {bytes+=c.length;if(bytes>384000)return send(413,{error:'voice message exceeds 12 seconds'});chunks.push(c);}
       return guestRoute(url,req,send,Buffer.concat(chunks),req.headers['x-guest-token']);
+    }
+    if (url.pathname === "/voice/text" && req.method === "POST") {
+      let raw='';for await (const c of req){raw+=c;if(raw.length>8000)return send(413,{error:'text too long'});}
+      let body;try{body=JSON.parse(raw||'{}');}catch{return send(400,{error:'body must be JSON {text, device?}'});}
+      const text=typeof body.text==='string' ? body.text.trim() : '';
+      if(!text || text.length>2000)return send(400,{error:'body must be {text: what the owner said}'});
+      const device=typeof body.device==='string' && /^[\w.-]{1,64}$/.test(body.device) ? body.device : 'desk';
+      try{
+        const reply=await voiceAnswer(text,device),held=voiceConfirm.pending();
+        if(body.speak===true)await speakAnswer(reply,device);
+        return send(200,{heard:text,reply,confirm:held ? {id:held.id,say:held.say,tool:held.name,trade:held.trade,expiresAt:new Date(held.expiresAt).toISOString()} : null});
+      }catch(e){return send(/^Setup required/.test(e.message)?503:502,{error:e.message});}
     }
     if (url.pathname === "/voice" && req.method === "POST") {
       const chunks = [];
@@ -1237,6 +1301,11 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
           srv.killSummary=killSummary(agentDesk.state.killed || {},killed.botsStopped || []);
           return send(200,{...killed,stopped:srv.killSummary});
         }
+        // YES / NO answer a trade held for a spoken yes, when no pad decision is waiting (voice-confirm.mjs).
+        if(['yes','no'].includes(raw.toLowerCase()) && voiceConfirm.pending() && !signals.list().some(e => e.state==='awaiting' && e.expiresAt>Date.now())){
+          if(raw.toLowerCase()==='no'){const h=voiceConfirm.cancel('cancelled');const reply=`Cancelled. Nothing was sent for ${h.trade.asset}.`;await speakAnswer(reply);return send(200,{ok:true,cancelled:h.id,reply});}
+          const r=await confirmHeld();await speakAnswer(r.reply);return send(200,r);
+        }
         const controls = new Set(["dca","grid","momentum","rebalance","yield","risk","market","scan","buy","sell","long","short","yes","no","base","portfolio","fund","kill","mic","book","tail"]);
         const asSymbol = !controls.has(raw.toLowerCase()) && (SYMBOLS.find((k) => k.toLowerCase() === raw.toLowerCase())
           || Object.keys(DELISTED).find((k) => k.toLowerCase() === raw.toLowerCase()));
@@ -1274,6 +1343,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   srv.flatten=flatten;
   srv.agentWallet = agentWallet;
   srv.agentDesk = agentDesk;
+  srv.voiceConfirm = voiceConfirm;
+  srv.once('close',() => voiceConfirm.cancel('closed'));
   srv.once('close',() => agentDesk.stop());
   srv.once('close',stopScanWarmup);
   srv.once('close',() => perpTriggerEngine?.stop());
@@ -1320,6 +1391,16 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       if(m.action==="desk:ticket_action"){
         const {takeCommand}=await import("./pad-market-menu.mjs");
         const context=takeCommand(peer,m);
+        if(context.kind==="voice-confirm"){
+          if(m.command==="cancel"){
+            const h=voiceConfirm.cancel("cancelled");
+            const text=h ? `Cancelled. Nothing was sent for ${h.trade.asset}.` : "Nothing was waiting.";
+            speakAnswer(text,peer.device);return {type:"reply",text,headline:"Cancelled"};
+          }
+          const r=await confirmHeld(context.id);
+          speakAnswer(r.reply,peer.device);
+          return {type:"reply",text:r.reply,headline:r.ok ? "Confirmed" : "Not sent"};
+        }
         if(context.kind==="predict"){
           const {predictionCommand}=await import("./pad-prediction-ticket.mjs");
           return predictionCommand(peer,context,m.command,srv.padlink,grants(),()=>state.armed && !srv.padlink.killed.has(peer.device));
@@ -1506,7 +1587,7 @@ const ROUTE_METHODS = {
   "/briefing": ["GET"], "/reflect": ["GET"], "/pending": ["GET"], "/scan/last": ["GET"], "/scan/history": ["GET"],
   "/memory/contradictions": ["GET"], "/memory/at": ["GET"], "/memory/diff": ["GET"],
   "/padqr": ["GET"], "/scan": ["GET"], "/chains": ["GET"], "/quote": ["GET"],
-  "/voice": ["POST"], "/key": ["POST"], "/arm": ["POST"], "/panic": ["POST"],
+  "/voice": ["POST"], "/voice/text": ["POST"], "/key": ["POST"], "/arm": ["POST"], "/panic": ["POST"],
   "/tick": ["POST"], "/size": ["POST"], "/memory/wipe": ["POST"], "/memory/seed": ["POST"],
   "/memory/decay": ["POST"], "/reflect/accept": ["POST"], "/reflect/reject": ["POST"],
   "/setup": ["GET", "POST"],
