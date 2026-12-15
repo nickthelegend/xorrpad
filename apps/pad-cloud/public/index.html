@@ -226,7 +226,7 @@ async function runTry(body, isAudio, said) {
     if (!r.ok || j.error) throw new Error(j.error || ("HTTP "+r.status));
     const t = j.timings || {};
     if (isAudio) { $("d-stt").textContent = j.transcript ? "“"+j.transcript+"”" : "Heard nothing."; $("d-stt").className = ""; $("t-stt").textContent = ms(timing(t,"stt_ms","sttMs","stt")); }
-    $("d-brain").innerHTML = intentChips(j.intents); $("t-brain").textContent = ms(timing(t,"brain_ms","brainMs","intent_ms","intentMs","llm_ms","brain"));
+    $("d-brain").innerHTML = intentChips(j.intents); $("t-brain").textContent = ms(timing(t,"llmMs","brain_ms","brainMs","llm_ms"));
     $("t-mic").textContent = "round trip " + ms(performance.now() - t0);
     stage("s-stt", false); stage("s-brain", false); stage("s-desk", true); setTimeout(() => stage("s-desk", false), 1600);
     if (j.say) $("out").textContent = j.say;
@@ -278,13 +278,13 @@ async function refreshStats() {
   try {
     const s = await fetch("/v1/stats").then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)));
     const up = s.uptime_s ?? s.uptimeS ?? s.uptime; $("st-up").textContent = up == null ? "–" : (up > 3600 ? (up/3600).toFixed(1)+" h" : Math.round(up/60)+" min");
-    $("st-turns").textContent = s.turns_today ?? s.turnsToday ?? s.turns ?? "–";
+    { const tt = s.turnsToday ?? s.turns_today; $("st-turns").textContent = tt == null ? "–" : (typeof tt === "object" ? (tt.total ?? "–") + (tt.voice != null ? " (" + tt.voice + " spoken)" : "") : tt); }
     const med = s.median_ms || s.medianMs || s.latency || {};
-    $("st-stt").textContent = ms(med.stt ?? med.stt_ms) || "–"; $("st-brain").textContent = ms(med.brain ?? med.intent ?? med.brain_ms ?? med.llm) || "–";
-    $("st-calls").textContent = s.calls_today ?? s.callsToday ?? "–";
-    const d = s.desks ?? 0; $("st-desks").textContent = d; $("desks").textContent = d + (d === 1 ? " desk connected" : " desks connected");
+    $("st-stt").textContent = ms(med.stt ?? med.stt_ms) || "–"; $("st-brain").textContent = ms(med.llm ?? med.brain ?? med.intent) || "–";
+    { const c = s.callsToday ?? s.calls_today ?? s.calls; $("st-calls").textContent = c == null ? "–" : (typeof c === "object" ? (c.today ?? c.fired ?? c.total ?? "–") : c); }
+    const d = typeof s.desks === "object" && s.desks ? (s.desks.connected ?? s.desks.count ?? 0) : (s.desks ?? 0); $("st-desks").textContent = d; $("desks").textContent = d + (d === 1 ? " desk connected" : " desks connected");
     const last = s.last_intents || s.lastIntents || s.last || [];
-    $("st-last").innerHTML = last.length ? last.slice(0, 10).map(x => '<span class="chip">'+esc(Array.isArray(x.intents) ? x.intents.join("+") : (x.intent || x.name || x))+(x.total_ms || x.ms ? " · "+ms(x.total_ms || x.ms) : "")+'</span>').join("") : '<span class="muted small">None yet today.</span>';
+    $("st-last").innerHTML = last.length ? last.slice(0, 10).map(x => '<span class="chip">'+esc(Array.isArray(x.intents) ? x.intents.join("+") : (x.intent || x.name || x))+((x.timings && x.timings.totalMs) || x.total_ms ? " · "+ms((x.timings && x.timings.totalMs) || x.total_ms) : "")+'</span>').join("") : '<span class="muted small">None yet today.</span>';
   } catch {}
 }
 function drawCalls(list) {
