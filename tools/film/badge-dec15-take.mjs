@@ -2,6 +2,7 @@
 /** FILM TAKES (Dec 15 film, BADGE segment): the Breakpoint badge's XORR app on the live simulator
  * (badge/server/test/sim/live.ts on :8824: the app's own main.lua against the real badge server code and the hosted
  * XOR Live), in installed Chrome at 1920 × 1080. One take per MODE, each its own short video:
+ *   call   waits for XOR Live's next call, then records it arriving on the XOR tab (not taken), and the record;
  *   xor    the XOR tab (XOR's call or position, the CoinGecko tape, the LEDs), DOWN for XOR's graded record;
  *   chart  Crypto → SOL: live price and the 24 h chart (GeckoTerminal), then Stocks → TSLAx;
  *   buy    Trending → SYM → ticket → Solana Pay QR → the simulated phone wallet pays on a local validator holding
@@ -19,7 +20,17 @@ const { chromium } = require("playwright");
 
 const [outDir] = process.argv.slice(2);
 const SIM = process.env.BADGE_SIM || "http://127.0.0.1:8824", SYM = process.env.SYM || "TWO", MODE = process.env.MODE || "xor";
-if (!outDir || !["xor", "chart", "buy", "calls"].includes(MODE)) { console.error("usage: MODE=xor|chart|buy|calls badge-dec15-take.mjs <outDir>"); process.exit(2); }
+if (!outDir || !["xor", "call", "chart", "buy", "calls"].includes(MODE)) { console.error("usage: MODE=xor|call|chart|buy|calls badge-dec15-take.mjs <outDir>"); process.exit(2); }
+// MODE=call waits (up to WAIT_MIN minutes) for XOR Live to open a new call, then records it arriving on the XOR tab.
+if (MODE === "call") {
+  const XOR = process.env.XOR_LIVE_URL || "https://xor-live.201-18-198-162.sslip.io", end = Date.now() + Number(process.env.WAIT_MIN || 120) * 60_000;
+  for (;;) {
+    const b = await fetch(`${XOR}/api/badge`).then(r => r.json()).catch(() => null);
+    if (b?.call && b.call.age < 60) { console.log(`XOR call ${b.call.id} ${b.call.sym}, ${b.call.age}s old`); break; }
+    if (Date.now() > end) { console.error("no new XOR call in time"); process.exit(1); }
+    await new Promise(r => setTimeout(r, 5000));
+  }
+}
 const TABS = ["XOR", "Calls", "Trending", "Stocks", "Crypto", "Memes", "Strategies", "Wallet", "Trades"];
 const state = async () => (await fetch(`${SIM}/state`)).json();
 const texts = s => s.screen.objs.filter(o => o.k === "label" && o.t).map(o => o.t);
@@ -55,6 +66,10 @@ try {
     await toTab(/^XOR$/); await wait(1000); mark("badge: XOR tab", { screen: await screen() }); await wait(9000);
     await press("down"); await see(/^XOR's record$/, 6000); mark("badge: XOR's record", { screen: await screen() }); await wait(7000);
     await press("back"); await wait(1500);
+  } else if (MODE === "call") {
+    await toTab(/^XOR$/); await see(/^BUY \$/, 8000); mark("badge: XOR's new call", { screen: await screen() }); await wait(14000);
+    await press("down"); await see(/^XOR's record$/, 6000); mark("badge: XOR's record", { screen: await screen() }); await wait(5000);
+    await press("back"); await wait(1200);
   } else if (MODE === "chart") {
     await toTab(/^Crypto$/); mark("tab: Crypto", { screen: await screen() }); await wait(2500);
     for (let i = 0; i < 4 && !(await screen()).some(t => /^SOL/.test(t)); i++) { await press("down"); await wait(700); }
