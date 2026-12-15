@@ -1,6 +1,6 @@
 # XORR badge server on the hackathon VPS, behind Coolify's Traefik.
 #   cd /opt/hk/xorr-badge && docker compose -f deploy/compose.vps.yml up -d --build
-# Env (mode 600, never committed): /opt/hk/xorr-badge/env/server.env with SOLANA_RPC_URL.
+# Env (mode 600, never committed): /opt/hk/xorr-badge/env/server.env with SOLANA_RPC_URL and XOR_FILL_TOKEN.
 name: xorr-badge
 services:
   server:
@@ -13,6 +13,7 @@ services:
       BADGE_APP_ID: xorr
       MAX_USD: "100"
       APP_DIR: /srv/app
+      XOR_LIVE_URL: http://xor-live:8080   # XOR Live on the same Docker network (apps/xor-live)
     volumes:
       - ../app:/srv/app:ro
     mem_limit: 256m
