@@ -256,8 +256,15 @@ async function runIntent(i, ctx) {
       return { ok: !!r.sent, handoff: r.id, detail: r.say };
     }
     case "kill": {
+      // The same as the pad's KILL (padlink "kill" message): latch the pad, stop everything on the desk, then offer
+      // the reduce-only FLATTEN ALL plan on the pad, which only the owner's YES executes.
+      let peer = null;
+      try { peer = peerOf(ctx); } catch { /* no pad: the desk still stops */ }
+      if (peer) { ctx.link.flatten?.cancel(peer.device); ctx.link.killed.add(peer.device); ctx.link.pushStatus(peer.device); }
       const r = await ctx.request("/key", { id: "kill" });
-      return { ok: true, detail: `Killed. ${r.stopped || "Everything stopped."}`.trim(), result: { armed: false, stopped: r.stopped || null } };
+      if (peer) { ctx.link.pushStatus(peer.device); ctx.link.startFlatten(peer); }
+      return { ok: true, detail: `Killed. ${r.stopped || "Everything stopped."}${peer ? " Flatten-all is on the pad: hold YES to close what's open." : ""}`.trim(),
+        result: { armed: false, stopped: r.stopped || null, padLatched: !!peer } };
     }
     case "ask": return { ok: !!i.answer, detail: i.answer || "The brain had no answer." };
     default: throw Error(`Unknown intent ${i.type}`);

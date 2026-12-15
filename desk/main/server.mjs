@@ -366,7 +366,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   }
   // Hosted brain, local keys (brain.mjs): with XORR_BRAIN_URL + XORR_BRAIN_TOKEN the MIC audio is heard and parsed on the
   // VPS (Nova-3 -> Haiku intents) and every intent runs here, through this desk's own gate, tickets and pad YES.
-  const brain=new BrainClient(), brainMemo={};
+  const brain=new BrainClient(), brainMemo={}, hostedBrain=brain; // hostedBrain: /voice has its own local `brain` label
   const brainRequest=async (route,body) => {
     const response=await fetch(`http://127.0.0.1:${srv.address().port}`+route,{method:body?'POST':'GET',
       headers:{authorization:`Bearer ${TOKEN}`,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(90000)});
@@ -518,9 +518,9 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         return res.end(audio.pcm);
       };
       try {
-        if (brain.enabled() && url.searchParams.get('fallback') !== 'legacy') {
-          const out=await brainTurn(await brain.voice(pcm),'desk');
-          return await respond(out.transcript, out.reply, 'BRAIN', `hosted ${brain.host} ${out.timings?.rttMs ?? ''}ms`);
+        if (hostedBrain.enabled() && url.searchParams.get('fallback') !== 'legacy') {
+          const out=await brainTurn(await hostedBrain.voice(pcm),'desk');
+          return await respond(out.transcript, out.reply, 'BRAIN', `hosted ${hostedBrain.host} ${out.timings?.rttMs ?? ''}ms`);
         }
         if (url.searchParams.get('fallback') !== 'legacy' && sttProvider() === 'deepgram') {
           const transcript=await deepgram.transcribe(pcm,{onTranscript:t => signals.publish({type:'transcript',device:'desk',...t})});

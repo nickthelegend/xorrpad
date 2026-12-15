@@ -29,7 +29,8 @@ function order({market = "SOL", side, usd, leverage = 2, operation = "open"} = {
 export async function pushPerpTicket(link, input, {device, banner} = {}) {
   const o = order(input);
   const peer = link.sessionPeer(device);
-  if (!peer.sessionState?.venuePublicKey) await link.sessionStatus(peer.device);
+  // Phoenix on the local fork (XORR_PHOENIX_FORK_DIR) needs no pad venue key; Jupiter Perps does.
+  if (!process.env.XORR_PHOENIX_FORK_DIR && !peer.sessionState?.venuePublicKey) await link.sessionStatus(peer.device);
   // An alert page wakes the screen and chimes (firmware presentationMessage); the ticket replaces it.
   if (banner) link.send(peer, {type: "hardware", page: "alert", id: randomUUID(), headline: banner.slice(0, 48), detail: banner});
   const page = await padPerpTicket(peer, {venue: "Jupiter Perps", symbol: o.market, side: o.side, size: o.usd, leverage: o.leverage, operation: o.operation});
