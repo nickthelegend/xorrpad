@@ -19,7 +19,7 @@ import { plainSpeech, speechProblems, sayUsd } from "../../desk/main/spoken.mjs"
 import { randomBytes } from "node:crypto";
 
 const round = (v, d = 2) => (Number.isFinite(v) ? Number(v.toFixed(d)) : null);
-export const kusd = v => !Number.isFinite(v) ? "?" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}k` : `${Math.round(v)}`;
+export const kusd = v => !Number.isFinite(v) ? "?" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}k` : v < 10 ? v.toFixed(2) : `${Math.round(v)}`; // dust trades show cents, not "$0"
 const pct = v => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` : "?");
 
 /** Live flow of one pool over the last `sec` seconds of CoinGecko trades. */

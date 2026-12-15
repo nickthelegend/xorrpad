@@ -2,10 +2,17 @@
 import { Keypair, VersionedTransaction } from '@solana/web3.js';
 
 export async function rpcAt<T = any>(url: string, method: string, params: unknown[] = []): Promise<T> {
-  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const body = (await res.json()) as any;
-  if (body.error) throw new Error(`${method}: ${body.error.message}`);
-  return body.result as T;
+  // The public mainnet RPC rate-limits bursts (HTTP 429, "rate limits exceeded"): back off and retry, then fail loudly.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const text = await res.text();
+    let body: any;
+    try { body = JSON.parse(text); } catch { body = { error: { message: `HTTP ${res.status}: not JSON-RPC` } }; }
+    const limited = res.status === 429 || /rate limit/i.test(body.error?.message ?? '');
+    if (limited && attempt < 6) { await new Promise((r) => setTimeout(r, 1500 * 2 ** attempt)); continue; }
+    if (body.error) throw new Error(`${method}: ${body.error.message}`);
+    return body.result as T;
+  }
 }
 
 /**

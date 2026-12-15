@@ -16,6 +16,8 @@ const BUILT_IN = new Set([
   'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
   'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
   'Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo', '11111111111111111111111111111111', 'ComputeBudget111111111111111111111111111111',
+  // Core programs mainnet now runs as upgradeable BPF (their mainnet ProgramData isn't a plain ELF copy); the validator has its own.
+  'Stake11111111111111111111111111111111111111', 'Config1111111111111111111111111111111111111', 'Vote111111111111111111111111111111111111111',
   'AddressLookupTab1e1111111111111111111111111',
 ]);
 
