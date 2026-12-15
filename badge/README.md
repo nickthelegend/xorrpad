@@ -16,6 +16,7 @@ that rule: every trade is signed in your own wallet.
 |---|---|---|
 | **XOR** (first tab) | XOR's open call, the live CoinGecko tape and the last minute's flow (see [XOR on the badge](#xor-on-the-badge)) | SELECT take the call (or close XOR's position), UP share it with nearby badges, DOWN XOR's record, L/R tabs |
 | **XOR's record** | XOR's graded calls: wins, losses, net return, the last five with WIN/LOSS/OPEN chips | CANCEL back |
+| **Calls** | The xorrpad's live strategy calls (its scanner reads CoinGecko): asset, UP or DOWN, the strategy (Momentum, Fade…), the window, the reason, price and move. The badge server reads them from the xorrpad brain (`GET /v1/calls/latest`, with `XORR_BRAIN_URL` and `XORR_BRAIN_TOKEN`); a call lives about 90 seconds, so the tab is often empty | UP/DOWN pick, SELECT opens that market (SOL) |
 | **Trending** | CoinGecko's trending Solana pools (via XOR Live): price, 24 h move, volume, liquidity. Any of them can be bought by mint | UP/DOWN pick, SELECT buy |
 | **Stocks, Crypto, Memes** | Live price of the picked market, its day, three rows; the top six LEDs show the day (one per half percent, green up, red down) | UP/DOWN pick, L/R tabs, SELECT open |
 | **Market** | Price, the day's move, a 24 h chart (48 points from GeckoTerminal), high and low | LEFT buy, RIGHT sell, UP alert |

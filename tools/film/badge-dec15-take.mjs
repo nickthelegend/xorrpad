@@ -21,6 +21,18 @@ const { chromium } = require("playwright");
 const [outDir] = process.argv.slice(2);
 const SIM = process.env.BADGE_SIM || "http://127.0.0.1:8824", SYM = process.env.SYM || "TWO", MODE = process.env.MODE || "xor";
 if (!outDir || !["xor", "call", "chart", "buy", "calls"].includes(MODE)) { console.error("usage: MODE=xor|call|chart|buy|calls badge-dec15-take.mjs <outDir>"); process.exit(2); }
+// MODE=calls waits (up to WAIT_MIN minutes) until the xorrpad brain has live strategy calls (XORR_BRAIN_URL + _TOKEN).
+if (MODE === "calls") {
+  const end = Date.now() + Number(process.env.WAIT_MIN || 60) * 60_000, base = process.env.XORR_BRAIN_URL, token = process.env.XORR_BRAIN_TOKEN;
+  if (!base || !token) { console.error("Setup required: XORR_BRAIN_URL and XORR_BRAIN_TOKEN"); process.exit(2); }
+  for (;;) {
+    const b = await fetch(`${base}/v1/calls/latest`, { headers: { authorization: `Bearer ${token}` } }).then(r => r.json()).catch(() => null);
+    const fresh = (b?.calls || []).filter(c => Date.parse(c.expiresAt) - Date.now() > 50_000);
+    if (fresh.length) { console.log(`${fresh.length} live call(s): ${fresh.map(c => `${c.asset} ${c.direction} ${c.strategy}`).join(", ")}`); break; }
+    if (Date.now() > end) { console.error("no live strategy calls in time"); process.exit(1); }
+    await new Promise(r => setTimeout(r, 4000));
+  }
+}
 // MODE=call waits (up to WAIT_MIN minutes) for XOR Live to open a new call, then records it arriving on the XOR tab.
 if (MODE === "call") {
   const XOR = process.env.XOR_LIVE_URL || "https://xor-live.201-18-198-162.sslip.io", end = Date.now() + Number(process.env.WAIT_MIN || 120) * 60_000;
@@ -79,7 +91,10 @@ try {
     await press("select"); await see(/today$/, 8000); await wait(1500); mark("market: stock", { screen: await screen() }); await wait(6000);
     await press("back"); await wait(1000);
   } else if (MODE === "calls") {
-    await toTab(/^Calls$/); await wait(1500); mark("tab: Calls", { screen: await screen() }); await wait(10000);
+    await toTab(/^Calls$/); await see(/ (UP|DOWN)$/, 15000); await wait(1000); mark("tab: Calls", { screen: await screen() }); await wait(6000);
+    await press("down"); await wait(1000); mark("calls: next", { screen: await screen() }); await wait(4000);
+    const c = (await screen()).find(t => / (UP|DOWN)$/.test(t)) || "";
+    if (/^SOL /.test(c)) { await press("select"); await see(/today$/, 8000); mark("market: SOL", { screen: await screen() }); await wait(7000); await press("back"); await wait(1000); }
   } else {
     await toTab(/^Trending$/); await see(/  /, 15000).catch(() => {}); mark("tab: Trending", { screen: await screen() }); await wait(4000);
     for (let i = 0; i < 12; i++) { if ((await screen()).some(t => t.startsWith(`${SYM}  `))) break; await press("down"); await wait(900); }

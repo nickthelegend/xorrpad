@@ -26,6 +26,7 @@ end
 
 local TABS = {
   {key = "xor", name = "XOR"},
+  {key = "calls", name = "Calls"},
   {key = "trend", name = "Trending"},
   {key = "stock", name = "Stocks"},
   {key = "crypto", name = "Crypto"},
@@ -59,6 +60,7 @@ local S = {
   xc = nil,                     -- the XOR call being taken {id, sym, px, usd}
   tok = nil,                    -- a token outside the listed markets, by mint {s, p, mint, xor, handoff}
   trend = nil,                  -- CoinGecko's trending pools {src, r = {s, n, m, p, c, v, l}}
+  calls = nil,                  -- the xorrpad's strategy calls {src, r = {a, d, s, w, why, p, c, age, exp}}
   strats = nil,                 -- the strategy book {r = {n, a}}
   bt = {sym = 1, days = 2},     -- the backtest being set up (indexes into BT_SYMS, BT_DAYS)
   hseen = storage.get("hseen"), -- the last xorrpad handoff shown, so it shows once
@@ -655,6 +657,50 @@ local function fetch_trend()
   end)
 end
 
+---------------------------------------------------------------- Calls: the xorrpad's CoinGecko strategy calls
+
+local function draw_calls_tab()
+  leds_off()
+  label(160, 38, "Data by CoinGecko", 12, C.dim, 144, "right")
+  local list = S.calls and S.calls.r or {}
+  if not S.calls then
+    label(0, 100, S.cerr or "Reading the calls", 14, C.dim, ui.W, "center")
+    return
+  end
+  if #list == 0 then
+    label(0, 100, "No calls right now", 14, C.dim, ui.W, "center")
+    label(0, 122, "The xorrpad's strategy calls show here live", 12, C.dim, ui.W, "center")
+    return
+  end
+  local sel = math.min(S.pick[S.tab] or 1, #list)
+  S.pick[S.tab] = sel
+  local t = list[sel]
+  local up = t.d ~= "down"
+  label(16, 38, tostring(t.s or "") .. "  " .. tostring(t.w or ""), 14, C.dim, 140)
+  label(16, 58, tostring(t.a) .. (up and " UP" or " DOWN"), 32, up and C.green or C.red)
+  label(160, 62, type(t.p) == "string" and ("$" .. t.p) or "", 14, C.text, 144, "right")
+  local ct, cc = change_text(t.c)
+  label(160, 80, ct ~= "" and (ct .. "  " .. tostring(t.w or "")) or "", 12, cc, 144, "right")
+  label(16, 100, wrap(t.why, 46, 1), 12, C.dim, 288)
+  if up then leds_move(1) else leds_move(-1) end
+  rows(#list, sel, function(i, y, on)
+    local r = list[i]
+    local rup = r.d ~= "down"
+    label(18, y + 4, tostring(r.a), 14, on and C.lav or C.text)
+    ui.rect(84, y + 3, 56, 18, {color = rup and C.gfill or C.rfill, radius = 9})
+    label(84, y + 5, rup and "UP" or "DOWN", 12, rup and C.green or C.red, 56, "center")
+    label(148, y + 5, tostring(r.s or ""), 12, C.dim, 100)
+    label(250, y + 5, isnum(r.age) and (secs(r.age) .. " ago") or "", 12, C.dim, 54, "right")
+  end)
+end
+
+local function fetch_calls()
+  api.calls(function(ok, body, line)
+    if ok then S.calls, S.cerr = body, nil else S.cerr = body .. ": " .. tostring(line or "") end
+    if S.screen == "home" and TABS[S.tab].key == "calls" then draw_home() end
+  end)
+end
+
 ---------------------------------------------------------------- Strategies: the book, backtested on real candles
 
 local function pretty(n) return n == "all" and "All strategies" or (tostring(n):gsub("_", " ")) end
@@ -894,6 +940,10 @@ draw_home = function()
     draw_trend_tab()
     ui.hint(S.trend and S.trend.r and #S.trend.r > 0 and "UP/DOWN pick   L/R tabs   SELECT buy" or "L/R tabs   CANCEL exit")
     every(60000, fetch_trend)
+  elseif key == "calls" then
+    draw_calls_tab()
+    ui.hint(S.calls and S.calls.r and #S.calls.r > 0 and "UP/DOWN pick   SELECT chart   L/R tabs" or "L/R tabs   CANCEL exit")
+    every(10000, fetch_calls)
   elseif key == "strat" then
     if not S.strats and not S.serr then fetch_strats() end
     draw_strat_tab()
@@ -1253,6 +1303,7 @@ KEYS.home = function(k)
     local nk = TABS[S.tab].key
     if nk == "wallet" then fetch_wallet()
     elseif nk == "trend" and not S.trend then fetch_trend()
+    elseif nk == "calls" then fetch_calls()
     elseif nk == "strat" and not S.strats then fetch_strats() end
   elseif k == "up" or k == "down" then
     if key == "xor" then
@@ -1260,6 +1311,7 @@ KEYS.home = function(k)
       return true
     end
     if key == "trend" then move(k, #(S.trend and S.trend.r or {}))
+    elseif key == "calls" then move(k, #(S.calls and S.calls.r or {}))
     elseif key == "strat" then move(k, #strat_list())
     elseif key == "wallet" then move(k, #wallet_rows())
     elseif key == "trades" then move(k, #S.trades)
@@ -1279,6 +1331,12 @@ KEYS.home = function(k)
         if S.usd == 0 then S.usd = 5 end
         show_ticket()
       else fetch_trend() end
+    elseif key == "calls" then
+      -- A call on one of the badge's markets opens that market (its price, chart, buy and sell).
+      local c = (S.calls and S.calls.r or {})[S.pick[S.tab] or 1]
+      if c and market_by_sym(tostring(c.a)) then show_market(tostring(c.a))
+      elseif c then ui.toast(tostring(c.a) .. " isn't a badge market")
+      else fetch_calls() end
     elseif key == "strat" then
       local st = strat_list()[S.pick[S.tab] or 1]
       if st then S.btn = st.n; show_bt() end

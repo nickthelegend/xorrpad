@@ -23,6 +23,8 @@ export interface AppOptions {
   log?: (line: string) => void;
   xorLive?: string; // XOR Live's base URL (else XOR_LIVE_URL, else http://xor-live:8080)
   xorFillToken?: string; // bearer for XOR Live's POST /api/fills (else XOR_FILL_TOKEN)
+  brainUrl?: string; // the xorrpad brain, for its CoinGecko strategy calls (else XORR_BRAIN_URL)
+  brainToken?: string; // its bearer (else XORR_BRAIN_TOKEN)
 }
 
 const CORS = {
@@ -216,6 +218,38 @@ export function createApp(opts: AppOptions) {
       } catch (e) {
         log(`trending: ${(e as Error).message}`);
         return json({ err: e instanceof XorRefusal ? e.message.slice(0, 60) : 'XOR offline' }, 503);
+      }
+    }
+
+    // The xorrpad brain's strategy calls (its scanner reads CoinGecko), the same calls the pad lights up for.
+    if (req.method === 'GET' && path === '/b/calls') {
+      const base = (opts.brainUrl ?? process.env.XORR_BRAIN_URL ?? '').replace(/\/+$/, '');
+      const token = opts.brainToken ?? process.env.XORR_BRAIN_TOKEN;
+      if (!base || !token) return json({ err: 'Calls not set up' }, 503);
+      try {
+        const res = await fetch(`${base}/v1/calls/latest`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(`brain answered HTTP ${res.status}`);
+        const body: any = await res.json();
+        const now = Date.now(), txt = (v: unknown, n: number) => String(v ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, n);
+        const secs = (v: unknown) => { const t = Date.parse(String(v ?? '')); return Number.isFinite(t) ? Math.round((t - now) / 1000) : null; };
+        const calls = (Array.isArray(body?.calls) ? body.calls : []).filter((c: any) => typeof c?.asset === 'string').slice(0, 8);
+        return json({
+          src: 'Data by CoinGecko',
+          r: calls.map((c: any) => ({
+            a: txt(c.asset, 10),
+            d: c.direction === 'down' ? 'down' : 'up',
+            s: txt(c.strategy, 14),
+            w: txt(c.window, 10),
+            why: txt(c.reason, 90),
+            p: Number(c.price) > 0 ? fmtPrice(Number(c.price)) : null,
+            c: Number.isFinite(Number(c.change)) ? Math.round(Number(c.change) * 100) / 100 : null,
+            age: (() => { const t = secs(c.at); return t === null ? null : Math.max(0, -t); })(),
+            exp: secs(c.expiresAt),
+          })),
+        });
+      } catch (e) {
+        log(`calls: ${(e as Error).message}`);
+        return json({ err: 'Calls offline' }, 503);
       }
     }
 

@@ -56,6 +56,8 @@ function M.order_tok(t, cb)
 end
 -- CoinGecko's trending Solana pools, the strategy book, a backtest on real candles, and the xorrpad's handoff.
 function M.trending(cb) http.get(M.BASE .. "/b/trending", done(cb)) end
+-- The xorrpad's CoinGecko strategy calls (the badge server holds the brain's token).
+function M.calls(cb) http.get(M.BASE .. "/b/calls", done(cb)) end
 function M.strategies(cb) http.get(M.BASE .. "/b/strategies", done(cb)) end
 function M.backtest(sym, name, days, cb)
   http.post(M.BASE .. "/b/backtest", {s = sym, n = name, d = days}, done(cb))
