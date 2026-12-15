@@ -52,13 +52,13 @@ How XOR decides, end to end:
 | XOR Live (agent, WebSocket, Deepgram, page) | [`apps/xor-live`](apps/xor-live), contract [`docs/xor-live/CONTRACT.md`](docs/xor-live/CONTRACT.md) | 9: agent 3 unit + 1 live, badge API 4 unit + 1 live against the hosted agent (`npm test`, `npm run test:live`) |
 | Desk follows XOR Live → pad | [`desk/main/longtail/xorlive.mjs`](desk/main/longtail/xorlive.mjs), `LongTail.adopt` | `desk/test/longtail.test.mjs` 5/5 |
 | Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; 6 newer flows against the hosted XOR Live (`test/sim/features.live.test.ts`); the XOR sim suite (`test/sim/xor.fork.test.ts`) runs only while XOR has an open call |
-| Pad voice agent (hold MIC: 33 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 28 desk agent tests (3 skip without keys); 7/7 spoken turns on the fork rig (Dec 15) |
+| Pad voice agent (hold MIC: 38 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 39 desk agent tests (4 skip without keys); 7/7 spoken turns on the fork rig (Dec 15) |
 | Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
 
 ### Hold MIC on the pad: one voice agent for everything
 
 Hold MIC (or the knob) and speak. Deepgram Nova-3 hears it, Claude Haiku answers with the desk's tools, and Deepgram
-Aura speaks the answer on the pad. The agent has 33 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
+Aura speaks the answer on the pad. The agent has 38 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
 
 | Say | Tools it uses |
 |---|---|
@@ -70,9 +70,25 @@ Aura speaks the answer on the pad. The agent has 33 tools ([`desk/main/agent-too
 | "Buy the dip on JUP 5%", "Alert me when BTC is above 100k" | `add_rule`, `set_alert` (+ `list_`/`cancel_`) |
 | "Run the momentum bot on SOL", "Hire Momo" | `attach_strategy`, `start_bot`, `stop_bot`, `list_bots`, `hire_strategy`, `strategies` |
 | "Up or down on BTC in 15 minutes?" | `route_trade kind=prediction` (Jupiter Prediction rounds), `pm_markets`, `positions` |
+| "How has XOR been doing?", "What's trending?", "Buy ten dollars of TWO" | `xor_record`, `trending`, `buy_trending` (XOR Live: graded record, CoinGecko trending pools) |
+| "Confirm anything over ten dollars" | `set_confirm_over` (spoken confirm, below) |
+| "Turn it on" (after a backtest) | `turn_on_backtest` |
 
 No tool signs. A trade lands on the pad as a ticket and only a held YES signs it; rules and bots trade inside the
 on-chain grant's caps, and KILL stops all of them.
+
+**Spoken confirm, "turn it on", XOR's record (Dec 15).** A trade the voice agent would send (`propose_trade`,
+`route_trade`, `pad_perp`, `send_to_badge`, `buy_trending`) whose exposure is over the owner's threshold (default $25,
+"confirm anything over ten dollars", kept in the desk settings) is held, not sent: the agent says it back ("That's $50
+of BONK at about $0.00000179. Say yes, or press Confirm on the pad.") and the pad shows a Confirm / Cancel page. A
+spoken yes on the next MIC turn, the desk's YES key or the pad's Confirm runs the held call unchanged; no, NO, Cancel,
+anything else, or 60 s of silence drops it. The pad's own YES signing and the grant limits are untouched behind it
+([`desk/main/voice-confirm.mjs`](desk/main/voice-confirm.mjs)). After a backtest, "turn it on" starts that book
+strategy on the same symbol's candles as a bot inside the grant, or says what it needs. `buy_trending` pins the trending
+token's exact mint and routes a Jupiter spot buy as a pad-signed `route_trade` proposal. Tests:
+`desk/test/voice-confirm.test.mjs`, `desk/test/voice-confirm.http.test.mjs`. Limit: the pad's physical YES key only
+reaches the desk while a trade decision is on screen (firmware), so on the pad the held trade is confirmed by voice or
+the Confirm button (knob).
 
 **Simulated, and labelled so:** the film's pad fills are on a local mainnet fork, and the badge's are on a local
 validator holding copies of the live Jupiter route's mainnet accounts, paid by a throwaway wallet. Both report their fill

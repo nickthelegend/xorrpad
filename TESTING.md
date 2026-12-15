@@ -4,7 +4,7 @@
 |---|---|---|
 | XOR Live agent + badge API (record, trending, strategies, backtest, handoff, sell fills) | `cd apps/xor-live && npm test && npm run test:live` | 9: 7 unit + 2 live against the hosted agent, pass |
 | Desk follows XOR Live → pad | `node --test desk/test/longtail.test.mjs` | 5 / 5 |
-| Desk agent tools (33 tools) | `node --test desk/test/agent.test.mjs desk/test/agent.http.test.mjs desk/test/backtest.test.mjs desk/test/strategy-voice.test.mjs` | 28: 25 pass, 3 skip without keys |
+| Desk agent tools (38 tools) | `node --test desk/test/agent.test.mjs desk/test/agent.http.test.mjs desk/test/backtest.test.mjs desk/test/strategy-voice.test.mjs desk/test/voice-confirm.test.mjs desk/test/voice-confirm.http.test.mjs` | 39: 35 pass, 4 skip without keys (with `XOR_LIVE_URL` set the live XOR record / trending test passes too) |
 | Pad voice agent on the fork rig (`tools/film/voice-pad.sh`) | Deepgram → Claude Haiku → Aura, 7 spoken turns | 7 / 7 answered from tools |
 | Badge server unit | `cd badge/server && bun test test/unit` | 12 / 12 |
 | Badge app end to end on a simulated badge, local validator with mainnet route copies | `cd badge/server && bun run test:sim` | 14 / 14 |

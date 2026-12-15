@@ -39,7 +39,7 @@ XOR Live is one hosted agent, with two pieces of hardware as its hands:
   up on the badge to sign. Installing it from the badge store keeps Solana OS's built-in apps (checked in the
   official Solana OS 2.5.1 emulator: XORR under Apps, every built-in app still in the launcher; see `badge/README.md`).
 
-On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 33 desk tools, Aura out). Ask what XOR is
+On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 38 desk tools, Aura out). Ask what XOR is
 watching, change your trade size, backtest strategies on real history, arm "short SOL below $50", set buy-the-dip
 rules, start strategy bots, take Jupiter Prediction's 15-minute BTC rounds, or just buy. Nothing signs without you: a
 trade is a ticket you hold YES on, or runs inside the on-chain grant you signed on the pad.
