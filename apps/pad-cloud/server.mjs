@@ -14,8 +14,8 @@
  *   GET  /health                 open
  *   POST /v1/voice               raw 16 kHz s16le mono PCM, at most 12 s (384000 bytes)
  *   POST /v1/text                {"text": "..."} (at most 500 characters)
- *   GET  /v1/calls/latest        the strategy calls showing now
- *   GET  /v1/calls/stream        the same as server-sent events ("call" events)
+ *   GET  /v1/calls/latest        PUBLIC: the strategy calls showing now
+ *   GET  /v1/calls/stream        PUBLIC: the same as server-sent events ("call" events), at most 200 viewers
  *   POST /v1/desk/heartbeat      a desk says it is connected (every 15 s)
  *   POST /v1/try                 PUBLIC, no token: {"text"} (300 chars) or raw PCM (8 s); per IP 6/min + 60/day,
  *                                1500/day in all; the same answer as /v1/voice and /v1/text, executes nothing
@@ -200,7 +200,7 @@ if (existsSync(SCANNER_FILE)) {
     log("call scanner started");
   } catch (e) { scanner = null; scannerError = e.message; log("call scanner failed to start:", e.message); }
 }
-const NO_SCANNER = "Setup required: call scanner not deployed";
+const NO_SCANNER = "Setup required: call scanner not deployed", MAX_STREAMS = Number(env.XORR_BRAIN_MAX_STREAMS || 200);
 
 // ---------- HTTP ----------
 const json = (res, code, body, extra = {}) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store", ...extra }); res.end(JSON.stringify(body)); };
@@ -240,15 +240,11 @@ export const server = http.createServer(async (req, res) => {
     if (!p.startsWith("/v1/")) return (req.method === "GET" || req.method === "HEAD") ? serveStatic(req, res, p) : json(res, 404, { error: "not found" });
     if (p === "/v1/stats" && req.method === "GET") return json(res, 200, statsBody());
     if (p === "/v1/try" && req.method === "POST") return await tryTurn(req, res, started);
-    if (!TOKENS.length) return json(res, 503, { error: "Setup required: XORR_BRAIN_TOKENS" });
-    const who = tokenIndex(req.headers.authorization);
-    if (who < 0) return json(res, 401, { error: "Bearer token required" });
-    const tokenKey = createHash("sha256").update(TOKENS[who]).digest("hex").slice(0, 16);
-
-    if (p === "/v1/desk/heartbeat" && req.method === "POST") { req.resume(); desks.set(tokenKey, Date.now()); return json(res, 200, { ok: true, desks: liveDesks(), everyS: 15 }); }
+    // The strategy-call feed is public market data (read-only, CoinGecko-derived): the public page shows it too.
     if (p === "/v1/calls/latest" && req.method === "GET") return scanner ? json(res, 200, { calls: latestCalls(), attribution: ATTRIBUTION }) : json(res, 503, { error: NO_SCANNER });
     if (p === "/v1/calls/stream" && req.method === "GET") {
       if (!scanner) return json(res, 503, { error: NO_SCANNER });
+      if (streams.size >= MAX_STREAMS) { req.resume(); return json(res, 503, { error: "Too many live viewers right now; GET /v1/calls/latest still works" }, { "retry-after": "30" }); }
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
       for (const c of latestCalls()) sse(res, "call", { ...c, attribution: ATTRIBUTION });
       streams.add(res);
@@ -256,6 +252,12 @@ export const server = http.createServer(async (req, res) => {
       req.on("close", () => { clearInterval(ping); streams.delete(res); });
       return;
     }
+    if (!TOKENS.length) return json(res, 503, { error: "Setup required: XORR_BRAIN_TOKENS" });
+    const who = tokenIndex(req.headers.authorization);
+    if (who < 0) return json(res, 401, { error: "Bearer token required" });
+    const tokenKey = createHash("sha256").update(TOKENS[who]).digest("hex").slice(0, 16);
+
+    if (p === "/v1/desk/heartbeat" && req.method === "POST") { req.resume(); desks.set(tokenKey, Date.now()); return json(res, 200, { ok: true, desks: liveDesks(), everyS: 15 }); }
     if (req.method !== "POST" || (p !== "/v1/voice" && p !== "/v1/text")) return json(res, 404, { error: "not found" });
 
     const wait = limiter.take(tokenKey);

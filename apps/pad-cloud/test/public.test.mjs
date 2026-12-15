@@ -31,6 +31,9 @@ test("public page, stats, heartbeat and /v1/try limits", {timeout: 60000}, async
     assert.deepEqual(s.turnsToday, {voice: 0, text: 0, total: 0, public: 0}); assert.equal(s.desks, 0); assert.equal(s.attribution, "Data by CoinGecko");
     assert.deepEqual(s.medianMs, {stt: null, llm: null, ask: null, total: null, turns: 0});
 
+    // The call feed is public market data; a 200 carries the CoinGecko attribution.
+    r = await fetch(base + "/v1/calls/latest"); assert.notEqual(r.status, 401);
+    if (r.status === 200) assert.equal((await r.json()).attribution, "Data by CoinGecko"); else await r.body?.cancel();
     // Heartbeat: token only; then the desk counts.
     assert.equal((await fetch(base + "/v1/desk/heartbeat", {method: "POST"})).status, 401);
     r = await fetch(base + "/v1/desk/heartbeat", {method: "POST", headers: {authorization: "Bearer " + TOKEN}});
