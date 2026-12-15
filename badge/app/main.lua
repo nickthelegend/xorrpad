@@ -474,9 +474,17 @@ local function xor_fill()
     o.why:text(wrap("Taken on the " .. tostring(pos.via) .. ", tx " .. tostring(pos.sig) .. ". XOR grades it live from CoinGecko trades.", 38, 3))
     o.why:color(C.dim)
   else
-    o.title:text(d.state == "scanning" and "Scanning" or "No call yet"); o.title:color(C.dim)
-    o.right:text("")
-    o.why:text(wrap(d.note, 38, 3)); o.why:color(C.dim)
+    -- No call open: XOR's latest decision is the signal (a pass, with its reason from the live numbers).
+    local last = obj(d.last)
+    if last and last.why and last.why ~= "" then
+      o.title:text(last.sym and ((last.k == "call" and "CALLED " or "PASSED ") .. tostring(last.sym):sub(1, 10)) or (last.k == "call" and "XOR called" or "XOR passed")); o.title:color(last.k == "call" and C.green or C.lav)
+      o.right:text(secs(last.age) .. " ago"); o.right:color(C.dim)
+      o.why:text(wrap(last.why, 38, 3)); o.why:color(C.text)
+    else
+      o.title:text(d.state == "scanning" and "Scanning" or "No call yet"); o.title:color(C.dim)
+      o.right:text("")
+      o.why:text(wrap(d.note, 38, 3)); o.why:color(C.dim)
+    end
   end
   local f = obj(d.flow)
   if f then

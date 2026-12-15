@@ -259,6 +259,9 @@ export class XorLive {
       tape: (tp?.trades || []).slice(0, 8).map(t => ({ s: t.s, usd: kusd(t.usd), age: Math.round((now - t.t) / 1000), who: t.who.slice(0, 4) })),
       flow: f ? { b: f.buys, s: f.sells, busd: kusd(f.buyUsd), susd: kusd(f.sellUsd), chg: pct(f.changePct) } : null,
       pos: pos ? { sym: pos.symbol, usd: pos.usd, pnl: pct(pos.pnlPct), via: pos.via, sig: pos.signature } : null,
+      // XOR's latest decision (pass or call) with its reason: the badge shows it while no call is open.
+      last: (() => { const r = this.agentLog.find(x => x.outcome && (x.outcome.pass || x.outcome.call)); if (!r) return null;
+        const o = r.outcome; return { k: o.call ? "call" : "pass", sym: o.symbol || null, why: String(o.reason || "").slice(0, 110), age: Math.round((now - Date.parse(r.at)) / 1000) }; })(),
       src: "Data by CoinGecko" };
   }
 

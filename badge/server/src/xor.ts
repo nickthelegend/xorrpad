@@ -69,6 +69,9 @@ export async function xorBadgeView(base: string) {
     pos: p && typeof p === 'object'
       ? { sym: str(p.sym, 12), usd: int(p.usd), pnl: str(p.pnl, 10), via: str(p.via, 6), sig: str(p.sig, 12) }
       : null,
+    last: b?.last && typeof b.last === 'object'
+      ? { k: b.last.k === 'call' ? 'call' : 'pass', sym: str(b.last.sym, 12), why: str(b.last.why, 110) ?? '', age: int(b.last.age) }
+      : null,
     src: str(b?.src, 24) ?? 'Data by CoinGecko',
   };
 }

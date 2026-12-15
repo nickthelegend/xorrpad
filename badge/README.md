@@ -149,7 +149,7 @@ The tests sign badge requests with a local test key, so they don't exercise the 
 1. **Solana OS 2.1 or later** is needed for `crypto`/`solana`, the 6 MB heap and the faster screen. Update in Settings > Software update, or with the site's flasher (`/stock`, USB-C).
 2. **Wi-Fi on, and the badge claimed** to your account (My Badge shows a claim code).
 3. **Sign in** at [solana.com/breakpoint/badge](https://solana.com/breakpoint/badge) and **link X** at `/profile`. Test runs of `http` and `rpc` need it.
-4. Open **`/apps/submit`** and drop in the `app/` folder (or `dist/xorr-badge-app.zip`). Click **Run on badge**, with the badge on a USB-C data cable in desktop Chrome. That starts a 12-hour test run with the app's permissions and host.
+4. Open **`/apps/submit`** and drop in the `app/` folder (or `dist/xorr-badge-app.zip`, built by `zsh tools/pack.sh`). Click **Run on badge**, with the badge on a USB-C data cable in desktop Chrome. That starts a 12-hour test run with the app's permissions and host.
 5. While a test run is active, `tools/load.py` re-sends changed files over USB from the Mac:
    ```bash
    tools/.venv/bin/python tools/load.py --shot shots/
