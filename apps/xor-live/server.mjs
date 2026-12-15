@@ -6,7 +6,8 @@
  *   ANTHROPIC_API_KEY                        Claude for the agent (XORR_AGENT_MODEL, default claude-haiku-5-5)
  *   DEEPGRAM_API_KEY                         Aura voice for calls and answers, Nova-3 for spoken questions
  *   XOR_ADMIN_TOKEN, XOR_FILL_TOKEN          bearer for POST /api/look and POST /api/fills
- *   SCAN_EVERY_S (300) · XOR_USD (5) · SOLANA_READ_RPC · PORT (8080) · DATA_DIR
+ *   XOR_FILL_TOKEN also guards POST /api/handoff (the pad asking the badge to sign a trade)
+ *   SCAN_EVERY_S (300) · XOR_USD (5) · SOLANA_READ_RPC · PORT (8080) · DATA_DIR · XORR_USER_DATA (backtest history cache)
  * Routes: docs/xor-live/CONTRACT.md. */
 import http from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -15,6 +16,9 @@ import { fileURLToPath } from "node:url";
 import { timingSafeEqual } from "node:crypto";
 import { LLM } from "../../desk/main/llm.mjs";
 import { XorLive, publicCall } from "./agent.mjs";
+import { orient } from "../../desk/main/longtail/scout.mjs";
+import { Handoffs } from "./handoff.mjs";
+import { Backtests, STRATEGIES } from "./backtests.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env, PORT = Number(env.PORT || 8080), SCAN_EVERY = Number(env.SCAN_EVERY_S || 300) * 1000;
@@ -94,6 +98,28 @@ setInterval(() => {
   for (const c of xor.calls) if (c.state === "open" && Date.parse(c.expiresAt) <= Date.now()) { c.state = "expired"; publish("call", publicCall(c)); }
 }, 5000).unref();
 
+// ---------- grading, handoffs, trending, backtests ----------
+const gradeNow = () => xor.gradeCalls().catch(e => log("grade", e.message));
+setInterval(gradeNow, 60_000).unref(); setTimeout(gradeNow, 20_000).unref();
+const handoffs = new Handoffs();
+const backtests = new Backtests({ log });
+/** CoinGecko's trending Solana pools as tradeable tokens: the side that is not SOL or USDC. */
+async function trending() {
+  const { pools, source } = await xor.cg.trendingPools();
+  const seen = new Set(), out = [];
+  for (const p of pools) {
+    const o = orient(p);
+    if (!o || seen.has(o.mint)) continue;
+    seen.add(o.mint);
+    const base = o.mint === p.baseMint;
+    out.push({ sym: String(o.symbol || "?").replace(/^\$/, "").slice(0, 12), name: p.name, mint: o.mint, priceUsd: o.priceUsd,
+      change24h: base ? p.changePct.h24 : null,     // CoinGecko's 24 h change is the pool's base token; for a quote-side token it isn't ours
+      volume24h: p.volumeUsd.h24 === null ? null : Math.round(p.volumeUsd.h24), liquidityUsd: p.liquidityUsd === null ? null : Math.round(p.liquidityUsd), pool: p.address });
+    if (out.length === 10) break;
+  }
+  return { at: source?.fetchedAt || new Date().toISOString(), source: "Data by CoinGecko (on-chain trending pools, Solana, 1 h)", pools: out };
+}
+
 // ---------- Deepgram ----------
 const voiceCache = new Map();
 async function aura(text) {
@@ -129,7 +155,25 @@ http.createServer(async (req, res) => {
     if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization", "access-control-allow-methods": "GET, POST" }); return res.end(); }
     if (p === "/api/health") return json(res, 200, { ok: true, plan: xor.cg.cfg.plan, stream: stream.status(), scanAt: xor.scan?.at ?? null, scanError: lastScanError, scanning: !!scanning,
       keys: { coingecko: !!env.COINGECKO_API_KEY, anthropic: !!env.ANTHROPIC_API_KEY, deepgram: !!env.DEEPGRAM_API_KEY }, coingeckoCalls: xor.cg.calls });
-    if (p === "/api/badge") return json(res, 200, xor.badge());
+    if (p === "/api/badge") return json(res, 200, { ...xor.badge(), record: xor.record(), handoff: handoffs.current() });
+    if (p === "/api/trending") {
+      try { return json(res, 200, await trending()); } catch (e) { return json(res, 502, { error: `CoinGecko trending pools: ${e.message}` }); }
+    }
+    if (p === "/api/strategies") return json(res, 200, { strategies: STRATEGIES });
+    if (p === "/api/backtest" && req.method === "POST") {
+      let body; try { body = JSON.parse((await readBody(req, 2000)).toString() || "{}"); } catch { return json(res, 400, { error: "need a JSON body" }); }
+      try { return json(res, 200, await backtests.run(body)); }
+      catch (e) { return json(res, e.code === 504 ? 504 : /^(symbol|strategy|days|unknown field|need a JSON)/.test(e.message) ? 400 : 502, { error: e.message }); }
+    }
+    if (p === "/api/handoff" && req.method === "POST") {
+      if (!bearer(req, "XOR_FILL_TOKEN")) return json(res, 401, { error: "XOR_FILL_TOKEN required" });
+      let body; try { body = JSON.parse((await readBody(req, 2000)).toString() || "{}"); } catch { return json(res, 400, { error: "need a JSON body" }); }
+      try { const h = handoffs.add(body); log(`handoff ${h.id}: ${h.side} $${h.usd} ${h.sym}`); return json(res, 200, { id: h.id }); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
+    if (/^\/api\/handoff\/[0-9a-f]{8}\/done$/.test(p) && req.method === "POST") {
+      if (!bearer(req, "XOR_FILL_TOKEN")) return json(res, 401, { error: "XOR_FILL_TOKEN required" });
+      return handoffs.done(p.split("/")[3]) ? json(res, 200, { ok: true }) : json(res, 404, { error: "unknown handoff" });
+    }
     if (p === "/api/live") return json(res, 200, { ...xor.state(), stream: stream.status(), scanning: !!scanning, scanError: lastScanError, nextScanInSeconds: xor.scan ? Math.max(0, Math.round((Date.parse(xor.scan.at) + SCAN_EVERY - Date.now()) / 1000)) : null });
     if (p.startsWith("/api/call/")) {
       const c = xor.calls.find(x => x.id === p.slice(10));
@@ -154,7 +198,8 @@ http.createServer(async (req, res) => {
       if (!bearer(req, "XOR_FILL_TOKEN")) return json(res, 401, { error: "XOR_FILL_TOKEN required" });
       const b = JSON.parse((await readBody(req)).toString() || "{}");
       if (!b.callId || !["badge", "pad"].includes(b.via) || !["mainnet", "fork", "sim"].includes(b.network) || !b.signature) return json(res, 400, { error: "need callId, via (badge|pad), network (mainnet|fork|sim), signature" });
-      return json(res, 200, xor.fill(b));
+      if (b.side !== undefined && !["buy", "sell"].includes(b.side)) return json(res, 400, { error: "side must be buy or sell (default buy)" });
+      try { return json(res, 200, xor.fill(b)); } catch (e) { return json(res, 400, { error: e.message }); }
     }
     if (p === "/api/ask" && req.method === "POST") {
       if (!askAllowed()) return json(res, 429, { error: "XOR is answering others; ask again in a minute" });

@@ -19,6 +19,9 @@ import { plainSpeech, speechProblems, sayUsd } from "../../desk/main/spoken.mjs"
 import { randomBytes } from "node:crypto";
 
 const round = (v, d = 2) => (Number.isFinite(v) ? Number(v.toFixed(d)) : null);
+/** Calls are graded GRADE_MIN minutes after they are made; a move inside ±1% is flat. */
+export const GRADE_MIN = 30;
+export const result = p => (p >= 1 ? "win" : p <= -1 ? "loss" : "flat");
 export const kusd = v => !Number.isFinite(v) ? "?" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}k` : v < 10 ? v.toFixed(2) : `${Math.round(v)}`; // dust trades show cents, not "$0"
 const pct = v => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` : "?");
 
@@ -232,9 +235,11 @@ export class XorLive {
       .then(r => ({ answer: plainSpeech(r.text).slice(0, 400), steps: r.steps, model: r.model }));
   }
 
-  fill({ callId, via, network, signature, outAmount = null, usd = null }) {
+  fill({ callId, via, network, signature, outAmount = null, usd = null, side = "buy" }) {
     const c = this.calls.find(x => x.id === callId);
     if (!c) throw new Error("unknown call");
+    if (side === "sell") return this.#close(c, { via, network, signature, usd });
+    if (side !== "buy") throw new Error("side must be buy or sell");
     const p = this.pools.get(c.cgPool), entryPx = p?.trades.find(t => t.px > 0)?.px || c.priceUsd;
     const pos = { id: `${callId}-${via}`, callId, symbol: c.symbol, cgPool: c.cgPool, mint: c.mint, usd: Number(usd) || c.usd, via, network, signature, outAmount,
       at: new Date().toISOString(), entryPx, nowPx: entryPx, pnlPct: 0, open: true };
@@ -242,6 +247,59 @@ export class XorLive {
     c.state = "filled"; c.filledVia = via; c.signature = signature;
     this.publish("fill", pos); this.publish("call", publicCall(c));
     return pos;
+  }
+
+  /** A sell fill closes the call's open position (the one taken through the same hardware first). Realized pnl comes from
+   * the dollars the sell returned against the dollars the buy paid; without `usd` it is the last live price on the pool. */
+  #close(c, { via, network, signature, usd }) {
+    const open = this.positions.filter(x => x.callId === c.id && x.open);
+    const pos = open.find(x => x.via === via) || open[0];
+    if (!pos) throw new Error("no open position on this call to close");
+    const out = Number(usd);
+    Object.assign(pos, { open: false, closedAt: new Date().toISOString(), exitVia: via, exitNetwork: network, exitSignature: signature,
+      exitUsd: Number.isFinite(out) && out > 0 ? out : null,
+      realizedPct: Number.isFinite(out) && out > 0 ? round((out / pos.usd - 1) * 100, 2) : pos.pnlPct,
+      realizedFrom: Number.isFinite(out) && out > 0 ? "the sell's dollars against the buy's" : "the last live price on the pool (the sell reported no dollars)" });
+    this.publish("fill", pos);
+    return pos;
+  }
+
+  /** Grade each call 30 minutes after it was made: the token's price change over those 30 minutes from CoinGecko's
+   * on-chain minute candles (entry = the minute the call was made, exit = the minute 30 minutes later). Every call is graded,
+   * taken or not, so the record is XOR's judgement and not the owner's timing. A few calls per run, newest first. */
+  async gradeCalls(now = Date.now(), max = 3) {
+    const due = this.calls.filter(c => !c.grade && c.cgPool && c.mint && Date.parse(c.at) + (GRADE_MIN + 1) * 60_000 <= now).slice(0, max);
+    for (const c of due) {
+      const at = Math.floor(Date.parse(c.at) / 1000), end = at + GRADE_MIN * 60;
+      try {
+        const r = await this.cg.get(`/onchain/networks/solana/pools/${c.cgPool}/ohlcv/minute`, { aggregate: 1, limit: GRADE_MIN + 10, before_timestamp: end + 60, currency: "usd", token: c.mint },
+          { ttl: 3_600_000, tag: "call grade OHLCV" });
+        const k = (r.json.data?.attributes?.ohlcv_list || []).map(([t, o, h, l, cl]) => ({ t, o, c: cl })).sort((a, b) => a.t - b.t).filter(x => x.t <= end);
+        const entry = k.filter(x => x.t <= at).at(-1)?.c ?? k.find(x => x.t > at)?.o, exit = k.at(-1)?.c;
+        if (!(entry > 0) || !(exit > 0) || k.at(-1).t < at) { c.grade = { error: "no trades in the 30 minutes after the call", tries: (c.grade?.tries || 0) + 1 }; continue; }
+        const pnlPct = round((exit / entry - 1) * 100, 2);
+        c.grade = { entryPx: entry, exitPx: exit, pnlPct, minutes: GRADE_MIN, result: result(pnlPct), source: r.source?.provider || "CoinGecko API" };
+      } catch (e) { this.log(`grade ${c.id}: ${e.message}`); break; }   // CoinGecko down: try again next run
+      this.publish("call", publicCall(c));
+    }
+    return due.length;
+  }
+
+  /** XOR's record for the badge. One row per call, newest first: a closed position's realized pnl when the call was taken
+   * and sold, else the call's 30-minute grade, else "open". pnlPct is the AVERAGE of the finished rows' pnl, in percent. */
+  record(now = Date.now()) {
+    const rows = [];
+    for (const c of this.calls) {
+      const pos = this.positions.find(p => p.callId === c.id && !p.open && Number.isFinite(p.realizedPct));
+      const ago = Math.max(0, Math.round((now - Date.parse(c.at)) / 1000));
+      if (pos) rows.push({ sym: c.symbol, result: result(pos.realizedPct), pnlPct: pos.realizedPct, ago });
+      else if (Number.isFinite(c.grade?.pnlPct)) rows.push({ sym: c.symbol, result: c.grade.result, pnlPct: c.grade.pnlPct, ago });
+      else if (!c.grade) { const live = this.positions.find(p => p.callId === c.id && p.open); rows.push({ sym: c.symbol, result: "open", pnlPct: live ? live.pnlPct : null, ago }); }
+      // a call with no trades to grade it on is left out, not counted as flat
+    }
+    const done = rows.filter(r => r.result !== "open");
+    return { n: done.length, wins: done.filter(r => r.result === "win").length, losses: done.filter(r => r.result === "loss").length,
+      pnlPct: done.length ? round(done.reduce((s, r) => s + r.pnlPct, 0) / done.length, 2) : null, last: rows.slice(0, 5) };
   }
 
   /** The badge's view: small, 32-bit-safe numbers, strings for prices. */
@@ -258,7 +316,7 @@ export class XorLive {
       tapeSym: tp?.sym || null,
       tape: (tp?.trades || []).slice(0, 8).map(t => ({ s: t.s, usd: kusd(t.usd), age: Math.round((now - t.t) / 1000), who: t.who.slice(0, 4) })),
       flow: f ? { b: f.buys, s: f.sells, busd: kusd(f.buyUsd), susd: kusd(f.sellUsd), chg: pct(f.changePct) } : null,
-      pos: pos ? { sym: pos.symbol, usd: pos.usd, pnl: pct(pos.pnlPct), via: pos.via, sig: pos.signature } : null,
+      pos: pos ? { sym: pos.symbol, usd: pos.usd, pnl: pct(pos.pnlPct), via: pos.via, sig: pos.signature, mint: pos.mint, callId: pos.callId } : null,
       // XOR's latest decision (pass or call) with its reason: the badge shows it while no call is open.
       last: (() => { const r = this.agentLog.find(x => x.outcome && (x.outcome.pass || x.outcome.call)); if (!r) return null;
         const o = r.outcome; const sym = o.symbol || [...this.pools.values()].map(p => p.sym).find(t => t && String(o.reason || "").includes(t)) || null;

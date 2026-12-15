@@ -11,8 +11,8 @@ services:
     image: hk-xor-live:latest
     container_name: xor-live
     restart: unless-stopped
-    mem_limit: 256m
-    memswap_limit: 320m
+    mem_limit: 512m        # the backtest engine loads Solana SDKs on first use (~150 MB)
+    memswap_limit: 640m
     cpus: 0.5
     env_file:
       - path: .env
