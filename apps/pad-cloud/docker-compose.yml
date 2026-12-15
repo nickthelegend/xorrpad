@@ -12,6 +12,8 @@ services:
     mem_limit: 384m
     memswap_limit: 512m
     cpus: 0.5
+    volumes:
+      - xorrpad-brain-data:/data   # call history (brain/calls.json) survives restarts
     env_file:
       - path: .env
         required: false
@@ -27,6 +29,8 @@ services:
       - traefik.http.routers.hk-xorrpad-brain.middlewares=hk-xorrpad-brain-sse
       - traefik.http.middlewares.hk-xorrpad-brain-sse.headers.customresponseheaders.X-Accel-Buffering=no
       - traefik.http.services.hk-xorrpad-brain.loadbalancer.server.port=8080
+volumes:
+  xorrpad-brain-data:
 networks:
   coolify:
     external: true

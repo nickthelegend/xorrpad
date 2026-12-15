@@ -14,7 +14,7 @@
  *   GET  /health                 open
  *   POST /v1/voice               raw 16 kHz s16le mono PCM, at most 12 s (384000 bytes)
  *   POST /v1/text                {"text": "..."} (at most 500 characters)
- *   GET  /v1/calls/latest        PUBLIC: the strategy calls showing now
+ *   GET  /v1/calls/latest        PUBLIC: the last 20 calls, newest first, each with expired true/false (open = how many are live)
  *   GET  /v1/calls/stream        PUBLIC: the same as server-sent events ("call" events), at most 200 viewers
  *   POST /v1/desk/heartbeat      a desk says it is connected (every 15 s)
  *   POST /v1/try                 PUBLIC, no token: {"text"} (300 chars) or raw PCM (8 s); per IP 6/min + 60/day,
@@ -26,8 +26,9 @@
  * No CORS headers anywhere: browsers only reach it same-origin; /v1/try refuses a foreign Origin. */
 import http from "node:http";
 import { existsSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile, mkdir, rename } from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { createHash, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
@@ -192,10 +193,26 @@ let scanner = null, scannerError = null;
 const streams = new Set();
 const sse = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 const latestCalls = () => { const x = scanner.latest(); return Array.isArray(x) ? x : x ? [x] : []; };
+// The last 20 calls, newest first, kept on the data volume (XORR_BRAIN_DATA, /data in the image) across restarts.
+// Calls last ~90 s, so the page shows recent ones marked expired; pads and badges act only on unexpired ones.
+const DATA = env.XORR_BRAIN_DATA || path.join(os.tmpdir(), "xorrpad-brain"), HISTORY_FILE = path.join(DATA, "calls.json");
+let history = [];
+try { history = JSON.parse(await readFile(HISTORY_FILE, "utf8")).filter(c => c?.id && c.expiresAt).slice(0, 20); } catch { history = []; }
+let saving = Promise.resolve();
+function remember(call) {
+  history = [call, ...history.filter(c => c.id !== call.id)].slice(0, 20);
+  const snapshot = JSON.stringify(history);
+  saving = saving.then(async () => { await mkdir(DATA, { recursive: true }); await writeFile(HISTORY_FILE + ".tmp", snapshot); await rename(HISTORY_FILE + ".tmp", HISTORY_FILE); })
+    .catch(e => log("call history not saved:", e.message));
+}
+const recentCalls = (now = Date.now()) => {
+  for (const c of latestCalls()) if (!history.some(h => h.id === c.id)) remember(c);
+  return history.map(c => ({ ...c, expired: !(Date.parse(c.expiresAt) > now) }));
+};
 if (existsSync(SCANNER_FILE)) {
   try {
     const { CallScanner } = await import(SCANNER_FILE.href);
-    scanner = new CallScanner({ coingeckoKey: env.COINGECKO_API_KEY || "", log, emit: call => { rollDay(); stats.calls++; for (const res of streams) sse(res, "call", { ...call, attribution: ATTRIBUTION }); } });
+    scanner = new CallScanner({ coingeckoKey: env.COINGECKO_API_KEY || "", log, emit: call => { rollDay(); stats.calls++; remember(call); for (const res of streams) sse(res, "call", { ...call, attribution: ATTRIBUTION }); } });
     Promise.resolve(scanner.start()).catch(e => { scannerError = e.message; log("call scanner stopped:", e.message); });
     log("call scanner started");
   } catch (e) { scanner = null; scannerError = e.message; log("call scanner failed to start:", e.message); }
@@ -241,7 +258,7 @@ export const server = http.createServer(async (req, res) => {
     if (p === "/v1/stats" && req.method === "GET") return json(res, 200, statsBody());
     if (p === "/v1/try" && req.method === "POST") return await tryTurn(req, res, started);
     // The strategy-call feed is public market data (read-only, CoinGecko-derived): the public page shows it too.
-    if (p === "/v1/calls/latest" && req.method === "GET") return scanner ? json(res, 200, { calls: latestCalls(), attribution: ATTRIBUTION }) : json(res, 503, { error: NO_SCANNER });
+    if (p === "/v1/calls/latest" && req.method === "GET") return scanner ? json(res, 200, (() => { const calls = recentCalls(); return { calls, open: calls.filter(c => !c.expired).length, attribution: ATTRIBUTION }; })()) : json(res, 503, { error: NO_SCANNER });
     if (p === "/v1/calls/stream" && req.method === "GET") {
       if (!scanner) return json(res, 503, { error: NO_SCANNER });
       if (streams.size >= MAX_STREAMS) { req.resume(); return json(res, 503, { error: "Too many live viewers right now; GET /v1/calls/latest still works" }, { "retry-after": "30" }); }

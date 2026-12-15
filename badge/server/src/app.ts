@@ -232,7 +232,8 @@ export function createApp(opts: AppOptions) {
         const body: any = await res.json();
         const now = Date.now(), txt = (v: unknown, n: number) => String(v ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, n);
         const secs = (v: unknown) => { const t = Date.parse(String(v ?? '')); return Number.isFinite(t) ? Math.round((t - now) / 1000) : null; };
-        const calls = (Array.isArray(body?.calls) ? body.calls : []).filter((c: any) => typeof c?.asset === 'string').slice(0, 8);
+        // The brain's list carries recent history marked expired; the badge only shows calls still open.
+        const calls = (Array.isArray(body?.calls) ? body.calls : []).filter((c: any) => typeof c?.asset === 'string' && c.expired !== true && Date.parse(String(c.expiresAt ?? '')) > now).slice(0, 8);
         return json({
           src: 'Data by CoinGecko',
           r: calls.map((c: any) => ({
