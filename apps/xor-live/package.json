@@ -1,0 +1,9 @@
+{
+  "name": "xor-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "XOR Live: the hosted XOR agent for the xorrpad and the Breakpoint badge (CoinGecko REST + WebSocket, Claude, Deepgram).",
+  "license": "MIT",
+  "scripts": { "start": "./run-local.sh", "test": "node --test test/agent.test.mjs", "test:live": "XOR_LIVE_URL=${XOR_LIVE_URL:-http://127.0.0.1:8790} node --test test/agent.test.mjs" }
+}

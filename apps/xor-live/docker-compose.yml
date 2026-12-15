@@ -1,0 +1,40 @@
+# XOR Live on the hackathon VPS, behind Coolify's Traefik (network "coolify"). The badge server reaches it as http://xor-live:8080.
+# Redeploy: cd /opt/hk/xorrpad-longtail && git pull --ff-only && docker compose -f apps/xor-live/docker-compose.yml up -d --build
+# .env beside this file (mode 600, never committed): COINGECKO_API_KEY (Analyst), ANTHROPIC_API_KEY, DEEPGRAM_API_KEY,
+# XOR_ADMIN_TOKEN, XOR_FILL_TOKEN, SOLANA_READ_RPC.
+# Budget: a scan is ~25 CoinGecko calls every SCAN_EVERY_S (300 s) -> ~7k calls a day on the Analyst plan (500k a month).
+services:
+  xor-live:
+    build:
+      context: ../..
+      dockerfile: apps/xor-live/Dockerfile
+    image: hk-xor-live:latest
+    container_name: xor-live
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 320m
+    cpus: 0.5
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SCAN_EVERY_S: "300"
+      XOR_USD: "5"
+    volumes: [xor-live-data:/data]
+    networks:
+      coolify:
+        aliases: [xor-live]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.hk-xor-live.rule=Host(`xor-live.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-xor-live.entrypoints=https
+      - traefik.http.routers.hk-xor-live.tls=true
+      - traefik.http.routers.hk-xor-live.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-xor-live.middlewares=hk-xor-live-sse
+      - traefik.http.middlewares.hk-xor-live-sse.headers.customresponseheaders.X-Accel-Buffering=no
+      - traefik.http.services.hk-xor-live.loadbalancer.server.port=8080
+volumes:
+  xor-live-data:
+networks:
+  coolify:
+    external: true
