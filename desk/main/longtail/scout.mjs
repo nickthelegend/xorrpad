@@ -80,6 +80,17 @@ export function candleRead(candles) {
     spark: candles.map(c => c.c) };
 }
 
+/** The deep read's checks on the hourly candles. "Not a vertical run" is checked again here: the pool's own 24 h
+ * figure can lag far behind the candles (a 6.7 h old pool showed +249% while its candles said +792%), and for a pool
+ * younger than a day the candles' first open is its launch, so this covers its whole life. */
+export function candleChecks(c, rules = DEFAULT_RULES) {
+  return [
+    check("off the 24 h high", !!c && c.fromHighPct <= -rules.pullbackPct, c?.fromHighPct, `≤ -${rules.pullbackPct}% from the high`),
+    check("6 h trend up", !!c && c.change6hPct > 0, c?.change6hPct, "> 0%"),
+    check(`not a vertical run (${c && c.hours < 24 ? `candles, ${c.hours} h` : "candles, 24 h"})`, !!c && c.change24hPct !== null && c.change24hPct <= rules.maxChange24hPct, c?.change24hPct, `≤ +${rules.maxChange24hPct}%`),
+  ];
+}
+
 export class Scout {
   constructor({ cg = new CoinGecko(), rules = DEFAULT_RULES, readRpc = process.env.XORR_MAINNET_READ_RPC || process.env.XORR_MAINNET_RPC || "https://api.mainnet-beta.solana.com",
     tradeRpc = () => process.env.SOLANA_RPC, onStep = () => {} } = {}) {
@@ -129,8 +140,7 @@ export class Scout {
         log("coingecko.pool_ohlcv", { pool: s.pool.address, token: s.token.symbol });
         const { candles } = await this.cg.ohlcv(s.pool.address, { timeframe: "hour", limit: 24 });
         d.candles = candleRead(candles);
-        d.checks.push(check("off the 24 h high", d.candles && d.candles.fromHighPct <= -this.rules.pullbackPct, d.candles?.fromHighPct, `≤ -${this.rules.pullbackPct}% from the high`));
-        d.checks.push(check("6 h trend up", d.candles && d.candles.change6hPct > 0, d.candles?.change6hPct, "> 0%"));
+        d.checks.push(...candleChecks(d.candles, this.rules));
       } catch (e) { d.checks.push(/^Setup required/.test(e.message) ? unchecked("CoinGecko hourly candles", "pool OHLCV needs COINGECKO_API_KEY (Demo or Analyst)") : check("CoinGecko hourly candles", false, e.message.slice(0, 80), "candles")); }
       try {
         log("coingecko.token_info", { mint: s.token.mint });
