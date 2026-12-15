@@ -70,6 +70,7 @@ How XOR decides, end to end:
 | XOR Live (agent, WebSocket, Deepgram, page) | [`apps/xor-live`](apps/xor-live), contract [`docs/xor-live/CONTRACT.md`](docs/xor-live/CONTRACT.md) | 3 unit + 1 live against the hosted agent (`npm test`, `npm run test:live`) |
 | Desk follows XOR Live → pad | [`desk/main/longtail/xorlive.mjs`](desk/main/longtail/xorlive.mjs), `LongTail.adopt` | `desk/test/longtail.test.mjs` 5/5 |
 | Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; the XOR sim suite (`test/sim/xor.fork.test.ts`) runs when XOR has an open call |
+| Pad voice agent (hold MIC: 32 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 29/29 desk agent tests; 7/7 spoken turns on the fork rig (Dec 15) |
 | Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
 
 ### Hold MIC on the pad: one voice agent for everything

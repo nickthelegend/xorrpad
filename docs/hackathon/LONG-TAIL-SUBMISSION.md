@@ -29,8 +29,15 @@ you, trade by trade, and says no to almost all of them.
 XOR Live is one hosted agent, with two pieces of hardware as its hands:
 - the xorrpad, a 14-key Solana trading pad: XOR's call is spoken aloud and lands on the pad; hold YES and it fills
   through Jupiter v6 on the exact pool;
-- the Breakpoint 2026 badge: its first tab shows XOR's call, the live trade tape and the last minute's buyers vs sellers,
-  with the LEDs pulsing; SELECT shows a Solana Pay QR and your own wallet signs.
+- the Breakpoint 2026 badge: its first tab is XOR's signal, a call or its latest pass with the reason, plus the live
+  trade tape and the last minute's buyers vs sellers, with the LEDs pulsing. SELECT takes a call: a Solana Pay QR, and
+  your own wallet signs. The badge app's other tabs still trade too (xStocks, crypto, memes, alerts, wallet, trades),
+  and installing it from the badge store keeps Solana OS's built-in apps.
+
+On the pad, hold MIC and talk to the agent (Deepgram Nova-3 in, Claude with 32 desk tools, Aura out). Ask what XOR is
+watching, change your trade size, backtest strategies on real history, arm "short SOL below $50", set buy-the-dip
+rules, start strategy bots, take Jupiter Prediction's 15-minute BTC rounds, or just buy. Nothing signs without you: a
+trade is a ticket you hold YES on, or runs inside the on-chain grant you signed on the pad.
 
 How it decides:
 1. Scan with CoinGecko's REST API every 5 minutes: trending and new Solana pools, a numbers-only screen (liquidity,
@@ -95,6 +102,8 @@ appears on the live page, on the badge's XOR tab and in the desk's Long tail tab
 | `desk/test/longtail.test.mjs` | 5/5 |
 | `badge/server` unit | 12/12 |
 | `badge/server` simulated badge trading on a local copy of mainnet | 14/14 |
+| `desk` agent tools (`agent.test.mjs`, `agent.http.test.mjs`, `backtest.test.mjs`, `strategy-voice.test.mjs`) | 29/29 |
+| Pad voice agent, live on the fork rig (`tools/film/voice-pad.sh`): 7 spoken turns via Deepgram → Claude Haiku → Aura | 7/7 answered from tools: size set, XOR Live read, month backtest (15 trades), SOL short trigger armed, BTC 15-min round routed (refused: pad wallet has no mainnet USDC), BONK dip rule, $10 BONK bought inside the grant (fork tx `3Kos58e…`) |
 | `badge/server/test/sim/xor.fork.test.ts` (XOR's call → QR → wallet → fill → reported) | Runs only while XOR has an open call; not yet run to completion |
 
 ## Honest limits
