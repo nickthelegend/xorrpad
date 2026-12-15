@@ -25,7 +25,10 @@ import qrcode from '../../../../site/node_modules/qrcode-generator/qrcode.js';
 
 const APP_DIR = join(import.meta.dir, '../../../app');
 const HOST = 'xorr-badge.201-18-198-162.sslip.io';
-const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', SOL = 'So11111111111111111111111111111111111111112';
+// LIVE_PAY=sol: the wallet holds no USDC, so the badge server's buys pay with SOL. A memecoin's SOL pool is then one
+// hop, and Jupiter's route (and its lookup tables) changes far less between the copy and the swap than USDC → SOL → token.
+const PAY_SOL = process.env.LIVE_PAY === 'sol';
 const PORT = Number(process.env.LIVE_PORT || 8824), CHAIN = Number(process.env.LIVE_CHAIN_PORT || 18899);
 const XOR = (process.env.XOR_LIVE_URL || 'http://127.0.0.1:8790').replace(/\/+$/, '');
 const mainnet = process.env.SOLANA_RPC_URL;
@@ -60,14 +63,18 @@ async function prepare(mint: string, usd: number, fresh = false) {
   note(`chain: copying the live Jupiter route for ${mint.slice(0, 6)}… from mainnet`);
   try {
     const answers = [];
+    // SOL's dollar price from Jupiter's own quote (1 SOL → USDC), to size the SOL-paid routes like the badge's dollars.
+    const solUsd = PAY_SOL ? Number((await quote(SOL, USDC, 1_000_000_000n, 300)).outAmount) / 1e6 : 0;
     for (let i = 0; i < 5; i++) {
-      for (const u of [...new Set([usd, 5, 10])]) answers.push(await swapInstructions(await quote(USDC, mint, BigInt(Math.round(u * 1e6)), 300), me));
+      for (const u of [...new Set([usd, 5, 10])]) answers.push(await swapInstructions(PAY_SOL
+        ? await quote(SOL, mint, BigInt(Math.round((u / solUsd) * 1e9)), 300)
+        : await quote(USDC, mint, BigInt(Math.round(u * 1e6)), 300), me));
       await Bun.sleep(1000);
     }
     for (let i = 0; i < 40 && (await rpcAt(`http://127.0.0.1:${CHAIN}`, 'getHealth').then(() => true, () => false)); i++) await Bun.sleep(500);
-    chain.v = await startValidator({ mainnet: mainnet!, route: await routeAccounts(mainnet!, answers), wallet: me, usdc: 50_000_000n, port: CHAIN });
+    chain.v = await startValidator({ mainnet: mainnet!, route: await routeAccounts(mainnet!, answers), wallet: me, usdc: PAY_SOL ? 0n : 50_000_000n, port: CHAIN });
     chain.state = 'ready';
-    note('chain: ready (local validator with the route\'s mainnet accounts; the wallet holds 50 USDC)');
+    note(`chain: ready (local validator with the route's mainnet accounts; the wallet ${PAY_SOL ? 'pays with SOL' : 'holds 50 USDC'})`);
   } catch (e) { chain = { state: 'failed', mint, error: (e as Error).message }; note(`chain: failed: ${(e as Error).message}`); }
 }
 
