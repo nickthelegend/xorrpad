@@ -1,0 +1,1252 @@
+{
+  "what": "Spoken xorrpad commands (local Chatterbox voice, 16 kHz mono PCM) sent to the deployed brain's POST /v1/voice: real Deepgram Nova-3 + real Claude Haiku structured outputs; ask intents answered by the hosted pad agent.",
+  "url": "https://xorrpad.201-18-198-162.sslip.io/v1/voice",
+  "at": "2026-12-15T15:21:28.106Z",
+  "model": null,
+  "passed": 47,
+  "total": 49,
+  "passRate": 0.959,
+  "roundTripMs": {
+    "median": 2793,
+    "p90": 3580,
+    "medianWithoutAsk": 2737,
+    "p90WithoutAsk": 3470
+  },
+  "medianSttMs": 972,
+  "medianLlmMs": 1669,
+  "failing": [
+    {
+      "id": "open-ape-eth",
+      "said": "ape fifty into eth perps at ten x",
+      "transcript": "850 into S perps at 10 x",
+      "problems": [
+        "#0 market: \"SOL\" != \"ETH\"",
+        "#0 side: \"short\" != \"long\"",
+        "#0 usd: 850 != 50"
+      ]
+    },
+    {
+      "id": "predict-sol-5m",
+      "said": "sol up, five minutes, two dollars",
+      "transcript": "It's all up. Five minutes, $2.",
+      "problems": [
+        "0 intents (none), want 1 (predict)",
+        "rejected: [{\"type\":\"predict\",\"error\":\"predict needs BTC, ETH or SOL\"}]"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "open-sol-messy",
+      "said": "uh go long sol twenty bucks five x",
+      "audioSeconds": 2.6,
+      "transcript": "Go long sol, $20, $5.",
+      "intents": [
+        {
+          "type": "open",
+          "market": "SOL",
+          "side": "long",
+          "usd": 20,
+          "leverage": 5
+        }
+      ],
+      "rejected": [],
+      "say": "Long SOL, twenty dollars at five x. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1511,
+        "llmMs": 1748,
+        "askMs": 0,
+        "totalMs": 3302
+      },
+      "roundTripMs": 3391,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "open-eth-short",
+      "said": "short ethereum fifty dollars at ten x",
+      "audioSeconds": 2.36,
+      "transcript": "Short Ethereum $50 at 10 x.",
+      "intents": [
+        {
+          "type": "open",
+          "market": "ETH",
+          "side": "short",
+          "usd": 50,
+          "leverage": 10
+        }
+      ],
+      "rejected": [],
+      "say": "Short ETH, fifty dollars at ten x. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1224,
+        "llmMs": 1742,
+        "askMs": 0,
+        "totalMs": 3008
+      },
+      "roundTripMs": 3054,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "open-btc-long",
+      "said": "long bitcoin a hundred bucks two x",
+      "audioSeconds": 2.16,
+      "transcript": "Long Bitcoin, a $100 two x.",
+      "intents": [
+        {
+          "type": "open",
+          "market": "BTC",
+          "side": "long",
+          "usd": 100,
+          "leverage": 2
+        }
+      ],
+      "rejected": [],
+      "say": "Long BTC, one hundred dollars at two x. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1034,
+        "llmMs": 1592,
+        "askMs": 0,
+        "totalMs": 2626
+      },
+      "roundTripMs": 2674,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "open-sol-fillers",
+      "said": "uh, um, go long, uh, soul, fifteen bucks, four x",
+      "audioSeconds": 3.44,
+      "transcript": "Go long. SOL, $15, four x.",
+      "intents": [
+        {
+          "type": "open",
+          "market": "SOL",
+          "side": "long",
+          "usd": 15,
+          "leverage": 4
+        }
+      ],
+      "rejected": [],
+      "say": "Long SOL, fifteen dollars at four x. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1392,
+        "llmMs": 2026,
+        "askMs": 0,
+        "totalMs": 3461
+      },
+      "roundTripMs": 3508,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "open-ape-eth",
+      "said": "ape fifty into eth perps at ten x",
+      "audioSeconds": 2.28,
+      "transcript": "850 into S perps at 10 x",
+      "intents": [
+        {
+          "type": "open",
+          "market": "SOL",
+          "side": "short",
+          "usd": 850,
+          "leverage": 10
+        }
+      ],
+      "rejected": [],
+      "say": "Short SOL, eight hundred fifty dollars at ten x. Hold YES to place it.",
+      "timings": {
+        "sttMs": 940,
+        "llmMs": 1897,
+        "askMs": 0,
+        "totalMs": 2838
+      },
+      "roundTripMs": 2884,
+      "pass": false,
+      "problems": [
+        "#0 market: \"SOL\" != \"ETH\"",
+        "#0 side: \"short\" != \"long\"",
+        "#0 usd: 850 != 50"
+      ]
+    },
+    {
+      "id": "close-half",
+      "said": "close half",
+      "audioSeconds": 1.28,
+      "transcript": "Close half.",
+      "intents": [
+        {
+          "type": "close",
+          "market": null,
+          "fraction": 0.5
+        }
+      ],
+      "rejected": [],
+      "say": "Close half of your position. Hold YES to place it.",
+      "timings": {
+        "sttMs": 767,
+        "llmMs": 1070,
+        "askMs": 0,
+        "totalMs": 1838
+      },
+      "roundTripMs": 1885,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "close-sol",
+      "said": "close my sol position",
+      "audioSeconds": 1.44,
+      "transcript": "Close my sole position.",
+      "intents": [
+        {
+          "type": "close",
+          "market": "SOL",
+          "fraction": 1
+        }
+      ],
+      "rejected": [],
+      "say": "Close your SOL position, all of it. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 1570,
+        "llmMs": 1610,
+        "askMs": 0,
+        "totalMs": 3180
+      },
+      "roundTripMs": 3227,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "close-quarter-eth",
+      "said": "close a quarter of my eth",
+      "audioSeconds": 1.44,
+      "transcript": "Close a quarter of my ETH.",
+      "intents": [
+        {
+          "type": "close",
+          "market": "ETH",
+          "fraction": 0.25
+        }
+      ],
+      "rejected": [],
+      "say": "Close a quarter of your ETH. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 941,
+        "llmMs": 1071,
+        "askMs": 0,
+        "totalMs": 2013
+      },
+      "roundTripMs": 2061,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "close-everything",
+      "said": "close everything",
+      "audioSeconds": 1,
+      "transcript": "Close everything.",
+      "intents": [
+        {
+          "type": "close_all"
+        }
+      ],
+      "rejected": [],
+      "say": "Close all open positions. Hold YES on the pad to send it.",
+      "timings": {
+        "sttMs": 1035,
+        "llmMs": 1655,
+        "askMs": 0,
+        "totalMs": 2690
+      },
+      "roundTripMs": 2737,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "close-all-flatten",
+      "said": "flatten me, get me out of everything",
+      "audioSeconds": 2.2,
+      "transcript": "Latin me, get me out of everything.",
+      "intents": [
+        {
+          "type": "close_all"
+        }
+      ],
+      "rejected": [],
+      "say": "Closing all positions. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 918,
+        "llmMs": 1609,
+        "askMs": 0,
+        "totalMs": 2527
+      },
+      "roundTripMs": 2575,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "predict-btc-15m",
+      "said": "btc up fifteen minutes five dollars",
+      "audioSeconds": 2.88,
+      "transcript": "BTC up fifteen minutes, $5.",
+      "intents": [
+        {
+          "type": "predict",
+          "asset": "BTC",
+          "direction": "up",
+          "usd": 5,
+          "window": "15m"
+        }
+      ],
+      "rejected": [],
+      "say": "BTC up for fifteen minutes, five dollars. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1231,
+        "llmMs": 1091,
+        "askMs": 0,
+        "totalMs": 2323
+      },
+      "roundTripMs": 2372,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "predict-eth-down-1h",
+      "said": "bet ten bucks that eth goes down in the next hour",
+      "audioSeconds": 2.68,
+      "transcript": "That $10 that ETH goes down in the next hour.",
+      "intents": [
+        {
+          "type": "predict",
+          "asset": "ETH",
+          "direction": "down",
+          "usd": 10,
+          "window": "1h"
+        }
+      ],
+      "rejected": [],
+      "say": "Predict ETH down, ten dollars, one hour window. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1516,
+        "llmMs": 2810,
+        "askMs": 0,
+        "totalMs": 4326
+      },
+      "roundTripMs": 4373,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "predict-sol-5m",
+      "said": "sol up, five minutes, two dollars",
+      "audioSeconds": 2.2,
+      "transcript": "It's all up. Five minutes, $2.",
+      "intents": [],
+      "rejected": [
+        {
+          "type": "predict",
+          "error": "predict needs BTC, ETH or SOL"
+        }
+      ],
+      "say": "Up, two dollars on a five-minute prediction. Which asset, BTC, ETH, or SOL? Hold YES only once it's named.",
+      "timings": {
+        "sttMs": 1104,
+        "llmMs": 2430,
+        "askMs": 0,
+        "totalMs": 3535
+      },
+      "roundTripMs": 3580,
+      "pass": false,
+      "problems": [
+        "0 intents (none), want 1 (predict)",
+        "rejected: [{\"type\":\"predict\",\"error\":\"predict needs BTC, ETH or SOL\"}]"
+      ]
+    },
+    {
+      "id": "buy-trending",
+      "said": "buy five dollars of the top trending coin",
+      "audioSeconds": 2.8,
+      "transcript": "Buy $5 of the top trending coin.",
+      "intents": [
+        {
+          "type": "buy",
+          "token": "trending",
+          "usd": 5
+        }
+      ],
+      "rejected": [],
+      "say": "Buy five dollars of the top trending coin. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1162,
+        "llmMs": 1773,
+        "askMs": 0,
+        "totalMs": 2939
+      },
+      "roundTripMs": 2986,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "buy-trending-2",
+      "said": "buy three dollars of the second trending coin",
+      "audioSeconds": 2.96,
+      "transcript": "Buy $3 of the second trending coin",
+      "intents": [
+        {
+          "type": "buy",
+          "token": "trending:2",
+          "usd": 3
+        }
+      ],
+      "rejected": [],
+      "say": "Buy three dollars of the second trending coin. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1495,
+        "llmMs": 1612,
+        "askMs": 0,
+        "totalMs": 3107
+      },
+      "roundTripMs": 3153,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "buy-bonk",
+      "said": "buy twenty bucks of bonk",
+      "audioSeconds": 1.4,
+      "transcript": "Buy $20 a bonk.",
+      "intents": [
+        {
+          "type": "buy",
+          "token": "BONK",
+          "usd": 20
+        }
+      ],
+      "rejected": [],
+      "say": "Buy twenty dollars of BONK. Hold YES to place it.",
+      "timings": {
+        "sttMs": 981,
+        "llmMs": 1157,
+        "askMs": 0,
+        "totalMs": 2139
+      },
+      "roundTripMs": 2184,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "sell-wif",
+      "said": "sell ten dollars of wif",
+      "audioSeconds": 2.08,
+      "transcript": "Sell $10 of wife.",
+      "intents": [
+        {
+          "type": "sell",
+          "token": "WIF",
+          "usd": 10
+        }
+      ],
+      "rejected": [],
+      "say": "Sell ten dollars of WIF. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1356,
+        "llmMs": 1693,
+        "askMs": 0,
+        "totalMs": 3049
+      },
+      "roundTripMs": 3096,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "alert-sol-below",
+      "said": "alert me when sol drops below one twenty",
+      "audioSeconds": 2.16,
+      "transcript": "Alert me when SOL drops below one twenty.",
+      "intents": [
+        {
+          "type": "alert",
+          "market": "SOL",
+          "price": 120,
+          "condition": "below",
+          "then": null
+        }
+      ],
+      "rejected": [],
+      "say": "Alert set: SOL below 120. No trade will open when it fires.",
+      "timings": {
+        "sttMs": 966,
+        "llmMs": 2457,
+        "askMs": 0,
+        "totalMs": 3423
+      },
+      "roundTripMs": 3470,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "alert-btc-above",
+      "said": "tell me if bitcoin goes above a hundred thousand",
+      "audioSeconds": 2.44,
+      "transcript": "Tell me if Bitcoin goes above a 100,000.",
+      "intents": [
+        {
+          "type": "alert",
+          "market": "BTC",
+          "price": 100000,
+          "condition": "above",
+          "then": null
+        }
+      ],
+      "rejected": [],
+      "say": "Alert set: tell you when BTC goes above 100,000. Hold YES to arm it.",
+      "timings": {
+        "sttMs": 972,
+        "llmMs": 1772,
+        "askMs": 0,
+        "totalMs": 2744
+      },
+      "roundTripMs": 2793,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "alert-eth-then-long",
+      "said": "when eth crosses four thousand go long ten bucks three x",
+      "audioSeconds": 3.2,
+      "transcript": "When ETH crosses 4,000, go long $10.03 x.",
+      "intents": [
+        {
+          "type": "alert",
+          "market": "ETH",
+          "price": 4000,
+          "condition": "above",
+          "then": {
+            "type": "open",
+            "side": "long",
+            "usd": 10,
+            "leverage": 3
+          }
+        }
+      ],
+      "rejected": [],
+      "say": "Alert on ETH above 4000, then long ten dollars at three x. Hold YES to set it.",
+      "timings": {
+        "sttMs": 1272,
+        "llmMs": 2000,
+        "askMs": 0,
+        "totalMs": 3273
+      },
+      "roundTripMs": 3322,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "alert-sol-then-short",
+      "said": "if sol falls below one hundred, short it twenty dollars two x",
+      "audioSeconds": 3.84,
+      "transcript": "If SOL falls below 100, short it $20.02 x.",
+      "intents": [
+        {
+          "type": "alert",
+          "market": "SOL",
+          "price": 100,
+          "condition": "below",
+          "then": {
+            "type": "open",
+            "side": "short",
+            "usd": 20,
+            "leverage": 2
+          }
+        }
+      ],
+      "rejected": [],
+      "say": "Alert when SOL falls below 100, then short twenty dollars at two x. Hold YES to set it.",
+      "timings": {
+        "sttMs": 1247,
+        "llmMs": 2017,
+        "askMs": 0,
+        "totalMs": 3265
+      },
+      "roundTripMs": 3312,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "strategy-backtest",
+      "said": "backtest momentum on sol",
+      "audioSeconds": 1.64,
+      "transcript": "Back test momentum on SOL.",
+      "intents": [
+        {
+          "type": "strategy",
+          "action": "backtest",
+          "name": "momentum",
+          "market": "SOL"
+        }
+      ],
+      "rejected": [],
+      "say": "Backtest momentum on SOL. Hold YES to run it.",
+      "timings": {
+        "sttMs": 1051,
+        "llmMs": 2105,
+        "askMs": 0,
+        "totalMs": 3158
+      },
+      "roundTripMs": 3203,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "strategy-arm",
+      "said": "arm the breakout strategy on eth",
+      "audioSeconds": 1.92,
+      "transcript": "Arm the breakout strategy on ETH.",
+      "intents": [
+        {
+          "type": "strategy",
+          "action": "arm",
+          "name": "breakout",
+          "market": "ETH"
+        }
+      ],
+      "rejected": [],
+      "say": "Arm the breakout strategy on ETH. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 1006,
+        "llmMs": 1247,
+        "askMs": 0,
+        "totalMs": 2253
+      },
+      "roundTripMs": 2299,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "strategy-arm-volume",
+      "said": "arm volume thrust on sol",
+      "audioSeconds": 1.64,
+      "transcript": "Arm volume thrust on sole",
+      "intents": [
+        {
+          "type": "strategy",
+          "action": "arm",
+          "name": "volume thrust",
+          "market": "SOL"
+        }
+      ],
+      "rejected": [],
+      "say": "Arm the volume thrust strategy on SOL. Hold YES to arm it.",
+      "timings": {
+        "sttMs": 1976,
+        "llmMs": 1782,
+        "askMs": 0,
+        "totalMs": 3759
+      },
+      "roundTripMs": 3804,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "strategy-disarm",
+      "said": "disarm momentum",
+      "audioSeconds": 1.64,
+      "transcript": "Disarm momentum.",
+      "intents": [
+        {
+          "type": "strategy",
+          "action": "disarm",
+          "name": "momentum",
+          "market": null
+        }
+      ],
+      "rejected": [],
+      "say": "Disarm the momentum strategy. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 1002,
+        "llmMs": 1879,
+        "askMs": 0,
+        "totalMs": 2881
+      },
+      "roundTripMs": 2927,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "strategy-turn-on",
+      "said": "that looks good, turn it on",
+      "audioSeconds": 1.56,
+      "transcript": "That looks good. Turn it on.",
+      "intents": [
+        {
+          "type": "strategy",
+          "action": "turn_on",
+          "name": null,
+          "market": null
+        }
+      ],
+      "rejected": [],
+      "say": "Turning on your strategy. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 984,
+        "llmMs": 1641,
+        "askMs": 0,
+        "totalMs": 2626
+      },
+      "roundTripMs": 2672,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-agree",
+      "said": "agree",
+      "audioSeconds": 1.36,
+      "transcript": "Agree?",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": null,
+          "fade": false
+        }
+      ],
+      "rejected": [],
+      "say": "Taking the strategy call as it stands. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 945,
+        "llmMs": 1632,
+        "askMs": 0,
+        "totalMs": 2577
+      },
+      "roundTripMs": 2623,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-take",
+      "said": "take the call",
+      "audioSeconds": 1.04,
+      "transcript": "Take the call.",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": null,
+          "fade": false
+        }
+      ],
+      "rejected": [],
+      "say": "Taking the strategy call. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1202,
+        "llmMs": 1619,
+        "askMs": 0,
+        "totalMs": 2822
+      },
+      "roundTripMs": 2867,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-im-in",
+      "said": "yeah, I'm in",
+      "audioSeconds": 1.24,
+      "transcript": "Yeah. I'm in.",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": null,
+          "fade": false
+        }
+      ],
+      "rejected": [],
+      "say": "Taking the strategy call as it stands. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 1186,
+        "llmMs": 1923,
+        "askMs": 0,
+        "totalMs": 3109
+      },
+      "roundTripMs": 3416,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-fade",
+      "said": "fade it",
+      "audioSeconds": 0.68,
+      "transcript": "Fade it.",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": null,
+          "fade": true
+        }
+      ],
+      "rejected": [],
+      "say": "Fade the strategy call. Hold YES to take it.",
+      "timings": {
+        "sttMs": 567,
+        "llmMs": 1579,
+        "askMs": 0,
+        "totalMs": 2147
+      },
+      "roundTripMs": 2222,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-go-against",
+      "said": "go against the call",
+      "audioSeconds": 1.16,
+      "transcript": "Go against the call.",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": null,
+          "fade": true
+        }
+      ],
+      "rejected": [],
+      "say": "Fading the strategy call. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 520,
+        "llmMs": 1135,
+        "askMs": 0,
+        "totalMs": 1655
+      },
+      "roundTripMs": 1729,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-take-short",
+      "said": "take it short",
+      "audioSeconds": 1.28,
+      "transcript": "Took it short.",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": "down",
+          "fade": false
+        }
+      ],
+      "rejected": [],
+      "say": "Taking the call short. Hold YES to confirm it.",
+      "timings": {
+        "sttMs": 561,
+        "llmMs": 2640,
+        "askMs": 0,
+        "totalMs": 3201
+      },
+      "roundTripMs": 3274,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-skip",
+      "said": "skip",
+      "audioSeconds": 0.52,
+      "transcript": "Skip.",
+      "intents": [
+        {
+          "type": "skip_call"
+        }
+      ],
+      "rejected": [],
+      "say": "Skipping the call. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 659,
+        "llmMs": 1801,
+        "askMs": 0,
+        "totalMs": 2461
+      },
+      "roundTripMs": 2535,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "call-not-this-one",
+      "said": "nah, not this one",
+      "audioSeconds": 1.44,
+      "transcript": "Nah. Not this one.",
+      "intents": [
+        {
+          "type": "skip_call"
+        }
+      ],
+      "rejected": [],
+      "say": "Skipping this call.",
+      "timings": {
+        "sttMs": 964,
+        "llmMs": 1643,
+        "askMs": 0,
+        "totalMs": 2608
+      },
+      "roundTripMs": 2682,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "preset-10-3x",
+      "said": "make my preset ten dollars three x",
+      "audioSeconds": 2.36,
+      "transcript": "Make my preset $10 three ikes.",
+      "intents": [
+        {
+          "type": "preset",
+          "usd": 10,
+          "leverage": 3
+        }
+      ],
+      "rejected": [],
+      "say": "Preset set to ten dollars at three x. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 744,
+        "llmMs": 1063,
+        "askMs": 0,
+        "totalMs": 1879
+      },
+      "roundTripMs": 1954,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "preset-usd",
+      "said": "set my call size to twenty five dollars",
+      "audioSeconds": 2.24,
+      "transcript": "Set my call size to $25.",
+      "intents": [
+        {
+          "type": "preset",
+          "usd": 25,
+          "leverage": null
+        }
+      ],
+      "rejected": [],
+      "say": "Strategy call size set to twenty-five dollars. Hold YES to apply it.",
+      "timings": {
+        "sttMs": 846,
+        "llmMs": 2130,
+        "askMs": 0,
+        "totalMs": 2976
+      },
+      "roundTripMs": 3052,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "portfolio-show",
+      "said": "show my portfolio",
+      "audioSeconds": 1.24,
+      "transcript": "Show my portfolio.",
+      "intents": [
+        {
+          "type": "portfolio"
+        }
+      ],
+      "rejected": [],
+      "say": "Showing your portfolio.",
+      "timings": {
+        "sttMs": 509,
+        "llmMs": 1070,
+        "askMs": 0,
+        "totalMs": 1579
+      },
+      "roundTripMs": 1653,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "portfolio-hold",
+      "said": "what do I hold right now",
+      "audioSeconds": 1.48,
+      "transcript": "What do I hold right now?",
+      "intents": [
+        {
+          "type": "portfolio"
+        }
+      ],
+      "rejected": [],
+      "say": "Showing your portfolio.",
+      "timings": {
+        "sttMs": 757,
+        "llmMs": 1669,
+        "askMs": 0,
+        "totalMs": 2427
+      },
+      "roundTripMs": 2501,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "pnl",
+      "said": "what's my P and L",
+      "audioSeconds": 1.16,
+      "transcript": "What's my PNL?",
+      "intents": [
+        {
+          "type": "pnl"
+        }
+      ],
+      "rejected": [],
+      "say": "Checking your P&L.",
+      "timings": {
+        "sttMs": 630,
+        "llmMs": 1016,
+        "askMs": 0,
+        "totalMs": 1646
+      },
+      "roundTripMs": 1721,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "pnl-how",
+      "said": "how am I doing today",
+      "audioSeconds": 1.56,
+      "transcript": "How am I doing today?",
+      "intents": [
+        {
+          "type": "pnl"
+        }
+      ],
+      "rejected": [],
+      "say": "Checking your P&L for today.",
+      "timings": {
+        "sttMs": 753,
+        "llmMs": 1012,
+        "askMs": 0,
+        "totalMs": 1765
+      },
+      "roundTripMs": 1839,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "price-sol",
+      "said": "what's sol at",
+      "audioSeconds": 1.08,
+      "transcript": "What's SOL at?",
+      "intents": [
+        {
+          "type": "price",
+          "market": "SOL"
+        }
+      ],
+      "rejected": [],
+      "say": "Checking the SOL price.",
+      "timings": {
+        "sttMs": 707,
+        "llmMs": 1534,
+        "askMs": 0,
+        "totalMs": 2242
+      },
+      "roundTripMs": 2317,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "price-btc",
+      "said": "price of bitcoin",
+      "audioSeconds": 1.28,
+      "transcript": "Rise of Bitcoin.",
+      "intents": [
+        {
+          "type": "price",
+          "market": "BTC"
+        }
+      ],
+      "rejected": [],
+      "say": "Price of BTC. Hold YES to check it.",
+      "timings": {
+        "sttMs": 507,
+        "llmMs": 1626,
+        "askMs": 0,
+        "totalMs": 2134
+      },
+      "roundTripMs": 2279,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "badge",
+      "said": "send that call to my badge",
+      "audioSeconds": 1.68,
+      "transcript": "Send that call to my badge.",
+      "intents": [
+        {
+          "type": "send_to_badge"
+        }
+      ],
+      "rejected": [],
+      "say": "Sending the call to your badge. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 845,
+        "llmMs": 1735,
+        "askMs": 0,
+        "totalMs": 2652
+      },
+      "roundTripMs": 2725,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "kill-everything",
+      "said": "kill everything",
+      "audioSeconds": 1.24,
+      "transcript": "Kill everything.",
+      "intents": [
+        {
+          "type": "kill"
+        }
+      ],
+      "rejected": [],
+      "say": "Kill switch: stop all trading. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 506,
+        "llmMs": 1101,
+        "askMs": 0,
+        "totalMs": 1607
+      },
+      "roundTripMs": 1683,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "kill-emergency",
+      "said": "emergency stop, stop all trading",
+      "audioSeconds": 2.16,
+      "transcript": "Emergency stop, stop all trading.",
+      "intents": [
+        {
+          "type": "kill"
+        }
+      ],
+      "rejected": [],
+      "say": "Emergency stop. Hold YES to halt all trading.",
+      "timings": {
+        "sttMs": 770,
+        "llmMs": 1534,
+        "askMs": 0,
+        "totalMs": 2305
+      },
+      "roundTripMs": 2378,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "ask-trending",
+      "said": "what's trending on solana right now",
+      "audioSeconds": 2.44,
+      "transcript": "What's trending on Solana right now?",
+      "intents": [
+        {
+          "type": "ask",
+          "question": "What's trending on Solana right now?",
+          "answer": "Top movers on Solana's 1 h trending list, per CoinGecko: HAMX up 613.15% in 24 h at $0.000154, BASILISK up 135.08% at $0.000342, and Pikku up 106.80% at $0.00061. Punch is down 35.85% and PENGUIN down 42.56%. These are thin long-tail memecoins, HAMX has only $30,103 in liquidity, so size down hard if you touch any of them. This is market data, not a trade, and nothing is placed."
+        }
+      ],
+      "rejected": [],
+      "say": "Top movers on Solana's 1 h trending list, per CoinGecko: HAMX up 613.15% in 24 h at $0.000154, BASILISK up 135.08% at $0.000342, and Pikku up 106.80% at $0.00061. Punch is down 35.85% and PENGUIN down 42.56%. These are thin long-tail memecoins, HAMX has only $30,103 in liquidity, so size down hard if you touch any of them. This is market data, not a trade, and nothing is placed.",
+      "timings": {
+        "sttMs": 811,
+        "llmMs": 1880,
+        "askMs": 12598,
+        "totalMs": 15360
+      },
+      "roundTripMs": 15434,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "ask-strategy",
+      "said": "how does the momentum strategy work",
+      "audioSeconds": 1.92,
+      "transcript": "How does the momentum strategy work?",
+      "intents": [
+        {
+          "type": "ask",
+          "question": "How does the momentum strategy work?",
+          "answer": "The web pad doesn't have a spec for a momentum bot, so I can't tell you its exact rules. The closest things I can show you are the book strategies: volume_thrust is the likeliest momentum-style one, but I'd need to backtest it to know how it actually trades. If you want, I can run a backtest on a symbol like SOL and you can see its entries, exits and results before anything goes live."
+        }
+      ],
+      "rejected": [],
+      "say": "The web pad doesn't have a spec for a momentum bot, so I can't tell you its exact rules. The closest things I can show you are the book strategies: volume_thrust is the likeliest momentum-style one, but I'd need to backtest it to know how it actually trades. If you want, I can run a backtest on a symbol like SOL and you can see its entries, exits and results before anything goes live.",
+      "timings": {
+        "sttMs": 1252,
+        "llmMs": 1850,
+        "askMs": 3975,
+        "totalMs": 7077
+      },
+      "roundTripMs": 7152,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "multi-close-open",
+      "said": "close half my sol and go short eth ten bucks three x",
+      "audioSeconds": 3.24,
+      "transcript": "Close half my SOL and go short ETH, $10.03 x.",
+      "intents": [
+        {
+          "type": "close",
+          "market": "SOL",
+          "fraction": 0.5
+        },
+        {
+          "type": "open",
+          "market": "ETH",
+          "side": "short",
+          "usd": 10,
+          "leverage": 3
+        }
+      ],
+      "rejected": [],
+      "say": "Close half your SOL, then short ETH, ten dollars at three x. Hold YES to place it.",
+      "timings": {
+        "sttMs": 1420,
+        "llmMs": 1856,
+        "askMs": 0,
+        "totalMs": 3276
+      },
+      "roundTripMs": 3356,
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "multi-take-badge",
+      "said": "take the call and send it to my badge",
+      "audioSeconds": 2.12,
+      "transcript": "Take the call and send it to my badge.",
+      "intents": [
+        {
+          "type": "take_call",
+          "id": null,
+          "side": null,
+          "fade": false
+        },
+        {
+          "type": "send_to_badge"
+        }
+      ],
+      "rejected": [],
+      "say": "Taking the call, then sending it to your badge. Hold YES to confirm.",
+      "timings": {
+        "sttMs": 715,
+        "llmMs": 2005,
+        "askMs": 0,
+        "totalMs": 2721
+      },
+      "roundTripMs": 2795,
+      "pass": true,
+      "problems": []
+    }
+  ]
+}
