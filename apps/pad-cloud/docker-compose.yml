@@ -1,0 +1,32 @@
+# The xorrpad brain on the hackathon VPS, behind Coolify's Traefik (network "coolify").
+# Redeploy: cd /opt/hk/xorrpad-longtail && git pull --ff-only && docker compose -f apps/pad-cloud/docker-compose.yml up -d --build
+# .env beside this file (mode 600, never committed): ANTHROPIC_API_KEY, DEEPGRAM_API_KEY, COINGECKO_API_KEY, XORR_BRAIN_TOKENS.
+services:
+  xorrpad-brain:
+    build:
+      context: ../..
+      dockerfile: apps/pad-cloud/Dockerfile
+    image: hk-xorrpad-brain:latest
+    container_name: xorrpad-brain
+    restart: unless-stopped
+    mem_limit: 384m
+    memswap_limit: 512m
+    cpus: 0.5
+    env_file:
+      - path: .env
+        required: false
+    networks:
+      coolify:
+        aliases: [xorrpad-brain]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.hk-xorrpad-brain.rule=Host(`xorrpad.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-xorrpad-brain.entrypoints=https
+      - traefik.http.routers.hk-xorrpad-brain.tls=true
+      - traefik.http.routers.hk-xorrpad-brain.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-xorrpad-brain.middlewares=hk-xorrpad-brain-sse
+      - traefik.http.middlewares.hk-xorrpad-brain-sse.headers.customresponseheaders.X-Accel-Buffering=no
+      - traefik.http.services.hk-xorrpad-brain.loadbalancer.server.port=8080
+networks:
+  coolify:
+    external: true
