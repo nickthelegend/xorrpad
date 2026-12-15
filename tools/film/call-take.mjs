@@ -25,6 +25,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { wav } from "../earcons/generate.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const out = path.resolve(arg("out", "")), answers = arg("answers", "agree,skip,fade").split(","), chartSec = Number(arg("chart", 26));
@@ -215,6 +216,16 @@ try {
       inbox.length = 0; await call({ cmd: "record", record: { type: "hardware", page: "" } });
     } else { s.mark(`no ticket: ${next?.headline} ${next?.detail || ""}`); await s.run(3.0, "03-no-ticket.png"); }
     await s.close();
+    // The spoken call (Chatterbox through the desk's pad speech path): the first tts stream after the call landed.
+    const spoke = seen.findIndex(x => x.m === rec);
+    const firstTts = await (async () => { for (let i = 0; i < 240; i++) { const x = seen.slice(spoke).find(y => y.m.type === "tts"); if (x) return x; await delay(500); } return null; })();
+    if (firstTts) {
+      for (let i = 0; i < 240 && !seen.some(y => y.m.type === "tts" && y.m.stream === firstTts.m.stream && y.m.end); i++) await delay(500);
+      const chunks = seen.filter(y => y.m.type === "tts" && y.m.stream === firstTts.m.stream).sort((a, b) => a.m.seq - b.m.seq);
+      const buf = Buffer.concat(chunks.map(y => Buffer.from(y.m.pcm || "", "base64")));
+      if (buf.length) await writeFile(path.join(d, "speech.wav"), wav(new Int16Array(buf.buffer, buf.byteOffset, buf.length >> 1), 16000));
+      step.speech = { stream: firstTts.m.stream, firstChunkAfterCallMs: firstTts.at - seen[spoke].at, seconds: +(buf.length / 32000).toFixed(2), complete: chunks.some(y => y.m.end), file: buf.length ? "speech.wav" : null };
+    } else step.speech = { error: (seen.slice(spoke).find(y => y.m.type === "reply" || y.m.type === "error")?.m?.text) || "no speech from the desk within 120 s" };
     step.marks = s.marks; step.stills = s.stills.map(x => ({ ...x, file: path.relative(out, path.join(d, x.file)) }));
     await writeFile(path.join(d, "manifest.json"), JSON.stringify({ part: `call-${answer}`, fps: 30, frames: s.frames(), ...step }, null, 2) + "\n");
     proof.calls.push(step);

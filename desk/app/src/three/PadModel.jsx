@@ -97,7 +97,7 @@ export function PadModel({
   useEffect(() => {
     if (!device) return;
     const c = new AbortController();
-    let busy = false;
+    let busy = false, t = null, fast = false;
     const load = async () => {
       if (busy) return;
       busy = true;
@@ -110,10 +110,13 @@ export function PadModel({
           status: r[0].status === "fulfilled" ? r[0].value : {},
           chart: r[1].status === "fulfilled" ? r[1].value : null,
         });
+      // SOL / BTC / ETH move on live CoinGecko prices (/pad/chart live:true): refresh every 2 s then, else every 15 s.
+      const live = r[1].status === "fulfilled" && r[1].value?.live === true;
+      if (!c.signal.aborted && live !== fast) { fast = live; clearInterval(t); t = setInterval(load, live ? 2000 : 15000); }
       busy = false;
     };
     load();
-    const t = setInterval(load, 15000);
+    t = setInterval(load, 15000);
     return () => {
       c.abort();
       clearInterval(t);
