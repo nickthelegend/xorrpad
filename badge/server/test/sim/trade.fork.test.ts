@@ -34,7 +34,7 @@ const badges: Badge[] = [];
 // XOR is the first tab; these tests start from a badge last left on Stocks (tab 2).
 function onStocks() {
   const file = join(mkdtempSync(join(tmpdir(), 'xorr-store-')), 'storage.json');
-  writeFileSync(file, JSON.stringify({ tab: 2 }));
+  writeFileSync(file, JSON.stringify({ tabk: 'stock' }));
   return file;
 }
 
@@ -142,7 +142,7 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
 
   test('the trade is in the Trades tab, with its Solscan receipt', async () => {
     await badge.press('select'); // done -> home (Stocks)
-    await badge.press('left', 'left'); // Stocks -> XOR -> Trades
+    await badge.press('left', 'left', 'left'); // Stocks -> Trending -> XOR -> Trades
     expect(badge.has('Buy TSLAx')).toBe(true);
     expect(badge.has(/^\+[\d.]+ TSLAx$/)).toBe(true);
     await badge.press('select');
@@ -186,7 +186,7 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
     await badge.quit();
     const again = await newBadge({ storage: storageFile });
     await again.until(/^\$\d/, 20_000);
-    await again.press('left'); // the tab it was left on is remembered (Wallet) -> Trades is to the right
+    await again.press('left'); // the tab it was left on is remembered (Wallet): left is Strategies, Trades two to the right
     await again.press('right', 'right');
     const t = again.texts();
     expect(t).toContain('Sell TSLAx');
@@ -220,18 +220,19 @@ describe('what the badge shows when it cannot trade', () => {
 });
 
 describe('price alerts fire on the badge', () => {
-  test('a crossed alert flashes the LEDs, shows the price, and opens the market', async () => {
+  test('a crossed alert flashes the LEDs, shows the price, and SELECT opens a trade on it', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xorr-store-'));
     const file = join(dir, 'storage.json');
-    writeFileSync(file, JSON.stringify({ tab: 2, alerts: [{ s: 'NVDAx', above: true, px: '1.00' }] }));
+    writeFileSync(file, JSON.stringify({ tabk: 'stock', alerts: [{ s: 'NVDAx', above: true, px: '1.00' }] }));
     const b = await newBadge({ storage: file });
     await b.until('NVDAx above $1.00', 20_000);
     expect(b.has(/^Now \$[\d.]+$/)).toBe(true);
     await b.tick(600);
     expect(b.ledHistory.some((l) => l.every((v) => v !== 0))).toBe(true); // all eight lit
+    expect(b.has('Trade')).toBe(true);
     await b.press('select');
-    expect(b.label('NVDAx')).toBeTruthy();
-    expect(b.screen.hint).toContain('UP alert');
+    expect(b.has('Buy NVDAx')).toBe(true);
+    expect(b.screen.hint).toContain('SELECT go');
     expect(JSON.parse(readFileSync(file, 'utf8')).alerts).toEqual([]);
   }, 60_000);
 });

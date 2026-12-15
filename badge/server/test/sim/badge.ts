@@ -44,6 +44,7 @@ export class Badge {
   leds: number[] = [];
   ledHistory: number[][] = [];
   toasts: string[] = [];
+  meshSent: { to: string; msg: any }[] = [];
   log: string[] = [];
   errors: string[] = [];
   exited = false;
@@ -113,6 +114,7 @@ export class Badge {
       if (kind === '@screen') { this.screen = JSON.parse(rest); if (this.screen.toast) this.toasts.push(this.screen.toast); }
       else if (kind === '@led') { this.leds = JSON.parse(rest); this.ledHistory.push(this.leds); }
       else if (kind === '@print') this.log.push(rest);
+      else if (kind === '@mesh') { const s2 = rest.indexOf(' '); this.meshSent.push({ to: rest.slice(0, s2), msg: JSON.parse(rest.slice(s2 + 1)) }); }
       else if (kind === '@error') this.errors.push(rest);
       else if (kind === '@exit') this.exited = true;
       else if (kind === '@http' || kind === '@rpc') {
@@ -181,6 +183,13 @@ export class Badge {
     if (body.error) return fail(`rpc ${body.error.code}: ${body.error.message}`.slice(0, 120));
     if (JSON.stringify(body.result ?? null).length > ANSWER_MAX) return fail('too big');
     return { ok: true, res: body.result ?? null };
+  }
+
+  /** A mesh message from another badge running XORR (it shows up in mesh.nearby()). */
+  async meshFrom(id: string, name: string, msg: unknown) {
+    this.write(`mesh ${id} ${name} ${JSON.stringify(msg)}`);
+    await this.settle();
+    return this;
   }
 
   /** Press a button (up down left right select back). */

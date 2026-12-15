@@ -4,7 +4,11 @@
 -- fills, and checks the signature with its own RPC. It also keeps price alerts (on the LEDs), your
 -- wallet's holdings and your trades with their receipts. The first tab is XOR, the agent: it reads
 -- CoinGecko's live trades, makes one small call at a time, and SELECT takes it with the same wallet flow.
--- The badge never holds a key: every trade is signed in the player's own wallet.
+-- Also: CoinGecko's trending long tail (any token, by mint), the strategy book with backtests on real candles,
+-- XOR's graded record, closing XOR's position, alerts that open the buy on their own, calls passed to nearby
+-- badges over the mesh, and trades sent from the xorrpad by voice (the badge has no microphone).
+-- The badge never holds a key (Solana OS gives apps no signing, on purpose): every trade is signed in the
+-- player's own wallet.
 local api = require("lib.api")
 
 -- XORR colours (dark): black ground, one lavender accent, green and red only for numbers and sides.
@@ -22,22 +26,25 @@ end
 
 local TABS = {
   {key = "xor", name = "XOR"},
+  {key = "trend", name = "Trending"},
   {key = "stock", name = "Stocks"},
   {key = "crypto", name = "Crypto"},
   {key = "meme", name = "Memes"},
+  {key = "strat", name = "Strategies"},
   {key = "wallet", name = "Wallet"},
   {key = "trades", name = "Trades"},
 }
-local AMOUNTS = {1, 2, 5, 10, 25, 50, 100}
-local MAX_TRADES, MAX_ALERTS = 10, 6
+local MAX_USD = 100                 -- any whole dollar from 1 to this; 0 on a sell means all of it
+local MAX_TRADES, MAX_ALERTS = 50, 6
+local BT_SYMS, BT_DAYS = {"SOL", "BTC", "ETH", "JUP", "TSLAx", "NVDAx", "SPY"}, {7, 30, 90}
 
 local S = {
   screen = nil,
-  tab = math.min(storage.get("tab") or 1, #TABS),
+  tab = 1,                      -- set from the remembered tab's key below (by key, so new tabs don't shift it)
   pick = {},                    -- selected row per tab
   markets = nil,                -- from the server: {s, n, k, p, c}
   side = storage.get("side") or "buy",
-  amt = storage.get("amt") or 3, -- index into AMOUNTS ($5)
+  usd = storage.get("usd") or 5, -- the ticket's dollar amount
   wallet = storage.get("wallet"),
   trades = storage.get("trades") or {},
   alerts = storage.get("alerts") or {}, -- {s, above, px}
@@ -50,7 +57,18 @@ local S = {
   xerr = nil,                   -- why XOR can't be read right now
   xbusy = false,
   xc = nil,                     -- the XOR call being taken {id, sym, px, usd}
+  tok = nil,                    -- a token outside the listed markets, by mint {s, p, mint, xor, handoff}
+  trend = nil,                  -- CoinGecko's trending pools {src, r = {s, n, m, p, c, v, l}}
+  strats = nil,                 -- the strategy book {r = {n, a}}
+  bt = {sym = 1, days = 2},     -- the backtest being set up (indexes into BT_SYMS, BT_DAYS)
+  hseen = storage.get("hseen"), -- the last xorrpad handoff shown, so it shows once
+  shared = nil,                 -- a call another badge passed over the mesh {from, id, sym, usd}
 }
+
+do
+  local k = storage.get("tabk")
+  for i, t in ipairs(TABS) do if t.key == k then S.tab = i end end
+end
 
 ---------------------------------------------------------------- helpers
 
@@ -156,6 +174,7 @@ end
 ---------------------------------------------------------------- screens declared ahead
 
 local show_home, draw_home, show_market, show_ticket, show_alert, show_scan, show_filled, receipt, message
+local show_record, show_handoff, show_bt, run_bt, show_bt_result, place, check_handoff
 
 -- A short message screen: the mark, a title, one line, and what SELECT does.
 message = function(title, line, on_select, select_text)
@@ -196,15 +215,22 @@ local function check_alerts()
     local target = tonumber(a.px)
     if now and target and ((a.above and now >= target) or (not a.above and now <= target)) then
       table.remove(S.alerts, i)
-      fired = {s = a.s, above = a.above, px = a.px, now = now}
+      fired = {s = a.s, above = a.above, px = a.px, now = now, buy = a.buy}
     end
   end
   if not fired then return end
   save_alerts()
   leds_flash()
   local text = fired.s .. (fired.above and " above $" or " below $") .. fired.px
-  if S.screen == "home" or S.screen == "market" or S.screen == "message" or S.screen == "alert" then
-    message(text, "Now $" .. fmt_price(fired.now), function() show_market(fired.s) end, "View")
+  local idle = S.screen == "home" or S.screen == "market" or S.screen == "message" or S.screen == "alert"
+    or S.screen == "record" or S.screen == "bt" or S.screen == "btres"
+  if idle and isnum(fired.buy) and fired.buy >= 1 then
+    -- An alert armed to buy goes straight to the order and its QR: the wallet still signs it.
+    S.xc, S.tok, S.side, S.usd, S.sym = nil, nil, "buy", math.min(MAX_USD, fired.buy), fired.s
+    ui.toast(text .. ": buying $" .. S.usd)
+    place()
+  elseif idle then
+    message(text, "Now $" .. fmt_price(fired.now), function() S.side = "buy"; show_ticket(fired.s) end, "Trade")
   else
     ui.toast(text)
   end
@@ -217,7 +243,7 @@ local function poll_prices()
     if not ok then return end
     check_alerts()
     local key = TABS[S.tab].key
-    if S.screen == "home" and key ~= "wallet" and key ~= "trades" and key ~= "xor" then draw_home()
+    if S.screen == "home" and (key == "stock" or key == "crypto" or key == "meme") then draw_home()
     elseif S.screen == "market" and S.refresh_market then S.refresh_market() end
   end)
 end
@@ -259,7 +285,7 @@ local function draw_market_tab()
   label(16, 58, "$" .. m.p, 32, C.text)
   label(16, 98, ct ~= "" and (ct .. " today") or "", 14, cc)
   local a = alert_for(m.s)
-  if a then label(180, 98, (a.above and "Alert > $" or "Alert < $") .. a.px, 12, C.lav, 124, "right") end
+  if a then label(180, 98, (a.buy and "Buy " or "Alert ") .. (a.above and "> $" or "< $") .. a.px, 12, a.buy and C.green or C.lav, 124, "right") end
   leds_move(m.c)
 
   rows(#list, sel, function(i, y, on)
@@ -325,7 +351,8 @@ local function draw_trades_tab()
   local sel = math.min(S.pick[S.tab] or 1, #list)
   S.pick[S.tab] = sel
   local t = list[sel]
-  label(16, 38, (t.side == "buy" and "Bought " or "Sold ") .. t.s .. "  " .. ago(t.t), 14, C.dim)
+  label(16, 38, (t.side == "buy" and "Bought " or "Sold ") .. t.s .. "  " .. ago(t.t), 14, C.dim, 200)
+  label(214, 38, sel .. " of " .. #list, 12, C.dim, 90, "right")
   label(16, 58, "+" .. (t.got or ""), 20, t.side == "buy" and C.green or C.red)
   label(16, 86, "paid " .. (t.gave or ""), 14, C.dim)
   rows(#list, sel, function(i, y, on)
@@ -527,7 +554,7 @@ local function xor_fill()
       o.tape[i]:text("")
     end
   end
-  ui.hint(call and "SELECT take the call   L/R tabs" or "L/R tabs   CANCEL exit")
+  ui.hint(call and "SELECT take   UP share   DOWN record" or pos and "SELECT close it   DOWN record   L/R tabs" or "DOWN record   L/R tabs")
 end
 
 local function poll_xor()
@@ -548,6 +575,7 @@ local function poll_xor()
       xor_base(obj(body.pos))
     end
     if xor_on() and S.gen == gen then xor_fill() end
+    if ok then check_handoff(body) end
   end)
 end
 
@@ -582,21 +610,291 @@ local function take_xor_call()
   local call = S.xd and obj(S.xd.call)
   if not call or not (isnum(call.exp) and call.exp > 0) then return ui.toast("No open call") end
   S.xc = {id = call.id, sym = tostring(call.sym), px = tostring(call.px), usd = call.usd}
-  for i, a in ipairs(AMOUNTS) do if a == call.usd then S.amt = i end end
+  if isnum(call.usd) and call.usd >= 1 then S.usd = math.min(MAX_USD, call.usd) end
   S.side = "buy"
   show_ticket()
 end
+
+---------------------------------------------------------------- Trending: CoinGecko's long tail, any token by mint
+
+local function draw_trend_tab()
+  leds_off()
+  label(160, 38, "Data by CoinGecko", 12, C.dim, 144, "right")
+  local list = S.trend and S.trend.r or {}
+  if not S.trend then
+    label(0, 100, S.terr or "Reading CoinGecko", 14, C.dim, ui.W, "center")
+    return
+  end
+  if #list == 0 then
+    label(0, 100, "Nothing trending right now", 14, C.dim, ui.W, "center")
+    return
+  end
+  local sel = math.min(S.pick[S.tab] or 1, #list)
+  S.pick[S.tab] = sel
+  local t = list[sel]
+  label(16, 38, tostring(t.s) .. "  " .. tostring(t.n or ""), 14, C.dim, 140)
+  label(16, 58, type(t.p) == "string" and ("$" .. t.p) or "No price", 32, C.text)
+  local ct, cc = change_text(t.c)
+  label(16, 98, ct ~= "" and (ct .. " 24h") or "", 14, cc)
+  label(130, 99, "Vol " .. tostring(t.v or "-") .. "  Liq " .. tostring(t.l or "-"), 12, C.dim, 174, "right")
+  leds_move(t.c)
+  rows(#list, sel, function(i, y, on)
+    local r = list[i]
+    label(18, y + 4, tostring(r.s), 14, on and C.lav or C.text)
+    label(120, y + 4, type(r.p) == "string" and ("$" .. r.p) or "", 14, C.text, 110, "right")
+    local tx, col = change_text(r.c)
+    if tx ~= "" then ui.rect(240, y + 3, 64, 18, {color = col == C.green and C.gfill or C.rfill, radius = 9}) end
+    label(240, y + 5, tx, 12, col, 64, "center")
+  end)
+end
+
+local function fetch_trend()
+  api.trending(function(ok, body, line)
+    if ok then S.trend, S.terr = body, nil else S.terr = body .. ": " .. tostring(line or "") end
+    if S.screen == "home" and TABS[S.tab].key == "trend" then draw_home() end
+  end)
+end
+
+---------------------------------------------------------------- Strategies: the book, backtested on real candles
+
+local function pretty(n) return n == "all" and "All strategies" or (tostring(n):gsub("_", " ")) end
+
+local function strat_list()
+  local out = {{n = "all", a = "Every strategy in the book, side by side on the same candles."}}
+  for _, r in ipairs(S.strats and S.strats.r or {}) do out[#out + 1] = r end
+  return out
+end
+
+local function draw_strat_tab()
+  leds_off()
+  if not S.strats then
+    label(0, 100, S.serr or "Reading the strategy book", 14, C.dim, ui.W, "center")
+    return
+  end
+  local list = strat_list()
+  local sel = math.min(S.pick[S.tab] or 1, #list)
+  S.pick[S.tab] = sel
+  local st = list[sel]
+  label(16, 38, "Backtest " .. BT_SYMS[S.bt.sym] .. ", last " .. BT_DAYS[S.bt.days] .. " days", 14, C.dim)
+  label(16, 58, pretty(st.n), 20, C.text, 288)
+  label(16, 84, wrap(st.a, 38, 2), 12, C.dim, 288)
+  rows(#list, sel, function(i, y, on)
+    label(18, y + 4, pretty(list[i].n), 14, on and C.lav or C.text, 286)
+  end)
+end
+
+local function fetch_strats()
+  api.strategies(function(ok, body, line)
+    if ok then S.strats, S.serr = body, nil else S.serr = body .. ": " .. tostring(line or "") end
+    if S.screen == "home" and TABS[S.tab].key == "strat" then draw_home() end
+  end)
+end
+
+show_bt = function()
+  fresh("bt")
+  leds_off()
+  label(16, 6, "Backtest", 20, C.text)
+  label(150, 10, "real candles", 12, C.dim, 154, "right")
+  label(0, 44, pretty(S.btn), 14, C.lav, ui.W, "center")
+  label(0, 66, BT_SYMS[S.bt.sym], 32, C.text, ui.W, "center")
+  label(0, 106, "last " .. BT_DAYS[S.bt.days] .. " days", 14, C.dim, ui.W, "center")
+  pill(100, 150, 120, 36, "Run", true)
+  ui.hint("L/R market   UP/DOWN days   SELECT run")
+end
+
+run_bt = function()
+  fresh("btrun")
+  header()
+  ui.image(128, 56, art("mark-64"))
+  local sym, days, name = BT_SYMS[S.bt.sym], BT_DAYS[S.bt.days], S.btn
+  label(0, 128, "Backtesting " .. pretty(name) .. " on " .. sym, 14, C.dim, ui.W, "center")
+  local took = label(0, 150, "", 12, C.dim, ui.W, "center")
+  ui.hint("CANCEL back")
+  local busy = false
+  local function ask()
+    if busy or S.screen ~= "btrun" then return end
+    busy = true
+    api.backtest(sym, name, days, function(ok, body, line)
+      busy = false
+      if S.screen ~= "btrun" then return end
+      if not ok then return message(body, line, run_bt) end
+      if body.st == "running" then took:text("running " .. tostring(body.sec or "") .. " s"); return end
+      show_bt_result(body)
+    end)
+  end
+  ask()
+  every(3000, ask)
+end
+
+show_bt_result = function(b)
+  fresh("btres")
+  label(16, 6, tostring(b.s) .. ", " .. tostring(b.d) .. " days", 20, C.text)
+  label(150, 10, type(b.src) == "string" and b.src or "", 12, C.dim, 154, "right")
+  local list = type(b.r) == "table" and b.r or {}
+  if #list == 0 then
+    label(0, 100, "No trades in this window", 14, C.dim, ui.W, "center")
+  end
+  label(16, 36, "return", 12, C.dim, 160)
+  label(150, 36, "win", 12, C.dim, 60, "right")
+  label(214, 36, "trades", 12, C.dim, 90, "right")
+  local best = obj(list[1]) and tonumber(list[1].ret)
+  for i = 1, math.min(6, #list) do
+    local r = obj(list[i])
+    if r then
+      local y = 54 + (i - 1) * 26
+      local v = tonumber(r.ret) or 0
+      if i == 1 then ui.rect(8, y, 304, 24, {color = C.panel, radius = 8}) end
+      label(16, y + 4, pretty(r.n):sub(1, 16), 14, i == 1 and C.lav or C.text, 130)
+      label(150, y + 4, tostring(r.ret) .. "%", 14, v >= 0 and C.green or C.red, 60, "right")
+      label(214, y + 4, (isnum(r.win) and (r.win .. "%") or "-") .. "  " .. tostring(r.t or "-"), 12, C.dim, 90, "right")
+    end
+  end
+  if best then leds_move(best // 2) end
+  ui.hint("SELECT run again   CANCEL back")
+end
+
+---------------------------------------------------------------- XOR's record, its position's exit, calls shared over the mesh
+
+show_record = function()
+  fresh("record")
+  leds_off()
+  local r = S.xd and obj(S.xd.record)
+  label(16, 6, "XOR's record", 20, C.text)
+  label(160, 10, "Data by CoinGecko", 12, C.dim, 144, "right")
+  ui.hint("CANCEL back")
+  if not r or not isnum(r.n) or r.n == 0 then
+    ui.image(128, 56, art("mark-64"))
+    label(0, 132, "No graded calls yet", 20, C.text, ui.W, "center")
+    label(0, 160, "A call shows here once it's taken and graded", 12, C.dim, ui.W, "center")
+    return
+  end
+  local v = pct_num(r.pnl) or 0
+  label(16, 38, tostring(r.w) .. " won, " .. tostring(r.l) .. " lost, " .. tostring(r.n) .. " graded", 14, C.dim)
+  label(16, 58, tostring(r.pnl or "-") .. "%", 32, v >= 0 and C.green or C.red)
+  local WORD = {win = {"WIN", C.green, C.gfill}, loss = {"LOSS", C.red, C.rfill}, open = {"OPEN", C.lav, C.panel}, flat = {"FLAT", C.dim, C.panel}}
+  local last = type(r.last) == "table" and r.last or {}
+  for i = 1, math.min(5, #last) do
+    local c = obj(last[i])
+    if c then
+      local y = 100 + (i - 1) * 24
+      local w = WORD[c.r] or WORD.flat
+      label(18, y + 3, tostring(c.sym):sub(1, 10), 14, C.text)
+      ui.rect(130, y + 2, 56, 18, {color = w[3], radius = 9})
+      label(130, y + 4, w[1], 12, w[2], 56, "center")
+      label(190, y + 3, c.pnl and (tostring(c.pnl) .. "%") or "", 14, (pct_num(c.pnl) or 0) >= 0 and C.green or C.red, 64, "right")
+      label(258, y + 4, secs(c.age) .. " ago", 12, C.dim, 46, "right")
+    end
+  end
+end
+
+-- SELECT on a held position: sell all of it (the wallet signs), and XOR hears the exit.
+local function close_xor_pos()
+  local pos = S.xd and obj(S.xd.pos)
+  if not pos or type(pos.mint) ~= "string" then return ui.toast("No position to close") end
+  S.tok = {s = tostring(pos.sym), mint = pos.mint, xor = type(pos.callId) == "string" and pos.callId or "pos", side = "sell"}
+  show_ticket()
+end
+
+local function mesh_ok()
+  if not (mesh and mesh.send) then return false, "Needs a newer Solana OS" end
+  if mesh.info then
+    local i = mesh.info()
+    if i and i.paused then return false, "Join the event Wi-Fi to share" end
+  end
+  return true
+end
+
+-- UP on the XOR tab: XOR's open call goes to every badge nearby running XORR (one small message).
+local function share_call()
+  local call = S.xd and obj(S.xd.call)
+  if not call then return ui.toast("No open call to share") end
+  local ok, why = mesh_ok()
+  if not ok then return ui.toast(why) end
+  local sent, err = mesh.send("*", {t = "xc", id = tostring(call.id), s = tostring(call.sym):sub(1, 10), u = call.usd})
+  local n = mesh.nearby and #(mesh.nearby() or {}) or 0
+  if sent == false or sent == nil and err then return ui.toast("Not sent: " .. tostring(err)) end
+  ui.toast("Shared with " .. n .. " badges nearby")
+end
+
+local function take_shared()
+  local sh = S.shared
+  if not sh then return show_home() end
+  S.xc = {id = sh.id, sym = sh.sym, usd = sh.usd}
+  S.side, S.usd = "buy", math.min(MAX_USD, math.max(1, sh.usd))
+  show_ticket()
+end
+
+-- A call another badge passed over the mesh. The server still checks it's XOR's and still open.
+function on_mesh(from, msg)
+  if type(msg) ~= "table" or msg.t ~= "xc" or type(msg.id) ~= "string" or not msg.id:match("^[%w_-]+$") then return end
+  local name = tostring(from)
+  for _, n in ipairs(mesh.nearby and mesh.nearby() or {}) do
+    if n.id == from and type(n.name) == "string" and n.name ~= "" then name = n.name end
+  end
+  S.shared = {from = name, id = msg.id:sub(1, 32), sym = tostring(msg.s or "?"):sub(1, 10), usd = isnum(msg.u) and msg.u or 5}
+  leds_flash()
+  local idle = S.screen == "home" or S.screen == "market" or S.screen == "message" or S.screen == "record"
+  if idle then
+    message(name:sub(1, 18) .. " shared a call", "XOR: BUY $" .. S.shared.usd .. " " .. S.shared.sym, take_shared, "Take")
+  else
+    ui.toast(name:sub(1, 18) .. " shared XOR's call")
+  end
+end
+
+---------------------------------------------------------------- the xorrpad's handoff: said out loud on the pad, signed here
+
+show_handoff = function(h)
+  fresh("handoff")
+  leds_flash()
+  S.h = h
+  ui.image(128, 10, art("mark-64"))
+  label(0, 80, "From your xorrpad", 14, C.dim, ui.W, "center")
+  local sell = h.side == "sell"
+  label(0, 100, (sell and "Sell $" or "Buy $") .. tostring(h.usd) .. " " .. tostring(h.sym), 24, sell and C.red or C.green, ui.W, "center")
+  label(0, 134, (type(h.note) == "string" and h.note ~= "") and h.note or "Asked by voice on the pad", 12, C.dim, ui.W, "center")
+  pill(16, 162, 138, 34, "Dismiss", false)
+  pill(166, 162, 138, 34, "Sign", true)
+  ui.hint("SELECT sign   CANCEL dismiss")
+end
+
+-- A new handoff shows once, and only between trades (never over a QR or a ticket).
+check_handoff = function(body)
+  local h = obj(body and body.handoff)
+  if not h or type(h.id) ~= "string" or h.id == S.hseen or type(h.mint) ~= "string" or not isnum(h.usd) then return end
+  local scr = S.screen
+  if not (scr == "home" or scr == "market" or scr == "message" or scr == "record" or scr == "btres") then return end
+  S.hseen = h.id
+  storage.set("hseen", h.id)
+  show_handoff(h)
+end
+
+local function poll_handoff()
+  if xor_on() or S.xbusy then return end
+  local scr = S.screen
+  if not (scr == "home" or scr == "market" or scr == "message" or scr == "record" or scr == "btres") then return end
+  api.xor(function(ok, body)
+    if ok then S.xd = body; check_handoff(body) end
+  end)
+end
+
 
 draw_home = function()
   fresh("home")
   header()
   draw_tabs()
   local key = TABS[S.tab].key
-  S.xc = nil
+  S.xc, S.tok = nil, nil
   if key == "xor" then
     draw_xor_tab()
     every(3000, poll_xor)
     poll_xor()
+  elseif key == "trend" then
+    draw_trend_tab()
+    ui.hint(S.trend and S.trend.r and #S.trend.r > 0 and "UP/DOWN pick   L/R tabs   SELECT buy" or "L/R tabs   CANCEL exit")
+    every(60000, fetch_trend)
+  elseif key == "strat" then
+    draw_strat_tab()
+    ui.hint(S.strats and "UP/DOWN pick   SELECT backtest   L/R tabs" or "L/R tabs   CANCEL exit")
   elseif key == "wallet" then
     draw_wallet_tab()
     ui.hint(#wallet_rows() > 0 and "UP/DOWN pick   SELECT sell   L/R tabs" or (S.wallet and "L/R tabs   SELECT refresh" or "L/R tabs   CANCEL exit"))
@@ -711,6 +1009,7 @@ show_alert = function(sym)
     if S.alert_pct == 0 then S.alert_pct = a and not a.above and -1 or 1 end
     S.alert_pct = math.max(-20, math.min(20, S.alert_pct))
     S.alert_sym = sym
+    S.alert_buy = a and a.buy or nil
   end
   local pct = S.alert_pct
   local target = now * (1 + pct / 100)
@@ -718,9 +1017,12 @@ show_alert = function(sym)
   label(0, 30, sym .. (pct > 0 and " goes above" or " goes below"), 20, C.text, ui.W, "center")
   label(0, 62, "$" .. fmt_price(target), 32, pct > 0 and C.green or C.red, ui.W, "center")
   label(0, 104, string.format("%+d%% from $%s", pct, m.p), 14, C.dim, ui.W, "center")
-  label(0, 128, a and ("Now set: " .. (a.above and "above $" or "below $") .. a.px) or "The LEDs flash when it hits", 12, a and C.lav or C.dim, ui.W, "center")
-  pill(100, 160, 120, 34, a and "Replace" or "Set alert", true)
-  ui.hint("UP/DOWN price   SELECT set" .. (a and "   LEFT remove" or "") .. "   CANCEL back")
+  label(0, 124, a and ("Now set: " .. (a.above and "above $" or "below $") .. a.px) or "The LEDs flash when it hits", 12, a and C.lav or C.dim, ui.W, "center")
+  -- RIGHT arms the alert to open a buy of the ticket's amount on its own (the wallet still signs it).
+  local buy = S.alert_buy
+  label(0, 142, buy and ("On hit: buy $" .. buy .. ", QR ready to sign") or "On hit: flash and show it", 12, buy and C.green or C.dim, ui.W, "center")
+  pill(100, 164, 120, 32, a and "Replace" or "Set alert", true)
+  ui.hint("UP/DOWN price   RIGHT buy on hit   SELECT set" .. (a and "   LEFT remove" or ""))
 end
 
 local function set_alert()
@@ -731,7 +1033,7 @@ local function set_alert()
   local _, i = alert_for(sym)
   if i then table.remove(S.alerts, i) end
   if #S.alerts >= MAX_ALERTS then table.remove(S.alerts, 1) end
-  S.alerts[#S.alerts + 1] = {s = sym, above = pct > 0, px = fmt_price(now * (1 + pct / 100))}
+  S.alerts[#S.alerts + 1] = {s = sym, above = pct > 0, px = fmt_price(now * (1 + pct / 100)), buy = S.alert_buy}
   save_alerts()
   S.alert_sym = nil
   show_market(sym)
@@ -749,34 +1051,37 @@ end
 ---------------------------------------------------------------- trade ticket
 
 show_ticket = function(sym)
-  local xc = S.xc -- taking XOR's call: its token, buy only
-  local m = xc and {s = xc.sym, p = xc.px} or market_by_sym(sym)
+  local xc, tok = S.xc, S.tok -- XOR's call (buy only), or a token by mint (trending, handoff, wallet, XOR's exit)
+  local m = xc and {s = xc.sym, p = xc.px} or tok and {s = tok.s, p = tok.p} or market_by_sym(sym)
   if not m then return show_home() end
   fresh("ticket")
   S.sym = sym
-  local usd = AMOUNTS[S.amt]
   if xc then S.side = "buy" end
+  if tok and tok.xor then S.side = "sell"; S.usd = 0 end -- closing XOR's position: all of it
   local buy = S.side == "buy"
+  if buy and S.usd == 0 then S.usd = 1 end
+  local usd = S.usd
 
   label(16, 6, (buy and "Buy " or "Sell ") .. m.s, 20, C.text)
-  label(150, 10, "$" .. m.p, 14, C.dim, 154, "right")
+  label(150, 10, type(m.p) == "string" and ("$" .. m.p) or "", 14, C.dim, 154, "right")
 
   label(0, 40, "Amount", 12, C.dim, ui.W, "center")
-  label(0, 56, "$" .. usd, 32, C.text, ui.W, "center")
+  label(0, 56, usd == 0 and ("All " .. m.s) or ("$" .. usd), 32, C.text, ui.W, "center")
   local p = price(m) or 0
   local est
-  if buy and p > 0 then
+  if usd == 0 then est = "every unit in the wallet"
+  elseif buy and p > 0 then
     local units = usd / p
-    if units >= 1 then est = string.format("%.2f %s", units, m.s)
-    elseif units >= 0.0001 then est = string.format("%.4f %s", units, m.s)
-    else est = "under 0.0001 " .. m.s end
+    if units >= 1 then est = string.format("about %.2f %s", units, m.s)
+    elseif units >= 0.0001 then est = string.format("about %.4f %s", units, m.s)
+    else est = "about under 0.0001 " .. m.s end
   else
-    est = usd .. " USDC"
+    est = buy and ("$" .. usd .. " of " .. m.s) or ("about " .. usd .. " USDC")
   end
-  label(0, 96, "about " .. est, 14, C.dim, ui.W, "center")
-  -- Where this amount sits among the steps (UP/DOWN moves it).
-  local x0 = 160 - (#AMOUNTS * 12 - 6) // 2
-  for i = 1, #AMOUNTS do ui.rect(x0 + (i - 1) * 12, 120, 6, 6, {color = i == S.amt and C.lav or C.panel, radius = 3}) end
+  label(0, 96, est, 14, C.dim, ui.W, "center")
+  -- Where the amount sits between $1 and $100 (UP/DOWN moves it a dollar; hold to run).
+  ui.rect(40, 121, 240, 4, {color = C.panel, radius = 2})
+  if usd > 0 then ui.rect(40, 121, math.max(4, 240 * usd // MAX_USD), 4, {color = C.lav, radius = 2}) end
 
   pill(16, 136, 138, 40, "Buy", buy, C.green)
   if xc then
@@ -784,23 +1089,34 @@ show_ticket = function(sym)
     ui.hint("UP/DOWN amount   SELECT go   CANCEL back")
     return
   end
+  if tok and tok.xor then
+    pill(166, 136, 138, 40, "Close XOR", true, C.red)
+    ui.hint("SELECT sell it all   CANCEL back")
+    return
+  end
   pill(166, 136, 138, 40, "Sell", not buy, C.red)
-  ui.hint("UP/DOWN amount   L/R side   SELECT go")
+  ui.hint(buy and "UP/DOWN amount   L/R side   SELECT go" or "UP/DOWN amount (under $1: all)   L/R side")
 end
 
-local function place()
-  local sym, side, usd, xc = S.sym, S.side, AMOUNTS[S.amt], S.xc
+place = function()
+  local sym, side, usd, xc, tok = S.sym, S.side, S.usd, S.xc, S.tok
   fresh("placing")
   header()
   ui.image(128, 56, art("mark-64"))
-  label(0, 132, xc and "Making your order for XOR's call" or "Making your order", 14, C.dim, ui.W, "center")
+  local what = xc and "Making your order for XOR's call" or tok and tok.xor and "Closing XOR's position"
+    or tok and tok.handoff and "Making the xorrpad's order" or "Making your order"
+  label(0, 132, what, 14, C.dim, ui.W, "center")
   local function placed(ok, body, line)
     if S.screen ~= "placing" then return end
     if not ok then return message(body, line, place) end
-    S.order = {id = body.id, url = body.url, ref = body.ref, sym = xc and xc.sym or sym, side = side, usd = usd, est = body.est, st = "waiting", xor = xc and xc.id}
+    S.order = {id = body.id, url = body.url, ref = body.ref, sym = xc and xc.sym or tok and tok.s or sym, side = side, usd = usd,
+      est = body.est, st = "waiting", xor = xc and xc.id or tok and tok.xor}
+    if tok and tok.handoff then api.handoff_done(tok.handoff) end
     show_scan()
   end
-  if xc then api.xorder(xc.id, usd, placed) else api.order(sym, side, usd, placed) end
+  if xc then api.xorder(xc.id, usd, placed)
+  elseif tok then api.order_tok({mint = tok.mint, side = side, usd = usd, xor = tok.xor, handoff = tok.handoff}, placed)
+  else api.order(sym, side, usd, placed) end
 end
 
 ---------------------------------------------------------------- scan with the wallet
@@ -824,7 +1140,7 @@ show_scan = function()
   ui.qr(8, 11, 180, o.url)
   label(198, 12, "Scan with", 12, C.dim)
   label(198, 26, "your wallet", 14, C.text)
-  label(198, 62, (o.side == "buy" and "Buy $" or "Sell $") .. o.usd, 20, o.side == "buy" and C.green or C.red)
+  label(198, 62, o.usd == 0 and "Sell all" or ((o.side == "buy" and "Buy $" or "Sell $") .. o.usd), 20, o.side == "buy" and C.green or C.red)
   label(198, 88, o.sym, 20, C.lav)
   label(198, 114, type(o.est) == "string" and o.est or "", 12, C.dim, 116)
   ui.rect(198, 150, 8, 8, {color = C.lav, radius = 4})
@@ -929,20 +1245,49 @@ KEYS.home = function(k)
   local key = TABS[S.tab].key
   if k == "left" or k == "right" then
     S.tab = (S.tab - 1 + (k == "right" and 1 or -1)) % #TABS + 1
-    storage.set("tab", S.tab)
+    storage.set("tabk", TABS[S.tab].key)
     draw_home()
-    if TABS[S.tab].key == "wallet" then fetch_wallet() end
+    local nk = TABS[S.tab].key
+    if nk == "wallet" then fetch_wallet()
+    elseif nk == "trend" and not S.trend then fetch_trend()
+    elseif nk == "strat" and not S.strats then fetch_strats() end
   elseif k == "up" or k == "down" then
-    if key == "xor" then return true end
-    if key == "wallet" then move(k, #wallet_rows())
+    if key == "xor" then
+      if k == "up" then share_call() else show_record() end
+      return true
+    end
+    if key == "trend" then move(k, #(S.trend and S.trend.r or {}))
+    elseif key == "strat" then move(k, #strat_list())
+    elseif key == "wallet" then move(k, #wallet_rows())
     elseif key == "trades" then move(k, #S.trades)
     else move(k, #tab_markets()) end
   elseif k == "select" then
     if key == "xor" then
-      take_xor_call()
+      local d = S.xd
+      if d and obj(d.call) then take_xor_call()
+      elseif d and obj(d.pos) then close_xor_pos()
+      elseif S.shared then take_shared()
+      else ui.toast("No open call") end
+    elseif key == "trend" then
+      local t = (S.trend and S.trend.r or {})[S.pick[S.tab] or 1]
+      if t and type(t.m) == "string" then
+        S.tok = {s = tostring(t.s), p = t.p, mint = t.m, side = "buy"}
+        S.side = "buy"
+        if S.usd == 0 then S.usd = 5 end
+        show_ticket()
+      else fetch_trend() end
+    elseif key == "strat" then
+      local st = strat_list()[S.pick[S.tab] or 1]
+      if st then S.btn = st.n; show_bt() end
     elseif key == "wallet" then
       local r = wallet_rows()[S.pick[S.tab] or 1]
-      if r and r.s ~= "USDC" and market_by_sym(r.s) then S.side = "sell"; show_ticket(r.s) else fetch_wallet() end
+      if r and r.s ~= "USDC" and market_by_sym(r.s) then S.side = "sell"; show_ticket(r.s)
+      elseif r and r.s ~= "USDC" and type(r.m) == "string" then
+        -- A token outside the listed markets (a trending buy, XOR's position): sell it by mint.
+        S.tok = {s = r.s, mint = r.m, side = "sell"}
+        S.side, S.usd = "sell", 0
+        show_ticket()
+      else fetch_wallet() end
     elseif key == "trades" then
       local t = S.trades[S.pick[S.tab] or 1]
       if t and t.sig then receipt(t.sig, draw_home) end
@@ -976,26 +1321,76 @@ KEYS.alert = function(k)
     S.alert_pct = math.max(-20, math.min(20, p))
     show_alert(S.sym)
   elseif k == "select" then set_alert()
+  elseif k == "right" then
+    S.alert_buy = not S.alert_buy and math.max(1, S.usd) or nil
+    show_alert(S.sym)
   elseif k == "left" and alert_for(S.sym) then remove_alert()
   elseif k == "back" then S.alert_sym = nil; show_market(S.sym) end
   return true
 end
 
 KEYS.ticket = function(k)
-  if S.xc and (k == "left" or k == "right") then return true end
-  if S.xc and k == "back" then S.xc = nil; show_home(); return true end
+  local locked = S.xc or (S.tok and S.tok.xor)
+  if locked and (k == "left" or k == "right") then return true end
+  if (S.xc or S.tok) and k == "back" then S.xc = nil; S.tok = nil; show_home(); return true end
   if k == "up" or k == "down" then
-    S.amt = math.max(1, math.min(#AMOUNTS, S.amt + (k == "up" and 1 or -1)))
-    storage.set("amt", S.amt)
+    if S.tok and S.tok.xor then return true end
+    local u = S.usd
+    if k == "up" then u = u == 0 and 1 or math.min(MAX_USD, u + 1)
+    elseif u > 1 then u = u - 1
+    elseif S.side == "sell" and not S.xc and S.sym ~= "SOL" then u = 0 end -- below $1 on a sell: all of it (SOL keeps its fee money)
+    S.usd = u
+    if not (S.xc or S.tok) then storage.set("usd", u) end
     show_ticket(S.sym)
   elseif k == "left" or k == "right" then
     S.side = k == "left" and "buy" or "sell"
-    storage.set("side", S.side)
+    if S.tok then S.tok.side = S.side else storage.set("side", S.side) end
     show_ticket(S.sym)
   elseif k == "select" then
     place()
   elseif k == "back" then
     show_market(S.sym)
+  end
+  return true
+end
+
+KEYS.record = function(k)
+  if k == "back" or k == "select" then show_home() end
+  return true
+end
+
+KEYS.bt = function(k)
+  if k == "left" or k == "right" then
+    S.bt.sym = (S.bt.sym - 1 + (k == "right" and 1 or -1)) % #BT_SYMS + 1
+    show_bt()
+  elseif k == "up" or k == "down" then
+    S.bt.days = math.max(1, math.min(#BT_DAYS, S.bt.days + (k == "up" and 1 or -1)))
+    show_bt()
+  elseif k == "select" then run_bt()
+  elseif k == "back" then show_home() end
+  return true
+end
+
+KEYS.btrun = function(k)
+  if k == "back" then show_bt() end
+  return true
+end
+
+KEYS.btres = function(k)
+  if k == "select" then run_bt() elseif k == "back" then show_bt() end
+  return true
+end
+
+KEYS.handoff = function(k)
+  local h = S.h
+  if k == "select" and h then
+    S.xc = nil
+    S.tok = {s = tostring(h.sym), mint = h.mint, handoff = h.id, side = h.side == "sell" and "sell" or "buy"}
+    S.side, S.usd = S.tok.side, math.max(1, math.min(MAX_USD, h.usd))
+    place()
+  elseif k == "back" then
+    if h then api.handoff_done(h.id) end
+    show_home()
   end
   return true
 end
@@ -1051,6 +1446,13 @@ end
 if not (http and json and storage and ui.canvas) then
   message("Update Solana OS", "XORR needs 2.1 or later")
 else
+  -- With "mesh", opening the app moves the radio to the mesh channel. If Wi-Fi isn't joined on that channel the
+  -- server would go quiet, so give the radio back to Wi-Fi: sharing then says to join the event Wi-Fi.
+  if mesh and mesh.info and mesh.pause then
+    local i = mesh.info()
+    if i and not i.online and not i.paused then mesh.pause() end
+  end
   show_home()
   timer.every(30000, poll_prices)
+  timer.every(10000, poll_handoff)
 end

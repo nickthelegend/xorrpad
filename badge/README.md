@@ -12,15 +12,30 @@ that rule: every trade is signed in your own wallet.
 
 | Screen | What you see | Keys |
 |---|---|---|
-| **XOR** (first tab) | XOR's open call, the live CoinGecko tape and the last minute's flow (see [XOR on the badge](#xor-on-the-badge)) | SELECT take the call, L/R tabs |
+| **XOR** (first tab) | XOR's open call, the live CoinGecko tape and the last minute's flow (see [XOR on the badge](#xor-on-the-badge)) | SELECT take the call (or close XOR's position), UP share it with nearby badges, DOWN XOR's record, L/R tabs |
+| **XOR's record** | XOR's graded calls: wins, losses, net return, the last five with WIN/LOSS/OPEN chips | CANCEL back |
+| **Trending** | CoinGecko's trending Solana pools (via XOR Live): price, 24 h move, volume, liquidity. Any of them can be bought by mint | UP/DOWN pick, SELECT buy |
 | **Stocks, Crypto, Memes** | Live price of the picked market, its day, three rows; the top six LEDs show the day (one per half percent, green up, red down) | UP/DOWN pick, L/R tabs, SELECT open |
 | **Market** | Price, the day's move, a 24 h chart (48 points from GeckoTerminal), high and low | LEFT buy, RIGHT sell, UP alert |
-| **Alert** | A target a whole percent above or below now (-20%..+20%); prices refresh every 30 s on every screen, and a crossed alert flashes all eight LEDs and offers the market | UP/DOWN price, SELECT set, LEFT remove |
-| **Ticket** | Buy or sell $1 to $100, with an estimate | UP/DOWN amount, L/R side, SELECT go |
+| **Alert** | A target a whole percent above or below now (-20%..+20%). RIGHT arms it to **buy on hit**: when the price crosses, the badge makes the order and shows its QR by itself (the wallet still signs). A plain alert flashes all eight LEDs and offers the trade | UP/DOWN price, RIGHT buy on hit, SELECT set, LEFT remove |
+| **Strategies** | The desk's strategy book (from XOR Live). SELECT sets up a **backtest** on real candles: SOL, BTC, ETH, JUP, TSLAx, NVDAx or SPY, over 7, 30 or 90 days, one strategy or all of them, ranked by return with win rate and trade count | UP/DOWN pick, SELECT backtest; then L/R market, UP/DOWN days, SELECT run |
+| **Ticket** | Buy or sell **any whole dollar from $1 to $100** (hold UP/DOWN to run), with an estimate. On a sell, below $1 is **All** (except SOL, which keeps its fee money) | UP/DOWN amount, L/R side, SELECT go |
+| **From your xorrpad** | A trade said out loud to the xorrpad's agent ("send it to my badge"), shown on the badge to sign | SELECT sign, CANCEL dismiss |
 | **Scan** | A Solana Pay QR for Phantom or Solflare, the order's state as the wallet works, lavender breathing on the LEDs | CANCEL back |
 | **Filled** | What you got and paid, the slot, then "Confirmed on mainnet" from the badge's own RPC; a green LED chase | LEFT receipt (Solscan QR) |
-| **Wallet** | The linked wallet's holdings at live prices | UP/DOWN pick, SELECT sells that holding |
-| **Trades** | The last 10 fills, kept across launches | SELECT shows the Solscan receipt QR |
+| **Wallet** | The linked wallet's holdings at live prices: the listed markets and any other token Jupiter prices (a trending buy, XOR's position) | UP/DOWN pick, SELECT sells that holding |
+| **Trades** | The last 50 fills, kept across launches | UP/DOWN scroll, SELECT shows the Solscan receipt QR |
+
+**What the badge can't do, and why.**
+- **Sign on its own.** Solana OS gives apps no keys and no signing, on purpose ("a badge is not a wallet"). Every trade,
+  including an alert's automatic buy and the xorrpad's handoff, is signed in the player's phone wallet.
+- **Hear you.** The BP26 badge has no microphone. Voice lives on the xorrpad: say the trade there, and it appears on
+  the badge to sign.
+- **Perps and shorts.** Jupiter Perps transactions are often co-signed by Jupiter's own relay, which a wallet scanning
+  a Solana Pay QR can't do. Perps stay on the xorrpad.
+- **Share calls without the event Wi-Fi.** With `mesh`, the radio sits on the mesh channel. If Wi-Fi isn't joined on
+  that channel, XORR gives the radio back to Wi-Fi (so the server keeps answering) and sharing says to join the
+  event Wi-Fi.
 
 ## XOR on the badge
 
@@ -101,7 +116,7 @@ Prices come live from Jupiter's price API. Routes come from Jupiter's Swap API (
 |---|---|
 | Badge server | `https://xorr-badge.201-18-198-162.sslip.io` (hackathon VPS, Docker behind Traefik), `/health` |
 | Chain | Solana mainnet-beta |
-| Badge app | `app/`: id `xorr`, permissions `http`, `rpc`, `led`, host `xorr-badge.201-18-198-162.sslip.io` |
+| Badge app | `app/`: id `xorr`, permissions `http`, `rpc`, `led`, `mesh`, host `xorr-badge.201-18-198-162.sslip.io` |
 
 ## Tests
 

@@ -47,5 +47,19 @@ function M.xor(cb) http.get(M.BASE .. "/b/xor", done(cb)) end
 function M.xorder(call_id, usd, cb)
   http.post(M.BASE .. "/b/order", {market = "xor", callId = call_id, side = "buy", usd = usd}, done(cb))
 end
+-- Any token by mint: a trending one, the xorrpad's handoff, a wallet holding, or closing XOR's position
+-- (t.xor = its call id, side sell, all). usd 0 with side sell means all of it.
+function M.order_tok(t, cb)
+  local body = {mint = t.mint, side = t.side, usd = t.usd, all = t.usd == 0 and t.side == "sell" or nil, handoff = t.handoff}
+  if t.xor then body.market = "xor"; body.callId = t.xor end
+  http.post(M.BASE .. "/b/order", body, done(cb))
+end
+-- CoinGecko's trending Solana pools, the strategy book, a backtest on real candles, and the xorrpad's handoff.
+function M.trending(cb) http.get(M.BASE .. "/b/trending", done(cb)) end
+function M.strategies(cb) http.get(M.BASE .. "/b/strategies", done(cb)) end
+function M.backtest(sym, name, days, cb)
+  http.post(M.BASE .. "/b/backtest", {s = sym, n = name, d = days}, done(cb))
+end
+function M.handoff_done(id, cb) http.post(M.BASE .. "/b/handoff/" .. id .. "/done", {}, done(cb or function() end)) end
 
 return M

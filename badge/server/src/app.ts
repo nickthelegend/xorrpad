@@ -52,8 +52,17 @@ function badgeView(o: Order) {
   };
 }
 
+interface Job {
+  at: number;
+  done: boolean;
+  promise: Promise<void>;
+  result?: any;
+  err?: Error;
+}
+
 export function createApp(opts: AppOptions) {
   const book = new OrderBook();
+  const jobs = new Map<string, Job>();
   const maxUsd = opts.maxUsd ?? 100;
   const log = opts.log ?? ((l: string) => console.log(l));
   const xorUrl = () => xorBase(opts.xorLive);
@@ -225,17 +234,36 @@ export function createApp(opts: AppOptions) {
       try {
         input = JSON.parse(body || '{}');
       } catch {}
+      // The badge waits at most 6 s for an answer, and a backtest can take longer: it runs as a job, and the
+      // badge asks again (same body) until the job has its result. Jobs are kept 10 minutes.
+      const args = { symbol: String(input.s ?? 'SOL').slice(0, 12), strategy: String(input.n ?? 'all').slice(0, 40), days: Number(input.d ?? 30) };
+      const key = `${args.symbol}|${args.strategy}|${args.days}`;
+      for (const [k, j] of jobs) if (Date.now() - j.at > 10 * 60_000) jobs.delete(k);
+      let job = jobs.get(key);
+      if (!job || job.err) {
+        job = { at: Date.now(), done: false } as Job;
+        const j = job;
+        j.promise = xorPost(xorUrl(), '/api/backtest', args, undefined, 120_000).then((r) => { j.result = r; }, (e) => { j.err = e as Error; }).finally(() => { j.done = true; });
+        jobs.set(key, job);
+      }
+      if (!job.done) await Promise.race([job.promise, Bun.sleep(4_000)]);
+      if (!job.done) return json({ st: 'running', s: args.symbol, sec: Math.round((Date.now() - job.at) / 1000) });
+      if (job.err) {
+        const e = job.err;
+        log(`backtest: ${e.message}`);
+        return json({ err: e instanceof XorRefusal ? e.message.slice(0, 60) : 'XOR offline' }, e instanceof XorRefusal ? 400 : 503);
+      }
       try {
-        const r = await xorPost(xorUrl(), '/api/backtest', { symbol: String(input.s ?? 'SOL'), strategy: String(input.n ?? 'all'), days: Number(input.d ?? 30) }, undefined, 25_000);
+        const r = job.result;
         const f = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? `${v >= 0 && v !== 0 ? '+' : ''}${(Math.round(v * 10) / 10).toFixed(1)}` : '-');
         const rows = (Array.isArray(r?.results) ? r.results : []).slice().sort((a: any, b: any) => (b.returnPct ?? -1e9) - (a.returnPct ?? -1e9));
         return json({
-          s: String(r?.symbol ?? input.s).slice(0, 10), d: Number(r?.days) || 30, src: String(r?.source ?? '').slice(0, 30),
-          r: rows.slice(0, 8).map((x: any) => ({ n: String(x.strategy).slice(0, 24), ret: f(x.returnPct), win: typeof x.winRate === 'number' ? Math.round(x.winRate <= 1 ? x.winRate * 100 : x.winRate) : null, t: Number.isFinite(x.trades) ? x.trades : null, dd: f(x.maxDrawdownPct) })),
+          st: 'done', s: String(r?.symbol ?? input.s).slice(0, 10), d: Number(r?.days) || 30, src: String(r?.source ?? '').slice(0, 30),
+          r: rows.slice(0, 8).map((x: any) => ({ n: String(x.strategy).slice(0, 24), ret: f(x.returnPct), win: typeof x.winRate === 'number' ? Math.round(x.winRate) : null, t: Number.isFinite(x.trades) ? x.trades : null, dd: f(x.maxDrawdownPct) })),
         });
       } catch (e) {
         log(`backtest: ${(e as Error).message}`);
-        return json({ err: e instanceof XorRefusal ? e.message.slice(0, 60) : 'backtest took too long' }, e instanceof XorRefusal ? 400 : 504);
+        return json({ err: 'bad backtest answer' }, 502);
       }
     }
 

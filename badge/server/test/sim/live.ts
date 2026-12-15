@@ -88,7 +88,7 @@ function qrRows(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.mak
 function qrSvg(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 function view() {
   const s: Screen = badge.screen, link = badge.qr();
-  return { screen: s, leds: badge.leds, qr: link ? qrSvg(link) : null, qrRows: link ? qrRows(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
+  return { screen: s, meshSent: badge.meshSent.slice(-3), leds: badge.leds, qr: link ? qrSvg(link) : null, qrRows: link ? qrRows(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
 }
 
 Bun.serve({
@@ -100,10 +100,21 @@ Bun.serve({
     if (u.pathname === '/state') return Response.json(view());
     // Any badge market (a Stocks or Crypto buy, not only XOR's call): copy its live Jupiter route the same way.
     if (u.pathname === '/prepare' && req.method === 'POST') {
+      // ?mint= copies any token's route (a trending one, an xorrpad handoff), ?sym= one of the badge's markets.
+      const mint = u.searchParams.get('mint');
+      if (mint && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) { prepare(mint, Number(u.searchParams.get('usd') || 5), true); return Response.json({ ok: true, mint }); }
       const m = MARKETS.find(x => x.sym.toLowerCase() === (u.searchParams.get('sym') || '').toLowerCase());
-      if (!m) return Response.json({ error: `unknown market; one of ${MARKETS.map(x => x.sym).join(', ')}` }, { status: 400 });
+      if (!m) return Response.json({ error: `unknown market; one of ${MARKETS.map(x => x.sym).join(', ')}, or ?mint=` }, { status: 400 });
       prepare(m.mint, Number(u.searchParams.get('usd') || 5), true);
       return Response.json({ ok: true, sym: m.sym, mint: m.mint });
+    }
+    // Another badge running XORR, over the mesh: POST /mesh?from=7K2Q9M&name=@ana with the message as the body.
+    if (u.pathname === '/mesh' && req.method === 'POST') {
+      const from = (u.searchParams.get('from') || 'B4DGE2').replace(/\W/g, '').slice(0, 8), name = (u.searchParams.get('name') || '@friend').replace(/\s/g, '').slice(0, 20);
+      const msg = await req.json().catch(() => null);
+      if (!msg) return Response.json({ error: 'body must be JSON' }, { status: 400 });
+      await serial(() => badge.meshFrom(from, name, msg));
+      return Response.json({ ok: true });
     }
     if (u.pathname === '/key' && req.method === 'POST') { const k = u.searchParams.get('k') || ''; if (/^(up|down|left|right|select|back)$/.test(k)) await serial(() => badge.press(k)); return Response.json({ ok: true }); }
     if (u.pathname === '/pay' && req.method === 'POST') {

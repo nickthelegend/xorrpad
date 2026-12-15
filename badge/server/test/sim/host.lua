@@ -6,7 +6,7 @@
 -- 16 KB of storage, json.decode's 32-bit numbers, and no io/os/debug/load for the app.
 --
 -- It talks to the test (test/sim/badge.ts) over stdin/stdout, one line per message:
---   test -> host: "key <k>", "tick <ms>", "res <id> <json {ok, res|err}>", "quit"
+--   test -> host: "key <k>", "tick <ms>", "res <id> <json {ok, res|err}>", "mesh <from> <name> <json>", "quit"
 --   host -> test: "@http <id> <json>", "@rpc <id> <json>", "@screen <json>", "@led <json>",
 --                 "@print <text>", "@error <text>", "@exit", "@idle"
 -- The network is the test's: the app's http and rpc calls go out as @http/@rpc, and their
@@ -402,6 +402,21 @@ function rpc.call(method, params, a, b)
   request("rpc", {method = method, params = params or {}, cluster = opts and opts.cluster or "mainnet"}, cb)
 end
 
+---------------------------------------------------------------- mesh: what the app sends goes to the test; the test delivers messages from "other badges"
+local mesh = {}
+local mesh_peers, mesh_paused = {}, false
+function mesh.nearby() return mesh_peers end
+function mesh.info() return {channel = 6, band = "2.4", online = true, paused = mesh_paused, event = 6, scanning = false} end
+function mesh.pause() mesh_paused = true end
+function mesh.resume() mesh_paused = false end
+function mesh.send(to, msg)
+  if mesh_paused then return nil, "paused" end
+  local s = encode(msg)
+  if #s > 200 then error("mesh: message over 200 bytes", 2) end
+  emit("mesh", tostring(to) .. " " .. s)
+  return true
+end
+
 ---------------------------------------------------------------- the app's environment
 
 local env = {}
@@ -415,8 +430,8 @@ env.print = function(...)
   emit("print", table.concat(parts, "\t"))
 end
 env.collectgarbage = function(opt) if opt == "count" then return collectgarbage("count") end; error("collectgarbage: only \"count\"", 2) end
-env.ui, env.timer, env.led, env.storage, env.sys, env.badge, env.json, env.http, env.rpc =
-  ui, timer, led, storage, sys, badge, json, http, rpc
+env.ui, env.timer, env.led, env.storage, env.sys, env.badge, env.json, env.http, env.rpc, env.mesh =
+  ui, timer, led, storage, sys, badge, json, http, rpc, mesh
 
 local loaded = {}
 local function load_file(path)
@@ -520,6 +535,13 @@ for line in io.lines() do
       local r = decode(payload)
       if r.ok then guarded(cb, true, r.res) else guarded(cb, false, r.err) end
     end
+  elseif cmd == "mesh" then
+    -- "mesh <from> <name> <json>": a message from another badge running this app (it joins nearby()).
+    local from, name, payload = rest:match("^(%S+) (%S+) (.*)$")
+    local seen = false
+    for _, p in ipairs(mesh_peers) do if p.id == from then seen = true end end
+    if not seen then mesh_peers[#mesh_peers + 1] = {id = from, name = name, level = 1, rssi = -50, kind = "badge", bridged = false} end
+    guarded(env.on_mesh, from, decode(payload))
   elseif cmd == "quit" then
     exit_app()
   end

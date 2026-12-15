@@ -1,12 +1,19 @@
 {
   "id": "xorr",
   "name": "XORR",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "@nickthelegend",
-  "summary": "Trade stocks, SOL and memes on mainnet. Your wallet signs.",
+  "summary": "XOR the agent, trending long tail, backtests, stocks and memes on mainnet. Your wallet signs.",
   "icon": "charge",
   "accent": "AB9FF2",
   "category": "tools",
-  "permissions": ["http", "rpc", "led"],
-  "hosts": ["xorr-badge.201-18-198-162.sslip.io"]
+  "permissions": [
+    "http",
+    "rpc",
+    "led",
+    "mesh"
+  ],
+  "hosts": [
+    "xorr-badge.201-18-198-162.sslip.io"
+  ]
 }
