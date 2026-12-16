@@ -843,6 +843,8 @@ is generated from it (`node tools/mainnet/record.mjs table`).
 |---|---|---|---|
 | Open: BUY (agree) on a "BTC moving down" call, one press → Jupiter Perps short $10 × 5x | JCi4eBgSNjyuDWPcViwrsisNiTa7xdVq731nTor43zkz, entry $43,778.12, liq $52,415; slot 482225594, 13:43:03 UTC | $49.82 | [5FnBuYTY…](https://solscan.io/tx/5FnBuYTYyTEYXrzD5o8Nuqtct4PhrvZ1oBJX4qxL6jBUfcpX4TRrtsYgF6KDW7umM1fm7JoqwWB91HLLep1U8cY7) |
 | Close: KILL → FLATTEN ALL → hold YES → Jupiter Perps decrease-position (entire) | open perps 0; USDC 5.00 → 15.53 (collateral + ~$0.53 profit); slot 482248612, 15:06:40 UTC | $49.82 | [5XYGs9Ps…](https://solscan.io/tx/5XYGs9PsXc5ia4ABb5Ac44opjyVhZ5yXNodunmV6RN6D1CdQ1kdVJSH3JUhdujiHRj7M8bhbUrWme4fpvHWnGUo8) |
+| Open #2: BUY (agree) on a "BTC moving down" call, one press → Jupiter Perps short $10 × 5x | slot 482264559, 16:04:40 UTC, InstantIncreasePosition; USDC 15.53 → 5.53 | $49.82 | [2EAf3mCy…](https://solscan.io/tx/2EAf3mCytCx9SgTYqbhMqHihevDBarDX33mf73h4FAGKmFyKNxFNc1RfxYXzmogNKntHAqtShWXDynCQqYV5YPtD) |
+| Close #2 (recorded on camera): hold KILL → hold YES → decrease-position (entire), then re-arm | open perps 0; USDC 5.53 → 15.52; slot 482267496, 16:15:22 UTC | $49.82 | [NosGi1G8…](https://solscan.io/tx/NosGi1G86VzxgXBNz9wofVxJzJTH4mdXKUkPLyto2x6y7724ULu9G7NDmq9hep4G8JRtptEKvmJpD9e6BAYvWqx) |
 <!-- /MAINNET:table -->
 
 ## Local fork: real trades without devnet or mainnet funds

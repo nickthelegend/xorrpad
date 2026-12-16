@@ -14,6 +14,18 @@
         "readBack": "open perps 0; USDC 5.00 \u2192 15.53 (collateral + ~$0.53 profit); slot 482248612, 15:06:40 UTC",
         "notionalUsd": 49.82,
         "signature": "5XYGs9PsXc5ia4ABb5Ac44opjyVhZ5yXNodunmV6RN6D1CdQ1kdVJSH3JUhdujiHRj7M8bhbUrWme4fpvHWnGUo8"
+      },
+      {
+        "step": "Open #2: BUY (agree) on a \"BTC moving down\" call, one press \u2192 Jupiter Perps short $10 \u00d7 5x",
+        "position": "slot 482264559, 16:04:40 UTC, InstantIncreasePosition; USDC 15.53 \u2192 5.53",
+        "notionalUsd": 49.82,
+        "signature": "2EAf3mCytCx9SgTYqbhMqHihevDBarDX33mf73h4FAGKmFyKNxFNc1RfxYXzmogNKntHAqtShWXDynCQqYV5YPtD"
+      },
+      {
+        "step": "Close #2 (recorded on camera): hold KILL \u2192 hold YES \u2192 decrease-position (entire), then re-arm",
+        "readBack": "open perps 0; USDC 5.53 \u2192 15.52; slot 482267496, 16:15:22 UTC",
+        "notionalUsd": 49.82,
+        "signature": "NosGi1G86VzxgXBNz9wofVxJzJTH4mdXKUkPLyto2x6y7724ULu9G7NDmq9hep4G8JRtptEKvmJpD9e6BAYvWqx"
       }
     ]
   },
