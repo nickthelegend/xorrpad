@@ -137,7 +137,8 @@ function unsigned(j,owner,action){
 }
 /** Post an owner-signed perps transaction to Jupiter's execute relay; returns the signature. */
 export async function execute(action,signedTxBase64){
- if(!['increase-position','decrease-position','close-position','create-tpsl','update-tpsl'].includes(action))throw new Error('invalid Jupiter execute action');
+ // Jupiter's own enum (a full close is a decrease with entirePosition; there is no close-position action).
+ if(!['increase-position','decrease-position','create-tpsl','update-tpsl'].includes(action))throw new Error('invalid Jupiter execute action');
  const r=await api('transaction/execute',{action,serializedTxBase64:signedTxBase64});
  if(!r.txid)throw new Error('Jupiter execute returned no signature');
  return r.txid;
@@ -207,7 +208,7 @@ export async function buildClose({owner,position,slippageBps=100,reducePct=100,e
  const sizeUsdDelta=decreaseSize(p.sizeUsd,reducePct);
  const result=await api('positions/decrease',{positionPubkey:position,receiveToken:'USDC',entirePosition:reducePct===100,
   ...(reducePct===50?{sizeUsdDelta,collateralUsdDelta:'0'}:{}),maxSlippageBps:String(slippageBps)});
- return {...unsigned(result,owner,reducePct===100?'close-position':'decrease-position'),reduceOnly:true,reducePct,sizeUsdDelta};
+ return {...unsigned(result,owner,'decrease-position'),reduceOnly:true,reducePct,sizeUsdDelta};
 }
 export async function quoteClose(input) {
  const p=(await positions(input.owner)).find(p=>p.position===input.position);
