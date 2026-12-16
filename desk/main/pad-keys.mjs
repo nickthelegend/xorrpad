@@ -21,7 +21,7 @@ import { XSTOCKS } from "./xstocks.mjs";
 import { readScan } from "./pad-scan.mjs";
 import { scan } from "./scan.mjs";
 import { parseIntent, think } from "./voice.mjs";
-import { errorHeadline, replyHeadline } from "./pad-headline.mjs";
+import { errorHeadline, replyHeadline, signalSource, signalReason } from "./pad-headline.mjs";
 import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
 export { errorHeadline, replyHeadline };
 
@@ -136,10 +136,18 @@ async function runAgent(ctx, mem, agent, signals, source) {
 /** The order an agent call (agent-calls.mjs) asks the agents in: the strongest reasons first. */
 export const CALL_ORDER = Object.freeze(["momentum", "risk", "grid", "rebalance", "yield", "dca"]);
 
+/** The "Take this trade?" page's badge and Why row for an agent call: who raised it ("Momentum call", short enough
+ * for the badge) and the agent's own reason on one line. A caller's display name (capitalised) replaces the badge. */
+export function callLabel(sig, source = null) {
+  const name = signalSource({ agent: sig.agent }), side = String(sig.side || "").toLowerCase();
+  return { source: /^[A-Z]/.test(String(source || "")) ? source : `${name} call`,
+    reason: signalReason({ reason: sig.reason }) || `${name} sees a ${side} setup on ${String(sig.symbol || "").split("@")[0]}` };
+}
+
 /** Agent call: every agent reads the market in hand (real quote and hourly pool history); the first signal
  * the gate would EXECUTE becomes ONE manual decision on the pad (✓ fills, ✗ declines and is journaled).
  * An idea the gate caps or rejects is never raised, and nothing is raised while another decision waits. */
-export async function agentCall(ctx, mem, signals, source = "agent-call") {
+export async function agentCall(ctx, mem, signals, source = null) {
   const { state, pendingSignal } = ctx;
   if (!state.armed) return { raised: false, why: "disarmed" };
   if (state.pending && signals.get(state.pending.id)?.state === "awaiting") return { raised: false, why: "a decision is already waiting on ✓" };
@@ -151,14 +159,15 @@ export async function agentCall(ctx, mem, signals, source = "agent-call") {
   for (const agent of CALL_ORDER) {
     const sig = evaluate(agent, market, brief, { symbol, sizeUsd: state.sizeUsd });
     if (!sig || sig.symbol === "USDC") continue;
-    const proposal = await propose({ ...sig, manualConfirmation: true, source }, brief, { price: market.prices[sig.symbol] });
+    const label = callLabel(sig, source);
+    const proposal = await propose({ ...sig, manualConfirmation: true, ...label }, brief, { price: market.prices[sig.symbol] });
     if (proposal.verdict.action !== "EXECUTE") { skipped.push({ agent, side: sig.side, why: proposal.verdict.why }); continue; }
     // The gate trims an oversized idea down to the limit; an agent call never pitches a trimmed idea.
     if (proposal.verdict.sizeUsd < sig.sizeUsd - 1e-9) { skipped.push({ agent, side: sig.side, why: [`over the limits: the gate would cut $${sig.sizeUsd} to $${proposal.verdict.sizeUsd}`, ...(proposal.verdict.why || [])] }); continue; }
     const queued = await signals.create(proposal);
     if (signals.get(queued.id)?.state !== "awaiting") { skipped.push({ agent, side: sig.side, why: [`the gate answered ${signals.get(queued.id)?.state}`] }); continue; }
     state.pending = pendingSignal(signals, queued, proposal, { market });
-    return { raised: true, agent, id: queued.id, signal: proposal.signal, verdict: proposal.verdict, routing: proposal.routing, inputs, skipped };
+    return { raised: true, agent, ...label, id: queued.id, signal: proposal.signal, verdict: proposal.verdict, routing: proposal.routing, inputs, skipped };
   }
   return { raised: false, why: skipped.length ? "every idea was over the limits" : "no setup on the market in hand", inputs, skipped };
 }

@@ -1,5 +1,5 @@
 import {scanRecord} from './pad-scan.mjs';
-import { declinedHeadline, errorHeadline, hardwareErrorHeadline, replyHeadline } from "./pad-headline.mjs";
+import { declinedHeadline, errorHeadline, hardwareErrorHeadline, replyHeadline, signalSource, signalReason } from "./pad-headline.mjs";
 import {journalRecord} from "./pad-journal.mjs";
 import {marketHours} from "./xstocks.mjs";
 import {DEFAULT_SOUNDS,validateSounds} from "../renderer/ui/earcons.mjs";
@@ -716,6 +716,32 @@ export class PadLink extends EventEmitter {
       }
     return { ok: true };
   }
+  /** The pad behind a verified session announced itself again (Dec 15 hardware: a panic reboot, and four link resets
+   * with the board still up). Drop that session's state and let the caller re-pair from the pinned pairing on the same
+   * transport, so the pad is back within a round trip. Only the same paired identity with a fresh nonce counts: a
+   * replayed or foreign hello leaves the live session alone (returns false). */
+  sessionLost(p, hello) {
+    const pin = this.pairings.get(p.device);
+    if (hello.device !== p.device || hello.nonce === p.candidate?.nonce || !pin || pin.pk !== hello.pk || pin.xpk !== hello.xpk)
+      return false;
+    p.sessionRequest?.reject(Error("pad restarted during signing"));
+    p.sessionRequest = null;
+    p.clearReview = null;
+    p.displayed = null;
+    p.verified = false;
+    p.secure = null;
+    p.handshake = null;
+    p.sendQueue = [];
+    p.audioQueue = [];
+    p.ttsState = null;
+    delete p.marketMenu;
+    for (const s of p.streams.values()) s.live?.abort();
+    p.streams.clear();
+    p.last = Date.now();
+    this.emit("diagnostic", `pad ${p.device} restarted its ${p.name} session; re-pairing`);
+    this.signals?.publish({ type: "pad_link", ...this.snapshot(), restarted: { device: p.device, link: p.name } });
+    return true;
+  }
   startPair(p, m) {
     if (p.handshake && Date.now() - p.handshake.at < 10000 &&
         p.handshake.candidate.nonce === m.nonce) return;
@@ -786,6 +812,9 @@ export class PadLink extends EventEmitter {
         reducePct:s.reducePct,
         venue: trusted?.venue || routing?.best?.venue || s.venue || "",
         why: (v.why || []).join("; ").slice(0, 180),
+        // "Take this trade?": who raised it (the source badge) and the strategy's own line (the Why row).
+        source: signalSource(s),
+        reason: signalReason(s),
         trusted,
         fingerprint: fp,
         holdThreshold: this.options.holdThreshold,
@@ -801,6 +830,29 @@ export class PadLink extends EventEmitter {
         autoAccept: !!e.automatic,
       });
     }
+  }
+  /** An automatic trade happened (the autopilot, an auto-accepted rule): every verified pad shows a short notice,
+   * "Autopilot bought $5 SOL". Pass the signals entry, or {signalId, state, side, symbol, sizeUsd, venue, source,
+   * reason}. Information only: nothing here can trade. Returns how many pads were told. */
+  autoTrade(info = {}) {
+    const s = info.proposal?.signal, v = info.proposal?.verdict;
+    const record = {
+      type: "auto_trade",
+      signalId: String(info.signalId ?? info.id ?? "").slice(0, 64),
+      state: String(info.state || "").slice(0, 24),
+      side: String(info.side ?? s?.side ?? "").toUpperCase(),
+      symbol: String(info.symbol ?? s?.symbol ?? s?.market ?? "").slice(0, 96),
+      sizeUsd: Number(info.sizeUsd ?? v?.sizeUsd ?? s?.sizeUsd),
+      venue: String(info.venue ?? info.receipt?.venue ?? info.proposal?.routing?.best?.venue ?? s?.venue ?? "").slice(0, 32),
+      source: s ? signalSource(s) : signalSource({ source: info.source, agent: info.agent ?? info.source }),
+      reason: signalReason(s || info),
+    };
+    if (!["BUY", "SELL", "LONG", "SHORT"].includes(record.side) || !record.symbol || !(record.sizeUsd >= 0))
+      throw Error("auto_trade needs side, symbol and sizeUsd");
+    let told = 0;
+    for (const p of this.peers)
+      if (p.secure && p.verified && this.preferred(p.device) === p) { this.send(p, record); told++; }
+    return told;
   }
   startFlatten(p) {
     if(!(Number(p.firmware?.split('.')[0])>=4) || !this.flatten)return;
@@ -1192,7 +1244,10 @@ export class PadLink extends EventEmitter {
     // instead of failing it as a bad encrypted frame and dropping the peer mid-pairing.
     if (m.v === 2 && m.type === "hello" && p.secure && !p.verified && Date.now() - p.handshake?.at < 10000) return;
     if (m.v === 2) {
-      if (m.type === "hello" && (!p.secure ||
+      // A hello on an established session: the pad lost it (a reboot, or its link reset) and can no longer open our
+      // frames. It re-pairs on this same transport at once (sessionLost), not after the 15 s watchdog.
+      const restarted = m.type === "hello" && p.secure && p.verified;
+      if (m.type === "hello" && (!p.secure || restarted ||
           (!p.verified && Date.now() - p.handshake?.at >= 10000))) {
         const hello = p.name === "usb" ? checkCRC(m) : m;
         if (
@@ -1203,6 +1258,7 @@ export class PadLink extends EventEmitter {
           !/^[0-9a-f]{64}$/.test(hello.nonce)
         )
           throw Error("invalid v2 identity");
+        if (restarted && !this.sessionLost(p, hello)) return;
         p.attestation = attestationState();
         p.candidate = hello;
         if (p.secure) {
@@ -1371,7 +1427,12 @@ export class PadLink extends EventEmitter {
         this.signals?.publish({type:'pad_link',...this.snapshot()});
         return;
       }
-      if (this.killed.has(p.device) && !this.killedInput(p,m)) throw Error("Killed: re-arm on the pad to trade");
+      if (this.killed.has(p.device) && !this.killedInput(p,m)) {
+        // Answer the pad's own record (its id, a headline): a throw here would answer the sealed frame, with neither.
+        const error = "Killed: re-arm on the pad to trade";
+        this.send(p, { type: "result", id: m.id, ok: false, error, headline: errorHeadline(error) });
+        return;
+      }
     }
     p.last = Date.now();
     if (m.type === "ping") {
@@ -1384,11 +1445,13 @@ export class PadLink extends EventEmitter {
     const work = sessionReply ? this.receive(p,m) : p.tail.then(() => this.receive(p, m));
     if (!sessionReply) p.tail = work.catch(() => {});
     return work.catch((e) => {
-      if (m.type === "voice" && e.message === "Setup required: DEEPGRAM_API_KEY") {
-        this.send(p,{type:"reply",text:"Type your question on the desk.",headline:"Microphone unavailable",voiceOff:"Deepgram key missing"});
-        this.send(p,{type:"result",id:m.id,ok:false,error:"Microphone unavailable",headline:"Microphone unavailable"});
+      // Telemetry (the mirrored view, tilt counters, earcons) has no answer on the pad: a refusal is the desk's to log,
+      // never a label on the pad's screen (Dec 15: "invalid pad view" covered the CALL page 88 times).
+      if (["pad_view", "tilt_state", "earcon"].includes(m.type)) {
+        this.emit("diagnostic", `${m.type} from ${p.device || p.name}: ${e.message}`);
         return;
       }
+      if (m.type === "voice") { this.voiceFailed(p, m.id, e); return; }
       this.send(p, {
         type: "result",
         id: m.id,
@@ -1411,7 +1474,7 @@ export class PadLink extends EventEmitter {
       const record=journalRecord(p,m);if(record){this.journals.set(p.device,record);this.signals?.publish({type:'pad_journal',device:p.device,revision:record.revision});}return;
     }
     if(m.type==="pad_view") {
-      if(!p.secure || !p.verified || this.preferred(p.device)!==p || !['home','ambient','journal','scan','fund','portfolio','outcomes','predict','positions','liq_guard','cooldown','flatten','decision','killed','error','autopilot','limits','alert','perp','perp_fill','prediction','market_tools'].includes(m.screen) || !Number.isInteger(m.selected) || m.selected<0 || m.selected>31)throw Error('invalid pad view');
+      if(!p.secure || !p.verified || this.preferred(p.device)!==p || !['home','ambient','journal','scan','fund','portfolio','outcomes','predict','positions','liq_guard','cooldown','flatten','decision','killed','error','autopilot','limits','alert','perp','perp_fill','prediction','market_tools','call'].includes(m.screen) || !Number.isInteger(m.selected) || m.selected<0 || m.selected>31)throw Error('invalid pad view');
       if(m.millis!=null && (!Number.isInteger(m.millis) || m.millis<0 || m.millis>0xffffffff))throw Error('invalid pad clock');
       p.view={screen:m.screen,selected:m.selected,millis:m.millis,observedAt:new Date().toISOString()};
       this.screenEvent(p);return;
@@ -1564,6 +1627,18 @@ export class PadLink extends EventEmitter {
       if(m.edge==="down" && m.action==="portfolio" && this.isPredictor(p)) {
         await this.outcomePositions(p);this.send(p,{type:"result",id:m.id,ok:true});return;
       }
+      // ✓ / ✗ with no decision on the pad's screen arrive with no signalId. A trade held for a spoken yes
+      // (voice-confirm.mjs; server.mjs wires answerHeld) takes them; otherwise the pad hears that nothing is pending.
+      // Neither path can answer a decision the pad did not display: those need the trusted signalId below.
+      if (p.secure && ["yes", "no"].includes(m.action) && !m.signalId) {
+        if (m.edge !== "down") throw new Error("invalid key");
+        const held = await this.answerHeld?.(m.action, p.device);
+        if (!held) throw Error("nothing pending");
+        if (held.ok === false) throw Error(String(held.error || held.reply || "not sent").split("\n")[0]);
+        this.send(p, { type: "result", id: m.id, ok: true, summary: String(held.reply || m.action.toUpperCase()).slice(0, 120),
+          headline: String(held.headline || "").slice(0, 48) || undefined });
+        return;
+      }
       if (p.secure && m.action === "yes") {
         if (
           m.signalId !== p.displayed?.id ||
@@ -1587,6 +1662,9 @@ export class PadLink extends EventEmitter {
           p.secure && m.action === "yes" ? { fingerprint: m.fingerprint } : {},
         );
         if (answer.execution?.ok === false) throw Error(answer.execution.error || "execution refused");
+        // A YES the desk did not take (the tilt guard or the clock moved it) must never read as done on the pad.
+        if (m.action === "yes" && ["refused", "expired"].includes(answer.state))
+          throw Error(answer.state === "expired" ? "Decision expired" : String(answer.proposal?.verdict?.why?.at?.(-1) || "Refused by the desk").split("\n")[0]);
         if (m.action === "no") summary = headline = declinedHeadline(answer);
       } else {
         const outcome = m.action.match(
@@ -1707,6 +1785,7 @@ export class PadLink extends EventEmitter {
           s.live?.abort();
           p.streams.delete(id);
         }
+      if (m.seq === 0 && p.voiceTurn) throw Error("Desk busy: still answering the last question");
       if (m.seq === 0 && p.streams.size === 0)
         p.streams.set(m.stream, {
           seq: 0,
@@ -1726,32 +1805,50 @@ export class PadLink extends EventEmitter {
       if (s.live) {
         try {
           s.live.write(pcm);
-          if (m.end) {
-            s.answering = true;
-            await s.live.finish();
-          }
         } catch (e) {
           s.live.abort();
           p.streams.delete(m.stream);
           throw e;
-        } finally {
-          if (m.end) {
-            p.streams.delete(m.stream);
-            p.last = Date.now();
-          }
         }
-      } else {
-        s.chunks.push(pcm);
-        if (m.end) {
-          p.streams.delete(m.stream);
-          const answer = await this.request("/voice", Buffer.concat(s.chunks), true);
-          if (answer.text) this.send(p, {type: "reply", text: answer.text.slice(0, 2000),
-            headline: replyHeadline(answer.text, answer.action).slice(0, 48), voiceOff: answer.voiceOff, brain: answer.brain, action: answer.action});
-          if (answer.pcm.length) this.audio(p, answer.pcm);
-        }
+      } else s.chunks.push(pcm);
+      if (m.end) {
+        p.streams.delete(m.stream);
+        p.last = Date.now();
+        this.voiceTurn(p, m.id, s);   // answered later, off this pad's frame chain
+        return;
       }
     }
     this.send(p, { type: "result", id: m.id, ok: true, ...(summary ? { summary } : {}), ...(headline ? { headline } : {}), ...(botRunning !== undefined ? { bot: botRunning } : {}) });
+  }
+  /** One MIC answer (speech to text, the agent, its speech: 2–95 s), run off the pad's frame chain: VOICE's Dec 16
+   * run held every key and HTTP poll of the pad behind a 95 s backtest turn and the session dropped. One turn per pad
+   * at a time. The answer goes to the session that asked; after a re-pair or a drop, a late one is logged and dropped. */
+  voiceTurn(p, id, s) {
+    const session = p.secure, current = () => this.peers.has(p) && p.secure === session;
+    const late = () => this.emit("diagnostic", `late voice answer for ${p.device || p.name} dropped: its session changed`);
+    const turn = (async () => {
+      if (s.live) return s.live.finish();
+      const answer = await this.request("/voice", Buffer.concat(s.chunks), true);
+      if (!current()) return;
+      if (answer.text) this.send(p, {type: "reply", text: answer.text.slice(0, 2000),
+        headline: replyHeadline(answer.text, answer.action).slice(0, 48), voiceOff: answer.voiceOff, brain: answer.brain, action: answer.action});
+      if (answer.pcm.length) this.audio(p, answer.pcm);
+    })().then(
+      () => current() ? this.send(p, { type: "result", id, ok: true }) : late(),
+      (e) => current() ? this.voiceFailed(p, id, e) : late(),
+    ).catch((e) => this.emit("diagnostic", `voice answer for ${p.device || p.name}: ${e.message}`))
+      .finally(() => { if (p.voiceTurn === turn) p.voiceTurn = null; });
+    p.voiceTurn = turn;
+    return turn;
+  }
+  voiceFailed(p, id, e) {
+    if (e.message === "Setup required: DEEPGRAM_API_KEY") {
+      this.send(p,{type:"reply",text:"Type your question on the desk.",headline:"Microphone unavailable",voiceOff:"Deepgram key missing"});
+      this.send(p,{type:"result",id,ok:false,error:"Microphone unavailable",headline:"Microphone unavailable"});
+      return;
+    }
+    this.send(p, { type: "result", id, ok: false, error: e.message, headline: errorHeadline(e.message),
+      status: e.message.startsWith("Setup required:") ? "Setup required" : undefined });
   }
   async http(req, res, device) {
     let p = [...this.peers].find((p) => p.httpDevice === device);

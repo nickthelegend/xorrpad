@@ -1,7 +1,7 @@
 /** Completed-bar decisions, next-open fills, one unlevered position at a time. */
 import { BOOK, ema, rsi, relativeVolume } from './strategies.mjs';
-import { regimeOf } from './candles.mjs';
-import { History, historyRequest } from './history.mjs';
+import { regimeOf, candleCache } from './candles.mjs';
+import { historyRequest } from './history.mjs';
 import { feeSchedule, fundingHistory } from './backtest-fees.mjs';
 import { MARKETS } from './markets.mjs';
 
@@ -164,17 +164,20 @@ export function replay({candles,options,fees,funding={status:'funding not modell
     warnings,trades,equityCurve,...metrics(equityCurve,trades,o.initialCash,exposedMs)};
 }
 
-export async function backtest(input,{history=new History()}={}) {
-  const o=validateBacktest(input),h=await history.get(o);
+// Candles come through the desk's candle cache (candles.mjs): a repeat or a "turn it on" re-reads no history, and a
+// cold run fetches the market, the BTC gate, fees and funding at once rather than one after another.
+export async function backtest(input,{history=candleCache}={}) {
+  const o=validateBacktest(input);
   const needsGate=o.strategy==='book'||GATED_BOOK.includes(o.strategy)||o.rule?.requireUptrend;
   let market=o.symbol.startsWith('mint:')?o.symbol.slice(5):o.symbol.replace(/^Crypto\./,'').replace(/^Equity\.[A-Z]{2}\./,'').replace('/USD','');
   if(o.venue==='jupiter'&&o.symbol.startsWith('Equity.')) {
     market=Object.keys(MARKETS).find(s=>s.replace(/x$/i,'').toUpperCase()===market&&MARKETS[s].class==='equity')??market;
   }
-  const [fees,funding,daily,hourly]=await Promise.all([
+  const bars=history.get(o);
+  const [h,fees,funding,daily,hourly]=await Promise.all([bars,
     feeSchedule(o.venue,market,o.tradeUsd),fundingHistory(o.venue,market,o.from,o.to),
     needsGate?history.get({symbol:'BTC',from:Math.max(0,o.from-202*86400),to:o.to,resolution:'1D'}):null,
-    needsGate?(o.symbol==='Crypto.BTC/USD'?h:history.get({symbol:'BTC',from:o.from,to:o.to,resolution:o.resolution})):null,
+    needsGate?(o.symbol==='Crypto.BTC/USD'?bars:history.get({symbol:'BTC',from:o.from,to:o.to,resolution:o.resolution})):null,
   ]);
   const result=replay({candles:h.candles,options:input,fees,funding,btcDaily:daily?.candles,btcHourly:hourly?.candles});
   return {...result,warnings:[...result.warnings,...(h.warnings || []),...(daily?.warnings || []).map(w=>'BTC gate: '+w)],

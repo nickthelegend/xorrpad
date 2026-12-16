@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import {DEFAULT_SOUNDS,validateSounds,soundAllowed} from "../../desk/renderer/ui/earcons.mjs";
 import {otaEligible, verifyPatch, applyDelta} from "../../desk/main/ota.mjs";
 import { attestationText } from "../../desk/renderer/ui/device-attestation.mjs";
@@ -330,6 +331,51 @@ export class PadSimulatorV2 extends PadSimulator {
     while(this.out.length>=24)await new Promise(r=>setTimeout(r,5));
     this.anims.push({key:"mic",anim:"mic_close",at:Date.now()});this.chime("mic_close");
     return id;
+  }
+  /** ✓ or ✗ pressed with nothing on the pad's decision screen: the record carries no signalId (the firmware's
+   * sendLinkedKey path once it forwards such a press; see docs/hardware-dec16/PADFLOWS.md). The desk answers a held
+   * voice trade or says nothing is pending. */
+  bareKey(action, { id = this.device + ":" + ++this.seq } = {}) {
+    if (!["yes", "no"].includes(action)) throw Error("only YES and NO have a bare press");
+    if (this.killed || !this.session || !this.verified) throw Error("offline or killed: nothing will execute");
+    const fx = keyFx(action); this.anims.push({ key: action, anim: fx.anim, at: Date.now() }); this.chime(fx.earcon);
+    this.send({ type: "key", id, action, edge: "down" });
+    return id;
+  }
+  /** Hold MIC the way the firmware streams it on an encrypted link (link.h voice()): 20 ms Opus packets of 320
+   * samples, then an empty `end` frame, each record its own event id, paced to the link's acks. */
+  async talkOpus(pcm, { stream = randomUUID() } = {}) {
+    if (this.killed || !this.session || !this.verified) throw Error("offline or killed: nothing will execute");
+    const OpusScript = createRequire(new URL("../../desk/package.json", import.meta.url))("opusscript");
+    const encoder = new OpusScript(16000, 1, OpusScript.Application.VOIP);
+    this.anims.push({ key: "mic", anim: "mic_open", at: Date.now() }); this.chime("mic_open");
+    let seq = 0, id, packets = 0;
+    const frame = async (data, end) => {
+      while (this.out.length >= 24) await new Promise((r) => setTimeout(r, 5));
+      id = this.device + ":" + ++this.seq;
+      this.send({ type: "voice", id, stream, seq: seq++, end, sampleRate: 16000, codec: "opus", data });
+    };
+    try {
+      for (let i = 0; i + 640 <= pcm.length; i += 640) {
+        await frame(Buffer.from(encoder.encode(pcm.subarray(i, i + 640), 320)).toString("base64"), false);
+        packets++;
+      }
+      await frame("", true);
+    } finally { encoder.delete(); }
+    while (this.out.length) await new Promise((r) => setTimeout(r, 5));
+    this.anims.push({ key: "mic", anim: "mic_close", at: Date.now() }); this.chime("mic_close");
+    return { id, packets, pcmBytes: packets * 640 };
+  }
+  /** The pad reboots (or its link resets): the session keys are gone, the identity stays, and it announces itself at
+   * once with a fresh nonce, as firmware/xorrpad/link.h tick() does for a transport with no established session. */
+  reboot() {
+    this.session = null;
+    this.verified = false;
+    this.out = [];
+    this.signal = null;
+    this.holding = null;
+    this.nonce = challenge();
+    this.hello();
   }
   pressConfirm() {
     this.holding = Date.now();

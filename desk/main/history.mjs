@@ -249,16 +249,31 @@ let geckoTail = Promise.resolve(),
   nextGeckoAt = 0;
 const inflight = new Map();
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// With a paid CoinGecko key (any plan but "demo") the same on-chain endpoints come from CoinGecko's Pro API: the
+// same bars and fields, keyed, and allowed far more requests a minute, so requests start 250 ms apart instead of 2.1 s.
+// The cache key stays the GeckoTerminal URL, so both sources share one disk cache.
+function geckoRoute(url) {
+  const key = process.env.COINGECKO_API_KEY,
+    plan = String(process.env.COINGECKO_PLAN || "").toLowerCase();
+  if (!key || plan === "demo" || !url.startsWith("https://api.geckoterminal.com/api/v2"))
+    return { url, headers: { accept: "application/json" }, spacing: 2100 };
+  return {
+    url: url.replace("https://api.geckoterminal.com/api/v2", "https://pro-api.coingecko.com/api/v3/onchain"),
+    headers: { accept: "application/json", "x-cg-pro-api-key": key },
+    spacing: 250,
+  };
+}
 async function geckoJson(url) {
   const task = geckoTail.then(async () => {
+    const route = geckoRoute(url);
     for (let attempt = 0; attempt < 3; attempt++) {
       while (Date.now() < nextGeckoAt)
         await pause(Math.min(60000, nextGeckoAt - Date.now()));
-      nextGeckoAt = Date.now() + 2100;
+      nextGeckoAt = Date.now() + route.spacing;
       let response;
       try {
-        response = await fetch(url, {
-          headers: { accept: "application/json" },
+        response = await fetch(route.url, {
+          headers: route.headers,
           signal: AbortSignal.timeout(20000),
         });
       } catch (e) {
@@ -276,7 +291,7 @@ async function geckoJson(url) {
           : Math.min(60000, 30000 * 2 ** attempt);
         nextGeckoAt = Math.max(
           nextGeckoAt,
-          Date.now() + Math.max(2100, retry || 30000),
+          Date.now() + Math.max(route.spacing, retry || 30000),
         );
         await response.body?.cancel();
         if (attempt < 2) continue;

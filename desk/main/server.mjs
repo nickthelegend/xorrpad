@@ -28,14 +28,14 @@ import http from "node:http";
 import { Credentials } from './credentials.mjs';
 import { AgentSettings } from './agent-settings.mjs';
 import { LLM } from './llm.mjs';
-import { Agent } from './agent.mjs';
+import { Agent, prewarmAgent } from './agent.mjs';
 import { Chats } from './chats.mjs';
 import { assemblePrompt, proposalSpeech } from './persona.mjs';
-import { hardwareAction } from "./pad-hardware.mjs";
+import { hardwareAction, autopilotKey } from "./pad-hardware.mjs";
 import { plainSpeech, sayUsd, sayAsset, sayVenue } from "./spoken.mjs";
 import { AgentCalls } from "./agent-calls.mjs";
 import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
-import { VoiceConfirm, confirmWord, confirmedSpeech, confirmPage } from "./voice-confirm.mjs";
+import { VoiceConfirm, confirmWord, confirmedSpeech, confirmPage, answerHeldKey } from "./voice-confirm.mjs";
 import { marketMenu } from "./pad-market-menu.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
@@ -56,7 +56,7 @@ import { reflect, acceptRule, rejectRule, findContradictions, decayRules } from 
 import { prices as feedPrices } from "./scan.mjs";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
-import { stt, sttProvider, tts, ttsProvider, padSpeech, voiceOffReason, think, parseIntent, pcmToWav, configureVoiceKeys } from "./voice.mjs";
+import { stt, sttProvider, tts, ttsProvider, padSpeech, voiceOffReason, think, parseIntent, pcmToWav, configureVoiceKeys, ttsStream, warmSpeech } from "./voice.mjs";
 import { DeepgramVoice } from "./voice-deepgram.mjs";
 import { scan, stopScanWarmup } from "./scan.mjs";
 import { marketCandles, regimeOf } from "./candles.mjs";
@@ -87,7 +87,8 @@ import { LongTail } from './longtail/calls.mjs';
 import { longtailRoute, LONGTAIL_ROUTES } from './longtail/routes.mjs';
 import { followXorLive } from './longtail/xorlive.mjs';
 import { AgentDesk } from './agent-desk.mjs';
-import { CallDesk } from './call-subscriber.mjs';
+import { CallDesk, spotRaiser } from './call-subscriber.mjs';
+import { SessionAutopilot } from './autopilot-session.mjs';
 import { BrainClient, runIntents, spokenReply } from './brain.mjs';
 
 /** Solana venues share the same read-only interface. */
@@ -260,9 +261,14 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   const speakReply = raw => {
     const text=plainSpeech(raw); // never read ids, signatures or URLs aloud (spoken.mjs)
     const result=speechTail.then(async () => {
-      const pcm=await tts(text),stream=randomUUID();
-      for(let o=0,seq=0;;o+=512,seq++){const end=o+512>=pcm.length;signals.publish({type:'speech_chunk',text,stream,seq,end,pcm:pcm.subarray(o,o+512).toString('base64'),sampleRate:16000});if(end)break;}
-      return pcm;
+      // Aura streams (voice.mjs ttsStream): each 512-byte chunk goes to the pad as it arrives, and the last is held back to
+      // carry `end`. A stream that fails part-way is still ended, so the pad's speaker stops cleanly.
+      const stream=randomUUID();let seq=0,rest=Buffer.alloc(0);
+      const emit=(pcm,end) => signals.publish({type:'speech_chunk',text,stream,seq:seq++,end,pcm:pcm.toString('base64'),sampleRate:16000});
+      try {
+        const pcm=await ttsStream(text,part => {rest=Buffer.concat([rest,part]);while(rest.length>512){emit(rest.subarray(0,512),false);rest=rest.subarray(512);}});
+        emit(rest,true);return pcm;
+      } catch (error) { if(seq)emit(Buffer.alloc(0),true);throw error; }
     });
     speechTail=result.catch(()=>{});return result;
   };
@@ -310,21 +316,24 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     try { out=await voiceConfirm.confirm(id); }
     catch (e) { return {ok:false,error:e.message,reply:'Nothing is waiting for a yes.'}; }
     const result=await Promise.resolve(out.result).catch(e => ({error:e.message}));
-    return {ok:!result?.error,confirmed:out.held.id,tool:out.held.name,result,reply:confirmedSpeech(out.held,result)};
+    return {ok:!result?.error,confirmed:out.held.id,tool:out.held.name,args:out.held.args,result,reply:confirmedSpeech(out.held,result)};
   }
   // The clock, so "backtest the last two weeks" has an end time (backtest takes unix seconds).
   const nowLine=() => { const d=new Date(); return `\n\nNow: ${d.toISOString()} (unix ${Math.floor(d.getTime()/1000)} seconds).`; };
+  // The voice agent: Claude Haiku 5.5 at low effort (a spoken turn is a tool pick and a sentence; XORR_VOICE_EFFORT overrides).
+  const voiceLLM=() => new LLM({provider:'anthropic',model:process.env.XORR_VOICE_MODEL,effort:process.env.XORR_VOICE_EFFORT || 'low'},{getKey:n => credentials.get(n)});
   async function answerAgent(message,{chatId,title='Voice conversation',voice=false,device='desk'}={}) {
     const existing=chatId ? chats.get(chatId) : null;
     if(typeof message!=='string' || !message.trim() || message.length>16000)throw Object.assign(new Error('invalid chat message'),{status:400});
     const config=agentSettings.read();
-    const llm=new LLM(voice ? {provider:'anthropic',model:process.env.XORR_VOICE_MODEL} : config,{getKey:n => credentials.get(n)});
+    const llm=voice ? voiceLLM() : new LLM(config,{getKey:n => credentials.get(n)});
     const chat=existing || chats.create({title,model:llm.config.model,provider:llm.config.provider});
     const agent = new Agent({llm,signals,confirm:voice ? voiceConfirm : null,device,
       publish:e => signals.publish({...e,chatId:chat.id}),request:async (route,body) => {
         const response=await fetch(`http://127.0.0.1:${srv.address().port}`+route,{
           method:body?'POST':'GET',headers:{authorization:`Bearer ${TOKEN}`,'content-type':'application/json'},
-          ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(60000)});
+          // A cold backtest reads paced public history (candles.mjs caches it); 120 s is its backstop, 60 s for the rest.
+          ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(route.startsWith('/backtest') ? 120000 : 60000)});
         const result=await response.json();
         if(!response.ok)throw Object.assign(new Error(result.error || `tool HTTP ${response.status}`),{status:response.status});
         return result;
@@ -342,7 +351,13 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       const word=confirmWord(transcript),chatId=voiceChats.get(device);
       if(word==='yes'){
         const r=await confirmHeld();
-        if(chatId)try{chats.append(chatId,{role:'user',content:transcript});chats.append(chatId,{role:'assistant',content:r.reply});}catch{}
+        if(chatId)try{
+          chats.append(chatId,{role:'user',content:transcript});
+          // The held call and what it returned, as a tool pair, so the next turn's model sees the desk's own answer.
+          if(r.confirmed){const id=`confirm-${r.confirmed}`;chats.append(chatId,{role:'assistant',content:'',toolCalls:[{id,name:r.tool,arguments:r.args}]});
+            chats.append(chatId,{role:'tool',name:r.tool,toolCallId:id,content:JSON.stringify(r.result ?? null).slice(0,20000),...(r.result?.error ? {isError:true} : {})});}
+          chats.append(chatId,{role:'assistant',content:r.reply});
+        }catch{}
         return r.reply;
       }
       const h=voiceConfirm.cancel(word==='no' ? 'cancelled' : 'dropped');
@@ -1351,9 +1366,9 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         const raw = String(body.id || "");
         if(raw.startsWith('ability:'))return send(200,await abilities().run(raw.slice(8)));
         // A pad key bound to `autopilot` starts or pauses the agent; KILL always stops it.
-        if(raw==='autopilot')return send(200,await grants().togglePad());
+        if(raw==='autopilot')return send(200,await autopilotKey(agentDesk,grants())); // the session Autopilot when no grant is open
         if(raw.toLowerCase()==='kill'){
-          grants().autopilot.stop();agentDesk.kill('KILL');
+          grants().autopilot.stop();agentDesk.kill('KILL');voiceConfirm.cancel('killed'); // KILL also drops a trade held for a spoken yes
           const killed=await onKey(mem,'kill',body,signals,executor);
           srv.killSummary=killSummary(agentDesk.state.killed || {},killed.botsStopped || []);
           return send(200,{...killed,stopped:srv.killSummary});
@@ -1425,6 +1440,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     if(sttProvider() === 'whisper' || !(await credentials.get('deepgram')))return null;
     // Don't hold the pad's voice frames while the Deepgram socket opens: the pad keeps streaming, and a
     // blocked first frame lets its input queue pass the link's backlog limit and drop the pad. Buffer instead.
+    // MIC is down: while the owner speaks, warm Claude (connection + cached tools and rules) and Aura's connection.
+    prewarmAgent(voiceLLM(),{persona:agentSettings.read().persona});warmSpeech();
     const opening=deepgram.transcribeLive({onTranscript:t => signals.publish({type:'transcript',device,...t})});
     let live=null,pending=[],failed=null;
     opening.then(l => {
@@ -1438,20 +1455,35 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       pending.push(pcm);
     },abort:() => {failed??=new Error('Deepgram transcription aborted');opening.then(l => l.abort(),() => {});},finish:async () => {
       await opening;if(failed)throw failed;
-      const transcript=await live.finish(),reply=await voiceAnswer(transcript,device);
+      // Warm Aura's connection again as the answer starts: it idles out after ~5 s, and the MIC-down warm-up is older.
+      const transcript=await live.finish();warmSpeech();const reply=await voiceAnswer(transcript,device);
       await speakAnswer(reply,device);
     }};
   },status:() => ({...livePulse,armed:state.armed,market:state.market,sizeUsd:state.sizeUsd,remembers:!!padBrief?.limits,
     agent:state.agent,venue:state.pending?.sig?.venue || '',autoAccept:Object.values(permissions.read().autoAccept).some(group => Object.values(group).some(Boolean))})});
   srv.padlink.activeProfile=new Profiles(srv.padlink).read().active;
+  // The pad's ✓ / ✗ with no decision on its screen answer a trade held for a spoken yes (voice-confirm.mjs), exactly
+  // as the /key route does; null when none is held (the pad then says nothing is pending).
+  srv.padlink.answerHeld=async (action,device) => {
+    const r=await answerHeldKey(voiceConfirm,action,{decisionPending:signals.list().some(e => e.state==='awaiting' && e.expiresAt>Date.now())});
+    if(r?.reply)speakAnswer(r.reply,device);
+    return r;
+  };
   agentDesk.padlink=srv.padlink;
   // Strategy calls (strategy-calls.mjs) on the pad's CALL page, and the home chart's live CoinGecko ticks (call-subscriber.mjs).
+  // Spot calls (JUP, bots, rules) raise the BUY/SELL keys' decision through spotRaiser; the session Autopilot trades them by itself.
+  const spot=spotRaiser({state,mem,signals,propose,getMarket,heldQty:s => heldQty(executor,s),pendingSignal});
   const callDesk=new CallDesk({link:srv.padlink,settings:agentSettings,notify:(...a) => agentDesk.notify(...a),journal:e => mem.journal(e),brief:() => mem.recallBrief(),
+    raise:spot.raise,signals,size:() => state.sizeUsd,pendingDecision:() => !!state.pending,dir:executor.dir,
     publish:e => signals.publish(e),isArmed:() => state.armed,pushTicket:async (peer,order) => {
       const {padPerpTicket}=await import("./pad-perp-ticket.mjs");
       if(order.venue==="Jupiter Perps" && !peer.sessionState?.venuePublicKey)await srv.padlink.sessionStatus(peer.device);
       return padPerpTicket(peer,order);
     }});
+  const sessionPilot=new SessionAutopilot({dir:executor.dir,signals,executor,permissions:() => permissions.read(),quote:a => spot.quote({...a,manual:false,source:'session-autopilot',agent:'autopilot'}),
+    queue:spot.queue,held:s => heldQty(executor,s),isArmed:() => state.armed && !srv.padlink.killed?.size,link:srv.padlink,notify:(...a) => agentDesk.notify(...a),
+    publish:e => signals.publish(e),llm:new LLM({provider:'anthropic',model:'claude-haiku-5-5'},{getKey:n => credentials.get(n)})});
+  agentDesk.session=callDesk.autopilot=sessionPilot;agentDesk.callDesk=callDesk;
   srv.callDesk=callDesk;callDesk.start().catch(e => note(`calls: ${e.message}`));
   srv.once('close',() => callDesk.stop());
   srv.padlink.hardwareAction = async (m, peer) => {

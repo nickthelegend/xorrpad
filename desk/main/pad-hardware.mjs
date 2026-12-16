@@ -16,9 +16,42 @@ export async function autopilotRecord(agentDesk, grants) {
   const headline = recent ? confirmed(latest) ? fill(latest) : describe(latest)
     : desk.scheduler.lastPass ? "Checked desk rules" : "No recent action";
   const previous = receipts.filter(r => confirmed(r) && !(recent && r === latest));
+  // No open grant, or the session Autopilot is the one running: the page is the session Autopilot's.
+  if (agentDesk.session && (agentDesk.session.running() || !open)) return sessionRecord(agentDesk.session);
   return { type: "hardware", page: "autopilot", state: !open ? "Asleep: no grant" : running ? "On duty" : "Paused",
     open, running, headline, spent: chain?.daily ? (chain.daily.day===Math.floor(Date.now()/86400000)?chain.daily.spent:0) : desk.spentTodayUsd, cap: chain?.daily?.cap ?? desk.dailyMaxUsd,
     trades: previous.slice(0, 2).map(fill) };
+}
+
+/** The session Autopilot (autopilot-session.mjs: the session wallet trading inside the owner's policy, no grant):
+ * on or off, today's spend against its daily cap, its last fills, its limits, and the exact setup it still needs. */
+const dollars = n => "$" + Number(n).toFixed(2).replace(/\.00$/, "");
+function sessionRecord(pilot, refused) {
+  const s = pilot.status(), p = s.policy, setup = refused ? [refused] : s.running ? [] : pilot.preflight();
+  const fills = s.recent.filter(r => r.decision === "filled").map(r => `${r.side === "sell" ? "Sold" : "Bought"} ${r.asset} ${dollars(r.usd)}`);
+  const limits = `${dollars(p.perTradeUsd)} a trade, ${dollars(p.dailyUsd)} a day · ${p.markets.join(", ")} · ${p.venues.join(", ")}${p.maxLeverage > 1 ? ` · up to ${p.maxLeverage}x` : ""}`;
+  const state = s.running ? "On duty" : !setup.length ? "Off" : /^Setup required/.test(setup[0]) ? "Setup required" : setup[0].split(":")[0];
+  return { type: "hardware", page: "autopilot", mode: "session", state, open: true, running: s.running,
+    headline: (fills[0] || (s.lastTradeAt ? `Last trade ${s.lastTradeAt.slice(11, 16)}Z` : "No trades yet")).slice(0, 48),
+    detail: [...setup, `Limits: ${limits}`, `Today: ${dollars(s.today.spentUsd)} of ${dollars(p.dailyUsd)}, ${s.today.trades} trade${s.today.trades === 1 ? "" : "s"}`].join("\n").slice(0, 1200), // the module's setup lines stay whole
+    spent: s.today.spentUsd, cap: p.dailyUsd, trades: fills.slice(0, 2),
+    limits: { perTradeUsd: p.perTradeUsd, dailyUsd: p.dailyUsd, markets: p.markets, venues: p.venues, maxLeverage: p.maxLeverage, cooldownSec: p.cooldownSec } };
+}
+/** Turn the session Autopilot on or off from the pad. Starting is the module's own start(): its preflight (wallet mode,
+ * permissions auto-accept, armed) and its Anthropic key check; what it refuses with comes back word for word. */
+async function toggleSession(pilot, on) {
+  if (!on) { pilot.stop("paused on the pad"); return { record: sessionRecord(pilot) }; }
+  try { await pilot.start(); return { record: sessionRecord(pilot) }; }
+  catch (e) { return { record: sessionRecord(pilot, e.message), error: e.message }; }
+}
+/** The pad's AUTOPILOT key (the /key route): the session Autopilot when it runs or no grant is open; else the grant's. */
+export async function autopilotKey(agentDesk, grants) {
+  const record = await autopilotRecord(agentDesk, grants);
+  if (record.mode !== "session") return grants.togglePad();
+  const { record: after, error } = await toggleSession(agentDesk.session, !record.running);
+  if (error) return { ok: false, error, running: false, autopilot: after };
+  const headline = after.running ? "Autopilot on" : "Autopilot off";
+  return { ok: true, running: after.running, headline, summary: `${headline} · ${after.detail.split("\n").at(-1)}`, autopilot: after };
 }
 
 export async function hardwareAction(action, agentDesk, grants, peer, m={}) {
@@ -35,9 +68,14 @@ export async function hardwareAction(action, agentDesk, grants, peer, m={}) {
       day:chain?.daily?.cap ?? 5,minutes:chain?.open?Math.max(1,Math.ceil(chain.secondsLeft/60)):60,
       expiry:chain?.expiresAt?new Date(chain.expiresAt*1000).toISOString().slice(0,16).replace("T"," ")+"Z":null};
   }
-  if (action === "desk:pause") { agentDesk.stop(); grants.autopilot.stop(); }
+  if (action === "desk:pause") { agentDesk.stop(); grants.autopilot.stop(); agentDesk.session?.stop("paused on the pad"); }
   else if (action !== "desk:autopilot") {
     const record = await autopilotRecord(agentDesk, grants);
+    if (record.mode === "session") {
+      if (action === "desk:resume") return (await toggleSession(agentDesk.session, true)).record;
+      if (action === "desk:trade") { await agentDesk.session.tick("pad"); return autopilotRecord(agentDesk, grants); }
+      throw Error("Unknown desk action");
+    }
     if (!record.open || !agentDesk.isArmed()) throw Error("Arm desk and sign grant");
     if (action === "desk:trade") await agentDesk.pass();
     else if (action === "desk:resume") agentDesk.start();

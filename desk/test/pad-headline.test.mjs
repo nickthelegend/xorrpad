@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyHeadline, keySummary, noSetupHeadline, errorHeadline, replyHeadline } from "../main/pad-keys.mjs";
 
-import { declinedHeadline, hardwareErrorHeadline } from "../main/pad-headline.mjs";
+import { declinedHeadline, hardwareErrorHeadline, signalSource, signalReason } from "../main/pad-headline.mjs";
 
 test("NO identifies the declined proposal and preserves an expiry", () => {
   const proposal = {signal: {side: "SELL", symbol: "SOL"}};
@@ -57,6 +57,9 @@ test("refusals and spoken answers become six words or fewer", () => {
   assert.equal(errorHeadline("Setup required: CHATTERBOX_URL (Chatterbox did not answer)"), "Needs setup");
   assert.equal(errorHeadline("Killed: re-arm on the pad to trade"), "Killed: re-arm first");
   assert.equal(errorHeadline("something new and long that nobody planned for"), "Refused");
+  assert.equal(errorHeadline("Tilt guard: 1 trades in the last hour — 00:52 left on the pad"), "Tilt guard: cooling down");
+  assert.equal(errorHeadline("Decision expired"), "Decision expired");
+  assert.equal(errorHeadline("nothing pending"), "Nothing waiting");
   assert.equal(replyHeadline("SOL is up 3%."), "SOL is up 3%");
   assert.equal(replyHeadline("Your bot is watching SOL, which is up 3% over the day. Nothing to do."), "Your bot is watching SOL");
   assert.equal(replyHeadline("The momentum strategy would wait for a two percent move before buying anything at all"), "The momentum strategy would wait…");
@@ -88,4 +91,22 @@ test("a refused voice trade shows its actual gate result in the headline", () =>
   assert.equal(replyHeadline("Ser. BUY SPYx. Venue unavailable.", "REJECT"), "Buy SPYx refused");
   assert.equal(replyHeadline("Limits prevent this trade.", "REJECT"), "Trade refused");
   assert.equal(replyHeadline(spoken, "EXECUTE"), "SELL SOL");
+});
+
+test("the decision's source badge: SIGNALS' display name, else a known source id, else the agent", () => {
+  // SIGNALS sends display-ready sources; a strategy call named Momentum must not read "Strategy call".
+  assert.equal(signalSource({ source: "Momentum", agent: "calls" }), "Momentum");
+  assert.equal(signalSource({ source: "Bot dca-sol", agent: "dca" }), "Bot dca-sol");
+  assert.equal(signalSource({ source: "Rule r3" }), "Rule r3");
+  assert.equal(signalSource({ source: "XOR  Live " }), "XOR Live");
+  assert.equal(signalSource({ source: "A strategy file title that runs long" }), "A strategy file title th");
+  // Internal ids stay lowercase and map, or fall through to the agent.
+  assert.equal(signalSource({ source: "session-autopilot", agent: "autopilot" }), "Autopilot");
+  assert.equal(signalSource({ source: "agent-proposal", agent: "agent" }), "Agent");
+  assert.equal(signalSource({ source: "desk", agent: "momentum" }), "Momentum");
+  assert.equal(signalSource({ agent: "breakout" }), "Breakout");
+  assert.equal(signalSource({}), "Desk");
+  // BUY/SELL pressed on the pad are the owner's own trade, whatever the baton says.
+  assert.equal(signalSource({ source: "Momentum", agent: "momentum", reason: "buy pressed on the pad" }), "You");
+  assert.equal(signalReason({ reason: "SOL  +3.1%\nover 24h" }), "SOL +3.1% over 24h");
 });

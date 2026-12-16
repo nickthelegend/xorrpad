@@ -7,6 +7,8 @@ export function errorHeadline(message) {
   if (/^Setup required/i.test(m)) return "Needs setup";
   if (/nothing to sell/i.test(m)) return "Nothing to sell";
   if (/nothing pending/i.test(m)) return "Nothing waiting";
+  if (/^Tilt guard/i.test(m)) return "Tilt guard: cooling down";
+  if (/^Decision expired/i.test(m)) return "Decision expired";
   if (/killed|disarmed|re-arm/i.test(m)) return "Killed: re-arm first";
   if (/delisted|unknown market/i.test(m)) return "Market not traded";
   if (/duplicate event/i.test(m)) return "Already sent";
@@ -55,3 +57,24 @@ export function replyHeadline(text, action) {
   if (clause.length <= 6) return clause.join(" ");
   return `${words.slice(0, 5).join(" ")}…`;
 }
+/** Who raised a decision or an automatic trade, in a word or two for the pad's source badge ("Momentum",
+ * "Autopilot", "You"): a named source first, then the agent, else "Desk". */
+const SOURCE_NAMES = {
+  momentum: "Momentum", grid: "Grid", dca: "DCA", risk: "Risk", yield: "Yield", rebalance: "Rebalance", hedge: "Hedge",
+  autopilot: "Autopilot", "session-autopilot": "Autopilot", voice: "Voice", "brain-voice": "Voice",
+  agent: "Agent", "agent-proposal": "Agent", calls: "Strategy call", "strategy-call": "Strategy call",
+  strategy: "Strategy", "strategy-file": "Strategy file", "pad-liq-guard": "Liquidation guard",
+  "pad-predict": "Predict", "pad-outcome-close": "Predict", "pad-market-ticket": "Ticket", guest: "Guest pass", phone: "Phone",
+};
+export function signalSource(s = {}) {
+  if (/ pressed on the pad$/.test(String(s.reason || ""))) return "You";   // BUY/SELL on the pad carry the baton's agent
+  if (Object.hasOwn(SOURCE_NAMES, String(s.source))) return SOURCE_NAMES[s.source];
+  // SIGNALS sends a display-ready source ("Momentum", "Bot dca-sol", "Rule r3", "XOR Live", a strategy file's title);
+  // internal source ids are lowercase (pad-flatten, agent-proposal) and fall through.
+  if (/^[A-Z]/.test(String(s.source || ""))) return String(s.source).replace(/\s+/g, " ").trim().slice(0, 24);
+  if (Object.hasOwn(SOURCE_NAMES, String(s.agent))) return SOURCE_NAMES[s.agent];
+  const a = String(s.agent || s.source || "").replace(/[^A-Za-z0-9 _-]/g, "").replace(/[_-]+/g, " ").trim();
+  return a ? (a[0].toUpperCase() + a.slice(1)).slice(0, 24) : "Desk";
+}
+/** The strategy's one line for the pad's "Why" row. */
+export function signalReason(s = {}) { return String(s.reason || "").replace(/\s+/g, " ").trim().slice(0, 160); }

@@ -11,7 +11,11 @@
  * Cached for the length of a candle — a strategy pass must not fire off eight
  * HTTP requests every tick.
  */
-import { History } from "./history.mjs";
+import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { History, HistoryUnavailable, historyRequest } from "./history.mjs";
+import { appDataDir } from "./permissions.mjs";
 
 const BASE = "https://api.binance.com/api/v3/klines";
 const TTL_MS = 5 * 60e3;
@@ -124,3 +128,69 @@ export function regimeOf(candles, window = 48) {
   if (efficiency > 0.35) return seg[seg.length - 1].close >= seg[0].close ? "TREND_UP" : "RISK_OFF";
   return "CHOP";
 }
+
+/**
+ * Completed candles per symbol and timeframe, kept in memory and on disk (the desk data dir) and topped up, never
+ * fetched twice: a closed bar does not change. A request inside what is held costs no request; otherwise only the
+ * missing newer or older span is fetched, with its edges on bar boundaries, so the provider's own page cache sees
+ * the same URL all hour. (Dec 16: the public GeckoTerminal API paces requests ~2 s apart and answers bursts with
+ * 30–60 s back-offs, and every backtest carried a new `to`, so a repeat "backtest SOL" took 99 s like a cold one.)
+ * A series the public API cuts short (HTTP 401 past its history depth) is kept with its "coverage is partial" note,
+ * which is what a re-fetch would return too. Pyth fallbacks are served as they come, never cached.
+ */
+const CANDLE_CAP = 20000;
+const RECOMPUTED = ["No-swap intervals are omitted, never filled or interpolated.", "Requested start predates the available pool history."];
+export class CandleCache {
+  constructor({ history, dir } = {}) { Object.assign(this, { history, dir, memory: new Map(), tails: new Map() }); }
+  get(input) {
+    const req = historyRequest(input), dir = this.dir || path.join(appDataDir(), "history", "candles-v1");
+    const perp = input.kind === "perp" || ["phoenix", "jupperps"].includes(input.venue);
+    const key = `${req.symbol}|${req.resolution}|${perp ? "perp" : "spot"}`;
+    // One fetch per series at a time: a second reader of the same series waits and is then served from memory.
+    const job = (this.tails.get(dir + key) || Promise.resolve()).then(() => this.#get(dir, key, req, input));
+    this.tails.set(dir + key, job.catch(() => {}));
+    return job;
+  }
+  async #get(dir, key, req, input) {
+    const history = this.history || new History();
+    const from = Math.floor(req.from / req.step) * req.step, to = Math.floor(req.to / req.step) * req.step;
+    if (to <= from) return history.get(input);
+    const file = path.join(dir, encodeURIComponent(key) + ".json");
+    let held = this.memory.get(file) ?? await readFile(file, "utf8").then(JSON.parse).catch(() => null);
+    if (held && (!Array.isArray(held.bars) || held.key !== key || !(held.from < held.to))) held = null;
+    if (held && (from > held.to || to < held.from)) held = null;          // disjoint: start a fresh series
+    const had = !!held, spans = !held ? [[from, to]] : [...(from < held.from ? [[from, held.from]] : []), ...(to > held.to ? [[held.to, to]] : [])];
+    let networkRequests = 0, cacheHits = 0;
+    for (const [f, t] of spans) {
+      const h = await history.get({ ...input, from: f, to: t });
+      networkRequests += h.networkRequests || 0; cacheHits += h.cacheHits || 0;
+      if (h.provider !== "geckoterminal" || (held && held.meta.pool?.address !== h.pool?.address)) return h;   // not a series to keep
+      const bars = new Map((held?.bars || []).map(b => [b.t, b]));
+      for (const b of h.candles) bars.set(b.t, b);
+      const { candles, networkRequests: _n, cacheHits: _c, complete, coverage, from: _f, to: _t, warnings, ...meta } = h;
+      const partial = w => /coverage is partial/.test(w);
+      held = { key, meta: { ...meta, warnings: (warnings || []).filter(w => !RECOMPUTED.includes(w) && !partial(w)) },
+        limits: [...new Set([...(held?.limits || []), ...(warnings || []).filter(partial)])],
+        from: Math.min(f, held?.from ?? f), to: Math.max(t, held?.to ?? t), bars: [...bars.values()].sort((a, b) => a.t - b.t) };
+      if (held.bars.length > CANDLE_CAP) { held.bars = held.bars.slice(-CANDLE_CAP); held.from = held.bars[0].t / 1000; }
+    }
+    this.memory.set(file, held);
+    if (spans.length) await mkdir(dir, { recursive: true, mode: 0o700 }).then(async () => {
+      const tmp = file + "." + randomUUID() + ".tmp";
+      try { await writeFile(tmp, JSON.stringify(held), { mode: 0o600 }); await rename(tmp, file); }
+      finally { await unlink(tmp).catch(() => {}); }
+    }).catch(() => {});                                                   // the memory copy still serves this desk
+    const candles = held.bars.filter(b => b.t >= req.from * 1000 && b.tClose <= req.to * 1000);
+    if (!candles.length) throw new HistoryUnavailable(`GeckoTerminal: no completed candles for ${req.symbol} in requested range`);
+    const gaps = candles.slice(1).filter((c, i) => c.t !== candles[i].tClose).length;
+    return { ...held.meta, symbol: req.symbol, resolution: req.resolution, from: req.from, to: req.to, networkRequests,
+      cacheHits: cacheHits + (spans.length ? 0 : 1), candleCache: !spans.length ? "hit" : had ? "topped up" : "fetched",
+      volumeAvailable: candles.some(c => c.volume > 0),
+      complete: !held.limits?.length && !gaps && candles[0].t === req.from * 1000 && candles.at(-1).tClose === req.to * 1000,
+      coverage: { firstOpen: candles[0].t, lastClose: candles.at(-1).tClose, gaps, requestedBars: Math.floor((req.to - req.from) / req.step), returnedBars: candles.length },
+      warnings: [...held.meta.warnings, ...(held.limits || []), ...(gaps ? [RECOMPUTED[0]] : []), ...(candles[0].t > req.from * 1000 ? [RECOMPUTED[1]] : [])],
+      candles };
+  }
+}
+/** The desk's shared candle cache (backtests and their BTC trend gate). */
+export const candleCache = new CandleCache();

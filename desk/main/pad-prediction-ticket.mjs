@@ -30,7 +30,7 @@ async function keeper(grants){
     }catch(e){if(e.code!=="ENOENT")throw e;}
   }
   if(process.env.XORR_FORK_KEEPER_PUBLIC_KEY)return process.env.XORR_FORK_KEEPER_PUBLIC_KEY;
-  throw Error("Publish the fork keeper identity");
+  throw Error("Setup required: XORR_FORK_KEEPER_PUBLIC_KEY (or the fork's xorr-keeper/.creator-devnet.json)");
 }
 const nav=[["XORR","xorr"],["Jupiter","jupiter"],["Positions","positions"]];
 const safeTitle=s=>String(s).replace(/https?:\/\/\S+|\b(?:orak|gorak|koma)\b/gi,"Market");
