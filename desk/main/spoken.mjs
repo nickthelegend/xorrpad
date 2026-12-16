@@ -60,11 +60,18 @@ export function sayRefusal(r) {
 
 const BASE58_RUN = /[1-9A-HJ-NP-Za-km-z]{20,}/g;
 const isKeyish = m => /\d/.test(m) || m.length >= 24;
+// A key or signature the model shortened, e.g. "4R6g9C4m…G2G9g", "4R6g9C4m.G2G9g" or the 8-character prefix the pad's
+// line shows: spoken on Dec 16 ("The transaction signature is 4R6g9C4m.G2G9g", VOICE audit). Two or more digits, both
+// cases, and 8+ characters (7+ when joined by an ellipsis), so "$55.38", "SPYx", "B20" and "BTC15m" are kept.
+const SHORT_KEY = /(?<![\w$])[1-9A-HJ-NP-Za-km-z]{3,}(?:(?:\.{1,3}|…)[1-9A-HJ-NP-Za-km-z]{3,})?(?![\w])/g;
+const isShortKey = m => { const bare = m.replace(/\.{1,3}|…/, ""), joined = bare.length < m.length;
+  return bare.length >= (joined ? 7 : 8) && (bare.match(/\d/g) || []).length >= 2 && /[A-Z]/.test(bare) && /[a-z]/.test(bare); };
 /** Defence in depth for any line that reaches the speaker: no base58 runs, ids, PAD-SIGNED or URLs. */
 export function plainSpeech(s) {
   return String(s || "")
     .replace(/https?:\/\/\S+/g, "")
     .replace(BASE58_RUN, m => (isKeyish(m) ? "" : m))
+    .replace(SHORT_KEY, m => (isShortKey(m) ? "" : m))
     .replace(/PAD-SIGNED/gi, "")
     .replace(/\bproposal\s+p\d+\b/gi, "this trade")
     .replace(/\b(hire|rule|alert|listing)\s+[harsn]\d+\b/gi, "$1")
@@ -76,7 +83,7 @@ export function plainSpeech(s) {
 export function speechProblems(s) {
   const out = [], text = String(s || "");
   if (!text.trim()) out.push("empty");
-  if ((text.match(BASE58_RUN) || []).some(isKeyish)) out.push("base58 run");
+  if ((text.match(BASE58_RUN) || []).some(isKeyish) || (text.match(SHORT_KEY) || []).some(isShortKey)) out.push("base58 run");
   if (/PAD-SIGNED/i.test(text)) out.push("PAD-SIGNED");
   if (/\bproposal p\d+/i.test(text)) out.push("proposal id");
   if (/\b[aharsnp]\d+\b/.test(text)) out.push("desk id");

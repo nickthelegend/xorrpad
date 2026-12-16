@@ -1,0 +1,12 @@
+[calls] call source: Setup required: XORR_BRAIN_URL (the hosted brain's call feed), or XORR_CALLS=local for development
+[sibyl] sibyl_bridge up, db=/private/tmp/claude-501/s/958497572622/scratchpad/voice-audit/desk-dsb560/memory.db
+  re-taught: $100/trade, $300/day
+[0.0s] desk up, pad paired (no fork) {}
+[voice] Setup required: DEEPGRAM_API_KEY
+[5.1s] size: heard "" -> (no tool) MISROUTE (want set_size)
+[5.1s]    said: "Type your question on the desk." ERROR Microphone unavailable
+[5.1s]    first audio null ms, final STT null ms, model  ms; cache 
+[voice] Setup required: DEEPGRAM_API_KEY
+[voice] Setup required: DEEPGRAM_API_KEY
+[8.7s] no deepgram {"voice":{"status":503,"voiceOff":"Deepgram key missing","body":"{\"error\":\"Setup required: DEEPGRAM_API_KEY\"}"},"text":{"status":200,"body":"{\"heard\":\"What is my trade size?\",\"reply\":\"I don't have a default trade size saved on the desk right now. The per-trade cap is $100 and the daily cap is $300. Tell me a dollar amount and I'll set it with set_size, up to that $100 cap.\",\"confirm\":null}"},"events":[{"type":"voice_error","error":"Setup required: DEEPGRAM_API_KEY"},{"type":"voice_error","error":"Setup required: DEEPGRAM_API_KEY"},{"type":"speech_error","error":"Setup required: DEEPGRAM_API_KEY","voiceOff":"Deepgram key missing"}]}
+[8.7s] done -> runs/rN.json

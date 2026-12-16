@@ -1,5 +1,10 @@
 # VOICE: hold MIC on the pad, end to end on a local mainnet fork (Dec 16)
 
+The Dec 16 VOICE audit, [`docs/audit-dec16/VOICE.md`](../audit-dec16/VOICE.md), re-ran every tool from its spoken phrase over this same
+pad path (126 turns, 4 fork fills) and changed some of what is described here. A held trade is now answered "OK. … is on the pad. Hold YES
+to sign it." Aura streams one sentence per request and retries a cut once. "BONK" proposals are re-spelled to the catalog's "Bonk".
+Where this page differs from the audit, the audit is current. Rows quoting runs here keep the words those runs said.
+
 Every row below was spoken into the pad's real protocol, not typed into a chat box:
 
 - **Desk:** `createServer` on 127.0.0.1:8718, session-wallet mode, a fresh `XORR_USER_DATA` per run (throwaway fork wallet).
@@ -107,7 +112,8 @@ held trade, yes, alert, record) at 2.2 to 3.4 s. Asks that need a quote (`route_
 - **Held confirm by pad key** (`voice-confirm.mjs`, below). PADFLOWS already calls it from `padlink` bare ✓/✗ through
   `srv.padlink.answerHeld`.
 - **Honest confirm speech.**
-  - The old reply "Confirmed and sent." was false: it is now "Confirmed. Buy $20 of SOL is on the pad. Hold YES to sign it."
+  - The old reply "Confirmed and sent." was false: it is now "OK. Buy $20 of SOL is on the pad. Hold YES to sign it." "Confirmed" is said
+    only once a grant receipt carries a signature.
   - A perp ticket that cannot be quoted now says why, and that nothing is waiting.
 - **No-grant voice trades** (`agent-tools.mjs`). When `route_trade` refuses with "no open grant", a spot buy or sell falls back to a gated
   `propose_trade` signal, and a SOL/ETH/BTC perp falls back to `pad_perp`. Both still need the pad's held YES. Predictions still need a grant.
@@ -131,7 +137,7 @@ round got slower: 1.1 to 3.3 s against 0.7 to 2.2 s. The desk data stays in the 
 import { answerHeldKey, VoiceConfirm } from "./voice-confirm.mjs";
 // Bare pad key while a voice trade is held. Returns null when nothing is held, a pad decision is on screen, or the key is not yes/no.
 const r = await answerHeldKey(voiceConfirm, "yes" | "no", { id /* optional held id */, decisionPending });
-// r = { ok, confirmed | cancelled, tool, result, reply /* speak it */, headline /* "Confirmed" | "Not sent" | "Cancelled" */ }
+// r = { ok, confirmed | cancelled, tool, result, reply /* speak it */, headline /* "Confirmed" (signed) | "On the pad" | "Done" | "Not sent" | "Cancelled" */ }
 await voiceConfirm.answer("yes", { id }); // same, without the null guard; nothing held → { ok:false, error:"Nothing waiting to confirm" }
 voiceConfirm.pending();                    // the held call or null (60 s TTL)
 ```

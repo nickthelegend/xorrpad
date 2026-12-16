@@ -1,5 +1,5 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
-/** The pad's own voice agent, hosted for a browser: the same 32 tools (agent-tools.mjs TOOLS + executeTool), the same
+/** The pad's own voice agent, hosted for a browser: the same tools (all of agent-tools.mjs TOOLS, 39 on Dec 16, + executeTool), the same
  * persona and spoken-reply rule, Claude Haiku, with no wallet, no grant and no signing key anywhere in the process.
  *
  * The desk agent calls its tools through desk HTTP routes (request(route, body)). The desk server itself is a
@@ -213,6 +213,18 @@ export class HostedPad {
             pr.reason = `routed to ${pr.venue} (${pr.basis || "best venue"}). ${WEB_SIGN} On the real pad this becomes a pad-signed proposal inside the owner's grant.`;
             pr.status = "web-pad";
             out.ticket = { title: `${String(args.side).toUpperCase()} ${String(args.asset).toUpperCase()} $${args.usd}${args.leverage > 1 ? ` ${args.leverage}x` : ""}`, lines: [`venue ${pr.venue}`, short(pr.basis || "", 80)] };
+            // A spot ticket ends at a real quote, as on the desk ("Buy ten dollars of SOL" said "no live SOL quote came
+            // back" on Dec 16: the grant route builds the order but does not price it). A failed quote says why.
+            if ((!args.kind || args.kind === "spot") && ["buy", "sell"].includes(args.side)) {
+              try {
+                const q = await (await import("./aggregate.mjs")).route({ kind: "spot", market: args.mint || String(args.asset), side: args.side, size: args.usd });
+                const b = q?.best;
+                if (b && Number.isFinite(b.price)) {
+                  out.quote = { venue: b.venue, price: b.price, fees: b.fees ?? null, network: b.network ?? null, note: "a quote, not a fill" };
+                  out.ticket.lines = [`best ${b.venue} ${usd(b.price)}`, ...out.ticket.lines].slice(0, 2);
+                } else out.quote = { error: q?.error || "no venue quoted it" };
+              } catch (e) { out.quote = { error: e.message }; }
+            }
           }
           return out;
         }
@@ -254,7 +266,8 @@ export class HostedPad {
       case "/pm/stats": { const [{ keeperStats }, { keeperCreator }] = await Promise.all([import("./pmamm-stats.mjs"), import("./keeper-read.mjs")]); return keeperStats(await keeperCreator()); }
       case "/autopilot/strategies": return { listings: [], text: `The strategy market lives on the owner's desk; this web pad has no listings. The book you can backtest here: ${Object.keys(BOOK).join(", ")}.` };
       case "/autopilot/strategies/mine": return { hires: [], bots: [], text: "No hires and no running bots in this web session." };
-      case "/autopilot/strategies/hire": fail(`Hiring pays the author USDC per signal from the owner's wallet; this web pad has no wallet. ${WEB_SIGN}`, 403);
+      // Hiring is not a pad-signed ticket (the owner's desk pays each signal), so no "hold YES" line here.
+      case "/autopilot/strategies/hire": fail("Hiring pays the author USDC per signal from the owner's wallet; this web pad has no wallet, so it hires nothing.", 403);
       case "/pad/perp-ticket": {
         const o = { market: String(body.market || "SOL").toUpperCase(), side: body.side, usd: Math.round(Number(body.usd ?? s.sizeUsd)), leverage: Math.round(Number(body.leverage ?? 2)), operation: body.operation || "open" };
         if (o.operation !== "open") return { ok: false, detail: `${NO_WALLET} There is no position to close. ${WEB_SIGN}` };
@@ -318,9 +331,9 @@ export class HostedPad {
     let out;
     try { out = await s.confirm.confirm(); } catch (e) { return { text: "Nothing is waiting for a yes.", ticket: null, tools: [] }; }
     const t0 = Date.now(), result = await Promise.resolve(out.result).catch(e => ({ error: e.message })), h = out.held;
-    const text = result?.error ? confirmedSpeech(h, result) : `Confirmed: ${summarize(h.name, result).replace(/ · can't sign here$/, "")}. ${WEB_SIGN}`;
+    const text = result?.error ? confirmedSpeech(h, result) : `OK: ${summarize(h.name, result).replace(/ · can't sign here$/, "")}. ${WEB_SIGN}`;
     return { text, tools: [{ name: h.name, args: h.args, ok: !result?.error, short: summarize(h.name, result), ms: Date.now() - t0, confirmed: h.id }],
-      ticket: result?.error ? null : { title: `${h.trade.side.toUpperCase()} ${h.trade.asset} $${h.trade.usd}${h.trade.leverage > 1 ? ` ${h.trade.leverage}x` : ""}`, lines: ["confirmed · quote only", "this web pad can't sign"] } };
+      ticket: result?.error ? null : { title: `${h.trade.side.toUpperCase()} ${h.trade.asset} $${h.trade.usd}${h.trade.leverage > 1 ? ` ${h.trade.leverage}x` : ""}`, lines: ["your yes · quote only", "this web pad can't sign"] } };
   }
   /** The YES / NO keys while a trade waits for a yes; null when nothing waits. */
   async answerHeld(s, yes) {

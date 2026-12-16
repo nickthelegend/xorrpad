@@ -63,7 +63,7 @@ test('at or under the threshold runs as today; over it is held, said back, and r
   assert.deepEqual(page.actions,[['Confirm','confirm'],['Cancel','cancel']]);
   assert.deepEqual(takeCommand(peer,{ticket:page.id,command:'confirm'}),{kind:'voice-confirm',id:held.confirmId});
   const done=await g.confirm(held.confirmId);
-  assert.deepEqual(runs,['c']);assert.equal(confirmedSpeech(done.held,await done.result),'Confirmed. Buy $50 of BONK is on the pad. Hold YES to sign it.');
+  assert.deepEqual(runs,['c']);assert.equal(confirmedSpeech(done.held,await done.result),'OK. Buy $50 of BONK is on the pad. Hold YES to sign it.');
   await assert.rejects(g.confirm(held.confirmId),/Nothing waiting/);
   assert.deepEqual(runs,['c'],'a second yes runs nothing');
 });
@@ -193,8 +193,8 @@ test('the pad YES / NO keys answer a held trade through VoiceConfirm.answer and 
   assert.equal(await answerHeldKey(g,'yes',{decisionPending:true}),null,'a decision on the pad keeps YES');
   assert.equal(await answerHeldKey(g,'mic'),null);
   const yes=await answerHeldKey(g,'YES');
-  assert.equal(yes.ok,true);assert.equal(yes.headline,'Confirmed');assert.equal(yes.tool,'route_trade');assert.deepEqual(runs,[20]);
-  assert.equal(yes.reply,'Confirmed. $20 of SOL on jupiter-spot is on the pad. Hold YES to sign it.');
+  assert.equal(yes.ok,true);assert.equal(yes.headline,'On the pad');assert.equal(yes.tool,'route_trade');assert.deepEqual(runs,[20]);
+  assert.equal(yes.reply,'OK. $20 of SOL on jupiter-spot is on the pad. Hold YES to sign it.');
   assert.equal(g.pending(),null);
   const held=await g.hold('route_trade',{asset:'SOL',side:'buy',usd:30},async()=>{runs.push(30);});
   assert.equal((await g.answer('yes',{id:'vc-other'})).ok,false,'a different id is not confirmed');
@@ -208,11 +208,11 @@ test('the pad YES / NO keys answer a held trade through VoiceConfirm.answer and 
 
 test('after a yes the desk says what really happened: a gated signal, a perp ticket, or an unquoted ticket, never "sent"',()=>{
   const route={name:'route_trade',trade:tradeOf('route_trade',{asset:'SOL',side:'buy',usd:20})};
-  assert.equal(confirmedSpeech(route,{via:'propose_trade',awaitingPadYes:true}),'Confirmed. Buy $20 of SOL is on the pad. Hold YES to sign it.');
+  assert.equal(confirmedSpeech(route,{via:'propose_trade',awaitingPadYes:true}),'OK. Buy $20 of SOL is on the pad. Hold YES to sign it.');
   assert.equal(confirmedSpeech(route,{via:'propose_trade',awaitingPadYes:false,signalState:'refused'}),'The desk refused it: refused.');
   const perp={name:'pad_perp',trade:tradeOf('pad_perp',{market:'SOL',side:'long',usd:20,leverage:5})};
-  assert.equal(confirmedSpeech(perp,{ok:true}),'Confirmed. The SOL long ticket is on the pad. Hold YES to take it.');
+  assert.equal(confirmedSpeech(perp,{ok:true}),'OK. The SOL long ticket is on the pad. Hold YES to take it.');
   assert.equal(confirmedSpeech(perp,{ok:false,detail:'Quote unavailable'}),'The SOL long ticket could not be quoted: Quote unavailable. Nothing is waiting on the pad.');
-  assert.equal(confirmedSpeech({name:'route_trade',trade:tradeOf('route_trade',{asset:'SOL',side:'long',usd:20,leverage:5})},{via:'pad_perp',ok:true}),'Confirmed. The SOL long ticket is on the pad. Hold YES to take it.');
+  assert.equal(confirmedSpeech({name:'route_trade',trade:tradeOf('route_trade',{asset:'SOL',side:'long',usd:20,leverage:5})},{via:'pad_perp',ok:true}),'OK. The SOL long ticket is on the pad. Hold YES to take it.');
   assert.doesNotMatch(confirmedSpeech({name:'buy_trending',trade:tradeOf('buy_trending',{symbol:'TWO',usd:20})},{}),/sent|filled/);
 });

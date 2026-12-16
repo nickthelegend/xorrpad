@@ -41,15 +41,15 @@ export const TOOLS = [
   {name:'pad_strategies',description:'List the price strategies armed on the pad (market, level, side, size, expiry).',parameters:object()},
   {name:'cancel_pad_strategies',description:'Cancel one armed pad strategy by id, or all of them when no id is given.',parameters:object({id:str})},
   {name:'pad_perp_positions',description:'Read the pad wallet\'s open Jupiter Perps positions on mainnet (size, entry, mark, PnL, liquidation).',parameters:object()},
-  {name:'hire_strategy',description:'Hire a listed strategy by its author\'s name (e.g. "Momo") or listing id. Spend is capped at the desk\'s daily strategy cap; each delivered signal pays the author in USDC. Say the price per signal and the cap.',parameters:object({name:str,maxSpendUsd:number},['name'])},
+  {name:'hire_strategy',description:'Hire a listed strategy by its author\'s name (e.g. "Momo") or listing id. Spend is capped at the desk\'s daily strategy cap; each delivered signal pays the author in USDC. Say the price per signal and the cap. Spoken, "hire" is often transcribed "higher": "Higher Momo" or "Higher. Momo." means hire Momo.',parameters:object({name:str,maxSpendUsd:number},['name'])},
   {name:'set_size',description:'Change the default trade size in USD for pad and voice trades. Capped by the remembered per-trade limit; say the size it was set to.',parameters:object({usd:number},['usd'])},
-  {name:'xor_status',description:"What XOR is watching on Solana's long tail: XOR Live (the hosted agent on CoinGecko's REST and live trade stream) with its last scan, the pools it listens to and their last minute of buyers vs sellers, its last decisions with reasons, its open call and positions; plus the desk's own scan and the calls on the pad. Answer from xorLiveNow first. Data by CoinGecko.",parameters:object()},
+  {name:'xor_status',description:"What XOR is watching on Solana's long tail: XOR Live (the hosted agent on CoinGecko's REST and live trade stream) with its last scan, the pools it listens to and their last minute of buyers vs sellers, its last decisions with reasons, its open call and positions; plus the desk's own scan and the calls on the pad. Answer from xorLiveNow first. Data by CoinGecko. Spoken, XOR is often transcribed 'X or', 'ex or' or 'side or' ('What side or looking at?' is 'What's XOR looking at?').",parameters:object()},
   {name:'xor_look',description:"Have XOR read the long tail now: CoinGecko trending and new Solana pools, the screen, deep reads, then one small call or a pass. A call lands on the pad; the owner holds YES to take it.",parameters:object()},
   {name:'take_xor_call',description:"Put XOR Live's open call (from CoinGecko's live trades) on the pad now. It does not trade: the owner holds YES.",parameters:object()},
   {name:'send_to_badge',description:"Send a spot trade to the owner's Solana Breakpoint badge, through XOR Live: the badge shows the ticket and a Solana Pay QR, and the owner presses SELECT there and approves in their phone wallet. It does not trade by itself. Give a symbol (SOL, BONK, TSLAx...) or a mint, a side and whole dollars 1-100.",parameters:object({side:{enum:['buy','sell']},symbol:str,mint:str,usd:{type:'integer',minimum:1,maximum:100}},['side','usd'])},
   {name:'xor_record',description:"XOR's graded record from XOR Live: calls graded, wins, losses, total P&L % and the last calls with how long ago. Answer \"how has XOR been doing?\" from these real numbers in one or two sentences. Data by CoinGecko.",parameters:object()},
   {name:'trending',description:"CoinGecko's trending Solana pools right now (1 h, read through XOR Live): symbol, price, 24 h change, 24 h volume, liquidity and mint. Answer \"what's trending?\" by naming the top three or four with their 24 h change, in plain words. Data by CoinGecko.",parameters:object()},
-  {name:'buy_trending',description:"Buy a token from the trending list (the trending tool) by its symbol or mint: the desk pins that exact mint and routes a Jupiter spot buy through route_trade, a pad-signed proposal checked against the grant's caps. It does not execute by itself: the owner holds YES on the pad.",parameters:object({symbol:str,mint:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}},['usd'])},
+  {name:'buy_trending',description:"Buy a token from the trending list (the trending tool) by its symbol or mint: the desk pins that exact mint and routes a Jupiter spot buy through route_trade, a pad-signed proposal checked against the grant's caps. It does not execute by itself: the owner holds YES on the pad. It needs an open grant: with none (mainnet today) route_trade refuses it; say so, nothing reaches the pad.",parameters:object({symbol:str,mint:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}},['usd'])},
   {name:'set_confirm_over',description:'Set the spoken-confirm threshold: any trade the voice agent would send above this many dollars (exposure: stake times leverage) waits for the owner to say yes or press Confirm on the pad. "Confirm anything over ten dollars" is 10; 0 confirms every trade. Kept with the desk settings. Say the new threshold.',parameters:object({usd:{type:'number',minimum:0,maximum:100000}},['usd'])},
   {name:'turn_on_backtest',description:'Turn on the strategy from the last backtest in this conversation ("turn it on", "run that live", "start it"): the same book strategy on the same symbol\'s hourly candles, as a running bot through attach_strategy and start_bot, trading inside the on-chain grant\'s caps. market: the grant token the bot trades when the backtested symbol is not in the grant. usd: size per trade (default the backtest\'s trade size when it was set, else the desk size). Say what it started, or what it needs.',parameters:object({market:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}})},
   {name:'autopilot_session',description:'The session Autopilot (autopilot-session.mjs): Claude trades the desk\'s open signals (bots, rules, strategy calls) by itself with the desk\'s session wallet, no pad YES per trade, inside the owner\'s policy; KILL stops it. action status: what it is doing ("what is autopilot doing": running or not, its limits, today\'s spend, recent decisions; only a recent decision "filled" with a signature is a trade). start: turn it on, with any limits given set first ("turn on autopilot with five dollars a trade, twenty a day, SOL only" = perTradeUsd 5, dailyUsd 20, markets ["SOL"]); it always waits for the owner\'s yes. stop: off at once ("stop autopilot"). set_policy: change limits; a lower limit applies at once, a higher one waits for the owner\'s yes. Limits: perTradeUsd 1-1000, dailyUsd 1-10000 and at least perTradeUsd, markets = assets it may trade, venues (meteora, jupiter), maxLeverage 1-20, cooldownSec 0-86400 between trades. Omitted limits stay as they are. Say what came back, including every "Setup required" step.',parameters:object({action:{enum:['status','start','stop','set_policy']},
@@ -119,6 +119,21 @@ export function policyRaises(cur,next) {
   const has = (list,x) => list.some(y => String(y).toUpperCase() === String(x).toUpperCase());
   return [next.perTradeUsd > cur.perTradeUsd && 'perTradeUsd',next.dailyUsd > cur.dailyUsd && 'dailyUsd',next.maxLeverage > cur.maxLeverage && 'maxLeverage',
     next.cooldownSec < cur.cooldownSec && 'cooldownSec',next.markets.some(m => !has(cur.markets,m)) && 'markets',next.venues.some(v => !has(cur.venues,v)) && 'venues'].filter(Boolean);
+}
+/** positions venue=spot: the wallet's holdings from GET /portfolio. The snapshot also carries the memory brief (whose
+ * allowlist can be the whole chain catalog) and the market list, about 240k characters on Dec 16, which agent.mjs drops
+ * as "tool result too large", so "what am I holding?" got no spot answer. The model already reads the brief in its prompt. */
+export function spotHoldings(p) {
+  if (!p || typeof p !== 'object') return p;
+  const balances = Object.values(p.balances || p.wallet?.balances || {}).filter(r => r && typeof r === 'object')
+    .sort((a,b) => (b.usd ?? -1)-(a.usd ?? -1) || (b.amount ?? 0)-(a.amount ?? 0)).slice(0,20)
+    .map(({symbol,mint,amount,usd,priceUsd}) => ({symbol,mint,amount,usd:usd ?? null,priceUsd:priceUsd ?? null}));
+  const m = p.memory && typeof p.memory === 'object' ? p.memory : {};
+  return {address:p.portfolio?.address ?? p.chain?.address ?? null,cluster:p.portfolio?.cluster ?? p.chain?.cluster ?? null,
+    totalUsd:p.portfolio?.totalUsd ?? p.totalUsd ?? null,valuation:p.portfolio?.valuation ?? null,partial:p.portfolio?.partial ?? null,
+    balances,remembered:{positions:m.positions ?? null,spentToday:m.spent_today ?? null},
+    ...(p.setupRequired ? {setupRequired:true,message:p.message} : {}),
+    ...(p.note ? {note:p.note} : {})};   // e.g. the web pad's "This web pad has no wallet…" (hosted-pad.mjs NO_WALLET)
 }
 /** What the voice agent needs from GET /autopilot/session: state, limits, today, and the last few decisions. */
 export function sessionBrief(s) {
@@ -242,15 +257,26 @@ async function runTool(name,args,{request,signals,transcript}) {
   if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
   if (name === 'propose_trade') {
     // The desk's full proposal carries the market snapshot it was judged on; the agent needs the decision.
-    const r = await request('/signals',{...args,source:'agent-proposal'});
+    let r = await request('/signals',{...args,source:'agent-proposal'});
+    // The remembered allowlist is the chain catalog spelled the catalog's way ("Bonk"), and the gate compares exactly, so
+    // a spoken "BONK" was refused (VOICE audit, Dec 16). Resolve the spot symbol the way `route` does and propose once more,
+    // only when the two differ in case alone; the gate and the pad's YES still decide.
+    if ((args.kind ?? 'spot') === 'spot' && r?.verdict?.ruleId === 'memory.allowlist' && typeof args.market === 'string') {
+      const q = await request('/route?'+query({kind:'spot',market:args.market,side:args.side,size:args.size})).catch(() => null);
+      if (typeof q?.market === 'string' && q.market !== args.market && q.market.toLowerCase() === args.market.toLowerCase())
+        r = await request('/signals',{...args,market:q.market,source:'agent-proposal'});
+    }
     const best = r.routing?.best;
     return {signalId:r.signalId,signalState:r.signalState,awaitingPadYes:['proposed','awaiting'].includes(r.signalState),
       signal:r.signal && {kind:r.signal.kind,side:r.signal.side,symbol:r.signal.symbol,sizeUsd:r.signal.sizeUsd,leverage:r.signal.leverage},
-      verdict:r.verdict && {action:r.verdict.action,sizeUsd:r.verdict.sizeUsd,ruleId:r.verdict.ruleId,why:r.verdict.why},
+      // A refusal's reason can spell out the whole 7,556-symbol allowlist (112 KB), which hid it from the model as
+      // "tool result too large"; the reason is cut, the gate's decision is not.
+      verdict:r.verdict && {action:r.verdict.action,sizeUsd:r.verdict.sizeUsd,ruleId:r.verdict.ruleId,
+        why:Array.isArray(r.verdict.why) ? r.verdict.why.map(w => typeof w === 'string' && w.length > 400 ? `${w.slice(0,300)}… (${w.length} characters)` : w) : r.verdict.why},
       routing:r.routing ? {best:best && {venue:best.venue,status:best.status,price:best.price,fees:best.fees,network:best.network}} : null};
   }
   if (name === 'positions') {
-    if (args.venue === 'spot') return request('/portfolio');
+    if (args.venue === 'spot') return spotHoldings(await request('/portfolio'));
     return request(args.venue === 'phoenix' ? '/perps/positions?'+query(args.owner?{authority:args.owner}:{}) : '/pm/positions?'+query(args.owner?{owner:args.owner}:{}));
   }
   if (name === 'pm_markets') return request('/pm/markets');

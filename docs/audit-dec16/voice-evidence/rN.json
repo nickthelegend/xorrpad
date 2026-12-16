@@ -1,0 +1,191 @@
+{
+  "at": "2026-12-16T07:58:29.443Z",
+  "desk": "http://127.0.0.1:8718",
+  "pad": "SessionPadSimulator (native firmware signer), encrypted v2 over TCP :8719",
+  "mic": "firmware format: 256-sample VoiceGate blocks -> 20 ms Opus (16 kHz mono, 24 kbps CBR, complexity 3) in real time, then an empty end frame",
+  "stt": {
+    "url": "wss://api.deepgram.com/v1/listen",
+    "params": {
+      "model": "nova-3",
+      "encoding": "linear16",
+      "sample_rate": "16000",
+      "channels": "1",
+      "interim_results": "true",
+      "punctuate": "true"
+    },
+    "keyterms": [
+      "SOL",
+      "BONK",
+      "JUP",
+      "WIF",
+      "BTC",
+      "ETH",
+      "XOR",
+      "USDC",
+      "Phoenix",
+      "Imperial",
+      "Jupiter",
+      "Meteora",
+      "Orca",
+      "Raydium",
+      "perps",
+      "long",
+      "short",
+      "leverage",
+      "momentum",
+      "long SOL",
+      "short SOL",
+      "long BTC",
+      "short BTC",
+      "long ETH",
+      "short ETH",
+      "hire",
+      "Momo",
+      "XOR Live",
+      "autopilot",
+      "backtest",
+      "trending",
+      "badge",
+      "buy the dip",
+      "rule",
+      "alert"
+    ]
+  },
+  "fork": null,
+  "setup": {},
+  "turns": [
+    {
+      "name": "size",
+      "said": "Set my trade size to ten dollars",
+      "expect": [
+        "set_size"
+      ],
+      "transcript": "",
+      "tools": [],
+      "toolOk": false,
+      "toolResults": [],
+      "usage": [],
+      "stopReasons": [],
+      "anthropic": [],
+      "reply": "Type your question on the desk.",
+      "voiceOff": "Deepgram key missing",
+      "endResult": {
+        "ok": false,
+        "error": "Microphone unavailable",
+        "headline": "Microphone unavailable"
+      },
+      "audioSec": 0,
+      "confirm": [],
+      "timings": {
+        "lastFinalMs": null,
+        "firstInterimMs": null,
+        "toAgentMs": null,
+        "modelTurnsMs": [],
+        "toolsMs": [],
+        "replyTextMs": 6,
+        "firstAudioMs": null,
+        "audioDoneMs": 6,
+        "speechSec": 3.22
+      },
+      "packets": 161,
+      "padReplies": [
+        {
+          "ms": 6,
+          "text": "Type your question on the desk."
+        }
+      ],
+      "errors": [
+        {
+          "type": "voice_error",
+          "error": "Setup required: DEEPGRAM_API_KEY"
+        }
+      ]
+    }
+  ],
+  "fills": [],
+  "wire": [
+    {
+      "t": 1797407914558,
+      "api": "anthropic",
+      "path": "/v1/messages",
+      "keys": [
+        "cache_control",
+        "max_tokens",
+        "messages",
+        "model",
+        "output_config",
+        "system",
+        "tools"
+      ],
+      "model": "claude-haiku-5-5",
+      "max_tokens": 4096,
+      "output_config": {
+        "effort": "low"
+      },
+      "thinking": null,
+      "tools": 39,
+      "systemBlocks": [
+        {
+          "chars": 1214,
+          "cached": true
+        },
+        {
+          "chars": 1375,
+          "cached": false
+        }
+      ],
+      "messages": 1,
+      "sampling": [],
+      "budget": false,
+      "status": 200,
+      "ms": 2095,
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 907,
+        "cache_read_input_tokens": 10208,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 907,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 292,
+        "output_tokens_details": {
+          "thinking_tokens": 221
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "blocks": [
+        "thinking",
+        "text"
+      ]
+    }
+  ],
+  "noDeepgram": {
+    "voice": {
+      "status": 503,
+      "voiceOff": "Deepgram key missing",
+      "body": "{\"error\":\"Setup required: DEEPGRAM_API_KEY\"}"
+    },
+    "text": {
+      "status": 200,
+      "body": "{\"heard\":\"What is my trade size?\",\"reply\":\"I don't have a default trade size saved on the desk right now. The per-trade cap is $100 and the daily cap is $300. Tell me a dollar amount and I'll set it with set_size, up to that $100 cap.\",\"confirm\":null}"
+    },
+    "events": [
+      {
+        "type": "voice_error",
+        "error": "Setup required: DEEPGRAM_API_KEY"
+      },
+      {
+        "type": "voice_error",
+        "error": "Setup required: DEEPGRAM_API_KEY"
+      },
+      {
+        "type": "speech_error",
+        "error": "Setup required: DEEPGRAM_API_KEY",
+        "voiceOff": "Deepgram key missing"
+      }
+    ]
+  }
+}

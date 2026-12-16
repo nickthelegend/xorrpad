@@ -169,7 +169,7 @@ export class VoiceConfirm {
     }
     // h is pending and its id checked, so confirm() can only fail inside the held call itself: that is the result.
     const result = await this.confirm(h.id).then(out => out.result, e => ({ error: e.message }));
-    return { ok: !result?.error, confirmed: h.id, tool: h.name, result, reply: confirmedSpeech(h, result), headline: result?.error ? "Not sent" : "Confirmed" };
+    return { ok: !result?.error, confirmed: h.id, tool: h.name, result, reply: confirmedSpeech(h, result), headline: confirmedHeadline(h, result) };
   }
 }
 
@@ -181,33 +181,60 @@ export async function answerHeldKey(confirm, key, { id, decisionPending = false 
   return confirm.answer(key, { id });
 }
 
-/** What the desk says after a confirmed call ran, from the tool's own result (never "filled" unless it says so). */
+/** True only when the held call itself sent a transaction that came back with a signature: a trade inside the grant.
+ * A ticket put on the pad, a quote or a proposal has not been sent yet. */
+export function sentOnChain(result) {
+  return !!(result?.inGrant && result.receipt?.ok && result.receipt.signature);
+}
+
+/** A refusal or error, as the pad can say it: its first line, without a bracketed list after it ("BONK is not in the
+ * allowlist [7,556 symbols]" was a 112 KB reply that Aura refused, so the yes got no audio at all: VOICE audit Dec 16). */
+export function spokenReason(text) {
+  let s = String(text ?? "").split("\n")[0].trim();
+  if (s.length > 200) s = s.replace(/\s*\[[^\]]*(\]|$)[\s\S]*$/, "").trim() || s;
+  return s.length > 200 ? `${s.slice(0, 197).trimEnd()}…` : s;
+}
+
+/** What the desk says after the owner's yes ran the held call, from the tool's own result. "Confirmed" only after a
+ * real send (sentOnChain); a ticket waiting on the pad is "OK. … Hold YES"; never "filled" unless the tool says so. */
 export function confirmedSpeech(held, result) {
   if (held.name === "autopilot_session") {
     if (result?.error) return `${held.args?.action === "start" ? "Autopilot did not start" : "Autopilot kept its old limits"}. ${speakSetup(result.error)}.`;
     return result?.say || "Done. The desk shows Autopilot's state.";
   }
-  if (result?.error) return `I couldn't send it: ${String(result.error).split("\n")[0]}`;
+  if (result?.error) return `I couldn't send it: ${spokenReason(result.error)}`;
   if (result?.say) return result.say;
   const t = held.trade;
   // route_trade with no grant open goes on as propose_trade's gated signal or a pad perp ticket (agent-tools.mjs).
   const via = result?.via;
   if (held.name === "propose_trade" || via === "propose_trade") {
-    if (result?.awaitingPadYes) return `Confirmed. ${t.side === "sell" ? "Sell" : "Buy"} ${dollars(t.usd)} of ${t.asset} is on the pad. Hold YES to sign it.`;
-    return `The desk refused it: ${result?.verdict?.why?.at?.(-1) || result?.signalState || "no reason given"}.`;
+    if (result?.awaitingPadYes) return `OK. ${t.side === "sell" ? "Sell" : "Buy"} ${dollars(t.usd)} of ${t.asset} is on the pad. Hold YES to sign it.`;
+    return `The desk refused it: ${spokenReason(result?.verdict?.why?.at?.(-1) || result?.signalState || "no reason given")}.`;
   }
   if (held.name === "route_trade" || held.name === "buy_trending") {
     const p = result?.proposal;
-    if (result?.inGrant) return `Confirmed. ${t.side === "sell" ? "Sold" : "Bought"} ${dollars(t.usd)} of ${t.asset} inside your grant.`;
-    if (p?.status === "awaiting_pad") return `Confirmed. ${dollars(t.usd)} of ${t.asset} on ${p.venue} is on the pad. Hold YES to sign it.`;
-    if (p?.status === "refused") return `The desk refused it: ${p.reason}.`;
+    if (result?.inGrant) {
+      if (sentOnChain(result)) return `Confirmed. ${t.side === "sell" ? "Sold" : "Bought"} ${dollars(t.usd)} of ${t.asset} inside your grant.`;
+      const r = result.receipt || {};
+      return `I couldn't send it: ${spokenReason((typeof r.refused === "string" && r.refused) || r.error || "the grant trade came back without a signature")}.`;
+    }
+    if (p?.status === "awaiting_pad") return `OK. ${dollars(t.usd)} of ${t.asset} on ${p.venue} is on the pad. Hold YES to sign it.`;
+    if (p?.status === "refused") return `The desk refused it: ${spokenReason(p.reason)}.`;
     if (p?.status === "setup") return `${p.setupRequired}.`;
   }
   if (held.name === "pad_perp" || via === "pad_perp") {
     // pushPerpTicket says ok:false when the page on the pad is not a takeable ticket (no quote): never "hold YES" then.
-    if (result?.ok === false) return `The ${t.asset} ${t.side} ticket could not be quoted: ${String(result.detail || result.headline || "quote unavailable").split("\n")[0]}. Nothing is waiting on the pad.`;
-    return `Confirmed. The ${t.asset} ${t.side} ticket is on the pad. Hold YES to take it.`;
+    if (result?.ok === false) return `The ${t.asset} ${t.side} ticket could not be quoted: ${spokenReason(result.detail || result.headline || "quote unavailable")}. Nothing is waiting on the pad.`;
+    return `OK. The ${t.asset} ${t.side} ticket is on the pad. Hold YES to take it.`;
   }
   // Never "sent" or "filled" without the tool saying so.
-  return "Confirmed. The desk ran it; the pad shows what came back.";
+  return "OK. The desk ran it; the pad shows what came back.";
+}
+
+/** The pad's headline for the same moment (six words or fewer): "Confirmed" only after a real send. */
+export function confirmedHeadline(held, result) {
+  if (result?.error) return "Not sent";
+  if (sentOnChain(result)) return "Confirmed";
+  if (held.name === "autopilot_session" || result?.say) return "Done";
+  return confirmedSpeech(held, result).startsWith("OK.") ? "On the pad" : "Not sent";
 }

@@ -1,0 +1,72 @@
+{
+ "turns": 126,
+ "withAudio": 125,
+ "firstAudio": {
+  "median": 3498,
+  "p90": 9245,
+  "worst": 62231,
+  "best": 803,
+  "within2200to5500": 99
+ },
+ "simpleAsks": {
+  "n": 97,
+  "median": 3141,
+  "worst": 15547,
+  "over5500": 8
+ },
+ "finalTranscriptAfterRelease": {
+  "median": 32,
+  "worst": 11979,
+  "beforeRelease": 52,
+  "n": 126
+ },
+ "shapes": {
+  "requests": 330,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "sampling": 0,
+  "budget": 0,
+  "thinking": 0,
+  "statuses": {
+   "200": 330
+  },
+  "stops": {
+   "max_tokens": 126,
+   "tool_use": 97,
+   "end_turn": 107
+  },
+  "prewarm": 126,
+  "prewarmRead": 123,
+  "cacheReadTurns": 115,
+  "turnsWithModel": 115
+ },
+ "slow": [
+  "r1/size 5.53 s [set_size] stt 3.00 s model 846+899",
+  "rA/xor2 15.64 s [order_book] stt -0.03 s model 1704+1697",
+  "rA/trending 6.30 s [trending] stt 2.81 s model 773+1523",
+  "rB2/xor2 23.35 s [strategies,order_book] stt -0.09 s model 1758+2370",
+  "rB2/book 16.72 s [order_book] stt 0.26 s model 885+1261",
+  "rB2/book-2 14.14 s [order_book] stt -0.07 s model 970+1158",
+  "rC/hire 6.38 s [hire_strategy] stt 1.26 s model 1255+1244",
+  "rC/xor2 8.08 s [xor_status] stt -0.03 s model 1011+1398",
+  "rC/dipsol 6.40 s [add_rule] stt 1.98 s model 1807+1782",
+  "rC/bot-b 15.27 s [attach_strategy,start_bot] stt 6.19 s model 2727+1292+1658",
+  "rC/padstrats 10.46 s [] stt 1.46 s model ",
+  "rC/quote2 9.24 s [route,propose_trade,propose_trade] stt 0.12 s model 1294+2132+1488+1407",
+  "rC/propose2 11.06 s [propose_trade] stt 2.72 s model 5284+2267",
+  "rC/buy10 9.10 s [route] stt 3.33 s model 3447+1573",
+  "rC/buy10b 11.46 s [route,propose_trade] stt 1.43 s model 2732+2156+2384",
+  "rD/buy10s 8.17 s [route,propose_trade] stt 0.14 s model 3206+1586",
+  "rD/buy20s 7.25 s [route,propose_trade] stt 4.42 s model 1824",
+  "rD/buytrend2 7.09 s [trending,buy_trending] stt -0.03 s model 982+2301+1666",
+  "rD/updown 15.55 s [] stt 11.98 s model 2917",
+  "rD/refusal2 6.94 s [] stt -0.12 s model 5835",
+  "rE/look 18.05 s [xor_look] stt 0.09 s model 910+1894",
+  "rE/look2 62.23 s [xor_look] stt -0.07 s model 1964+1951",
+  "rE/buybonk 9.97 s [route_trade] stt 0.02 s model 2626+3359",
+  "rE/backtest 5.74 s [backtest] stt -0.14 s model 3159+1677",
+  "rE/backtest2 5.97 s [backtest] stt -0.07 s model 2286+2139",
+  "rF/propose 8.16 s [route,propose_trade] stt -0.11 s model 3832+1584+1319"
+ ]
+}

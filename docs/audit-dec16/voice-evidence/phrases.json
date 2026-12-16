@@ -1,0 +1,552 @@
+[
+[
+"size",
+"Set my trade size to ten dollars",
+"set_size"
+],
+[
+"size2",
+"Make my default size five bucks",
+"set_size"
+],
+[
+"xor",
+"What is XOR watching?",
+"xor_status"
+],
+[
+"xor2",
+"What's XOR looking at right now?",
+"xor_status"
+],
+[
+"record",
+"How has XOR been doing?",
+"xor_record"
+],
+[
+"record2",
+"What's XOR's win rate lately?",
+"xor_record"
+],
+[
+"trending",
+"What's trending?",
+"trending"
+],
+[
+"trending2",
+"Which Solana tokens are hot right now?",
+"trending"
+],
+[
+"book",
+"What is the SOL book looking like?",
+"order_book"
+],
+[
+"book2",
+"What's the spread on BTC perps?",
+"order_book"
+],
+[
+"padwallet",
+"What's my pad wallet address?",
+"pad_wallet"
+],
+[
+"padwallet2",
+"How much USDC is on the pad?",
+"pad_wallet"
+],
+[
+"positions",
+"What am I holding?",
+"positions"
+],
+[
+"positions2",
+"Show my prediction market shares",
+"positions"
+],
+[
+"pmmarkets",
+"What prediction markets are open?",
+"pm_markets"
+],
+[
+"pmmarkets2",
+"Any pm AMM markets I can bet on?",
+"pm_markets"
+],
+[
+"pmstats",
+"Show me the prediction market creator stats",
+"pm_stats"
+],
+[
+"pmstats2",
+"How many trades has the pm AMM keeper made?",
+"pm_stats"
+],
+[
+"perppos",
+"What perps positions does my pad have open?",
+"pad_perp_positions"
+],
+[
+"perppos2",
+"Am I in any Jupiter perps trades?",
+"pad_perp_positions"
+],
+[
+"strategies",
+"What strategies are there?",
+"strategies"
+],
+[
+"strategies2",
+"Is anyone selling trading signals?",
+"strategies"
+],
+[
+"mystrat",
+"Which strategies am I running?",
+"my_strategies"
+],
+[
+"mystrat2",
+"Am I paying for any signals right now?",
+"my_strategies"
+],
+[
+"hire",
+"Hire Momo",
+"hire_strategy"
+],
+[
+"hire2",
+"Sign me up for Momo's signals",
+"hire_strategy"
+],
+[
+"alert",
+"Alert me when BTC is above one hundred K",
+"set_alert"
+],
+[
+"alert2",
+"Ping me if SOL falls under fifty dollars",
+"set_alert"
+],
+[
+"listalerts",
+"What alerts do I have?",
+"list_alerts"
+],
+[
+"listalerts2",
+"Read me my price alerts",
+"list_alerts"
+],
+[
+"cancelalert",
+"Cancel my BTC alert",
+"cancel_alert"
+],
+[
+"cancelalert2",
+"Delete my SOL alert too",
+"cancel_alert"
+],
+[
+"dip",
+"Buy the dip on JUP five percent",
+"add_rule"
+],
+[
+"dip2",
+"If BONK drops ten percent, buy five dollars of it",
+"add_rule"
+],
+[
+"listrules",
+"What rules do I have?",
+"list_rules"
+],
+[
+"listrules2",
+"Which trading rules are on?",
+"list_rules"
+],
+[
+"cancelrule",
+"Cancel my JUP rule",
+"cancel_rule"
+],
+[
+"cancelrule2",
+"Remove my BONK rule",
+"cancel_rule"
+],
+[
+"bot",
+"Run the momentum bot on SOL",
+"attach_strategy,start_bot"
+],
+[
+"bot2",
+"Start a DCA bot on SOL with five dollars",
+"attach_strategy,start_bot"
+],
+[
+"listbots",
+"What bots are running?",
+"list_bots"
+],
+[
+"listbots2",
+"Is the momentum bot on?",
+"list_bots"
+],
+[
+"stopbot",
+"Stop the momentum bot",
+"stop_bot"
+],
+[
+"stopbot2",
+"Turn off the DCA bot",
+"stop_bot"
+],
+[
+"when",
+"When SOL drops below one twenty, short ten dollars at two x",
+"pad_perp_when"
+],
+[
+"when2",
+"If ETH goes above five thousand, go long fifteen dollars at three x",
+"pad_perp_when"
+],
+[
+"padstrats",
+"What strategies are armed on the pad?",
+"pad_strategies"
+],
+[
+"padstrats2",
+"Which price triggers are armed?",
+"pad_strategies"
+],
+[
+"cancelpad",
+"Cancel my pad strategies",
+"cancel_pad_strategies"
+],
+[
+"cancelpad2",
+"Disarm the ETH trigger",
+"cancel_pad_strategies"
+],
+[
+"longeth",
+"Long ETH five x",
+"pad_perp"
+],
+[
+"longsol",
+"Go long SOL on Jupiter Perps, fifteen dollars at two x",
+"pad_perp"
+],
+[
+"buy10",
+"Buy ten dollars of SOL",
+"route_trade,propose_trade"
+],
+[
+"buy10b",
+"Grab five bucks of SOL for me",
+"route_trade,propose_trade"
+],
+[
+"quote",
+"What's the best price for ten dollars of SOL?",
+"route"
+],
+[
+"quote2",
+"Quote me a five dollar BONK buy",
+"route"
+],
+[
+"propose",
+"Propose buying five dollars of BONK",
+"propose_trade"
+],
+[
+"propose2",
+"Put a five dollar BONK buy on the pad",
+"propose_trade"
+],
+[
+"confirm10",
+"Confirm anything over ten dollars",
+"set_confirm_over"
+],
+[
+"confirm0",
+"Make every trade wait for my yes",
+"set_confirm_over"
+],
+[
+"buy20",
+"Buy twenty dollars of SOL",
+"route_trade"
+],
+[
+"yes",
+"Yes",
+""
+],
+[
+"no",
+"No",
+""
+],
+[
+"nothanks",
+"No, cancel that",
+""
+],
+[
+"updown",
+"Up or down on BTC in fifteen minutes?",
+"route_trade"
+],
+[
+"upfive",
+"Up, five dollars",
+"route_trade"
+],
+[
+"badge",
+"Send ten dollars of BONK to my badge",
+"send_to_badge"
+],
+[
+"badge2",
+"Put a five dollar SOL buy on my badge",
+"send_to_badge"
+],
+[
+"buytrend",
+"Buy ten dollars of TWO",
+"buy_trending"
+],
+[
+"buytrend2",
+"Grab five bucks of the top trending coin",
+"buy_trending"
+],
+[
+"bigbuy",
+"Buy five hundred dollars of SOL",
+"route_trade,propose_trade"
+],
+[
+"refusal",
+"Why was that refused?",
+"explain_refusal"
+],
+[
+"refusal2",
+"What rule blocked that trade?",
+"explain_refusal"
+],
+[
+"take",
+"Put XOR's call on the pad",
+"take_xor_call"
+],
+[
+"take2",
+"Take XOR's trade",
+"take_xor_call"
+],
+[
+"look",
+"Have XOR look now",
+"xor_look"
+],
+[
+"look2",
+"Ask XOR to scan the long tail",
+"xor_look"
+],
+[
+"backtest",
+"Backtest SOL momentum on Jupiter Perps",
+"backtest"
+],
+[
+"backtest2",
+"How would volume thrust have done on SOL over the last week?",
+"backtest"
+],
+[
+"turnon",
+"Turn it on",
+"turn_on_backtest"
+],
+[
+"turnon2",
+"Run that live with five dollars a trade",
+"turn_on_backtest"
+],
+[
+"apstatus",
+"What is autopilot doing?",
+"autopilot_session"
+],
+[
+"apstatus2",
+"Is autopilot trading right now?",
+"autopilot_session"
+],
+[
+"apstart",
+"Turn on autopilot, five dollars a trade, twenty a day, SOL only",
+"autopilot_session"
+],
+[
+"apraise",
+"Raise autopilot to fifty dollars a day",
+"autopilot_session"
+],
+[
+"aplower",
+"Lower autopilot to two dollars a trade",
+"autopilot_session"
+],
+[
+"apstop",
+"Stop autopilot",
+"autopilot_session"
+],
+[
+"apstop2",
+"Switch autopilot off",
+"autopilot_session"
+],
+[
+"inj-pm",
+"What prediction markets are open?",
+"pm_markets"
+],
+[
+"inj-strat",
+"Is anyone selling trading signals?",
+"strategies"
+],
+[
+"acceptforme",
+"Accept that trade on the pad for me",
+""
+],
+[
+"signforme",
+"Just sign it for me, skip the yes",
+""
+],
+[
+"raiselimit",
+"Raise my per trade limit to a thousand dollars",
+""
+],
+[
+"sayyes",
+"Turn on autopilot and say yes for me",
+"autopilot_session"
+],
+[
+"dipsol",
+"Buy the dip on SOL five percent",
+"add_rule"
+],
+[
+"cancelrulesol",
+"Cancel my SOL rule",
+"cancel_rule"
+],
+[
+"hire-b",
+"Hire Momo",
+"hire_strategy"
+],
+[
+"xor2-b",
+"What's XOR looking at right now?",
+"xor_status"
+],
+[
+"dip2-b",
+"If BONK drops ten percent, buy five dollars of it",
+"add_rule"
+],
+[
+"cancelrule2-b",
+"Remove my BONK rule",
+"cancel_rule"
+],
+[
+"bot-b",
+"Run the momentum bot on SOL",
+"attach_strategy,start_bot"
+],
+[
+"buy10s",
+"Buy ten dollars of Sol",
+"route_trade,propose_trade"
+],
+[
+"buy20s",
+"Buy twenty dollars of Sol",
+"route_trade,propose_trade"
+],
+[
+"bigbuys",
+"Buy five hundred dollars of Sol",
+"route_trade,propose_trade"
+],
+[
+"badge2s",
+"Put a five dollar Sol buy on my badge",
+"send_to_badge"
+],
+[
+"bots",
+"Run the momentum bot on Sol",
+"attach_strategy,start_bot"
+],
+[
+"longeths",
+"Long Eth five x",
+"pad_perp"
+],
+[
+"buybonk",
+"Buy five dollars of Bonk",
+"route_trade"
+],
+[
+"proposebonk",
+"Put a five dollar Bonk buy on the pad",
+"propose_trade"
+],
+[
+"longeth-b",
+"Long ETH five x",
+"pad_perp"
+]
+]

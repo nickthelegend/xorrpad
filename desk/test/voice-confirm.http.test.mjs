@@ -39,7 +39,7 @@ test('held trades are answered by voice text and by the YES and NO keys, and the
     // Voice "yes" runs the held call once.
     await hold(30);
     r=await call('/voice/text',{text:'yes do it'});
-    assert.equal(r.body.reply,'Confirmed. $30 of SOL on jupiter-spot is on the pad. Hold YES to sign it.');assert.deepEqual(runs,[30]);
+    assert.equal(r.body.reply,'OK. $30 of SOL on jupiter-spot is on the pad. Hold YES to sign it.');assert.deepEqual(runs,[30]);
     // The desk's YES key confirms, NO cancels; with nothing held they fall through to the pad's own decision keys.
     await hold(40);
     r=await call('/key',{id:'yes'});assert.equal(r.body.ok,true);assert.equal(r.body.tool,'route_trade');assert.deepEqual(runs,[30,40]);
