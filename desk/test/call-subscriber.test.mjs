@@ -228,3 +228,22 @@ test("every spot signal carries a source badge and a one-line reason for the pad
   await spot.quote({ asset: "BTC", side: "buy", usd: 2, reason: "Autopilot (Momentum): up", source: "session-autopilot", agent: "autopilot", manual: false });
   assert.equal(seen[1].source, "Autopilot"); assert.equal(seen[1].symbol, "cbBTC"); assert.equal(seen[1].agent, "autopilot"); assert.equal(seen[1].manualConfirmation, undefined);
 });
+
+test("one-press calls (XORR_CALL_ONE_PRESS): BUY on the CALL page fills at once and the pad gets Sent with the signature, or the reason", async () => {
+  const r = spotRig();
+  try {
+    const accepted = [];
+    r.desk.acceptNow = async id => { accepted.push(id); return { state: "accepted", execution: { state: "executed", receipt: { signature: "5oneP1ressSig", cluster: "mainnet-beta" } } }; };
+    const c = call({ asset: "JUP", reason: "+0.2% in 3 min", window: "3 min", profile: "recording", timeframe: "1m", expiresAt: new Date(Date.now() + 60000).toISOString() });
+    await r.desk.onCall(c);
+    const back = await r.desk.action(r.peer, { action: "desk:call_agree", ticket: c.id });
+    assert.deepEqual(accepted, ["sig-1"], "the queued decision is accepted on the same press");
+    assert.equal(back.type, "reply"); assert.equal(back.headline, "Sent"); assert.match(back.text, /Buy JUP \$7 · 5oneP1re/);
+    assert.equal(r.desk.calls.get(c.id).state, "filled"); assert.equal(r.desk.calls.get(c.id).signature, "5oneP1ressSig");
+    const c2 = call({ asset: "JUP", reason: "+0.3% in 3 min", window: "3 min", profile: "recording", timeframe: "1m", expiresAt: new Date(Date.now() + 60000).toISOString() });
+    r.desk.acceptNow = async () => { throw new Error("429 rate limited"); };
+    r.desk.calls.clear?.(); await r.desk.onCall(c2);
+    const bad = await r.desk.action(r.peer, { action: "desk:call_agree", ticket: c2.id });
+    assert.equal(bad.headline, "Not sent"); assert.match(bad.text, /429 rate limited/);
+  } finally { r.done(); }
+});
