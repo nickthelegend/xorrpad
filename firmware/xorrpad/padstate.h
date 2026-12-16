@@ -38,7 +38,7 @@ struct PadState {
   String deskRowNames[3],deskRowValues[3],deskActions[12],deskPills[12];
   int deskActionCount=0;
   int deskYesCents=0,deskNoCents=0;
-  int deskSize=50,deskLeverage=2;
+  int deskSize=10,deskLeverage=5;  // $10 x 5x: Jupiter Perps minimum collateral, sized for a small wallet
   double deskLiquidation=0;
   uint32_t deskCallUntil=0,deskCallMs=0;   // the CALL page's countdown (pad millis), and its whole length
   bool deskQuoted=false;

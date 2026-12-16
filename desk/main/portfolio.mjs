@@ -2,12 +2,14 @@ import {AgentWallet,NO_AGENT_WALLET} from './agent-wallet.mjs';
 import {AGENT_KINDS} from './agents.mjs';
 import {active} from './chains/index.mjs';
 
-/** The configured phone address wins; otherwise read the executor's agent wallet. */
+/** The wallet that signs: the phone address in phone mode, otherwise the executor's wallet (the desk session wallet in
+ * session mode). The phone address used to win in every mode, so the pad showed an empty wallet while the funded
+ * session wallet signed (Dec 16). */
 export async function portfolioSnapshot(mem,executor) {
   const reader = new AgentWallet(executor);
   let wallet;
   try {
-    wallet = process.env.SOLANA_ADDRESS
+    wallet = process.env.SOLANA_ADDRESS && executor.mode() === 'phone'
       ? await reader.read({address:process.env.SOLANA_ADDRESS,source:'phone'}) : await reader.get();
   } catch (e) {
     if (e.message !== NO_AGENT_WALLET) throw e;

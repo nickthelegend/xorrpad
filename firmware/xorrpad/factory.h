@@ -16,9 +16,10 @@ public:
   static bool raw(int number) {
     for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) {
       if (xorr::cell(r, c) != number - 1) continue;
-      digitalWrite(COL_PINS[c], LOW); delayMicroseconds(20);
-      bool down = digitalRead(ROW_PINS[r]) == LOW;
-      digitalWrite(COL_PINS[c], HIGH); return down;
+      uint8_t pr, pc; if (!physicalOf(r, c, pr, pc)) return false;   // the switch actually behind that cap
+      digitalWrite(COL_PINS[pc], LOW); delayMicroseconds(20);
+      bool down = digitalRead(ROW_PINS[pr]) == LOW;
+      digitalWrite(COL_PINS[pc], HIGH); return down;
     }
     return false;
   }

@@ -54,7 +54,7 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     for(int i=0;i<2;i++)pad.deskTrades[i]=d["trades"][i] | "";
     pad.deskYesCents=d["yesCents"] | 0;pad.deskNoCents=d["noCents"] | 0;
     pad.deskTicketId=d["id"] | "";pad.deskSide=d["side"] | "long";
-    pad.deskSize=d["size"] | 50;pad.deskLeverage=d["leverage"] | 2;
+    pad.deskSize=d["size"] | 10;pad.deskLeverage=d["leverage"] | 5;
     pad.deskLiquidation=d["liquidation"] | 0.;pad.deskQuoted=!d["liquidation"].isNull();
     pad.deskVenue=d["venue"] | "";pad.deskNetwork=d["network"] | "";
     pad.deskWindow=d["window"] | "";

@@ -159,6 +159,9 @@ export class Memory {
 export const DEFAULT_LIMITS = {
   max_trade_usd: 100,
   max_day_usd: 300,
+  // Perp calls arrive at 5x (call-subscriber.mjs preset); without a remembered cap decide() allows only 1x and
+  // refused every perp call (Dec 16, the pad's first live ↑ on a SOL down call). permissions.json caps it again.
+  max_leverage: 5,
   allow: ["SPYx", "NVDAx", "TSLAx", "AAPLx", "USDC"],
 };
 

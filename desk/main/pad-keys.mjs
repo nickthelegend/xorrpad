@@ -61,12 +61,22 @@ export function stopPadBots() {
 }
 
 /**
- * The markets the knob scrolls: the pinned xStocks (xstocks.mjs) and SOL.
- * The full Jupiter catalog has thousands of tickers; a knob detent per token
- * would make the market in hand unreachable. A key bound to a symbol still
- * selects any catalog market.
+ * Fifty well-known Solana coins, in the catalog's own keys (a ticker the catalog holds twice carries
+ * its mint after "@": Wormhole ETH, the official TRUMP, …). The knob and the market / market:prev
+ * keys step through these first, then the pinned xStocks.
  */
-export const KNOB_MARKETS = Object.freeze([...Object.keys(XSTOCKS), "SOL"].filter((s) => MARKETS[s]));
+export const TOP_COINS = Object.freeze(["SOL", "cbBTC", "ETH@7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs", "JUP", "Bonk", "WIF",
+  "PENGU", "TRUMP@6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN", "PUMP", "HYPE", "RAY", "PYTH", "JTO", "ORCA", "KMNO", "W", "RENDER",
+  "HNT", "DRIFT", "MEW", "POPCAT", "Fartcoin", "Pnut", "GOAT@CzLSujWBLFsSjncfkh59rUFqvafWcY5tzedWJSuypump", "ai16z", "GRASS",
+  "MOODENG", "BOME", "ZEC@A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS", "MOTHER", "PAXG", "JitoSOL", "JLP", "ORE",
+  "MET@METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL", "USELESS", "SPX", "CHILLGUY", "ZEUS", "TNSR@TNSRxcUxoT9xBG3de7PiJyTDYu7kskLqcpddxnEJAS6",
+  "SONIC@SonicxvLud67EceaEzCLRnMTBqzYUUYNr93DBkBdDES", "LAYER", "GIGA", "MPLX", "IO", "SAMO", "GRIFFAIN", "ZEREBRO", "FWOG", "SLERF"]);
+/**
+ * The markets the knob (and the market / market:prev keys) scroll: the top coins, then the pinned
+ * xStocks (xstocks.mjs). The full Jupiter catalog has thousands of tickers; a detent per token would
+ * make the market in hand unreachable. A key bound to a symbol still selects any catalog market.
+ */
+export const KNOB_MARKETS = Object.freeze([...new Set([...TOP_COINS, ...Object.keys(XSTOCKS)])].filter((s) => MARKETS[s]));
 
 /** Real inputs for one market: a quoted price and its 24h change from hourly pool history. */
 async function marketInHand(symbol) {
@@ -335,10 +345,11 @@ async function dispatch(ctx, mem, id, options, signals, executor) {
 
   // Pick which market the buy/sell keys act on. The knob scrolls it by detents
   // ({delta}); a bare `market` key steps one forward.
-  if (id === "market" || SYMBOLS.includes(id) || DELISTED[id]) {
+  if (id === "market" || id === "market:prev" || SYMBOLS.includes(id) || DELISTED[id]) {
     let next = id;
-    if (id === "market") {
-      const delta = options.delta == null ? 1 : Number(options.delta);
+    if (id === "market" || id === "market:prev") {
+      // market:prev steps back one: with no working knob, a pair of keys (market / market:prev) scrolls the list.
+      const delta = id === "market:prev" ? -1 : options.delta == null ? 1 : Number(options.delta);
       if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 16) return { ok: false, error: "market delta must be a whole number of detents, 1 to 16 either way" };
       const list = KNOB_MARKETS.includes(state.market) ? KNOB_MARKETS : [state.market, ...KNOB_MARKETS];
       const n = list.length, at = Math.max(0, list.indexOf(state.market));

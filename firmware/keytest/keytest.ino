@@ -61,17 +61,17 @@ uint16_t cellTone(uint8_t r, uint8_t c) { return 440 + r * 160 + c * 55; }
 const uint8_t ROW_PINS[ROWS] = {10, 11, 12, 13};   // rows: INPUT_PULLUP
 const uint8_t COL_PINS[COLS] = {14,  8, 17, 18};   // cols: driven LOW one at a time
 
-// The pad as it is CAPPED RIGHT NOW (the original LoomPad caps), prompted in
+// The pad as it is CAPPED RIGHT NOW (the xorrpad caps, Dec 2026), prompted in
 // reading order. r0c0 is the knob, not a switch.
-//   r0:  --knob--  CURSOR   CODEX    PRESET
-//   r1:  GROK      CLAUDE   ANTIGRAV OPENCODE
-//   r2:  KIRO      RUN      APPROVE  REJECT
-//   r3:  PROMPT    MIC(centred)      SEND
+//   r0:  --knob--  DCA (bars)   GRID (dots)   MOMENTUM (wave)
+//   r1:  REBALANCE (arrows)  YIELD (%)  RISK (bolt)  SCAN (magnifier)
+//   r2:  BUY (up)   SELL (down)   YES (check)   NO (cross)
+//   r3:  PORTFOLIO  MIC (centred)   KILL (flame)
 const char *KEYS[] = {
-  "CURSOR", "CODEX", "PRESET",
-  "GROK", "CLAUDE", "ANTIGRAV", "OPENCODE",
-  "KIRO", "RUN", "APPROVE", "REJECT",
-  "PROMPT", "MIC", "SEND",
+  "DCA", "GRID", "MOMENTUM",
+  "REBALANCE", "YIELD", "RISK", "SCAN",
+  "BUY", "SELL", "YES", "NO",
+  "PORTFOLIO", "MIC", "KILL",
 };
 const uint8_t NKEYS = sizeof(KEYS) / sizeof(KEYS[0]);
 

@@ -1,4 +1,4 @@
-import {readPerps} from './perps-cockpit.mjs';
+import {readPerps,usePerpsOwner} from './perps-cockpit.mjs';
 import {PanicFlatten,killSummary} from './panic-flatten.mjs';
 import { connectionStatus } from './connection-status.mjs';
 import { Abilities } from './abilities.mjs';
@@ -120,7 +120,7 @@ const DEFAULT_MARKET = process.env.MARKET || VERIFIED_MARKETS[0];
 /** Seed the gate from the Solana book. */
 const CHAIN_LIMITS = {
   ...DEFAULT_LIMITS,
-  allow: [...CHAIN.markets().symbols, CHAIN.markets().quoteAsset],
+  allow: [...CHAIN.markets().symbols, CHAIN.markets().quoteAsset, "BTC", "ETH"],
 };
 
 export const state = {
@@ -230,6 +230,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       signals.publish({...record,device});
     }});
   const agentWallet = new AgentWallet(executor);
+  // The perps cockpit reads the wallet that signs perp trades (session mode: the desk's session wallet).
+  usePerpsOwner(async () => process.env.JUPPERPS_AUTHORITY || (executor.mode() === "session" ? (await executor.wallet.info()).publicKey : process.env.SOLANA_ADDRESS) || null);
   let grantDesk;
   // The Autopilot's alerts, rules, bots and strategy market (agent-desk.mjs): its tools join the grant agent's.
   const agentDesk = bindAgentDesk(new AgentDesk({grants:() => grants(),publish:e => signals.publish(e),speak:text => speakReply(text),isArmed:() => state.armed}));
@@ -991,8 +993,17 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         const hours = Math.min(Math.max(Number(url.searchParams.get("hours")) || 48, 12), 168);
         try {
           if (!MARKETS[sym]) throw new Error(`unknown market '${sym}'`);
-          const { candles: c, source } = await marketCandles(sym, { hours: hours + 1, budgetMs: 4000 });
-          const closes = c.map((k) => Number(k.close.toPrecision(6)));
+          let closes, source, credit;
+          try {
+            const { candles: c, source: s } = await marketCandles(sym, { hours: hours + 1, budgetMs: 4000 });
+            closes = c.map((k) => Number(k.close.toPrecision(6))); source = s; credit = chartCredit(s);
+          } catch (e) {
+            // No USDC-quoted pool or no candles there (most memes trade against SOL): CoinGecko's on-chain OHLCV prices
+            // the mint's busiest pool in USD. The original error is kept if that fails too.
+            const { geckoChart } = await import("./pad-books.mjs");
+            const g = await geckoChart(MARKETS[sym].mint, hours).catch(() => { throw e; });
+            closes = g.closes; source = g.source; credit = g.credit;
+          }
           const last = closes[closes.length - 1];
           const dayAgo = closes.length > 24 ? closes[closes.length - 25] : NaN;
           return send(200, {
@@ -1000,7 +1011,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
             change24h: dayAgo > 0 ? +(((last - dayAgo) / dayAgo) * 100).toFixed(2) : null,
             hi: Math.max(...closes), lo: Math.min(...closes), hours, closes,
             // Attribution for the pad's hourly chart: the full source here, a short credit the pad draws on screen.
-            source: source || null, credit: chartCredit(source), at: new Date().toISOString(),
+            source: source || null, credit, at: new Date().toISOString(),
           });
         } catch (e) {
           return send(200, { symbol: sym, price: null, change24h: null, closes: [],
@@ -1496,7 +1507,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   // Spot calls (JUP, bots, rules) raise the BUY/SELL keys' decision through spotRaiser; the session Autopilot trades them by itself.
   const spot=spotRaiser({state,mem,signals,propose,getMarket,heldQty:s => heldQty(executor,s),pendingSignal});
   const callDesk=new CallDesk({link:srv.padlink,settings:agentSettings,notify:(...a) => agentDesk.notify(...a),journal:e => mem.journal(e),brief:() => mem.recallBrief(),
-    raise:spot.raise,signals,size:() => state.sizeUsd,pendingDecision:() => !!state.pending,dir:executor.dir,
+    raise:spot.raise,raisePerp:spot.raisePerp,perpViaDecision:() => executor.mode()==="session",signals,size:() => state.sizeUsd,pendingDecision:() => !!state.pending,dir:executor.dir,
     publish:e => signals.publish(e),isArmed:() => state.armed,pushTicket:async (peer,order) => {
       const {padPerpTicket}=await import("./pad-perp-ticket.mjs");
       if(order.venue==="Jupiter Perps" && !peer.sessionState?.venuePublicKey)await srv.padlink.sessionStatus(peer.device);
@@ -1508,12 +1519,48 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   agentDesk.session=callDesk.autopilot=sessionPilot;agentDesk.callDesk=callDesk;
   srv.callDesk=callDesk;callDesk.start().catch(e => note(`calls: ${e.message}`));
   srv.once('close',() => callDesk.stop());
+  // Session mode: the desk's funded session wallet owns the pad's Jupiter Perps tickets (PERPS page, BOOKS Long/Short),
+  // and holding YES on one fills it from that wallet through the same gate as BUY/SELL (pad-perp-ticket.mjs).
+  import("./pad-perp-ticket.mjs").then(t => t.usePerpTicketOwner(async () => executor.mode()==="session" ? (await executor.wallet.info()).publicKey : null));
+  async function sessionPerpSign(peer, m) {
+    const o=peer.perpOrder;
+    if(!o || o.id!==m.ticket || o.expires<=Date.now())throw Error("Refresh perp ticket");
+    if(!state.armed || srv.padlink.killed?.has(peer.device))throw Error("Killed: re-arm on the pad to trade");
+    delete peer.perpOrder;
+    let r;
+    if(o.operation==="open")
+      r=await spot.raisePerp({asset:o.symbol,side:o.side,usd:o.size,leverage:o.leverage,source:"strategy",strategy:"Pad",agent:"pad",
+        reason:`${o.side} ${o.symbol} $${o.size} x ${o.leverage} from the PERPS page`});
+    else if(o.operation==="half"){
+      const {readPerps}=await import("./perps-cockpit.mjs");
+      const pos=(await readPerps()).positions.find(p=>p.venue==="jupperps" && p.market===o.symbol && p.side===o.side);
+      if(!pos)throw Error(`No open ${o.symbol} ${o.side} in the desk wallet`);
+      const sig={agent:"pad",kind:"perp",symbol:o.symbol,market:o.symbol,venue:"jupperps",side:o.side==="long"?"SHORT":"LONG",positionId:pos.id,
+        reduceOnly:true,reducePct:50,sizeUsd:pos.notionalUsd/2,leverage:1,confidence:1,manualConfirmation:true,source:"Pad",reason:`Close 50% of ${o.symbol} ${o.side}`};
+      const proposal=await propose(sig,await mem.recallBrief());
+      r={proposal,entry:proposal.verdict.action==="EXECUTE"?await spot.queue(proposal):null};
+    }
+    else throw Error("Close all: hold KILL to flatten every position from the desk wallet");
+    if(!r.entry){const v=r.proposal?.verdict||{};throw Error(`Desk refused: ${(v.why||[]).at(-1)||v.ruleId||"no quote"}`);}
+    // Holding YES on the ticket is the owner's confirmation: accept the decision and fill it now.
+    const done=await acceptTrade(r.entry.id,signals.get(r.entry.id)?.fingerprint,true);
+    const ex=done.execution||done, sig=ex?.receipt?.signature||ex?.signature||ex?.transaction?.signature;
+    const failed=ex?.state==="failed" || ex?.error;
+    note(`PERPS ${o.operation} ${o.side} ${o.symbol} $${o.size} x ${o.leverage}: ${failed?"failed: "+(ex.error||ex.why||ex.state):sig||ex?.state||done.state}`);
+    return {type:"reply",headline:failed?"Not sent":sig?"Sent":"On the pad",
+      text:failed?String(ex.error||ex.why||"failed"):`${o.operation==="open"?"Opened":"Closed 50% of"} ${o.side} ${o.symbol} from the desk wallet${sig?" · "+sig.slice(0,8):""}`};
+  }
   srv.padlink.hardwareAction = async (m, peer) => {
     if (["desk:call_agree","desk:call_fade","desk:call_skip"].includes(m.action)) return callDesk.action(peer,m);
     if (["desk:prediction","desk:outcome","desk:browse"].includes(m.action)) {
       const {predictionTicket,proposePrediction,predictionBrowse}=await import("./pad-prediction-ticket.mjs");
       if(m.action==="desk:browse")return predictionBrowse(peer,m);
       return m.action==="desk:prediction"?predictionTicket(peer,grants()):proposePrediction(peer,m,srv.padlink,grants());
+    }
+    // BOOKS: the market in hand on every perp and spot venue, against the CoinGecko price (pad-books.mjs).
+    if (m.action==="desk:books") {
+      const {booksPage}=await import("./pad-books.mjs");
+      return booksPage(peer,{symbol:state.market});
     }
     if (["desk:perp","desk:perp_sign","desk:perp_tools","desk:ticket_action"].includes(m.action)) {
       const {padPerpTicket,perpTools,perpCommand,reviewPerp}=await import("./pad-perp-ticket.mjs");
@@ -1534,12 +1581,18 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
           // "Confirmed" only after a real send (confirmedHeadline); a ticket still waiting for YES says "On the pad".
           return {type:"reply",text:r.reply,headline:r.headline || (r.ok ? "On the pad" : "Not sent")};
         }
+        if(context.kind==="books"){
+          const {booksCommand}=await import("./pad-books.mjs");
+          if((m.command==="long" || m.command==="short") && !peer.sessionState?.venuePublicKey)await srv.padlink.sessionStatus(peer.device);
+          return booksCommand(peer,context,m.command);
+        }
         if(context.kind==="predict"){
           const {predictionCommand}=await import("./pad-prediction-ticket.mjs");
           return predictionCommand(peer,context,m.command,srv.padlink,grants(),()=>state.armed && !srv.padlink.killed.has(peer.device));
         }
         return perpCommand(peer,context,m.command,srv.padlink);
       }
+      if(m.action==="desk:perp_sign" && peer.perpOrder?.session && peer.perpOrder?.venue==="Jupiter Perps")return sessionPerpSign(peer,m);
       const reviewed=await reviewPerp(peer,m,srv.padlink,()=>state.armed && !srv.padlink.killed.has(peer.device) &&
         !signals.list().some(e=>e.state==="awaiting" && e.expiresAt>Date.now()));
       if(reviewed?.page==="perp_fill" && reviewed.signature)callDesk.filled(m.ticket,reviewed);
@@ -1740,6 +1793,17 @@ export async function start() {
   const brief = await mem.recallBrief();
   // The baton remembers the size, so a restart does not silently reset it.
   if (Number.isFinite(brief.baton?.sizeUsd)) state.sizeUsd = brief.baton.sizeUsd;
+  if (brief.limits) {
+    // Limits taught before perps had no leverage cap (decide() reads that as 1x, so every perp call was refused) and
+    // allowed only the pinned book, so a BTC or ETH call was refused as "not in the allowlist". Add both, once.
+    const { TOP_COINS } = await import("./pad-keys.mjs");
+    const want = ["SOL", "BTC", "ETH", "JUP", ...TOP_COINS, ...TOP_COINS.map(s => s.split("@")[0])];
+    const allow = [...new Set([...(brief.limits.allow || []), ...want])];
+    if (brief.limits.max_leverage == null || allow.length !== (brief.limits.allow || []).length) {
+      await mem.setReference("risk/limits", { ...brief.limits, max_leverage: brief.limits.max_leverage ?? DEFAULT_LIMITS.max_leverage, allow });
+      console.log(`  risk limits: ${brief.limits.max_leverage ?? DEFAULT_LIMITS.max_leverage}x leverage cap, ${allow.length} markets allowed`);
+    }
+  }
   if (!brief.limits) {
     await mem.setReference("risk/limits", CHAIN_LIMITS);
     console.log(`  seeded risk limits: $${CHAIN_LIMITS.max_trade_usd}/trade, ` +

@@ -93,6 +93,10 @@ export async function route({kind,market,side,size,leverage=1}){
  const fork=localForkActive(process.env.SOLANA_RPC);
  const results=await Promise.all(candidates.map(v=>bounded(async()=>{
   if(fork&&NOT_ON_FORK[v.venue])return {venue:v.venue,status:'unavailable',error:NOT_ON_FORK[v.venue],why:['venue cannot fill on the local fork']};
+  // XORR_PERP_VENUES limits which perp venues may fill (e.g. "jupperps" while the signing wallet has no Phoenix trader):
+  // the others are still listed, with the reason, so the route table stays honest.
+  const allowed=process.env.XORR_PERP_VENUES?.split(',').map(x=>x.trim()).filter(Boolean);
+  if(kind==='perp'&&allowed?.length&&!allowed.includes(v.venue))return {venue:v.venue,status:'unavailable',error:`not enabled for this wallet (XORR_PERP_VENUES=${allowed.join(',')})`,why:['venue not enabled for the signing wallet']};
   let q,liquidity=null,liquidityUnit=null;
   if(kind==='spot'){
    if(v.venue==='meteora'&&!(await meteora.markets(market)).length)return {venue:v.venue,status:'unlisted',error:'market has no direct USDC DLMM pool',why:['no direct USDC DLMM listing']};

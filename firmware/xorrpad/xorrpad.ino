@@ -550,6 +550,9 @@ void walletKeyAction(xorr::PortfolioKey::Action action) {
 }
 bool deskChord=false;
 uint32_t deskRefreshAt=0;
+// Knob stand-ins (the Dec 16 pad's knob is broken): NEXT / PREV MKT turn it and ✓ clicks it on a desk page.
+int keyTurn=0;
+bool keyClick=false;
 void deskRequest(const char *action) {
   JsonDocument d;d["type"]="key";d["edge"]="down";d["id"]=padlink.eventId();d["action"]=action;
   if(!strcmp(action,"desk:autopilot")){d["refresh"]=pad.deskPage=="autopilot";deskRefreshAt=millis();}
@@ -576,8 +579,14 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   const uint16_t bit=uint16_t(1)<<(r*4+c);
   if(!pressed && (dismissedKeys&bit)){dismissedKeys&=~bit;return;}
   if(pressed && kb.role!=ROLE_KILL && padDeskAvailable(pad,millis()) && padlink.secureReady()) {
+    // With a desk page or the detail sheet up, the market keys move the highlighted pill (a knob turn).
+    if((pad.deskPage.length() || pad.detailVisible) && pad.deskPage!="call" && kb.id && (!strcmp(kb.id,"market") || !strcmp(kb.id,"market:prev"))) {
+      keyTurn+=strcmp(kb.id,"market")?-1:1;dismissedKeys|=bit;return;
+    }
     if(const char *action=xorr::deskShortcut(kb.id,knob.down(),recording)) {
-      if(!strcmp(action,"desk:perp")){pad.deskOperation="open";pad.deskSide="long";pad.deskVenue="";pad.deskMarket="SOL";}
+      if(!strcmp(action,"desk:perp")){pad.deskOperation="open";pad.deskSide="long";pad.deskVenue="";pad.deskSize=10;pad.deskLeverage=5;
+        // PERPS opens the market in hand when Jupiter Perps lists it (BTC, ETH), else SOL.
+        pad.deskMarket=(pad.market=="cbBTC"||pad.market=="BTC")?"BTC":(pad.market=="ETH"||pad.market.startsWith("ETH@"))?"ETH":"SOL";}
       deskChord=true;dismissedKeys|=bit;deskRequest(action);return;
     }
     // A strategy call (logic/call.h): BUY / YES agree, SELL fades, NO skips. The desk answers with the perp ticket
@@ -588,6 +597,11 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
     // ✓ / ✗ answer a confirm or notification page (logic/desk-answer.h): voice confirm's Confirm / Cancel, a
     // prediction order's Review, Alert hit's Buy $5 / Dismiss, the perp ticket's Review, a fill's position tools.
     // A page's own command is sent with desk:ticket_action exactly as a knob click on that pill would send it.
+    // The perp ticket's pills (size, leverage, Long, Short, Review, Detail, Tools) all act on a click, so ✓ clicks the
+    // highlighted one: NEXT / PREV MKT to Short then ✓ picks Short; on Review ✓ sends it exactly as before.
+    if(kb.role==ROLE_CONFIRM && pad.deskPage=="perp") {
+      audio.chime(xorr::Chime::Accept);keyClick=true;dismissedKeys|=bit;return;
+    }
     if(kb.role==ROLE_CONFIRM || kb.role==ROLE_REFUSE) {
       const auto answer=xorr::deskAnswer(pad.deskPage,pad.deskActions,pad.deskActionCount,kb.role==ROLE_CONFIRM?"yes":"no",pad.deskTicketId.length()>0);
       if(answer.kind!=xorr::DeskAnswer::Close) {
@@ -595,6 +609,10 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
         audio.chime(kb.role==ROLE_CONFIRM?xorr::Chime::Accept:xorr::Chime::Refuse);
         keyFx(kb.role==ROLE_CONFIRM?xorr::KeyAnim::Confirm:xorr::KeyAnim::Refuse,0,kb.role==ROLE_CONFIRM?"YES":"NO");
         dismissedKeys|=bit;deskRequest(answer.action);return;
+      }
+      // No YES answer of its own: ✓ clicks the highlighted pill, as the knob would (✗ still closes the page).
+      if(kb.role==ROLE_CONFIRM && (pad.deskPage.length() || pad.detailVisible) && pad.deskPage!="call") {
+        audio.chime(xorr::Chime::Accept);keyClick=true;dismissedKeys|=bit;return;
       }
     }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
@@ -1038,6 +1056,8 @@ void loop() {
   bool wakeKnob=event!=Knob::None && accessibility.idle.blank(millis());
   if(event!=Knob::None){accessibility.idle.wake(millis());screen.brightness(accessibility.brightness(millis()));screenDirty=true;}
   if(wakeKnob && event!=Knob::TalkEnd)event=Knob::None;
+  if(event==Knob::None && keyTurn){event=Knob::Turn;knob.delta=keyTurn;keyTurn=0;screenDirty=true;}
+  else if(event==Knob::None && keyClick){event=Knob::Click;keyClick=false;screenDirty=true;}
   if(event==Knob::Turn)audio.chime(xorr::Chime::Tick);
   if(clearSigning.active && pad.pending && event==Knob::Turn){clearSigning.page(knob.delta,pad);event=Knob::None;}
   if(killSwitch.killed && pad.flatten.visible() && event==Knob::Turn){

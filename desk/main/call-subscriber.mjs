@@ -73,7 +73,20 @@ export function spotRaiser({ state, mem, signals, propose, getMarket, heldQty, p
     state.pending = pendingSignal(signals, entry, proposal, { market: proposal.market });
     return { proposal, entry };
   };
-  return { quote, queue, raise };
+  /** A perp call as one decision on the pad, filled by the desk's signing wallet (session mode) on YES, like a spot call. */
+  const raisePerp = async ({ asset, side, usd, leverage, reason, source = "strategy-call", strategy, agent = "calls" }) => {
+    if (!state.armed) throw new Error("Killed: re-arm on the pad to trade");
+    const sig = { agent, side: String(side).toUpperCase(), symbol: asset, kind: "perp", leverage, sizeUsd: usd, confidence: 1,
+      manualConfirmation: true, ...signalLabel({ source, strategy, reason }) };
+    const market = await getMarket([asset]).catch(() => ({ prices: {} }));
+    const proposal = await propose(sig, await mem.recallBrief(), { price: market.prices?.[asset] });
+    Object.defineProperty(proposal, "market", { value: market, enumerable: false });
+    if (proposal.verdict.action !== "EXECUTE") return { proposal, entry: null };
+    const entry = await queue(proposal);
+    state.pending = pendingSignal(signals, entry, proposal, { market });
+    return { proposal, entry };
+  };
+  return { quote, queue, raise, raisePerp };
 }
 /** One line: collapsed whitespace, at most n characters. */
 export const oneLine = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -124,8 +137,8 @@ export class CallDesk {
   /** raise(signal): propose() + the signal queue (server.mjs), for spot calls; signals: the queue (fills and passes are followed);
    *  size(): the owner's trade size for spot calls; pendingDecision(): a decision is waiting on the pad; dir: where signal-log.jsonl is kept. */
   constructor({ link, settings, notify = () => {}, journal = async () => {}, brief = async () => null, publish = () => {}, pushTicket, isArmed = () => true,
-    env = process.env, log = m => console.log(`[calls] ${m}`), raise = null, signals = null, size = () => 10, pendingDecision = () => false, dir = null } = {}) {
-    Object.assign(this, { link, settings, notify, journal, brief, publish, pushTicket, isArmed, env, log, raise, size, pendingDecision });
+    env = process.env, log = m => console.log(`[calls] ${m}`), raise = null, raisePerp = null, perpViaDecision = null, signals = null, size = () => 10, pendingDecision = () => false, dir = null } = {}) {
+    Object.assign(this, { link, settings, notify, journal, brief, publish, pushTicket, isArmed, env, log, raise, size, pendingDecision, raisePerp, perpViaDecision });
     this.calls = new Map(); this.history = []; this.mode = "off"; this.error = null; this.connected = false; this.stopped = true;
     this.scanner = null; this.prices = null; this.chart = null; this.tickTimer = null; this.peerTicks = new Map(); this.ctrl = null;
     this.logFile = dir ? path.join(dir, "signal-log.jsonl") : null; this.autopilot = null; this.profile = PROFILES.standard;
@@ -142,7 +155,7 @@ export class CallDesk {
     const want = String(this.env.XORR_CALLS || "").toLowerCase();
     if (want === "off") return { mode: "off", why: "XORR_CALLS=off" };
     if (String(this.env.XORR_SIGNALS_PROFILE || "").toLowerCase() === "recording")
-      return { mode: "local", why: "XORR_SIGNALS_PROFILE=recording: a local CallScanner on 1-minute CoinGecko on-chain candles (SOL, BTC, ETH, JUP); labelled recording profile" };
+      return { mode: "local", why: `XORR_SIGNALS_PROFILE=recording: a local CallScanner on 1-minute CoinGecko on-chain candles (${(() => { try { return profileOf(this.env); } catch { return this.profile; } })().assets.join(", ")}); labelled recording profile` };
     if (want === "local") return { mode: "local", why: "XORR_CALLS=local: a CallScanner in this desk (development; not the hosted brain)" };
     if (this.env.XORR_BRAIN_URL) return { mode: "brain", url: String(this.env.XORR_BRAIN_URL).replace(/\/+$/, ""), why: `XORR_BRAIN_URL: ${String(this.env.XORR_BRAIN_URL).replace(/\/+$/, "")}` };
     return { mode: "off", why: "Setup required: XORR_BRAIN_URL (the hosted brain's call feed), or XORR_CALLS=local for development" };
@@ -160,8 +173,8 @@ export class CallDesk {
   }
   async start() {
     if (!this.stopped) return; this.stopped = false;
-    const src = this.source(); this.mode = src.mode;
     try { this.profile = profileOf(this.env); } catch (e) { this.error = e.message; this.mode = "off"; this.log(e.message); return; }
+    const src = this.source(); this.mode = src.mode;
     this.log(`call source: ${src.why}`);
     // The chart's prices: this desk's own CoinGecko feed when it has the key, else whatever ticks arrive.
     const key = this.env.COINGECKO_API_KEY;
@@ -348,6 +361,9 @@ export class CallDesk {
       throw Error(`Desk refused: ${(verdict.why || []).at(-1) || verdict.ruleId}`);
     }
     const usd = Math.min(p.usd, verdict.sizeUsd);
+    // Session mode: the desk's funded wallet signs, so the call becomes one decision on the pad (YES fills it), exactly
+    // like a spot call. Otherwise the pad's own venue owner signs a perp ticket (hold YES).
+    if (this.raisePerp && this.perpViaDecision?.()) return this.takePerpDecision(c, what, side, usd, p.leverage);
     const venue = this.env.XORR_PHOENIX_FORK_DIR && c.asset === "SOL" ? "Phoenix" : "Jupiter Perps";
     const page = await this.pushTicket(peer, { venue, symbol: c.asset, side, size: usd, leverage: p.leverage, operation: "open" });
     c.state = page?.id ? "ticket" : "ticket_failed"; c.ticket = page?.id || null; c.venue = venue; c.network = page?.network || null; c.ticketDetail = page?.id ? null : page?.detail || null;
@@ -358,6 +374,30 @@ export class CallDesk {
     this.notify("call", `${what === "agree" ? "Agreed" : "Faded"}: ${side} ${c.asset} $${usd} · ${p.leverage}x on ${venue} (${c.network || "no quote"}). ${c.ticket ? "Hold YES on the pad to sign." : c.ticketDetail || ""}`,
       { pad: false, source: "CoinGecko" }, c.ticket ? `${what === "agree" ? "Agreed" : "Faded"}. ${side} ${c.asset}, ${usd} dollars at ${p.leverage} x. Hold yes to sign.` : `The ticket failed. ${c.ticketDetail || ""}`);
     return page;
+  }
+  async takePerpDecision(c, what, side, usd, leverage) {
+    const reason = `${what === "agree" ? "Agreed with" : "Faded"} the ${c.strategy} call (${CALL_SOURCES[c.source]}): ${c.reason}`;
+    let r;
+    try { r = await this.raisePerp({ asset: c.asset, side, usd, leverage, reason, source: c.source, strategy: c.strategy, agent: c.agent || "calls" }); }
+    catch (e) { c.state = "refused"; c.why = e.message; this.record("refused", c, { why: e.message }); this.publish({ type: "strategy_call", call: this.view(c) }); throw e; }
+    const v = r?.proposal?.verdict || {}, entry = r?.entry || null;
+    c.verdict = { action: v.action, sizeUsd: v.sizeUsd, why: v.why }; c.signalId = entry?.id || null;
+    c.venue = r?.proposal?.routing?.best?.venue || null;
+    if (v.action !== "EXECUTE" || !entry || ["refused", "expired", "failed"].includes(entry.state)) {
+      c.state = "refused";
+      const why = (v.why || []).at(-1) || entry?.setupRequired || v.ruleId || "refused";
+      this.record("refused", c, { why }); this.publish({ type: "strategy_call", call: this.view(c) });
+      setTimeout(() => this.next(), 3000).unref?.();
+      throw Error(`Desk refused: ${why}`);
+    }
+    c.state = "decision";
+    await this.journal({ evaluated: { signal: r.proposal.signal, call: this.view(c) }, acted: { action: what === "agree" ? "CALL_AGREED" : "CALL_FADED", usd: v.sizeUsd, executed: false },
+      forward: { signalId: entry.id, venue: c.venue, why: "perp decision on the pad; the desk wallet signs only on YES" } });
+    this.record("decision", c, { signalId: entry.id, venue: c.venue, usd: v.sizeUsd });
+    this.publish({ type: "strategy_call", call: this.view(c) });
+    this.notify("call", `${side} ${c.asset} $${v.sizeUsd} · ${leverage}x on ${c.venue}: the decision is on the pad. YES fills, NO passes.`,
+      { pad: false, source: CALL_SOURCES[c.source] }, `${side} ${c.asset}, ${v.sizeUsd} dollars at ${leverage} x. Yes on the pad fills it.`);
+    return { type: "hardware", page: "" };
   }
   /** A spot call taken on the pad: the same propose() gate and router the BUY/SELL keys use raise one decision with the venue's
    *  real quote on the pad; only YES there signs. Agree takes the call's side, fade the opposite. */

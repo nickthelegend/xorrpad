@@ -16,12 +16,20 @@ export function cockpitPosition(p, venue) {
     pnl:Number.isFinite(p.unrealizedPnlUsd)?p.unrealizedPnlUsd:null,notionalUsd:positive(p.notionalUsd),
     position:p.position,authority:p.authority,traderPdaIndex:p.traderPdaIndex,subaccountIndex:p.subaccountIndex};
 }
-export async function readPerps() {
-  const results=await Promise.allSettled([phoenix.positions(),jupperps.positions()]);
+/** Whose positions the cockpit reads: the server points this at the signing wallet (the session wallet in session
+ * mode). Without it the feeds fall back to PHOENIX_AUTHORITY / JUPPERPS_AUTHORITY / SOLANA_ADDRESS. */
+let ownerOf = async () => null;
+export function usePerpsOwner(fn) { ownerOf = fn; }
+const noTrader = e => /register and fund this Phoenix trader/.test(String(e?.message));
+export async function readPerps(owner) {
+  owner ??= await ownerOf().catch(() => null) ?? undefined;
+  const results=await Promise.allSettled([phoenix.positions(owner),jupperps.positions(owner)]);
   const positions=[],messages=[];
   results.forEach((r,i)=>{
     const venue=i===0?'phoenix':'jupperps';
     if(r.status==='fulfilled') positions.push(...r.value.map(p=>cockpitPosition(p,venue)));
+    // A wallet with no Phoenix trader account simply holds no Phoenix positions; opening one is the setup step.
+    else if(venue==='phoenix' && noTrader(r.reason)) messages.push('phoenix: no trader account for this wallet');
     else messages.push(`${venue}: Setup required: position feed unavailable or public authority not configured`);
   });
   return {type:'perps',positions,message:messages.join('; '),observedAt:new Date().toISOString()};

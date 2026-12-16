@@ -27,7 +27,7 @@ test("keys: every default keymap action and the knob have a documented job", () 
   for (const { action } of DEFAULT_KEYMAP.keys) assert.ok(KEY_JOBS[action], action);
   assert.ok(KEY_JOBS.market);
   assert.equal(new Set(DEFAULT_KEYMAP.keys.map((k) => k.action)).size, 14);
-  assert.ok(KNOB_MARKETS.includes("SOL") && KNOB_MARKETS.includes("SPYx") && KNOB_MARKETS.length < 40);
+  assert.ok(KNOB_MARKETS.includes("SOL") && KNOB_MARKETS.includes("cbBTC") && KNOB_MARKETS.includes("SPYx") && KNOB_MARKETS.length >= 50 && KNOB_MARKETS.length < 100);
   assert.equal(keySummary("buy", { ok: false, error: "disarmed" }), "disarmed");
   assert.equal(keySummary("kill", { ok: true, armed: false, botsStopped: ["grid"] }), "KILLED · 1 bots stopped");
 });

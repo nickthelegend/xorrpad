@@ -36,6 +36,9 @@ inline KeyClass keyClass(const char *id) {
   return KeyClass::Other;
 }
 inline const char *deskShortcut(const char *id,bool knobDown,bool recording) {
+  // A key the desk keymap binds straight to a desk page ("desk:perp", "desk:prediction", "desk:books",
+  // "desk:autopilot") opens it with one press: the Dec 16 pad's knob is broken, so knob+key can't be held.
+  if(id && !recording && !strncmp(id,"desk:",5) && id[5])return id;
   if(!knobDown || recording || !id)return nullptr;
   if(!strcmp(id,"portfolio"))return "desk:autopilot";
   if(!strcmp(id,"buy"))return "desk:perp";

@@ -69,7 +69,12 @@ export const PROFILES = Object.freeze({
 export function profileOf(env = process.env) {
   const n = String(env.XORR_SIGNALS_PROFILE || "standard").trim().toLowerCase();
   if (!PROFILES[n]) throw new Error(`Setup required: XORR_SIGNALS_PROFILE must be standard or recording (got ${n})`);
-  return PROFILES[n];
+  // XORR_CALL_ASSETS narrows the scanned assets (e.g. "SOL,BTC,ETH": perp calls only, no JUP spot calls).
+  const only = String(env.XORR_CALL_ASSETS || "").split(",").map(a => a.trim().toUpperCase()).filter(Boolean);
+  if (!only.length) return PROFILES[n];
+  const assets = PROFILES[n].assets.filter(a => only.includes(a));
+  if (!assets.length) throw new Error(`Setup required: XORR_CALL_ASSETS lists none of ${PROFILES[n].assets.join(", ")}`);
+  return Object.freeze({ ...PROFILES[n], assets });
 }
 /** Each rule's options under a profile. */
 export function rulesFor(profile = PROFILES.standard) {

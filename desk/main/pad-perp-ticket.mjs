@@ -9,7 +9,12 @@ import {mainnetConnection,simulateOnMainnet} from "./venue-route.mjs";
 import {marketMenu,dollars} from "./pad-market-menu.mjs";
 
 const liveEnabled=()=>process.env.XORR_ALLOW_MAINNET==="I_ACKNOWLEDGE_REAL_FUNDS";
-const ticketOwner=peer=>liveEnabled()?peer.sessionState?.venuePublicKey:process.env.JUPPERPS_AUTHORITY || peer.sessionState?.venuePublicKey || process.env.SOLANA_ADDRESS;
+// usePerpTicketOwner: in session mode the desk's funded session wallet owns (and, through the desk's gate, signs)
+// Jupiter Perps tickets; the pad's own venue key holds nothing there (Dec 16). Null keeps the pad venue owner.
+let ownerOverride=null;
+export function usePerpTicketOwner(fn){ownerOverride=typeof fn==="function"?fn:null;}
+export const sessionOwner=async()=>{try{return ownerOverride?await ownerOverride():null;}catch{return null;}};
+const ticketOwner=async peer=>(await sessionOwner()) || (liveEnabled()?peer.sessionState?.venuePublicKey:process.env.JUPPERPS_AUTHORITY || peer.sessionState?.venuePublicKey || process.env.SOLANA_ADDRESS);
 const jupiter="Jupiter Perps";
 const defaultVenue=()=>process.env.XORR_PHOENIX_FORK_DIR?"Phoenix":jupiter;
 const venueOf=m=>m.venue===jupiter || m.venue==="Phoenix"?m.venue:defaultVenue();
@@ -17,14 +22,15 @@ const operations={open:"Open",half:"Close 50%",full:"Close 100%",deposit:"Add ma
 export async function padPerpTicket(peer,m){
   const prior=peer.perpOrder;delete peer.perpOrder;
   const venue=venueOf(m),symbol=venue===jupiter?(m.symbol || "SOL"):"SOL";
-  const operation=m.operation || "open",size=m.size??50,leverage=m.leverage??2,side=m.side==="short"?"short":"long";
+  // $10 x 5x: Jupiter Perps refuses new positions under $10 collateral, and the desk wallet holds about $15.
+  const operation=m.operation || "open",size=m.size??10,leverage=m.leverage??5,side=m.side==="short"?"short":"long";
   try{
     if(!Object.hasOwn(operations,operation))throw Error("Unknown adjustment");
     if(venue==="Phoenix")return await perpTicket(peer,{side,size,leverage,operation});
     if(!["SOL","ETH","BTC"].includes(symbol))throw Error("Select a Jupiter market");
     if(!Number.isSafeInteger(size) || size<1 || size>1000000 || !Number.isInteger(leverage) || leverage<1 || leverage>100)
       throw Error("Choose size and leverage");
-    const owner=ticketOwner(peer);
+    const owner=await ticketOwner(peer),session=owner===await sessionOwner();
     if(!owner)throw Error("Setup required: JUPPERPS_AUTHORITY with SOL and USDC");
     let built,position;
     if(operation==="open")built=await jup.buildOpen({owner,market:symbol,side,usd:size,leverage});
@@ -47,7 +53,8 @@ export async function padPerpTicket(peer,m){
     const networkFee=await (await mainnetConnection()).getFeeForMessage(tx.message,"confirmed");
     if(networkFee.value==null)throw Error("Refresh network fee");
     summary.push("Network "+networkFee.value+" lamports");
-    const id=randomUUID();peer.perpOrder={id,venue,symbol,side,operation,trigger:built.trigger,tx,built,summary,owner,cluster:"mainnet-beta",live:liveEnabled(),expires:Date.now()+85000};
+    if(session)summary.push("Desk wallet "+owner.slice(0,4)+"…"+owner.slice(-4));
+    const id=randomUUID();peer.perpOrder={id,venue,symbol,side,operation,size,leverage,session,positionId:position?.position || null,trigger:built.trigger,tx,built,summary,owner,cluster:"mainnet-beta",live:liveEnabled(),expires:Date.now()+85000};
     return {type:"hardware",page:"perp",id,venue,symbol,operation,headline:operations[operation],network:liveEnabled()?"Mainnet":"Mainnet sim",side,size,leverage,liquidation:liq,summary,detail:summary.join(" · ")};
   }catch(e){
     if(e.triggers)return triggerMenu(peer,{kind:"perp-trigger",venue,symbol,side,operation,size,triggers:e.triggers},0);
@@ -77,8 +84,8 @@ export async function perpTools(peer,m){
         liquidationPrice:pos.liquidation,unrealizedPnlUsd:pos.pnlUsd};
       detail="Cross margin "+dollars(pos.collateralUsd);
     }else{
-      const owner=ticketOwner(peer),rows=await jup.positions(owner);
-      detail=(owner===peer.sessionState?.venuePublicKey?"Pad venue owner ":"Simulation owner ")+owner;
+      const owner=await ticketOwner(peer),rows=await jup.positions(owner);
+      detail=(owner===await sessionOwner()?"Desk wallet ":owner===peer.sessionState?.venuePublicKey?"Pad venue owner ":"Simulation owner ")+owner;
       p=rows.find(r=>r.market===symbol && r.side===side) || rows.find(r=>r.market===symbol);
       otherSide=rows.find(r=>r.market===symbol && r.side!==p?.side)?.side;
     }

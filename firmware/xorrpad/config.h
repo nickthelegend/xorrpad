@@ -49,8 +49,8 @@ static const uint8_t COL_PINS[MATRIX_COLS] = {18, 17, 8, 14};  // columns revers
 
 // ---- The push-to-talk key (row/col). Also the "reset provisioning" key: hold
 //      it while powering on to wipe saved WiFi and re-open the portal. ----
-#define TALK_ROW 0
-#define TALK_COL 2                  // mic key's RAW matrix position (K13, mirrored → row0/col2)
+#define TALK_ROW 3
+#define TALK_COL 2                  // the mic key's physical switch (matrix.h PHYS_TO_CELL, measured 2026-12-16)
 
 // ---- Backend URL default (editable in the captive portal, saved to NVS) ----
 // LAN:    http://<your-mac-ip>:8080            (the xorr-pad desk backend)
