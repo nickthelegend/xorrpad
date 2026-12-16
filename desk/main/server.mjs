@@ -1796,8 +1796,9 @@ export async function start() {
   if (brief.limits) {
     // Limits taught before perps had no leverage cap (decide() reads that as 1x, so every perp call was refused) and
     // allowed only the pinned book, so a BTC or ETH call was refused as "not in the allowlist". Add both, once.
-    const { TOP_COINS } = await import("./pad-keys.mjs");
-    const want = ["SOL", "BTC", "ETH", "JUP", ...TOP_COINS, ...TOP_COINS.map(s => s.split("@")[0])];
+    // Every market NEXT/PREV MKT can select (the 50 coins and the xStocks), so BUY/SELL works on each.
+    const { KNOB_MARKETS } = await import("./pad-keys.mjs");
+    const want = ["SOL", "BTC", "ETH", "JUP", ...KNOB_MARKETS, ...KNOB_MARKETS.map(s => s.split("@")[0])];
     const allow = [...new Set([...(brief.limits.allow || []), ...want])];
     if (brief.limits.max_leverage == null || allow.length !== (brief.limits.allow || []).length) {
       await mem.setReference("risk/limits", { ...brief.limits, max_leverage: brief.limits.max_leverage ?? DEFAULT_LIMITS.max_leverage, allow });
