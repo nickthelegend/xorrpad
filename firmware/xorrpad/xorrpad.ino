@@ -273,6 +273,7 @@ void onPadMessage(JsonVariantConst d) {
   if(debugType=="reply"){ String h=d["headline"] | ""; actionChime(h=="Sent"?xorr::Chime::Fill:(h=="Not sent"||h=="Refused")?xorr::Chime::Error:xorr::Chime::Select); }
   if(debugType=="result" && d["ok"]==false) actionChime(xorr::Chime::Refuse);
   if(debugType=="portfolio" || debugType=="fund") actionChime(xorr::Chime::Ledger);
+  if(debugType=="signal") telnet.logf("  ◂ decision %s %s $%s · awaiting YES/NO\n",(const char*)(d["side"] | ""),(const char*)(d["symbol"] | d["market"] | ""),String(d["sizeUsd"] | 0.0f,2).c_str());
   if(debugType=="hardware" || debugType=="reply" || debugType=="result")
     telnet.logf("  ◂ %s %s %s\n",debugType.c_str(),(const char*)(d["page"] | ""),(const char*)(d["headline"] | ""));
   // The decision on screen changed state: accepted/signed, refused/expired, failed.
@@ -605,6 +606,8 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
   bool consumed=accessibility.keyEvent(r,c,pressed,pad);
   screen.brightness(accessibility.brightness(millis()));
   screenDirty=true;screenHoldUntil=0;
+  // Every press sounds, even one that only closes a card or label; a key's own sound replaces this one.
+  if(pressed)actionChime(xorr::Chime::Select);
   if(consumed)return;
   const KeyBind &kb=accessibility.key(r,c);
   const uint16_t bit=uint16_t(1)<<(r*4+c);
@@ -838,6 +841,13 @@ void onTelnetCommand(const String &line) {
     if(remotePress.down){telnet.logf("  ✗ press %s: previous press still held\n",id.c_str());return;}
     if(killSwitch.killed && kb.role!=ROLE_KILL && kb.role!=ROLE_REFUSE){audio.chime(xorr::Chime::Refuse);
       telnet.logf("  ✗ press %s: pad is KILLED, keys locked until re-arm (only YES/NO on the flatten page and KILL work)\n",id.c_str());return;}
+    // A toast, the Autopilot notice or a scan card would eat this press (the first key only closes them): clear
+    // them first, so a remote press always lands on the page underneath, and say so.
+    if(receiptVisible(pad,millis()) || ui::noticeVisible(pad,millis()) || padScanVisible(pad,millis()) || refusalVisible(pad,millis()) || pad.detailVisible){
+      telnet.logf("  ▸ press %s: cleared %s%s%s%s%s first\n",id.c_str(),receiptVisible(pad,millis())?"toast ":"",ui::noticeVisible(pad,millis())?"notice ":"",
+        padScanVisible(pad,millis())?"scan ":"",refusalVisible(pad,millis())?"refusal-label ":"",pad.detailVisible?"detail":"");
+      pad.receiptUntil=0;pad.noticeUntil=0;pad.scan.dismiss(millis());pad.keyAnim.clear();pad.labelUntil=0;pad.detailVisible=false;
+    }
     lastActionChime=0;actionChime(xorr::Chime::Select);
     telnet.logf("  ▸ press %s [%d,%d] %u ms · before view=%s page=%s\n",id.c_str(),fr,fc,ms,padMirrorView(pad,millis()),pad.deskPage.c_str());
     onKey(fr,fc,true); remotePress.r=fr; remotePress.c=fc; remotePress.releaseAt=millis()+ms; remotePress.down=true;
