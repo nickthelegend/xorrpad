@@ -1,7 +1,7 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 /** Pad → badge handoff: the xorrpad's agent asks for a trade the badge signs. The pad POSTs it (bearer XOR_FILL_TOKEN),
- * the badge reads the latest unexpired one inside GET /api/badge, shows the ticket and the Solana Pay QR, and the badge
- * server marks it done. Kept in memory for 10 minutes; nothing here signs or moves money. */
+ * the badge reads the latest unexpired one inside GET /api/badge and shows the ticket; SELECT has the badge server's
+ * built-in wallet sign it (or a Solana Pay QR when that server is set to Solana Pay), and the badge server marks it done. Kept in memory for 10 minutes; nothing here signs or moves money. */
 import { randomBytes } from "node:crypto";
 
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";

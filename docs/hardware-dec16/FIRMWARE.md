@@ -217,7 +217,20 @@ too ("delegate can move these tokens later"). These images supersede `build-dec1
 | Wi-Fi / BLE (normal, no bench header) | `$H/build-dec16-surface-wifi` | 2,559,472 B | 2,559,318 B (81 %) | 71,196 B | `37d285dcaf34778d` |
 
 Before the fix, the audit's own compile of the then-current tree was byte-identical to `build-dec16-usb` and
-`build-dec16-normal`. To flash the fixed image, use `--input-dir "$H/build-dec16-surface-usb"` in the command below.
+`build-dec16-normal`.
+
+**Final images (Dec 16, after the claims audit; compile only, same FQBN and flags).** Everything above, plus the hourly
+chart's data credit: the desk's `/pad/chart` and pulse now name the feed, and the pad draws "HOURLY · DATA ·
+GECKOTERMINAL" under an hourly chart (the live chart already says "LIVE · DATA · COINGECKO"). These supersede every
+image above:
+
+| Build | Output | Image (`.bin`) | Sketch | Static RAM | sha256 (first 16) |
+|---|---|---|---|---|---|
+| **USB only (flash this one)** | `$H/build-dec16-final-usb` | 2,395,360 B | 2,395,214 B (76 %) | 63,140 B | `fd9a90c6f3f4095d` |
+| Wi-Fi / BLE (normal, no bench header) | `$H/build-dec16-final-wifi` | 2,559,936 B | 2,559,782 B (81 %) | 71,212 B | `8640a7ca37d5906c` |
+
+Native suite after the change: 365 cases, 7,068 assertions, 0 failed; mirror-view 48 checks; `desk/test/pad-mirror`
+19 / 19 against the rebuilt `desk/app/public/firmware-screen.wasm`.
 
 ## Tests
 
@@ -251,7 +264,7 @@ H="/Volumes/Extreme SSD/Projects/grokbot/films/xorrpad-dec15/hw"
 PORT=$(ls /dev/cu.usbmodem* | head -1)
 arduino-cli upload -p "$PORT" \
   --fqbn 'esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,CDCOnBoot=cdc' \
-  --input-dir "$H/build-dec16-usb" "/Volumes/Extreme SSD/Projects/xorrpad/firmware/xorrpad"
+  --input-dir "$H/build-dec16-final-usb" "/Volumes/Extreme SSD/Projects/xorrpad/firmware/xorrpad"
 ```
 
 Then start the desk again (`node $S/desk-debug.mjs`). The pad pairs over the cable within about a second. Wi-Fi and

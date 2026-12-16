@@ -635,6 +635,8 @@ export class PadLink extends EventEmitter {
         // A live window is 120 closes (30 min of 15 s buckets); other feeds keep their 48.
         closes: chart.symbol === pad.market ? chart.closes?.slice(chart.live === true ? -120 : -48) || [] : [],
         window: chart.live === true && chart.symbol === pad.market ? chart.window : undefined,
+        // An hourly chart's data credit ("GECKOTERMINAL"), drawn under it on the pad; a live chart labels itself.
+        credit: chart.live !== true && chart.symbol === pad.market && chart.closes?.length ? chart.credit : undefined,
         unrealised: pad.unrealised,
         positions: pad.positions,
         positionDetails: pad.positionDetails,

@@ -7,7 +7,7 @@
  *            pools arrives within seconds, with its side, size in USD, price and the trader's wallet.
  *   Decide   Claude (Haiku) runs a tool loop: survivors, live tape, minute candles, top holders. It calls ONE small buy
  *            or passes. It wakes after each scan and whenever a watched pool's last minute of live trades turns.
- *   Take     the call goes to the pad (hold YES) and the badge (scan the Solana Pay QR). Fills come back; XOR then
+ *   Take     the call goes to the pad (hold YES) and the badge (SELECT; its server's built-in wallet signs). Fills come back; XOR then
  *            grades the position live from the same trade stream.
  *
  * Guardrails: the model may only call a pool that survived every check; every number in its reason must be one its

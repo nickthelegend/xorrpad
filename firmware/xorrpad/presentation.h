@@ -206,5 +206,6 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     chart.ok = std::isfinite(chart.price) && chart.price > 0;
     chart.live = pad.chartLive = d["live"] == true;
     chart.window = chart.live && d["window"].is<const char*>() ? d["window"].as<String>().substring(0, 12) : String();
+    chart.credit = !chart.live && d["credit"].is<const char*>() ? d["credit"].as<String>().substring(0, 16) : String();
   }
 }

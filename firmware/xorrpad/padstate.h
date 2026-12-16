@@ -171,6 +171,7 @@ struct ChartState {
   bool    hasChange = false;
   bool    live = false;   // the desk marked the price as a live CoinGecko tick, not the hourly candle feed
   String  window;         // the live window's length as the desk names it, e.g. "30 MIN"
+  String  credit;         // an hourly chart's data source as the desk names it, e.g. "GECKOTERMINAL"
   uint8_t n = 0;
   float   closes[169];
 };

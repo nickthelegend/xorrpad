@@ -10,6 +10,10 @@ All live reads below are from Dec 16, 06:40–07:15 UTC. No mainnet transactions
 
 **Totals: 37 rows. PASS 21 · FIXED 9 · DOC 5 · NEEDS NICK 1 · FALSE 1.**
 
+After the audit, row 33 (attribution) became true: the badge's chart screen says "Data by GeckoTerminal" (app 1.2.1),
+and the pad's hourly chart draws "HOURLY · DATA · GECKOTERMINAL" from the desk's new `/pad/chart` `source`, `credit` and `at`
+(`desk/test/chart-credit.test.mjs`, 2 / 2 live).
+
 ## 1. Claims ledger
 
 | # | Claim (short quote) | Where (file:line) | Code | How I ran it | Result | Evidence |

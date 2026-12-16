@@ -97,6 +97,7 @@ public:
     st.change24h = st.hasChange ? jsonNum(b, "change24h", 0) : 0;
     st.hi        = jsonNum(b, "hi", 0);
     st.lo        = jsonNum(b, "lo", 0);
+    st.credit    = jsonStr(b, "credit").substring(0, 16);
     st.n = 0;
     int at = b.indexOf("\"closes\":[");
     if (at >= 0) {

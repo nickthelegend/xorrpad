@@ -171,6 +171,15 @@ async function chainPrice(symbol) {
   }
 }
 
+/** The short data credit the pad draws under an hourly chart ("GECKOTERMINAL", "COINGECKO"), from the feed's source. */
+export function chartCredit(source) {
+  const s = String(source || "");
+  if (/geckoterminal/i.test(s)) return "GECKOTERMINAL";
+  if (/coingecko/i.test(s)) return "COINGECKO";
+  const word = s.split(/[\s·:(]/)[0].replace(/[^A-Za-z0-9.]/g, "");
+  return word ? word.toUpperCase().slice(0, 16) : undefined;
+}
+
 export function createServer(mem, {credentials = new Credentials()} = {}) {
   const agentSettings = new AgentSettings(), chats = new Chats();
   configureVoiceKeys(n => credentials.get(n));
@@ -981,7 +990,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         const hours = Math.min(Math.max(Number(url.searchParams.get("hours")) || 48, 12), 168);
         try {
           if (!MARKETS[sym]) throw new Error(`unknown market '${sym}'`);
-          const { candles: c } = await marketCandles(sym, { hours: hours + 1, budgetMs: 4000 });
+          const { candles: c, source } = await marketCandles(sym, { hours: hours + 1, budgetMs: 4000 });
           const closes = c.map((k) => Number(k.close.toPrecision(6)));
           const last = closes[closes.length - 1];
           const dayAgo = closes.length > 24 ? closes[closes.length - 25] : NaN;
@@ -989,6 +998,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
             symbol: sym, price: last,
             change24h: dayAgo > 0 ? +(((last - dayAgo) / dayAgo) * 100).toFixed(2) : null,
             hi: Math.max(...closes), lo: Math.min(...closes), hours, closes,
+            // Attribution for the pad's hourly chart: the full source here, a short credit the pad draws on screen.
+            source: source || null, credit: chartCredit(source), at: new Date().toISOString(),
           });
         } catch (e) {
           return send(200, { symbol: sym, price: null, change24h: null, closes: [],
