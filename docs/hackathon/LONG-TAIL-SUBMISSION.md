@@ -90,7 +90,7 @@ The pad hardware, firmware and desk existed before Dec 1. Built from Dec 1, all 
 
 ## How CoinGecko data is used
 
-It is the whole input. Discovery, the screen, the deep reads (OHLCV, token info, top holders), the live trade stream that
+It is the whole input. Discovery, the screen, the deep reads (OHLCV, token info), the top holders Claude asks for, the live trade stream that
 triggers a decision, the agent's tools, the badge's tape and the position grading all come from CoinGecko's Analyst API:
 REST at `pro-api.coingecko.com` and the WebSocket at `stream.coingecko.com` (`OnchainTrade`). "Data by CoinGecko"
 appears on the live page, on the badge's XOR tab and in the desk's Long tail tab.

@@ -69,7 +69,7 @@ mainnet snapshot of the BONK/USDC pool at slot 474,957,957), following the READM
 | Step | Result |
 |---|---|
 | venv + `pip install`, `npm ci --prefix desk` | OK (npm 11 lists 4 packages with install scripts as unreviewed; advisory, they still run; now recorded in `desk/package.json` `allowScripts`) |
-| `anchor build -p xorr_grant` | OK, 41 s, `xorr_grant.so` 284,568 bytes |
+| `anchor build -p xorr_grant` | OK, 41 s, `xorr_grant.so` 311,464 bytes |
 | `bash firmware/test/run.sh` | **Failed first**: "Setup required: npm ci --prefix sdk/abilities/assemblyscript", which the README never said. After that: 308/308 cases, 4,537 assertions. **Fixed**: README run steps now include it |
 | `tools/localfork/start.sh` (fresh dir) | OK, fork up in 7 s |
 | `grant.fork.e2e` | **Pass**, 14 steps, 29.1 s |

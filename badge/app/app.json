@@ -1,7 +1,7 @@
 {
   "id": "xorr",
   "name": "XORR",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "@nickthelegend",
   "summary": "XOR the agent, trending long tail, backtests, stocks and memes on mainnet. Press SELECT: XORR's wallet signs.",
   "icon": "charge",

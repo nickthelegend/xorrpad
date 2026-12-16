@@ -87,7 +87,7 @@ mainnet the server uses every venue.
 | `bun test test/sim/wallet.fork.test.ts` (server wallet, local mainnet copy) | 8 / 8 pass, 5 fork signatures above |
 | `bun test test/sim/trade.fork.test.ts` (Solana Pay, kept as the option; `JUPITER_DEXES=Whirlpool,Pump.fun Amm`) | 14 / 14 pass (was 11 / 14 at `HEAD`: the stale tab count above) |
 | `live.ts` in headless Chrome (Playwright, system Chrome) | every screen above, no Lua errors |
-| `luac -p` and `tools/pack.sh` | `badge/dist/xorr-badge-app.zip`, 1.2.0, 8 files, 24 KB |
+| `luac -p` and `tools/pack.sh` | `badge/dist/xorr-badge-app.zip`, 1.2.1 (Dec 16 audit: chart screen credits GeckoTerminal), 8 files, 24 KB |
 
 Not re-run: `test:live` (mainnet simulation of the Solana Pay transactions) and `features.live.test.ts` (hosted XOR
 Live). The Helius key in `~/.config/grokbot/solana-rpc.env` answers 429 "max usage reached", so the runs above
@@ -115,7 +115,7 @@ logs `order refused for badge=<id>`. Put that id in `XORR_BADGE_OWNERS` and rest
 **Fund it:** Wallet tab, SELECT on USDC, and scan the address QR. Send about 0.05 SOL for fees plus the USDC to trade
 with. It is a hot wallet: send only what you mean to trade.
 
-## Put 1.2.0 on the badge
+## Put 1.2.1 on the badge
 
 1. Open solana.com/breakpoint/badge, sign in, then go to `/apps/submit`.
 2. Drop in `badge/dist/xorr-badge-app.zip` (or the `badge/app/` folder).

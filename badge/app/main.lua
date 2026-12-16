@@ -1059,7 +1059,7 @@ show_market = function(sym)
 
   local canvas = ui.canvas(CHART_X, CHART_Y, CHART_W, CHART_H, {scale = 2, color = C.bg})
   local note = label(0, CHART_Y + 26, "Loading the day", 12, C.dim, ui.W, "center")
-  -- The day's high and low on one line under the chart, never over it.
+  -- The day's low and high, and the data source, on one line under the chart, never over it.
   local lo = label(16, CHART_Y + 72, "", 12, C.dim)
   local hi = label(160, CHART_Y + 72, "", 12, C.dim, 144, "right")
   pill(16, 184, 138, 28, "Buy", true, C.green)
@@ -1084,8 +1084,9 @@ show_market = function(sym)
     note:text("")
     local up = not isnum(body.c) or body.c >= 0
     draw_chart(canvas, body.p, up)
-    hi:text("High $" .. tostring(body.h))
-    lo:text("Low $" .. tostring(body.l))
+    -- The day's range on the left, the chart's data source on the right (GeckoTerminal asks to be credited).
+    lo:text("Low $" .. tostring(body.l) .. "  High $" .. tostring(body.h))
+    hi:text("Data by " .. tostring(body.src or "GeckoTerminal"))
   end)
 end
 

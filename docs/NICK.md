@@ -55,7 +55,7 @@ The pad retains a completed reply and shows its Voice off chip if speech is unav
 > (Jupiter Perps SOL long 229,301 CU, Meteora BONK buy 52,610 CU, simulated, nothing signed;
 > `docs/proof/mainnet-dryrun.json`). Fund it, then run step 4 with `--lite`.
 
-2. **Create and fund the mainnet wallet** (3.0 SOL + 15 USDC for everything; 0.1 SOL + 15 USDC without
+2. **Create and fund the mainnet wallet** (1.7 SOL + 15 USDC for everything; 0.1 SOL + 15 USDC without
    the program deploy):
    ```sh
    tools/mainnet/new-wallet.sh

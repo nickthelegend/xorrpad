@@ -62,7 +62,7 @@ visitor and overall.
 How XOR decides, end to end:
 
 1. **Scan** (every 5 min) with CoinGecko's REST API (Analyst plan): trending and new Solana pools, a numbers-only
-   screen, then deep reads of the few that pass (hourly OHLCV, token info, top holders) plus the mint's authorities from
+   screen, then deep reads of the few that pass (hourly OHLCV, token info) plus the mint's authorities from
    Solana. This is the long-tail scout in [`desk/main/longtail/`](desk/main/longtail).
 2. **Listen** to every swap on the survivors (and the hottest rejected pools) through **CoinGecko's WebSocket**
    (`OnchainTrade`): side, USD size, price and trader wallet, as it happens.
@@ -202,7 +202,7 @@ so you don't have to:
    - a SOL or USDC pair on a DEX Jupiter routes.
 
    Each failed rule is counted on screen ("19 failed liquidity, 20 failed pool age …").
-3. **Deep read** of the five best survivors:
+3. **Deep read** of the eight best survivors:
    - CoinGecko **hourly OHLCV** gives the 6 h trend, the distance from the 24 h high and a sparkline;
    - CoinGecko **token info** gives holder count and top-10 share;
    - **Solana mainnet RPC** confirms the mint and freeze authority are revoked;
@@ -224,7 +224,7 @@ so you don't have to:
 | `GET /onchain/networks/solana/new_pools` | discovery of pools minutes old | same |
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` | 24 hourly candles: 6 h trend, 24 h change, distance from the high, green hours | deep-read cards (sparkline + checks), Claude's card |
 | `GET /onchain/networks/solana/tokens/{mint}/info` | holder count, top-10 holder share, GT score | deep-read checks, Claude's card |
-| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | top holders (Analyst plan only) | used when `COINGECKO_PLAN=pro` |
+| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | top holders (Analyst plan only) | Claude's `top_holders` tool in XOR Live; other plans answer "gated" |
 
 **Plans** ([`coingecko.mjs`](desk/main/longtail/coingecko.mjs)) are chosen by `COINGECKO_API_KEY` and `COINGECKO_PLAN`:
 
@@ -232,7 +232,7 @@ so you don't have to:
 |---|---|---|---|
 | Analyst | `pro-api.coingecko.com` | 500 calls/min | adds top holders |
 | Demo | `api.coingecko.com` | 30 calls/min | |
-| No key | `api.coingecko.com` | shared per IP | refuses OHLCV and token info |
+| No key | `api.coingecko.com` | shared per IP | refuses every on-chain endpoint (401) |
 
 Without a key, those refused reads come from the same CoinGecko on-chain dataset on GeckoTerminal's public API, and the
 source label says so. Calls are paced and cached, and a 429 is retried. The key is read by name and never logged or committed.
@@ -418,7 +418,7 @@ Autopilot takes neither option.
    market, "per trade $3.00", "total $8.00", the UTC expiry), and you read every row and hold YES for
    3.8 s. The pad's own key signs; a shorter hold is refused by the firmware.
 2. **The budget moves into a vault the agent cannot withdraw from.** The vault is a PDA of the
-   [XORR grant program](programs/xorr-grant/src/lib.rs) (Anchor, about 460 lines). The agent's key can only
+   [XORR grant program](programs/xorr-grant/src/lib.rs) (Anchor, about 520 lines). The agent's key can only
    ask the program to forward one swap to an allowlisted venue: Meteora DLMM `swap2` or the PREDICT
    pm-AMM `swap`.
 3. **The agent trades with no confirmation.** Autopilot is Claude Haiku with four tools
@@ -452,8 +452,10 @@ position's later losses are market risk, not a cap breach.
 ### Without a grant: the session Autopilot
 
 Where no grant is deployed (mainnet today), Claude Haiku (`claude-haiku-5-5`) trades the desk's live signals by itself
-with the desk's session wallet, inside limits you set (per trade, per day, markets, venues, max leverage, cooldown), the
-way the first XORR's agents did. Every trade still passes the desk's gate and your Permissions, the pad shows "Autopilot
+with the desk's session wallet, inside limits you set (per trade, per day, markets, venues, cooldown; it trades spot only, so every trade is 1x). Like
+the first XORR's agents it uses the same per-trade and per-day sizing clamp and refusal text, a market allowlist, a
+cooldown and a journal of every decision; unlike them, Claude picks which signals to trade or pass, and it buys and sells
+crypto instead of buying xStocks. Every trade still passes the desk's gate and your Permissions, the pad shows "Autopilot
 bought $2 SOL: …" for each fill, every decision (passes too) is logged, and KILL stops it at once
 ([`desk/main/autopilot-session.mjs`](desk/main/autopilot-session.mjs)). Proof on a local mainnet fork (3 trades by
 itself, then KILL and 0 trades in the next 2 minutes): [docs/hardware-dec16/SIGNALS.md](docs/hardware-dec16/SIGNALS.md).
@@ -462,7 +464,8 @@ itself, then KILL and 0 trades in the next 2 minutes): [docs/hardware-dec16/SIGN
 
 - **MCP server** (`desk/main/mcp.mjs`, official SDK, stdio): `grant_status`, `markets`,
   `open_trade`, `close_trade`, `activity_log`. Plug in Claude Code, Claude Desktop, Cursor or your own
-  agent; it trades inside the same pad-signed grant, and the chain refuses the same things.
+  agent; it trades inside the same pad-signed grant, and the chain refuses the same things. With no grant open (mainnet
+  today) its trade tools refuse; MCP does not reach the session Autopilot.
   `claude mcp add xorr -e XORR_DESK=http://127.0.0.1:8710 -e PAD_TOKEN=… -- node desk/main/mcp.mjs`
 - **On-chain activity log:** every agent attempt, filled or refused, carries a memo the agent key
   signs (`xorr-autopilot v1 grant=… buy_Bonk_$2 reason=<sha256>`). The full reason (the instruction,
@@ -626,7 +629,9 @@ spot buys use USDC, and prediction sizes use devnet mUSDC.
 
 ## Safety model
 
-- The pad holds no wallet or model keys. The model can propose through tools;
+- The pad holds two keys of its own and no model keys: its session key (pad signing mode) and a burner venue-owner key
+  it generates on the device for its own tickets; it signs only after you hold YES on its screen. The model can propose
+  through tools;
   it has no tool to accept, sign, or change policy. The session Autopilot's model calls `trade`, which executes only
   where your Permissions auto-accept that venue and kind, after the desk speaks it, through the same gate; it cannot
   change its limits or Permissions.
@@ -636,7 +641,8 @@ spot buys use USDC, and prediction sizes use devnet mUSDC.
   Node refuses API-key persistence without Electron encryption.
 - The local session signer checks RPC genesis and requires exactly
   `XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS` for mainnet. This switch does not
-  configure or approve a phone wallet. Our transaction tests use devnet only.
+  configure or approve a phone wallet. Our transaction tests run on a local validator loaded with a mainnet snapshot (loopback only, gated on its genesis)
+  and as mainnet simulateTransaction calls that are never signed or sent.
 - Permissions restrict memory decisions; deleting memory lowers fallback limits
   and removes knowledge of holdings. Corrupt policy fails closed. Ambiguous sends
   retain durable budget reservations and are not automatically retried.
@@ -728,9 +734,10 @@ not prove a phone wallet signed and returned the correct message.
 
 The desk reads `ANTHROPIC_API_KEY` from `~/.config/grokbot/anthropic.env` when it calls Anthropic.
 Pad questions, desk chat and Autopilot default to `claude-haiku-5-5`. Set `XORR_AGENT_MODEL` on the desk
-to override the model, or `XORR_VOICE_MODEL` for voice. Missing credentials return
-`Setup required: ANTHROPIC_API_KEY`. Chat trades wait for YES on the paired pad. Autopilot trades
-through its pad-signed grant. With a grant open, chat proposals also check its markets, live
+to override the model, or `XORR_VOICE_MODEL` for voice; the session Autopilot always uses `claude-haiku-5-5`. Missing credentials return
+`Setup required: ANTHROPIC_API_KEY`. Chat trades wait for YES on the paired pad. The grant Autopilot trades
+through its pad-signed grant (local fork until the program is deployed); the session Autopilot trades with the desk's
+session wallet inside its limits and your Permissions. With a grant open, chat proposals also check its markets, live
 budgets and expiry. Ollama is available by explicit selection in Models & keys.
 [Haiku tool calls, pad proposal and fork receipts](docs/proof/haiku-brain.json).
 
@@ -752,7 +759,8 @@ uses plain words and rounded numbers and drops ids, signatures and URLs. The scr
 running?" on the MIC, by typing, or in desk chat. The desk answers from the real strategy market:
 author, price per signal, and signals sold. A hire by author name is capped at the desk's daily strategy
 cap, and each delivered signal is a real USDC payment. Without a reachable Solana RPC, the hire fails with
-`Setup required`. Routes: `GET /autopilot/strategies`, `GET /autopilot/strategies/mine` and
+`Setup required`. On mainnet the payment is refused (`Setup required: mainnet strategy payments spend real USDC; this
+build pays on the local fork or devnet only`). Routes: `GET /autopilot/strategies`, `GET /autopilot/strategies/mine` and
 `POST /autopilot/strategies/hire`.
 
 **BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
