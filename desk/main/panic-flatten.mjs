@@ -60,7 +60,23 @@ export class PanicFlatten {
   this.#plans.set(device,p);this.emit(device,p);
   let inventory;try{inventory=await this.inventory();}catch(e){inventory={legs:[],messages:['Setup required: '+e.message]};}
   if(this.#plans.get(device)!==p || !this.killed(device))return null;
-  Object.assign(p,flattenPlan(inventory,p.record.id,this.now()));if(stopped)p.record.stopped=stopped;this.emit(device,p);return this.record(device);
+  Object.assign(p,flattenPlan(inventory,p.record.id,this.now()));if(stopped)p.record.stopped=stopped;this.emit(device,p);this.#keepFresh(device,p);return this.record(device);
+ }
+ /** The pad accepts YES only inside a plan's 60 s window and drops it silently after (Dec 16: YES held 3 min later did
+  * nothing). While the pad stays killed with the plan on screen, re-read the inventory 5 s before expiry: unchanged,
+  * the same plan (same id and fingerprint) gets a new 60 s; changed or unreadable, a freshly built plan replaces it. */
+ #keepFresh(device,p){
+  clearTimeout(p.refresh);
+  if(p.record.state!=='awaiting')return;
+  const current=()=>this.#plans.get(device)===p && this.killed(device) && p.record.state==='awaiting';
+  p.refresh=setTimeout(async()=>{
+   if(!current())return;
+   let next=null;try{next=flattenPlan(await this.inventory(),p.record.id,this.now());}catch{}
+   if(!current())return;
+   if(next?.record.state==='awaiting' && digest(next.signals)===digest(p.signals)){p.expiresAt=next.expiresAt;this.emit(device,p);this.#keepFresh(device,p);return;}
+   this.#plans.delete(device);await this.begin(device).catch(()=>{});
+  },Math.max(1000,p.expiresAt-this.now()-5000));
+  p.refresh.unref?.();
  }
  allows(id,proposal,device){const g=this.#grants.get(id);return !!g && (!device || device===g.device) && this.killed(g.device) && this.#plans.get(g.device)===g.plan &&
   g.plan.record.state==='executing' && isFlattenLeg(proposal?.signal) && digest(proposal.signal)===g.digest;}
@@ -106,5 +122,5 @@ export class PanicFlatten {
    const timer=setTimeout(()=>finish(Error('Flatten signing expired; latch remains on')),Math.max(1,deadline-Date.now()));timer.unref();p.cancelWait=()=>finish(Error('Flatten cancelled'));this.signals.on('event',check);check();
   });
  }
- cancel(device){const p=this.#plans.get(device);this.#plans.delete(device);p?.cancelWait?.();for(const [id,g] of this.#grants)if(g.plan===p)this.#grants.delete(id);}
+ cancel(device){const p=this.#plans.get(device);this.#plans.delete(device);clearTimeout(p?.refresh);p?.cancelWait?.();for(const [id,g] of this.#grants)if(g.plan===p)this.#grants.delete(id);}
 }

@@ -121,3 +121,25 @@ test('F4 actual encrypted killed pad gets honest live Setup, refuses YES/ordinar
   await pad.waitFor(m=>m.type==='rearm_complete');await until(()=>!server.padlink.killed.has(pad.device));assert.equal(pad.killed,false);
  }finally{await browser?.close();server.padlink.close();await pad.close();await new Promise(r=>server.close(r));mem.stop();delete process.env.XORR_USER_DATA;await rm(dir,{recursive:true,force:true});}
 });
+test('F4 a displayed plan stays live: same inventory renews the same plan before expiry; changed inventory replaces it',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:1_800_000_000_000});
+ const h=harness({legs:[perp]});
+ try{
+  const p=await h.engine.begin('pad');assert.equal(p.state,'awaiting');
+  const first=h.events.length;
+  t.mock.timers.tick(55_000);await until(()=>h.events.length>first);
+  const renewed=h.events.at(-1);
+  assert.equal(renewed.id,p.id);assert.equal(renewed.fingerprint,p.fingerprint);assert.equal(renewed.remainingMs,60_000);
+  // The renewed plan still executes on YES.
+  assert.deepEqual(await h.engine.answer('pad',answer(renewed)),{ok:true,started:true});
+  await until(()=>h.events.at(-1).state==='complete');assert.deepEqual(h.calls,['perp']);
+ }finally{h.engine.cancel('pad');}
+ const c=harness({legs:[perp],changed:true});
+ try{
+  const p=await c.engine.begin('pad');
+  t.mock.timers.tick(55_000);await until(()=>c.events.some(e=>e.id!==p.id && e.state!=='building'));
+  // The harness's changed leg no longer matches its close input, so the replacement is an honest Setup plan.
+  const next=c.events.filter(e=>e.id!==p.id && e.state!=='building').at(-1);
+  assert.notEqual(next.id,p.id);assert.equal(next.state,'setup');
+ }finally{c.engine.cancel('pad');}
+});
