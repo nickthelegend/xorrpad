@@ -51,7 +51,10 @@ export async function klines(binanceSymbol, { interval = "1h", limit = 300 } = {
  */
 export async function marketCandles(symbol, { hours = 300, budgetMs } = {}) {
   const to = Math.floor(Date.now() / 3600000) * 3600;
-  const job = new History().get({ symbol, from: to - hours * 3600, to, resolution: "60" });
+  // SOL, BTC, ETH and JUP read their most-traded pools, the same candles the strategies, bots and backtests use
+  // (backtest.mjs MostTradedHistory, imported here at call time: backtest.mjs imports this module).
+  const { MostTradedHistory } = await import("./backtest.mjs");
+  const job = new MostTradedHistory().get({ symbol, from: to - hours * 3600, to, resolution: "60" });
   let timer;
   const h = !budgetMs ? await job : await Promise.race([job, new Promise((_, reject) => {
     timer = setTimeout(() => reject(Object.assign(new Error(`${symbol} pool history did not answer within ${budgetMs / 1000}s`), {code:"SCAN_BUDGET"})), budgetMs);
