@@ -14,6 +14,8 @@ const { PmAmmClient, PROTOCOL_DAO } = require("@pm-amm/sdk");
 export const id = "pmamm";
 export const label = "pm-AMM (Solana devnet)";
 export const PROGRAM = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
+// Market account layout (from the SDK's IDL): 8-byte discriminator, authority @8, market_id @40, collateral_mint @48, … resolved @312.
+const MARKET_SIZE = 443, MARKET_AUTHORITY_AT = 8, MARKET_COLLATERAL_AT = 48, MARKET_RESOLVED_AT = 312;
 export const COLLATERAL = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
 const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 const TTL = 15000;
@@ -54,8 +56,13 @@ async function ctx() {
     });
     const client = PmAmmClient.readOnly(connection, PROGRAM, COLLATERAL);
     context = { endpoint, connection, client, single: new Map(), positions: new Map(), dirty: new Map(),
-      all: memo(() => client.fetchAllMarkets(443)),
+      // Devnet holds ~30,000 pm-AMM markets (22 MB); listing them all takes over 90 s on the public RPC. Every read here
+      // asks the RPC for only the markets it needs (mUSDC collateral, plus open / creator), which takes a second or two.
+      open: memo(() => marketsWhere({ offset: MARKET_RESOLVED_AT, bytes: "1" })), // "1" is base58 for one zero byte: not resolved
     };
+    const marketsWhere = (...memcmp) => client.accounts.market.all([{ dataSize: MARKET_SIZE },
+      { memcmp: { offset: MARKET_COLLATERAL_AT, bytes: COLLATERAL.toBase58() } }, ...memcmp.map(m => ({ memcmp: m }))]);
+    context.marketsWhere = marketsWhere;
     context.genesis = memo(async () => {
       if (!devnetGenesisOk(await connection.getGenesisHash(), endpoint)) throw new Error("pm-AMM refuses this RPC: devnet only (or the opted-in local fork)");
       return true;
@@ -90,7 +97,7 @@ export async function swap() { throw new Error("pmamm: the desk never signs — 
 export async function markets() {
   const c = await ctx();
   if (!c.live) c.live = memo(async () => {
-    const rows = (await c.all()).filter(({ account: m }) => m.collateralMint.equals(COLLATERAL) && !m.resolved && m.endTs.toNumber() > Date.now() / 1000);
+    const rows = (await c.open()).filter(({ account: m }) => m.collateralMint.equals(COLLATERAL) && !m.resolved && m.endTs.toNumber() > Date.now() / 1000);
     const vaults = [];
     for (let i = 0; i < rows.length; i += 100)
       vaults.push(...await c.connection.getMultipleAccountsInfo(rows.slice(i, i + 100).map(r => r.account.vault)));
@@ -189,8 +196,28 @@ export async function positions(owner, { fresh = false } = {}) {
   return c.positions.get(address)();
 }
 function touched(c, owner) { c.dirty.set(owner.toBase58(), Date.now() + 60000); c.positions?.delete(owner.toBase58()); }
+/** The markets behind a wallet's outcome tokens and LP positions. A YES/NO mint's mint authority is its market, so the
+ * wallet's own token accounts name the markets to read; nothing lists all of devnet's markets. */
+async function heldMarkets(c, mints, lpMarkets) {
+  const chunks = (list) => Array.from({ length: Math.ceil(list.length / 100) }, (_, i) => list.slice(i * 100, i * 100 + 100));
+  const candidates = new Set(lpMarkets);
+  for (const part of chunks(mints.map(m => new PublicKey(m))))
+    for (const info of (await c.connection.getMultipleParsedAccounts(part)).value) {
+      const authority = info?.data?.parsed?.info?.mintAuthority;
+      if (authority) candidates.add(authority);
+    }
+  const rows = [], name = c.client.program.idl.accounts.find(a => a.name.toLowerCase() === "market").name;
+  for (const part of chunks([...candidates].map(m => new PublicKey(m)))) {
+    const infos = await c.connection.getMultipleAccountsInfo(part);
+    infos.forEach((info, i) => {
+      if (info?.owner.equals(PROGRAM) && info.data.length === MARKET_SIZE)
+        rows.push({ publicKey: part[i], account: c.client.accounts.market.coder.accounts.decode(name, info.data) });
+    });
+  }
+  return rows;
+}
 async function readPositions(c, wallet) {
-  const [rows, tokens, lps] = await Promise.all([c.all(), c.connection.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM_ID }),
+  const [tokens, lps] = await Promise.all([c.connection.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM_ID }),
     c.client.program.account.lpPosition.all([{ memcmp: { offset: 8, bytes: wallet.toBase58() } }])]);
   const balances = new Map();
   for (const row of tokens.value) {
@@ -198,6 +225,7 @@ async function readPositions(c, wallet) {
     balances.set(t.mint, (balances.get(t.mint) || 0n) + BigInt(t.tokenAmount.amount));
   }
   const lpByMarket = new Map(lps.map(r => [r.account.market.toBase58(), r.account]));
+  const rows = await heldMarkets(c, [...balances].filter(([, raw]) => raw > 0n).map(([mint]) => mint), [...lpByMarket.keys()]);
   return rows.filter(r => r.account.collateralMint.equals(COLLATERAL)).flatMap(({ publicKey, account: m }) => {
     const yesRaw = balances.get(m.yesMint.toBase58()) || 0n, noRaw = balances.get(m.noMint.toBase58()) || 0n;
     const lp = lpByMarket.get(publicKey.toBase58());
@@ -247,7 +275,9 @@ export async function buildReduce(input,{request=false}={}) {
 /** All mUSDC markets for a creator, including expired and resolved ones. Chain only. */
 export async function ours(creator) {
   const authority=key(creator,"KEEPER_PUBLIC_KEY"),c=await ctx();
-  return (await c.all()).filter(({account:m})=>m.authority.equals(authority) && m.collateralMint.equals(COLLATERAL)).map(({publicKey,account:m})=>({
+  c.byCreator ||= new Map();
+  if (!c.byCreator.has(authority.toBase58())) c.byCreator.set(authority.toBase58(), memo(() => c.marketsWhere({ offset: MARKET_AUTHORITY_AT, bytes: authority.toBase58() })));
+  return (await c.byCreator.get(authority.toBase58())()).filter(({account:m})=>m.authority.equals(authority) && m.collateralMint.equals(COLLATERAL)).map(({publicKey,account:m})=>({
     market:publicKey.toBase58(),creator:m.authority.toBase58(),name:nameOf(m),collateralMint:m.collateralMint.toBase58(),
     endTs:m.endTs.toNumber(),endTime:new Date(m.endTs.toNumber()*1000).toISOString(),resolved:m.resolved,
     winningSide:m.winningSide===1?"yes":m.winningSide===2?"no":null,yesMint:m.yesMint.toBase58(),noMint:m.noMint.toBase58(),vault:m.vault.toBase58(),cluster:"devnet",

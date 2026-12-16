@@ -125,12 +125,14 @@ realTest("pm-AMM builds unsigned market creation and reads actual owner position
 });
 realTest("pm-AMM builds an unsigned claim from a real resolved devnet market", async t => {
   if (!await live(t)) return;
-  const { createRequire } = await import("node:module");
-  const { PmAmmClient } = createRequire(import.meta.url)("@pm-amm/sdk");
-  const client=PmAmmClient.readOnly(connection,pm.PROGRAM,pm.COLLATERAL);
-  const resolved=(await client.fetchAllMarkets(443)).find(r=>r.account.resolved && r.account.collateralMint.equals(pm.COLLATERAL));
+  // Keys only (no data) of resolved mUSDC markets by the creator of a live one: listing every market is ~22 MB and takes
+  // minutes on the public RPC; even all ~21,000 resolved keys can take 20 s.
+  const creator=new PublicKey((await connection.getAccountInfo(new PublicKey(rows[0].market))).data.subarray(8,40)).toBase58();
+  const [resolved]=await connection.getProgramAccounts(pm.PROGRAM,{dataSlice:{offset:0,length:0},filters:[{dataSize:443},
+    {memcmp:{offset:8,bytes:creator}},{memcmp:{offset:48,bytes:pm.COLLATERAL.toBase58()}},
+    {memcmp:{offset:312,bytes:"2"}}]}); // "2" is base58 for the byte 1: resolved
   if(!resolved) return t.skip("devnet has no resolved mUSDC market to build a claim against");
-  const claim=await pm.buildClaim({owner,market:resolved.publicKey.toBase58()});
+  const claim=await pm.buildClaim({owner,market:resolved.pubkey.toBase58()});
   unsigned(claim);
-  assert.equal(claim.market,resolved.publicKey.toBase58());
+  assert.equal(claim.market,resolved.pubkey.toBase58());
 });
