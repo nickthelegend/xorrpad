@@ -237,6 +237,7 @@ test("one-press calls (XORR_CALL_ONE_PRESS): BUY on the CALL page fills at once 
     const c = call({ asset: "JUP", reason: "+0.2% in 3 min", window: "3 min", profile: "recording", timeframe: "1m", expiresAt: new Date(Date.now() + 60000).toISOString() });
     await r.desk.onCall(c);
     const back = await r.desk.action(r.peer, { action: "desk:call_agree", ticket: c.id });
+    assert.ok(r.sent.some(x => x.type === "hardware" && x.page === "") && r.sent.some(x => x.type === "reply" && x.headline === "Sending…"), "the press closes the CALL page and says Sending… at once");
     assert.deepEqual(accepted, ["sig-1"], "the queued decision is accepted on the same press");
     assert.equal(back.type, "reply"); assert.equal(back.headline, "Sent"); assert.match(back.text, /Buy JUP \$7 · 5oneP1re/);
     assert.equal(r.desk.calls.get(c.id).state, "filled"); assert.equal(r.desk.calls.get(c.id).signature, "5oneP1ressSig");

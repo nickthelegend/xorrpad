@@ -332,6 +332,8 @@ export class CallDesk {
   async action(peer, m) {
     const c = this.calls.get(m.ticket);
     if (!c) throw Error("Call not found");
+    // One-press: a second press while the first is still signing gets a status, not an error page.
+    if (c.sending) return { type: "reply", headline: "Sending…", text: `Still sending ${c.asset}: waiting for the chain` };
     if (c.state !== "shown") throw Error(`Call already ${c.state}`);
     if (Date.parse(c.expiresAt) <= Date.now()) { this.expire(c.id); throw Error("Call expired"); }
     const what = { "desk:call_agree": "agree", "desk:call_fade": "fade", "desk:call_skip": "skip" }[m.action];
@@ -347,7 +349,26 @@ export class CallDesk {
       return { type: "hardware", page: "" };
     }
     if (!this.isArmed()) throw Error("Killed: re-arm on the pad to trade");
+    if (this.acceptNow) {
+      // The press is the YES: take the CALL page down at once and say so, so the pad never sits on a stale call while
+      // the order signs and confirms (5-15 s); the result (Sent + receipt, or Not sent + why) replaces this.
+      c.sending = true;
+      const follow = c.direction === "up" ? "long" : "short";
+      const side = c.kind === "spot" ? ((what === "agree") === (c.direction === "up") ? "Buy" : "Sell")
+        : (what === "agree" ? follow : (follow === "long" ? "short" : "long"));
+      const size = c.kind === "spot" ? `$${this.size?.() ?? ""}` : `$${c.preset?.usd} · ${c.preset?.leverage}x`;
+      for (const p of peer ? [peer] : this.peers()) {
+        this.link.send(p, { type: "hardware", page: "" });
+        this.link.send(p, { type: "reply", headline: "Sending…", text: `${side} ${c.asset} ${size}: signing from the desk wallet` });
+      }
+      try { return await (c.kind === "spot" ? this.takeSpot(c, what) : this.takePerp(peer, c, what)); }
+      finally { c.sending = false; }
+    }
     if (c.kind === "spot") return this.takeSpot(c, what);
+    return this.takePerp(peer, c, what);
+  }
+
+  async takePerp(peer, c, what) {
     const p = c.preset, follow = c.direction === "up" ? "long" : "short", side = what === "agree" ? follow : (follow === "long" ? "short" : "long");
     const sig = { kind: "perp", side: side.toUpperCase(), symbol: c.asset, sizeUsd: p.usd, leverage: p.leverage, agent: "calls",
       manualConfirmation: true, confidence: 1,
