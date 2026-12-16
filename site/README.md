@@ -149,6 +149,7 @@ All product images are real repository assets, converted to WebP with `cwebp -q
 - `public/assets/pad.webp` ← `../docs/pad.jpg` (workbench prototype).
 - `public/assets/desk-trade.webp` ← `../docs/screens/v1/trade-floor-1440.png`.
 - `public/assets/desk-permissions.webp` ← `../docs/screens/v1/permissions-floor-1440.png`.
+- `public/assets/desk-autopilot.webp` ← a 1440×900 crop of the real Autopilot captures in `../docs/screens/autopilot/` (commit 8c3c2f3).
 
 Desk captures contain point-in-time market reads, clearly labeled as historical.
 Manrope is self-hosted from its OFL-licensed Fontsource package. The site uses no
@@ -156,7 +157,7 @@ external font service, invented testimonials, counters, availability or delivery
 claims. The specs distinguish prototype capability from unverified hardware.
 
 Primary integration references:
-[Solana Pay merchant flow](https://docs.solanapay.com/core/transfer-request/merchant-integration),
+[Solana Pay docs](https://solana.com/docs/tools/solana-pay) (docs.solanapay.com no longer resolves, Dec 16),
 [current SDK source](https://github.com/solana-foundation/pay),
 [Upstash REST API](https://upstash.com/docs/redis/features/restapi),
 [Vercel request IP headers](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for).

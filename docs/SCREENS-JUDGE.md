@@ -1,9 +1,12 @@
-# xorrpad screens: judged (round 1, 2026-12-03)
+# xorrpad screens: judged (rounds 1–4, from 2026-12-03)
+
+> SURFACE audit (Dec 16): rounds 1–4 judge the Dec 3–4 captures. The Dec 15–16 firmware screens (Take this trade?
+> with badge, Why row and countdown; the Autopilot notice; the Autopilot page; USB-only boot) are not judged here yet.
 
 Judged by Claude against the approved look: LVGL, XORR black/lavender/white, Inter, ghost mascot, and the Orak-bar
 budget (one hero, at most 3 one-line rows or one chart, one pill row, lots of empty space). The reference screens are
 `grokbot/shots/orak-v3/base/{d07-stock,d09-review,k06-bought,d18-ambient}.png`. The captures are `docs/screens/keys/01..33`
-(2×), taken from the real desk on the funded local fork. The new feature screens (Autopilot, grant, alert hit, perps
+(2×), taken from the real desk on the funded local fork (round 1; the folder has since grown to 01–95). The new feature screens (Autopilot, grant, alert hit, perps
 ticket, prediction ticket) are judged in round 2, once they land.
 
 Rules for every fix: keep the palette, fonts, ghost, header and layout grid (no restyle), never change what a clear-sign
@@ -29,7 +32,7 @@ screen signs or compares, use real data only, and commit one fix per screen.
 | 31 | KILL hold | 5.5 | The hold ring is drawn over "Stopped" and the ghost, crossing the text, and the red frame plus the ring is noisy. | Draw the hold ring around the ghost only (or as fill progress on the "Latch on" pill), never over text. Keep the red screen frame. |
 | 32 | KILL stopped | 8.5 | Good. | Nothing, apart from the detail-page fixes. |
 
-**Average: 6.6.** Seven screens are below 6: the knob sheet, the refusal toast, the MIC sent and detail screens, PORTFOLIO, the detail page and SCAN.
+**Average: 6.3** (17 rows; 5.9 across the 34 frames). Eight screens are below 6: the knob sheet, the refusal toast, the MIC sent and detail screens, PORTFOLIO, the detail page, SCAN and KILL hold. *(Corrected Dec 16 by the SURFACE audit; it said 6.6 and seven screens.)*
 
 ## Fix order (one commit per screen, each with a recapture)
 1. Knob sheet bugs (02–08)

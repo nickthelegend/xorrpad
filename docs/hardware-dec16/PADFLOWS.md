@@ -6,8 +6,10 @@ The link is encrypted v2 over a **real serial PTY with CRC frames** (`tools/pads
 The pad is `FlattenPadSimulator` with the native firmware signer, tilt and flatten drivers from `firmware/build`.
 Nothing external is mocked. The one seam is the MIC row: it checks the PCM where padlink hands it to the voice path.
 
-- Fork: `tools/localfork/start.sh` with RPC on 18899, genesis `698qMo7pLiob3UWn9nVBBV1eiMQiWG1cJ2qisHbY4Bkc`, mainnet snapshot slot 475540315. The fork was stopped after the run.
-- Run: `node --test desk/test/padflows.fork.test.mjs` with the fork env set → **16/16 pass** (76.9 s).
+- Fork: `tools/localfork/start.sh` with RPC on 18899, genesis `DMJiV1kuGorA7qrnDedyr7cHSYzipKYfFmTnfuGiZJKS`, mainnet snapshot slot 475540315. The fork was stopped after the run.
+- Run: `node --test desk/test/padflows.fork.test.mjs` with the fork env set → **16/16 pass** (102.7 s; SURFACE audit re-run, Dec 16 07:59 UTC).
+  The first run (genesis `698qMo7p…`, 76.9 s) also passed 16/16; the signatures below and `padflows-fork.json` are the re-run's.
+  The Result column's timings are from run 2 and vary a little per run.
 - Proof: [`padflows-fork.json`](padflows-fork.json) holds every row below plus the signatures.
 - Fork fills prove the code path. They are **not** mainnet trades.
 
@@ -15,13 +17,13 @@ Nothing external is mocked. The one seam is the MIC row: it checks the PCM where
 
 | Step | Venue | Signature |
 |---|---|---|
-| BUY SOL $2, pad YES held 850 ms | Meteora DLMM | `ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR` |
-| SELL SOL (capped to holdings), pad YES | Meteora DLMM | `4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab` |
-| BUY Bonk $2 (meme key) | Meteora DLMM | `2A1hegsyYdwffVc4fa6fupeHNRr4kmnWNQmo7Yv5V9KULj4HnF1GWQZRoLrZxDY2e9yHEkchsgagKGHXdcLugoaR` |
-| SELL Bonk (all held) | Meteora DLMM | `318KxLU2EBGKC4GuRct8sy64iyaSgMZjD4sn1L24KBGNxxcc539nNdEwFd3o3PSWK9acPE8DeYvddzW3VEdiYJZx` |
-| pm-AMM YES outcome $3 (outcome key) | pm-AMM | `37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB` |
-| Voice-held BUY SOL $30, then bare YES, then held YES | Meteora DLMM | `29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3` |
-| Alert hit (on the CALL page), knob Buy $5, then YES | Meteora DLMM | `4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo` |
+| BUY SOL $2, pad YES held 850 ms | Meteora DLMM | `5Xz9h57wNbaa6xPvX7CS2TtDLhYdrNrV5FFAgGYb6MyHjQ2r2M5qyXqzVTW7nfRrsTRCxHmavurVPB7xSkcKoybA` |
+| SELL SOL (capped to holdings), pad YES | Meteora DLMM | `5Lq7yqeZdVrQEJpSi9USX1pBYSxcLdpVA5CiqeZsnpCW93AMtnmdq6gkzE7PgDjm59KFmEkyU9V9kh5GUqfCVWtH` |
+| BUY Bonk $2 (meme key) | Meteora DLMM | `3DuUdt3s6dx1mQQeUTeWbZ3J35CaAbAULnZyDVmABAoNbYyEjBVrwFoTw63zskNkCcGNRxZseoJ9Be9Ykz4QcDu7` |
+| SELL Bonk (all held) | Meteora DLMM | `27RLseioZ6VeTrhFLxo4WxtRwYE3Tg3oPt2NMUDYToofm9HDD15Fu7q9NYLsa3GAnDmHH2525xWU7ToP1kohw5EK` |
+| pm-AMM YES outcome $3 (outcome key) | pm-AMM | `2yVVeLUuVaZoyQjuxHtERHwUG8cfw9fDKsvAJVe36HPuxafjcFEYXdQGWJzwpuoRGz3KW3ypu5Td5ifMUQ5cNGHK` |
+| Voice-held BUY SOL $30, then bare YES, then held YES | Meteora DLMM | `59ByS1rpsEqagrwUc42XgEoqbeKJ6Hek4uuH3Az2xAt9f6erPyJaK1CWtib7Tchu5boWhwSxRyv7RtwvXUjewQmQ` |
+| Alert hit (on the Alert hit page), knob Buy $5, then YES | Meteora DLMM | `2Gfpjd2HVtxaC2t1Z87v4sUWyZFFmj2N9NS4z3XyYcfVNxaaumGKEbBbUtkbTy5KpZa9waLiVWzDpfXjPEf44xxo` |
 
 ## Key / screen → expected → result → test
 
@@ -35,35 +37,35 @@ Tests: `fork` = `desk/test/padflows.fork.test.mjs`; `repair` = `desk/test/padlin
 | BUY | home | decision screen: BUY at the knob's size | `signal` BUY SOL $3 via meteora; headline "Buy SOL $3 · check" | fork |
 | NO | decision | refuse it and go back home | `signal_state refused`; "You declined buy SOL" | fork |
 | YES | home, nothing pending | "Nothing waiting" | `result ok:false "nothing pending"`, headline "Nothing waiting" **(was: no answer at all)** | repair + fork |
-| YES held 850 ms | decision | fills on the fork; receipt on the pad | receipt `ts9Z5X…`, cluster `localfork` | fork |
+| YES held 850 ms | decision | fills on the fork; receipt on the pad | receipt `5Xz9h5…`, cluster `localfork` | fork |
 | PORTFOLIO | home | portfolio card from the signing wallet | "Balances, no USD feed"; card has the session wallet's real fork rows (`valuation`: fork balances have no USD value) | fork |
 | (positions page) | positions | the SOL just bought | pulse `positions 1`, SOL qty 0.02850888 | fork |
-| SELL, then YES | home → decision | sells no more than is held; fills | SELL $2 → `4sD5AS…` | fork |
-| Bonk key → BUY → YES → SELL → YES | home | meme in hand; both legs fill | `2A1heg…` / `318KxL…`; one knob detent back is SOL | fork |
-| outcome key `pmamm:<market>:yes` → YES | home | pm-AMM YES shares fill | `37zCpb…` | fork |
+| SELL, then YES | home → decision | sells no more than is held; fills | SELL $2 → `5Lq7yq…` | fork |
+| Bonk key → BUY → YES → SELL → YES | home | meme in hand; both legs fill | `3DuUdt…` / `27RLse…`; one knob detent back is SOL | fork |
+| outcome key `pmamm:<market>:yes` → YES | home | pm-AMM YES shares fill | `2yVVeL…` | fork |
 | knob + SELL (desk:prediction) | home | XORR Markets page | "Markets unavailable" + Setup detail (no fork keeper published) **(detail was "Publish the fork keeper identity"; now `Setup required: XORR_FORK_KEEPER_PUBLIC_KEY …`)** | fork |
 | knob + BUY (desk:perp) | home | perp ticket, or exactly what it needs | "Quote unavailable · Jupiter Perps requires mainnet-beta RPC" (refused on the fork, as designed) | fork |
 | MOMENTUM / GRID / DCA / RISK / YIELD / REBALANCE tap | home | evaluates the market in hand | "SOL -1.1% · no trigger" / "No entry to ladder from" / "Buy SOL $2 · check" (DCA raised it; NO refused it) / "No position past its stop" / "Idle USDC under buffer" / "No positions to rebalance" | fork: agents |
 | MOMENTUM hold 0.7 s | home | bot on | "Momentum bot on" | fork: kill |
 | SCAN (white key) | home | SCAN card; the top setup waits on ✓ | 40.3 s; "No setup in 3 markets" (15 of 18 have no fork quote); card names BTC under its 200-day mean | fork: scan |
 | NO | voice-confirm page | drops the held trade; nothing sent | "Confirm buy $30 SOL?" → "Cancelled" | fork + repair |
-| YES, then YES held | voice-confirm page → decision | runs the held call, and its ticket fills | "Confirmed" → signal $30 → `29wnpp…` **(was: YES only closed the page; see firmware 2)** | fork + repair |
-| (alert arrives) | CALL page | Alert hit page with the real threshold | "SOL above $1", canBuy | fork |
-| knob click Buy $5 → YES | Alert hit | proposes $5 of the alerted asset; fills | `4TDXCc…` | fork |
+| YES, then YES held | voice-confirm page → decision | runs the held call, and its ticket fills | "Confirmed" → signal $30 → `59ByS1…` **(was: YES only closed the page; see firmware 2)** | fork + repair |
+| (alert arrives) | Alert hit page (desk page `call`) | Alert hit page with the real threshold | "SOL above $1", canBuy | fork |
+| knob click Buy $5 → YES | Alert hit | proposes $5 of the alerted asset; fills | `2Gfpjd…` | fork |
 | (desk BUY arrives) | portfolio card | the decision reaches the pad over the card | signal BUY SOL $2 | fork |
 | MIC hold, speak, release | home | Opus frames → 16 kHz PCM at the voice path | 61 Opus packets → 39,040 PCM bytes (1.22 s, a `say` take rendered to a file, never played aloud); `finish()` called | fork: mic |
 | MIC, then keys and pings while the agent answers (10 s stub turn) | home | the pad stays live during a long answer | the ping status and key answers arrive in < 1.5 s throughout the turn; a second MIC gets "Desk busy, try again"; the answer lands after 10 s; a late answer after a re-pair is dropped **(was: the turn ran inside the pad's frame chain and blocked its keys and its Wi-Fi poll; VOICE's 95 s backtest turn dropped the session)** | repair |
 | MIC, no Deepgram key on the desk | home | fails loudly and says why | "Microphone unavailable" · voiceOff "Deepgram key missing" | fork: mic |
-| (pad reboots) | decision | re-pairs on the same USB link in under 2 s; the decision comes back | re-paired in 10 ms (repair: 109–180 ms over PTY); the same signal re-sent | repair + fork |
+| (pad reboots) | decision | re-pairs on the same USB link in under 2 s; the decision comes back | re-paired in 10 ms (repair: 109–180 ms over PTY); the same signal re-sent. **Only with the same pairing code:** the bench build's fixed `XORR_BENCH_PAIR_CODE`. The normal build draws a new code every boot (`secure.h`), so the pad stays unpaired until that code is entered on the Link page; then it pairs in one round trip (`surface-pairing.test.mjs`). A desk restart also forgets pairings (codes are kept in memory only) | repair + fork + surface-pairing |
 | YES held | decision, tilt cooldown | refused on the pad **and** by the desk, with the reason | pad refuses locally; desk `ok:false "Tilt guard: Trades per hour — 59:57 left on the pad"`, headline "Tilt guard: cooling down"; signal_state refused **(was: desk said ok:true)** | fork + repair |
 | KILL hold 2 s | any | disarm, stop bots, latch; FLATTEN ALL plan | armed false, bots 0, status killed; "STOPPED: SCHEDULER, AUTOPILOT, 1 BOT, 0 RULES, 0 HIRES"; flatten plan building | fork: kill |
-| any key | killed | "Killed: re-arm first" on the key pressed | `result` now carries the key's id and headline over v2 **(was: no id and no headline)** | repair |
+| any key | killed | the pad shows "Killed · Trading latched off · Rearm from the desk" (`ui.h drawKilled`) and sends no trade key; a key that still reaches the desk (simulator, older firmware) gets "Killed: re-arm first" | `result` now carries the key's id and headline over v2 **(was: no id and no headline)** | repair |
 | YES held after desk re-arm | killed | latch off, armed | armed true | fork: kill |
 | KILL with a voice-held trade waiting | voice confirm page | KILL drops it; YES after re-arm finds nothing | `pending()` null after KILL; the held call never ran **(was: it lived on for up to 60 s)** | `padflows-kill.test.mjs` |
 | (decision arrives) | "Take this trade?" | source badge + Why row | `signal` carries `source` ("Momentum", "Autopilot", "You" for BUY/SELL pressed on the pad, or SIGNALS' display name such as "Bot dca-sol") and `reason` (the strategy's line); `why` (the gate) is kept for older firmware | repair + `pad-headline.test.mjs` |
-| (automatic trade fills) | any | "Autopilot bought $5 SOL" notice | `padlink.autoTrade(info)` sends `{type:"auto_trade", signalId, state, side, symbol, sizeUsd, venue, source, reason}` to every verified pad. It accepts a signals entry or the plain fields, and a record missing side, symbol or size is refused | repair |
+| (automatic trade fills) | any | AUTOPILOT notice for 6 s, never over a decision: "Bought SOL · $5.00" with "source · venue" under it (not sent: "Not sent: Buy SOL · $5.00" and the reason); the desktop mirror draws the same notice since Dec 16 (`pad-mirror.test.mjs`) | `padlink.autoTrade(info)` sends `{type:"auto_trade", signalId, state, side, symbol, sizeUsd, venue, source, reason}` to every verified pad. It accepts a signals entry or the plain fields, and a record missing side, symbol or size is refused | repair |
 | (agent call raised) | "Take this trade?" | the agent named, its reason on one line | `agentCall()` signal carries `source` "Momentum call" (badge-sized, ≤ 15 chars) and `reason` "+3.1% over 24h"; the old internal `agent-call` id never showed | pad-agent-call |
-| PORTFOLIO (Autopilot page), no grant open | autopilot | the session Autopilot's real state | `mode:"session"`: On duty / Off / Setup required, last fill ("Bought SOL $5"), today's spend against its daily cap ($5 of $25), its limits; the module's preflight lines word for word **(was: "Asleep: no grant")** | pad-hardware |
+| PORTFOLIO (Autopilot page), no grant open | autopilot | the session Autopilot's real state | `mode:"session"`: On duty / Off / Setup required, last fill ("Bought SOL $5"), today's spend against its daily cap ($5 of $25), its limits; the preflight as the headline plus two lines under the meter (`ui.h` Autopilot page; it has no Detail button, so longer preflight text is cut to fit) **(was: "Asleep: no grant")** | pad-hardware |
 | AUTOPILOT key / page resume and pause, no grant open | autopilot | toggles the session Autopilot through its own `start()`/`stop()` | refused start answers `ok:false` with `start()`'s message unchanged ("Setup required: wallet mode \"session\" …; Setup required: ANTHROPIC_API_KEY …"); set up: "Autopilot on" / "Autopilot off"; KILL stops it | pad-hardware |
 
 ## What was broken (evidence: `films/xorrpad-dec15/hw/desk-debug.log`, Dec 15)

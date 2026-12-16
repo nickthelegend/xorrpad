@@ -41,7 +41,8 @@
             >Get on the list <span aria-hidden="true">↗</span></a
           >
           <p class="small release-note">
-            Working toward v1. Prototype shown. Manufacturing comes next.
+            v1 is open source (MIT). Hand-wired prototype shown. Manufacturing
+            comes next.
           </p>
         </div>
         <figure class="prototype">
@@ -218,13 +219,16 @@
               itself, with no confirmations.
             </p>
             <p>
-              The caps live on Solana, not in the app. A trade outside the grant
-              is refused by the chain, and only you can take the money back out.
+              The caps live in a Solana program, not in the app. A trade outside
+              the grant is refused by the chain, and only you can take the money
+              back out. Today the grant program runs on a local mainnet fork; it
+              is not deployed on mainnet yet. The session Autopilot runs without
+              a grant.
             </p>
             <a
               class="text-link"
               href="https://github.com/nickthelegend/xorrpad#autopilot-sign-one-grant-on-the-pad-then-the-agent-trades-by-itself"
-              >See every refusal on chain <span aria-hidden="true">↗</span></a
+              >See every refusal on a local mainnet fork <span aria-hidden="true">↗</span></a
             >
           </div>
           <figure>
@@ -249,7 +253,7 @@
             </div>
             <div>
               <dt>Under your fingers</dt>
-              <dd>14 keys + rotary knob</dd>
+              <dd>14 keys · optional knob (not on this prototype)</dd>
             </div>
             <div>
               <dt>In view</dt>
@@ -265,7 +269,7 @@
             </div>
             <div>
               <dt>Companion</dt>
-              <dd>XOR desktop + XOR phone app integration</dd>
+              <dd>XOR desktop (Electron) · phone app: integration contract only</dd>
             </div>
           </dl>
           <p class="small">
@@ -332,9 +336,9 @@
             the free waitlist.
           </p>
           <p id="preorder-terms" class="small">
-            Refund policy: pending. Nick must publish the reservation and refund
-            terms at PREORDER_TERMS_URL before any payment is enabled. No
-            shipping date is promised.
+            Refund policy: not published yet. Payments stay disabled until the
+            reservation and refund terms are published. No shipping date is
+            promised.
           </p>
           <label id="terms-consent" class="consent" hidden
             ><input id="accept-terms" type="checkbox" /> I have read and accept
@@ -379,10 +383,12 @@
           <details>
             <summary>Does the pad hold my wallet keys?</summary>
             <p>
-              The pad sends intent to the desk. The default signing path is your
-              phone wallet. The optional session wallet is held by Electron
-              safeStorage on the desktop and must be explicitly created and
-              funded. Never share a seed phrase through this site.
+              Yes, its own. The pad keeps a policy-limited session key and a
+              venue key in its flash and signs on its own screen after you hold
+              YES. Your main wallet stays in your phone wallet, which signs
+              everything else. The desk's optional session wallet is held by
+              Electron safeStorage and must be explicitly created and funded.
+              Never share a seed phrase through this site.
             </p>
           </details>
           <details>
@@ -404,8 +410,8 @@
           <details>
             <summary>What are the reservation and refund terms?</summary>
             <p id="faq-terms">
-              They are not published yet. Nick must write and publish them at
-              PREORDER_TERMS_URL. Payments stay disabled until the terms, price
+              They are not published yet. Payments stay disabled until the
+              reservation and refund terms, price
               and merchant are configured. Read the published terms before
               reserving.
             </p>

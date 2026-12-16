@@ -1,44 +1,44 @@
 {
   "cluster": "localfork",
   "rpc": "http://127.0.0.1:18899",
-  "genesis": "698qMo7pLiob3UWn9nVBBV1eiMQiWG1cJ2qisHbY4Bkc",
-  "at": "2026-12-15T21:15:00.348Z",
+  "genesis": "DMJiV1kuGorA7qrnDedyr7cHSYzipKYfFmTnfuGiZJKS",
+  "at": "2026-12-16T07:59:34.960Z",
   "transport": "encrypted v2 over a serial PTY (CRC frames), FlattenPadSimulator with native signer/tilt/flatten drivers",
   "desk": "in-process createServer on 127.0.0.1:8712, session-wallet mode, throwaway fork wallet",
   "signatures": [
     {
       "step": "BUY SOL $2 (pad YES)",
-      "signature": "ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR",
+      "signature": "5Xz9h57wNbaa6xPvX7CS2TtDLhYdrNrV5FFAgGYb6MyHjQ2r2M5qyXqzVTW7nfRrsTRCxHmavurVPB7xSkcKoybA",
       "venue": "meteora"
     },
     {
       "step": "SELL SOL (pad YES)",
-      "signature": "4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab",
+      "signature": "5Lq7yqeZdVrQEJpSi9USX1pBYSxcLdpVA5CiqeZsnpCW93AMtnmdq6gkzE7PgDjm59KFmEkyU9V9kh5GUqfCVWtH",
       "venue": "meteora"
     },
     {
       "step": "BUY Bonk $2",
-      "signature": "2A1hegsyYdwffVc4fa6fupeHNRr4kmnWNQmo7Yv5V9KULj4HnF1GWQZRoLrZxDY2e9yHEkchsgagKGHXdcLugoaR",
+      "signature": "3DuUdt3s6dx1mQQeUTeWbZ3J35CaAbAULnZyDVmABAoNbYyEjBVrwFoTw63zskNkCcGNRxZseoJ9Be9Ykz4QcDu7",
       "venue": "meteora"
     },
     {
       "step": "SELL Bonk (all held)",
-      "signature": "318KxLU2EBGKC4GuRct8sy64iyaSgMZjD4sn1L24KBGNxxcc539nNdEwFd3o3PSWK9acPE8DeYvddzW3VEdiYJZx",
+      "signature": "27RLseioZ6VeTrhFLxo4WxtRwYE3Tg3oPt2NMUDYToofm9HDD15Fu7q9NYLsa3GAnDmHH2525xWU7ToP1kohw5EK",
       "venue": "meteora"
     },
     {
       "step": "pm-AMM YES outcome $3",
-      "signature": "37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB",
+      "signature": "2yVVeLUuVaZoyQjuxHtERHwUG8cfw9fDKsvAJVe36HPuxafjcFEYXdQGWJzwpuoRGz3KW3ypu5Td5ifMUQ5cNGHK",
       "venue": "pmamm"
     },
     {
       "step": "voice-held BUY SOL $30, confirmed with YES",
-      "signature": "29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3",
+      "signature": "59ByS1rpsEqagrwUc42XgEoqbeKJ6Hek4uuH3Az2xAt9f6erPyJaK1CWtib7Tchu5boWhwSxRyv7RtwvXUjewQmQ",
       "venue": "meteora"
     },
     {
       "step": "Alert hit → Buy $5 SOL",
-      "signature": "4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo",
+      "signature": "2Gfpjd2HVtxaC2t1Z87v4sUWyZFFmj2N9NS4z3XyYcfVNxaaumGKEbBbUtkbTy5KpZa9waLiVWzDpfXjPEf44xxo",
       "venue": "meteora"
     }
   ],
@@ -47,7 +47,7 @@
       "key": "(idle)",
       "screen": "home",
       "expected": "desk ping + status every 5 s on USB",
-      "result": "2 pings, 4 status in 11.5 s, longest gap 4480 ms",
+      "result": "3 pings, 5 status in 11.5 s, longest gap 4830 ms",
       "test": "padflows.fork: link"
     },
     {
@@ -82,15 +82,15 @@
       "key": "YES (held 850 ms)",
       "screen": "decision",
       "expected": "fills on the fork, receipt on the pad",
-      "result": "receipt ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR (localfork, meteora)",
+      "result": "receipt 5Xz9h57wNbaa6xPvX7CS2TtDLhYdrNrV5FFAgGYb6MyHjQ2r2M5qyXqzVTW7nfRrsTRCxHmavurVPB7xSkcKoybA (localfork, meteora)",
       "test": "padflows.fork: buy/yes",
-      "signature": "ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR"
+      "signature": "5Xz9h57wNbaa6xPvX7CS2TtDLhYdrNrV5FFAgGYb6MyHjQ2r2M5qyXqzVTW7nfRrsTRCxHmavurVPB7xSkcKoybA"
     },
     {
       "key": "PORTFOLIO",
       "screen": "home",
       "expected": "portfolio card from the signing wallet",
-      "result": "headline \"Balances, no USD feed\"; card {\"type\":\"portfolio\",\"address\":\"3rVLCnXDen3KccNoZzAL3EMnspizX2ouHasTqTUgspKi\",\"source\":\"desk\",\"cluster\":\"localfork\",\"totalUsd\":null,\"partial\":true,\"valuation\":\"Local fork balances have no USD market value\",\"rows\":[{\"mint\"; fork SOL 2.028504",
+      "result": "headline \"Balances, no USD feed\"; card {\"type\":\"portfolio\",\"address\":\"2uer8M2aEpwMgvA9UFDNJzpKqmqCnSR55RoEeR8ADpzj\",\"source\":\"desk\",\"cluster\":\"localfork\",\"totalUsd\":null,\"partial\":true,\"valuation\":\"Local fork balances have no USD market value\",\"rows\":[{\"mint\"; fork SOL 2.028504",
       "test": "padflows.fork: portfolio"
     },
     {
@@ -104,30 +104,30 @@
       "key": "SELL → YES",
       "screen": "home → decision",
       "expected": "sell never more than held; fills",
-      "result": "SELL $2 → receipt 4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab",
+      "result": "SELL $2 → receipt 5Lq7yqeZdVrQEJpSi9USX1pBYSxcLdpVA5CiqeZsnpCW93AMtnmdq6gkzE7PgDjm59KFmEkyU9V9kh5GUqfCVWtH",
       "test": "padflows.fork: sell/yes",
-      "signature": "4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab"
+      "signature": "5Lq7yqeZdVrQEJpSi9USX1pBYSxcLdpVA5CiqeZsnpCW93AMtnmdq6gkzE7PgDjm59KFmEkyU9V9kh5GUqfCVWtH"
     },
     {
       "key": "Bonk key → BUY → YES → SELL → YES",
       "screen": "home",
       "expected": "meme in hand, both legs fill",
-      "result": "buy 2A1hegsyYdwffVc4fa6fupeHNRr4kmnWNQmo7Yv5V9KULj4HnF1GWQZRoLrZxDY2e9yHEkchsgagKGHXdcLugoaR · sell 318KxLU2EBGKC4GuRct8sy64iyaSgMZjD4sn1L24KBGNxxcc539nNdEwFd3o3PSWK9acPE8DeYvddzW3VEdiYJZx (meteora)",
+      "result": "buy 3DuUdt3s6dx1mQQeUTeWbZ3J35CaAbAULnZyDVmABAoNbYyEjBVrwFoTw63zskNkCcGNRxZseoJ9Be9Ykz4QcDu7 · sell 27RLseioZ6VeTrhFLxo4WxtRwYE3Tg3oPt2NMUDYToofm9HDD15Fu7q9NYLsa3GAnDmHH2525xWU7ToP1kohw5EK (meteora)",
       "test": "padflows.fork: memes"
     },
     {
       "key": "outcome key → YES",
       "screen": "home",
       "expected": "pm-AMM YES shares fill",
-      "result": "receipt 37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB",
+      "result": "receipt 2yVVeLUuVaZoyQjuxHtERHwUG8cfw9fDKsvAJVe36HPuxafjcFEYXdQGWJzwpuoRGz3KW3ypu5Td5ifMUQ5cNGHK",
       "test": "padflows.fork: predict",
-      "signature": "37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB"
+      "signature": "2yVVeLUuVaZoyQjuxHtERHwUG8cfw9fDKsvAJVe36HPuxafjcFEYXdQGWJzwpuoRGz3KW3ypu5Td5ifMUQ5cNGHK"
     },
     {
       "key": "knob + SELL",
       "screen": "home",
       "expected": "prediction page (XORR Markets on the fork)",
-      "result": "hardware market_tools: Markets unavailable Publish the fork keeper identity",
+      "result": "hardware market_tools: Markets unavailable Setup required: XORR_FORK_KEEPER_PUBLIC_KEY (or the fork's xorr-keeper/.creator-devnet.json)",
       "test": "padflows.fork: predict"
     },
     {
@@ -141,7 +141,7 @@
       "key": "MOMENTUM",
       "screen": "home",
       "expected": "evaluates the market in hand; answer headline",
-      "result": "\"SOL -1.1% · no trigger\"",
+      "result": "\"SOL +0.9% · no trigger\"",
       "test": "padflows.fork: agents"
     },
     {
@@ -183,7 +183,7 @@
       "key": "SCAN",
       "screen": "home",
       "expected": "SCAN card; top setup waits on ✓",
-      "result": "40262 ms; headline \"No setup in 3 markets\"; card \"no setup on 3 of 18 markets — BTC $45,311 is below its 200-day mean $69,622 — dip buying is switched off\"",
+      "result": "40368 ms; headline \"No setup in 2 markets\"; card \"no setup on 2 of 18 markets — BTC $44,596 is below its 200-day mean $69,476 — dip buying is switched off\"",
       "test": "padflows.fork: scan"
     },
     {
@@ -197,9 +197,9 @@
       "key": "YES → YES (held)",
       "screen": "voice confirm page → decision",
       "expected": "runs the held call; its ticket fills",
-      "result": "\"Confirmed\" → signal $30 → receipt 29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3",
+      "result": "\"On the pad\" → signal $30 → receipt 59ByS1rpsEqagrwUc42XgEoqbeKJ6Hek4uuH3Az2xAt9f6erPyJaK1CWtib7Tchu5boWhwSxRyv7RtwvXUjewQmQ",
       "test": "padflows.fork: voice confirm",
-      "signature": "29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3"
+      "signature": "59ByS1rpsEqagrwUc42XgEoqbeKJ6Hek4uuH3Az2xAt9f6erPyJaK1CWtib7Tchu5boWhwSxRyv7RtwvXUjewQmQ"
     },
     {
       "key": "(alert arrives)",
@@ -212,9 +212,9 @@
       "key": "knob click Buy $5 → YES",
       "screen": "Alert hit",
       "expected": "proposes $5 of the alerted asset; fills",
-      "result": "signal $5 SOL → 4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo",
+      "result": "signal $5 SOL → 2Gfpjd2HVtxaC2t1Z87v4sUWyZFFmj2N9NS4z3XyYcfVNxaaumGKEbBbUtkbTy5KpZa9waLiVWzDpfXjPEf44xxo",
       "test": "padflows.fork: another screen",
-      "signature": "4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo"
+      "signature": "2Gfpjd2HVtxaC2t1Z87v4sUWyZFFmj2N9NS4z3XyYcfVNxaaumGKEbBbUtkbTy5KpZa9waLiVWzDpfXjPEf44xxo"
     },
     {
       "key": "(desk BUY)",
@@ -241,21 +241,21 @@
       "key": "(pad reboots)",
       "screen": "decision",
       "expected": "re-paired on the same USB link < 2 s; the decision is shown again",
-      "result": "re-paired in 10 ms; signal a80951cc re-sent",
+      "result": "re-paired in 36 ms; signal 50975e2d re-sent",
       "test": "padlink-repair + padflows.fork: reboot"
     },
     {
       "key": "YES",
       "screen": "decision (tilt cooldown)",
       "expected": "refused on the pad and by the desk, with the reason",
-      "result": "pad: refused locally; desk: ok:false \"Tilt guard: Trades per hour — 59:57 left on the pad\" → \"Tilt guard: cooling down\"; signal_state refused (signals.tilt_guard)",
+      "result": "pad: refused locally; desk: ok:false \"Tilt guard: Trades per hour — 59:51 left on the pad\" → \"Tilt guard: cooling down\"; signal_state refused (signals.tilt_guard)",
       "test": "padlink-repair + padflows.fork: tilt"
     },
     {
       "key": "(gate)",
       "screen": "cooldown",
       "expected": "desk reads the pad's state",
-      "result": "Tilt guard: Trades per hour — 59:58 left on the pad",
+      "result": "Tilt guard: Trades per hour — 59:51 left on the pad",
       "test": "padflows.fork: tilt"
     },
     {

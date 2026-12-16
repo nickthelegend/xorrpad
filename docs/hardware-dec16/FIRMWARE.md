@@ -206,6 +206,19 @@ base flags `-DCONFIG_BT_NIMBLE_SM_SC_ONLY=1 -mtext-section-literals`. App partit
 All four compile with no errors. Only the USB image contains the "USB link only" boot path (checked in the `.bin`).
 The compile script is `$S/fw-dec16/build-all.sh`, and it never uploads.
 
+**SURFACE audit re-build (Dec 16, after the clear-sign fix in `logic/solana.h`; compile only, same FQBN and flags).**
+Jupiter `route` / `route_v2` with the optional `destination_token_account` set (IDL slot 4 / slot 7) now decode as
+unknown (blind consent only) instead of showing the user's own account as the destination; an SPL `Approve` is unknown
+too ("delegate can move these tokens later"). These images supersede `build-dec16-usb` and `build-dec16-normal`:
+
+| Build | Output | Image (`.bin`) | Sketch | Static RAM | sha256 (first 16) |
+|---|---|---|---|---|---|
+| **USB only (flash this one)** | `$H/build-dec16-surface-usb` | 2,394,912 B | 2,394,762 B (76 %) | 63,124 B | `9495e08f24421ee3` |
+| Wi-Fi / BLE (normal, no bench header) | `$H/build-dec16-surface-wifi` | 2,559,472 B | 2,559,318 B (81 %) | 71,196 B | `37d285dcaf34778d` |
+
+Before the fix, the audit's own compile of the then-current tree was byte-identical to `build-dec16-usb` and
+`build-dec16-normal`. To flash the fixed image, use `--input-dir "$H/build-dec16-surface-usb"` in the command below.
+
 ## Tests
 
 | Suite | Result |
@@ -216,6 +229,8 @@ The compile script is `$S/fw-dec16/build-all.sh`, and it never uploads.
 | `desk/test/pad-mirror.test.mjs` (native `ui.h` vs the rebuilt `firmware-screen.wasm`) | 17 / 17 passed |
 | `desk/test/portfolio-screen.test.mjs`, `desk/test/model3d.test.mjs` (same parity) | 8 / 8 passed |
 | `tools/uipreview` render of every scene, all looked at | 24 frames; new 21–25 plus 04 and 07 in `screens/` |
+| SURFACE re-run, `firmware/test/run.sh` (with the clear-sign fix and its 3 new cases in `solana.cpp`) | 365 cases, 7,068 assertions, 0 failed; mirror-view 48 checks passed. The 3 new cases fail on the committed decoder (3 / 3) |
+| SURFACE re-run, `desk/test/pad-mirror.test.mjs` (the mirror now draws the Autopilot notice from the sent `auto_trade` record) | 19 / 19 passed |
 
 The firmware changes send no transactions, so there are no fork signatures from this work.
 
@@ -259,5 +274,12 @@ Bluetooth stay off on this build.
   `signalMs` (the decision's full window) so the desk's mirror draws the badge, the Why row and the countdown meter as
   the pad does. `tools/uipreview/firmware-screen.cpp` already accepts these fields and `noticeTitle`, `noticeDetail`,
   `noticeUp`, `noticeFailed` and `noticeUntil`. Without them the mirror shows the older three rows.
+  **Done (Dec 16):** `screen.mjs` passes the source, Why and countdown fields, and since the SURFACE audit also the
+  Autopilot notice (`autoNotice`, a port of `desk-answer.h`, from the `auto_trade` record padlink now keeps for the
+  mirror; it expires 6 s after the record, as on the pad).
+- **Pairing codes:** the normal build draws a new six-digit code every boot (`secure.h`, `esp_random() % 1000000`);
+  only a bench build with `XORR_BENCH_PAIR_CODE` keeps one. The desk keeps pairings in memory only. So after a pad
+  reboot (normal build) or any desk restart, the code on the pad's screen has to be entered on the Link page once;
+  then it pairs in one round trip (`desk/test/surface-pairing.test.mjs`, 8 / 8).
 - **Orchestrator** (`README.md`): the limit "physical YES only reaches the desk while a trade decision is on screen" no
   longer holds.
