@@ -468,6 +468,7 @@ bool sendLinkedKey(const String &action) {
 }
 
 // ── recording ────────────────────────────────────────────────────────────────
+void stopAndSend();
 void startRecording(uint32_t autoStopMs = 0) {
   if (!recBuf || recording || killSwitch.killed ||
       (!padlink.ready() && !padlink.legacy))
@@ -487,6 +488,7 @@ void startRecording(uint32_t autoStopMs = 0) {
   recLen = 0;
   recording = true;
   pad.listening = true;
+  if(!audio.micStart()) telnet.logf("  mic task unavailable: direct reads\n");
   screenHoldUntil=0;screenDirty=true;
   recAutoStopAt = autoStopMs ? millis() + autoStopMs : 0;
   ledFromState();
@@ -495,9 +497,38 @@ void startRecording(uint32_t autoStopMs = 0) {
   telnet.logf("  ● recording…\n");
 }
 
+// Everything the capture task has buffered goes to the desk: at most `blocks` blocks of 16 ms per call, so a long
+// stall never floods the 32-message send queue (the rest waits in the ring for the next pass).
+void pumpMic(int blocks) {
+  for (int k = 0; k < blocks && recording && recBuf; ++k) {
+    int16_t block[256];
+    size_t n = audio.readMic(block, 256);
+    if(recStreaming && (!padlink.ready() || padlink.active()!=recTransport || padlink.connectionEpoch()!=recEpoch)) {
+      recording=pad.listening=false;audio.micStop();pad.lastKeyHeadline="";pad.lastKeyLabel="Voice link lost";
+      pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);screenDirty=true;playback.reset();return;
+    }
+    if (!n) return;
+    int level=voiceGate.process(block,n);
+    for(int i=0;i<31;++i) pad.waveform[i]=pad.waveform[i+1];
+    pad.waveform[31]=level;
+    if(recStreaming && !padlink.voice(block,n,false)) {
+      recording=pad.listening=false;audio.micStop();pad.lastKeyHeadline="";pad.lastKeyLabel="Voice congested: retry";
+      pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);screenDirty=true;audio.chime(xorr::Chime::Error);return;
+    }
+    for (size_t i = 0; i < n && recLen < REC_CAP; i++) recBuf[recLen++] = block[i];
+    if (recLen >= REC_CAP) { telnet.logf("  (max length)\n"); stopAndSend(); return; }
+  }
+}
+
 void stopAndSend() {
   if (!recording)
     return;
+  // Released: send what is still buffered (the last words) before closing the stream.
+  static bool draining = false;
+  if (!draining) { draining = true; pumpMic(24); draining = false; if (!recording) return; }
+  audio.micStop();
+  telnet.logf("  mic: %.2fs captured, %.2fs dropped, %.2fs sent\n", audio.micCaptured / 16000.0f,
+              audio.micDropped / 16000.0f, recLen / 16000.0f);
   recording = false;
   pad.listening = false;screenDirty=true;
   ledFromState();
@@ -1348,21 +1379,7 @@ void loop() {
   }
 
   if (recording && recBuf) {
-    int16_t block[256];
-    size_t n = audio.readMic(block, 256);
-    if(recStreaming && (!padlink.ready() || padlink.active()!=recTransport || padlink.connectionEpoch()!=recEpoch)) {
-      recording=pad.listening=false;pad.lastKeyHeadline="";pad.lastKeyLabel="Voice link lost";
-      pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);screenDirty=true;playback.reset();return;
-    }
-    int level=voiceGate.process(block,n);
-    for(int i=0;i<31;++i) pad.waveform[i]=pad.waveform[i+1];
-    pad.waveform[31]=level;
-    if(recStreaming && n && !padlink.voice(block,n,false)) {
-      recording=pad.listening=false;pad.lastKeyHeadline="";pad.lastKeyLabel="Voice congested: retry";
-      pad.labelAt=millis();pad.lastKeyHeadline="";pad.labelUntil=millis()+ui::answerHoldMs(pad,4000);screenDirty=true;audio.chime(xorr::Chime::Error);return;
-    }
-    for (size_t i = 0; i < n && recLen < REC_CAP; i++) recBuf[recLen++] = block[i];
-    if (recLen >= REC_CAP) { telnet.logf("  (max length)\n"); stopAndSend(); }
-    else if (recAutoStopAt && millis() >= recAutoStopAt) stopAndSend();
-  }
+    pumpMic(16);
+    if (recording && recAutoStopAt && millis() >= recAutoStopAt) stopAndSend();
+  } else if (audio.micOn) audio.micStop();   // any other way a recording ended
 }

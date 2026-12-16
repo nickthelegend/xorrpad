@@ -118,3 +118,18 @@ test("telemetry reaches paired desk with reset, brownout, sensor and link fields
   pad.write(JSON.stringify({...frame,v:1,uptime:99})+"\n");await delay(30);
   assert.equal(peer.telemetry,before);
 }));
+test("batched Opus frames (up to 12 a message) decode in order; a new recording replaces a dead one",async()=>lab(async({link,peer})=>{
+  const enc=new OpusScript(16000,1,OpusScript.Application.VOIP),packets=[];
+  try {
+    for(let k=0;k<10;++k){const pcm=Buffer.alloc(640);for(let i=0;i<320;++i)pcm.writeInt16LE(Math.round(8000*Math.sin((k*320+i)*.05)),i*2);packets.push(Buffer.from(enc.encode(pcm,320)).toString("base64"));}
+  } finally {enc.delete();}
+  const got=[];link.voiceInput=async()=>({write:pcm=>got.push(pcm),abort(){},finish:async()=>{}});
+  const id=()=>"voice:"+Math.random().toString(36).slice(2),base={type:"voice",sampleRate:16000,codec:"opus"};
+  // A recording whose end frame never came must not block the next one.
+  await link.receive(peer,{...base,id:id(),stream:"dead",seq:0,end:false,frames:packets.slice(0,2)});
+  await link.receive(peer,{...base,id:id(),stream:"live",seq:0,end:false,frames:packets});
+  await link.receive(peer,{...base,id:id(),stream:"live",seq:1,end:true,data:""});
+  assert.equal(got[0].length,640*2);assert.equal(got[1].length,640*10);
+  await assert.rejects(link.receive(peer,{...base,id:id(),stream:"x",seq:0,end:false,frames:Array(13).fill(packets[0])}));
+  await assert.rejects(link.receive(peer,{...base,id:id(),stream:"y",seq:0,end:false,frames:[""]}));
+}));

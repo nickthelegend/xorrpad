@@ -5,6 +5,9 @@
 #include <time.h>
 #include <functional>
 #include "logic/voice.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <freertos/stream_buffer.h>
 
 // Two independent I2S peripherals: INMP441 mic (RX) and MAX98357A amp (TX).
 // Record and playback are sequential in hold-to-talk, so they never fight.
@@ -48,8 +51,40 @@ public:
     speakerUp=okS;return okS && okM;
   }
 
-  // Read one block of mic samples. Returns the sample count.
+  // While recording, the mic is read by its own task on core 0 into a 1 s ring: the main loop's screen draw and Opus
+  // encoding take longer than the I2S DMA holds (6 x 240 frames = 90 ms), and reading one 16 ms block per loop pass
+  // kept about 15% of the speech (Dec 16: 3.0 s held, 0.42 s reached the desk, "I didn't catch that").
+  StreamBufferHandle_t micRing=nullptr;
+  TaskHandle_t micTask=nullptr;
+  volatile bool micOn=false;
+  volatile uint32_t micCaptured=0,micDropped=0;
+  static void micLoop(void *arg) {
+    Audio *a=static_cast<Audio*>(arg);
+    int16_t block[256];
+    for(;;) {
+      if(!a->micOn){vTaskDelay(pdMS_TO_TICKS(4));continue;}
+      size_t b=a->mic.readBytes((char*)block,sizeof block);
+      if(!b || !a->micOn) continue;
+      size_t put=xStreamBufferSend(a->micRing,block,b,0);
+      a->micCaptured+=b/2;
+      if(put<b) a->micDropped+=(b-put)/2;
+    }
+  }
+  // Start capture for one recording; false (no memory or task) leaves the direct read below in charge.
+  bool micStart() {
+    micOn=false;
+    if(!micRing && !(micRing=xStreamBufferCreate(32000,2))) return false;
+    if(!micTask && xTaskCreatePinnedToCore(micLoop,"xorr-mic",4096,this,5,&micTask,0)!=pdPASS){micTask=nullptr;return false;}
+    xStreamBufferReset(micRing);
+    micCaptured=micDropped=0;
+    micOn=true;
+    return true;
+  }
+  void micStop() { micOn=false; }
+
+  // Mic samples: what the capture task has buffered (never blocks), or one direct block when it is not running.
   size_t readMic(int16_t* buf, size_t maxSamples) {
+    if(micOn && micRing) return xStreamBufferReceive(micRing,buf,maxSamples*sizeof(int16_t),0)/sizeof(int16_t);
     size_t bytes = mic.readBytes((char*)buf, maxSamples * sizeof(int16_t));
     return bytes / sizeof(int16_t);
   }

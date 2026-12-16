@@ -1477,7 +1477,9 @@ export class PadLink extends EventEmitter {
         this.emit("diagnostic", `${m.type} from ${p.device || p.name}: ${e.message}`);
         return;
       }
-      if (m.type === "voice") { this.voiceFailed(p, m.id, e); return; }
+      // A refused frame ends that recording on the desk: its remaining frames are dropped quietly (below), so the pad
+      // shows one "Desk busy" instead of a "Refused" for every 20 ms of speech (Dec 16: 60 refusals in 7 s).
+      if (m.type === "voice") { if (!m.end && typeof m.stream === "string") p.droppedVoice = m.stream; this.voiceFailed(p, m.id, e); return; }
       this.send(p, {
         type: "result",
         id: m.id,
@@ -1760,8 +1762,17 @@ export class PadLink extends EventEmitter {
       } else await this.request("/size", { usd: m.sizeUsd });
       }
     } else {
+      if (p.droppedVoice && m.stream === p.droppedVoice && m.seq !== 0) {
+        if (m.end) p.droppedVoice = null;
+        this.send(p, { type: "result", id: m.id, ok: true, dropped: true });
+        return;
+      }
+      if (m.seq === 0) p.droppedVoice = null;
       let pcm;
       if (m.codec === "opus") {
+        // One 20 ms Opus packet in `data`, or up to 12 in `frames`: the pad's secure link carries about 8 messages a
+        // second (one in flight at a time), so one packet per message let through ~160 ms of speech a second (Dec 16).
+        const packets = Array.isArray(m.frames) ? m.frames : [m.data];
         if (
           !p.secure ||
           m.sampleRate !== 16000 ||
@@ -1769,24 +1780,28 @@ export class PadLink extends EventEmitter {
           typeof m.stream !== "string" ||
           (!m.stream.length || m.stream.length > 96) ||
           typeof m.end !== "boolean" ||
-          typeof m.data !== "string" ||
-          m.data.length > 344 ||
-          (!m.data.length && !m.end) ||
-          !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(m.data)
+          !packets.length || packets.length > 12 ||
+          packets.some(d => typeof d !== "string" || d.length > 344 ||
+            !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(d)) ||
+          (Array.isArray(m.frames) ? packets.some(d => !d.length) : (!m.data.length && !m.end))
         )
           throw Error("invalid Opus frame");
-        const packet = Buffer.from(m.data, "base64");
-        if (packet.length > 256) throw Error("Opus packet too large");
-        if (m.seq === 0 && p.streams.size) throw Error("voice stream already active");
+        const decoded = packets.map(d => Buffer.from(d, "base64"));
+        if (decoded.some(b => b.length > 256)) throw Error("Opus packet too large");
+        // The pad records one utterance at a time: a new one means any older stream is dead (its end frame was lost).
+        if (m.seq === 0 && p.streams.size) { for (const s of p.streams.values()) s.live?.abort(); p.streams.clear(); }
         const active = p.streams.get(m.stream);
         if (m.seq !== 0 && (!active || active.seq !== m.seq)) throw Error("voice sequence/limit");
         p.opusDecoder ||= new OpusScript(16000, 1, OpusScript.Application.VOIP);
         if (m.seq === 0) p.opusDecoder.decoderCTL(4028);
-        pcm = packet.length
-          ? Buffer.from(p.opusDecoder.decode(packet))
-          : Buffer.alloc(0);
-        if (packet.length && pcm.length !== 640)
-          throw Error("invalid decoded audio");
+        const out = [];
+        for (const packet of decoded) {
+          if (!packet.length) continue;
+          const one = Buffer.from(p.opusDecoder.decode(packet));
+          if (one.length !== 640) throw Error("invalid decoded audio");
+          out.push(one);
+        }
+        pcm = Buffer.concat(out);
       } else {
         if (p.secure && p.name === "ble") throw Error("BLE requires Opus");
         if (
@@ -1828,6 +1843,7 @@ export class PadLink extends EventEmitter {
       s.seq++;
       s.at = Date.now();
       s.bytes += pcm.length;
+      (s.heard ||= []).push(pcm);
       if (s.live) {
         try {
           s.live.write(pcm);
@@ -1840,6 +1856,7 @@ export class PadLink extends EventEmitter {
       if (m.end) {
         p.streams.delete(m.stream);
         p.last = Date.now();
+        voiceLevel(Buffer.concat(s.heard || []), p.device || p.name);
         this.voiceTurn(p, m.id, s);   // answered later, off this pad's frame chain
         return;
       }
@@ -2107,4 +2124,25 @@ export class PadLink extends EventEmitter {
     this.noble?.stopScanningAsync().catch(() => {});
     for (const p of this.peers) this.remove(p);
   }
+}
+
+/** One line per pad recording: length, RMS and peak (dBFS), so "I didn't catch that" can be told apart from a silent or
+ * clipped microphone. XORR_VOICE_DUMP=<dir> also keeps the audio as a 16 kHz WAV there (debugging only; off by default). */
+function voiceLevel(pcm, who) {
+  const n = pcm.length >> 1; if (!n) return;
+  let sum = 0, peak = 0;
+  for (let i = 0; i < n; i++) { const v = pcm.readInt16LE(i * 2); sum += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+  const db = v => v > 0 ? (20 * Math.log10(v / 32768)).toFixed(1) : "-inf";
+  let file = "";
+  const dir = process.env.XORR_VOICE_DUMP;
+  if (dir) try {
+    mkdirSync(dir, { recursive: true });
+    const head = Buffer.alloc(44);
+    head.write("RIFF", 0); head.writeUInt32LE(36 + pcm.length, 4); head.write("WAVEfmt ", 8); head.writeUInt32LE(16, 16);
+    head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(16000, 24); head.writeUInt32LE(32000, 28);
+    head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write("data", 36); head.writeUInt32LE(pcm.length, 40);
+    file = `${dir}/pad-voice-${new Date().toISOString().replace(/[:.]/g, "-")}.wav`;
+    writeFileSync(file, Buffer.concat([head, pcm]));
+  } catch (e) { file = `(not saved: ${e.message})`; }
+  console.log(`[voice] ${who}: ${(n / 16000).toFixed(2)} s, rms ${db(Math.sqrt(sum / n))} dBFS, peak ${db(peak)} dBFS${file ? ` · ${file}` : ""}`);
 }

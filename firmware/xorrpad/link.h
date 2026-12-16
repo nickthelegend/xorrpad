@@ -369,17 +369,17 @@ public:
   }
   bool voice(const int16_t *pcm, size_t samples, bool end) {
     if (!ready() || killed) return false;
-    if (!_voiceStream.length()) {_voiceStream=eventId();_voiceSeq=0;}
+    if (!_voiceStream.length()) {_voiceStream=eventId();_voiceSeq=0;_voiceBatchN=0;}
     const bool opus = secureReady();
+    // Ten 20 ms Opus packets per message (about 2.6 KB sealed, under the 4 KB line): the secure link sends one
+    // message per loop pass and waits for its answer, about 8 a second, so one packet each kept ~16% of the speech.
     auto emit = [&](const uint8_t *data, size_t n) {
-      auto via=active();
-      if(via==NONE || (_sessions[via].established && _sessions[via].queue.size()>=32)) return false;
-      JsonDocument d;d["type"]="voice";d["id"]=eventId();
-      d["stream"]=_voiceStream;d["seq"]=_voiceSeq++;d["end"]=false;
-      d["sampleRate"]=xorr::voiceRate;d["codec"]="opus";
-      d["data"]=secure::b64(data,n);send(d);return true;
+      if(_voiceBatchN>=kVoiceBatch && !sendVoiceBatch()) return false;
+      _voiceBatch[_voiceBatchN++]=secure::b64(data,n);
+      return _voiceBatchN<kVoiceBatch || sendVoiceBatch();
     };
     if(opus && !_voiceEncoder.push(pcm,samples,end,emit)) return false;
+    if(opus && end && _voiceBatchN && !sendVoiceBatch()) return false;
     if(!opus && active()==BLE) return false;
     if(!opus || end) {
       auto via=active();
@@ -395,7 +395,7 @@ public:
     return true;
   }
   bool newVoice() {
-    _voiceStream="";
+    _voiceStream="";_voiceBatchN=0;
     return !secureReady() || _voiceEncoder.reset();
   }
 
@@ -420,6 +420,20 @@ private:
     write(via, s.seal(d, via == USB));
   }
   xorr::VoiceEncoder _voiceEncoder;
+  static constexpr uint8_t kVoiceBatch = 10;
+  String _voiceBatch[kVoiceBatch];
+  uint8_t _voiceBatchN = 0;
+  bool sendVoiceBatch() {
+    if(!_voiceBatchN) return true;
+    auto via=active();
+    if(via==NONE || (_sessions[via].established && _sessions[via].queue.size()>=32)) return false;
+    JsonDocument d;d["type"]="voice";d["id"]=eventId();
+    d["stream"]=_voiceStream;d["seq"]=_voiceSeq++;d["end"]=false;
+    d["sampleRate"]=xorr::voiceRate;d["codec"]="opus";
+    JsonArray frames=d["frames"].to<JsonArray>();
+    for(uint8_t i=0;i<_voiceBatchN;++i) frames.add(_voiceBatch[i]);
+    _voiceBatchN=0;send(d);return true;
+  }
   struct Packet {
     size_t n;
     char data[512];
