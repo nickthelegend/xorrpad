@@ -120,7 +120,12 @@ export function inspectTrade(tx,{owner,venue,expect=null,tables=[]}={}){
   try{keys=tx.message.version===undefined||tx.message.version==='legacy'?tx.message.getAccountKeys():tx.message.getAccountKeys({addressLookupTableAccounts:lookups});}
   catch(e){fail(`lookup tables do not resolve (${e.message})`);}
   const key=i=>{const k=keys.get(i);if(!k)fail('account index out of range');return k.toBase58();};
-  if(tx.message.header.numRequiredSignatures!==1 || key(0)!==owner)fail('the owner must be the fee payer and the only signer');
+  // Jupiter Perps orders carry Jupiter's own co-signer (perpSnt…) and its execute relay's slot; the owner still pays,
+  // signs only slot 0, and every instruction below is checked the same. No other venue may add signers.
+  const signers=tx.message.header.numRequiredSignatures;
+  if(key(0)!==owner)fail('the owner must be the fee payer');
+  if(signers!==1 && !(venue==='jupperps' && signers<=3))fail('the owner must be the fee payer and the only signer');
+  for(let i=1;i<signers;i++)if(key(i)===owner)fail('the owner may sign only once');
   const allowed=new Set([...COMMON,...VENUE_PROGRAMS[venue]]),rows=[];
   let limit=null,price=0n,venueCalls=0,swaps=0,nonBudget=0;
   for(const ix of tx.message.compiledInstructions){

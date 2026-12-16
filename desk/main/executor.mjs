@@ -20,10 +20,12 @@ const GENESIS = {devnet:'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
   'mainnet-beta':'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'};
 const hash = tx => createHash('sha256').update(tx.message.serialize()).digest('hex');
 const decode = text => VersionedTransaction.deserialize(Buffer.from(text,'base64'));
-export function verifySignedTransaction(tx) {
+export function verifySignedTransaction(tx, {relaySlots = false} = {}) {
   const message = tx.message.serialize(), required = tx.message.header.numRequiredSignatures;
   if (tx.signatures.length !== required) throw new Error('missing transaction signatures');
   for (let i = 0; i < required; i++) {
+    // Jupiter Perps: the venue's execute relay fills its own empty slot(s) after the owner signs; slot 0 never.
+    if (relaySlots && i > 0 && tx.signatures[i].every(b => b === 0)) continue;
     const publicKey = createPublicKey({format:'der',type:'spki',key:Buffer.concat([
       Buffer.from('302a300506032b6570032100','hex'),tx.message.staticAccountKeys[i].toBuffer()])});
     if (!verify(null,message,publicKey,tx.signatures[i])) throw new Error('invalid transaction signature');
@@ -131,7 +133,15 @@ export class Executor {
       const built = await buildRouted(fresh,{owner,request:false});
       const tx = decode(built.unsignedTx), connection = this.#connection(cluster,fresh.signal.venue);
       if (built.cluster && built.cluster !== cluster) throw new Error('builder returned a different cluster');
-      if (tx.message.staticAccountKeys[0].toBase58() !== owner || tx.signatures.some(s => s.some(b => b !== 0))) throw new Error('builder must return an unsigned transaction for the approved owner');
+      // A Jupiter Perps order arrives with Jupiter's own co-signature (perpSnt…) and an empty slot for its execute relay:
+      // only the owner's slot must be empty, the venue's signatures must be valid, and it is sent through that relay.
+      const relay = built.submit === 'jupiter-execute' && fresh.signal.venue === 'jupperps';
+      if (tx.message.staticAccountKeys[0].toBase58() !== owner || tx.signatures[0].some(b => b !== 0)
+        || (!relay && tx.signatures.some(s => s.some(b => b !== 0)))) throw new Error('builder must return an unsigned transaction for the approved owner');
+      if (relay) for (let i = 1; i < tx.signatures.length; i++) if (tx.signatures[i].some(b => b !== 0)) {
+        const pub = createPublicKey({format:'der',type:'spki',key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),tx.message.staticAccountKeys[i].toBuffer()])});
+        if (!verify(null,tx.message.serialize(),pub,tx.signatures[i])) throw new Error('Jupiter co-signature does not verify for this transaction');
+      }
       const genesisHash = await connection.getGenesisHash();
       if (!genesisOk(cluster, genesisHash, connection.rpcEndpoint)) throw new Error('execution RPC genesis mismatch');
       if (mode === 'session' || mode === 'pad') assertSigningCluster(cluster,{endpoint:connection.rpcEndpoint,genesisHash});
@@ -199,7 +209,8 @@ export class Executor {
   }); }
   async #submit(id,record,tx) {
     this.crew?.assert(tx,record.proposal.verdict.sizeUsd,record.crew);
-    verifySignedTransaction(tx);
+    const relay = record.built?.submit === 'jupiter-execute' && record.proposal.signal.venue === 'jupperps';
+    verifySignedTransaction(tx,{relaySlots:relay});
     await this.#gate(id,record.proposal);
     this.crew.assert(tx,record.proposal.verdict.sizeUsd,record.crew);
     // Record signed before the network call: an ambiguous timeout must retain its reservation.
@@ -208,7 +219,9 @@ export class Executor {
     if(!this.isArmed(id,record.proposal))throw Error('disarmed — transaction not submitted');
     const blocked = this.guard?.(record.proposal.signal);
     if (blocked) throw Error(blocked);
-    const signature = await record.connection.sendRawTransaction(tx.serialize(),{skipPreflight:false,maxRetries:3});
+    const signature = relay
+      ? await (await import('./chains/jupperps.mjs')).execute(record.built.action,Buffer.from(tx.serialize()).toString('base64'))
+      : await record.connection.sendRawTransaction(tx.serialize(),{skipPreflight:false,maxRetries:3});
     this.#ledger[id].signature = signature; this.#save();
     this.signals.publish({type:'submitted',id,signature});
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(),60000);
