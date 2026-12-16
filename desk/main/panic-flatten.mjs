@@ -21,8 +21,9 @@ export function isFlattenLeg(s) {
   s.side==='SELL' && typeof s.sharesRaw==='string' && /^[1-9]\d*$/.test(s.sharesRaw) && Number.isSafeInteger(Number(s.sharesRaw)) && Number(s.sharesRaw)/1e6===s.sizeUsd;
  return false;
 }
-export async function readFlattenInventory() {
- const results=await Promise.allSettled([phoenix.flattenInventory(),jupperps.flattenInventory(),pmamm.flattenInventory()]);
+export async function readFlattenInventory({owner}={}) {
+ // owner: the wallet that signs the legs (the desk's session wallet in session mode); default: each venue's env owner.
+ const results=await Promise.allSettled([phoenix.flattenInventory(owner),jupperps.flattenInventory(owner),pmamm.flattenInventory(owner)]);
  const legs=[],messages=[];
  results.forEach((r,i)=>{if(r.status==='fulfilled')legs.push(...r.value);else messages.push(`${['Phoenix','Jupiter Perps','pm-AMM'][i]}: ${r.reason.message.startsWith('Setup required:')?'':'Setup required: '}${r.reason.message}`);});
  return {legs,messages};

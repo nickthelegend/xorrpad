@@ -165,8 +165,8 @@ async function rawPositions(owner) {
 export async function positions(owner=process.env.JUPPERPS_AUTHORITY||process.env.SOLANA_ADDRESS) {
  owner=ownerKey(owner);return (await rawPositions(owner)).map(p=>positionRow(p,owner)).filter(p=>p.notionalUsd>0);
 }
-export async function flattenInventory() {
- const owner=ownerKey(process.env.JUPPERPS_AUTHORITY||process.env.SOLANA_ADDRESS);
+export async function flattenInventory(wallet) {
+ const owner=ownerKey(wallet||process.env.JUPPERPS_AUTHORITY||process.env.SOLANA_ADDRESS);
  const [ps,orders]=await Promise.all([rawPositions(owner),api(`orders/limit?walletAddress=${owner}`)]);
  if(!Array.isArray(orders.dataList) || orders.count!==orders.dataList.length)throw Error('incomplete Jupiter order inventory');
  const legs=[];

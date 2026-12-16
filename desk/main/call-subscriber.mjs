@@ -273,7 +273,8 @@ export class CallDesk {
   busy() {
     if ([...this.calls.values()].some(x => x.state === "shown" && Date.parse(x.expiresAt) > Date.now())) return true;
     if (this.pendingDecision?.()) return true;
-    return this.peers().some(p => (p.perpOrder && p.perpOrder.expires > Date.now()) || p.clearReview || p.sessionRequest || p.hardwareBusy);
+    return this.peers().some(p => (p.perpOrder && p.perpOrder.expires > Date.now()) || p.clearReview || p.sessionRequest || p.hardwareBusy
+      || this.link?.killed?.has?.(p.device) || ["building", "awaiting", "executing"].includes(p.flatten?.state));
   }
   next() {
     if (this.busy()) return null;

@@ -1,5 +1,5 @@
 import {readPerps,usePerpsOwner} from './perps-cockpit.mjs';
-import {PanicFlatten,killSummary} from './panic-flatten.mjs';
+import {PanicFlatten,killSummary,readFlattenInventory} from './panic-flatten.mjs';
 import { connectionStatus } from './connection-status.mjs';
 import { Abilities } from './abilities.mjs';
 import { Profiles } from './profiles.mjs';
@@ -225,6 +225,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   });
   const executor = new Executor({mem,signals,guard:signal => srv.padlink.tiltRefusal(signal),isArmed:(id,p) => p?.signal.source==="pad-flatten"?flatten.allows(id,p):state.armed});
   const flatten=new PanicFlatten({signals,executor,propose:async sig=>propose(sig,await mem.recallBrief()),stopped:()=>srv.killSummary || '',
+    // KILL > FLATTEN ALL closes what the signing wallet holds: the session wallet when the desk signs, else the env owners.
+    inventory:async()=>readFlattenInventory(executor.mode()==='session'?{owner:(await executor.wallet.info()).publicKey}:{}),
     killed:device=>srv.padlink.killed.has(device),publish:(device,record)=>{
       for(const p of srv.padlink.peers)if(p.device===device && p.secure && p.verified){p.flatten=record;srv.padlink.send(p,record);}
       signals.publish({...record,device});

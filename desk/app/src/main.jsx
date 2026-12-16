@@ -18,6 +18,10 @@ const screens = [
   "Long tail",
   "Activity",
 ];
+// Five header items (Nick, Dec 16). Abilities, Connect and Autopilot stay open by link and the ⌘K palette.
+const header = ["Device", "Markets", "Long tail", "Agent", "Activity"];
+const icons = { Device: "users", Abilities: "bolt", Connect: "wave", Agent: "repeat", Autopilot: "shieldCheck", Markets: "trendingUp", "Long tail": "percent", Activity: "receipt" };
+const slug = (s) => s.toLowerCase().replace(/\s+/g, "");
 function App() {
   const { api, setToken, token, online, run, notify } = useDesk();
   const [page, setPage] = useState(
@@ -79,30 +83,14 @@ function App() {
           <span>Desktop</span>
         </a>
         <nav aria-label="Main navigation">
-          {screens.map((s, i) => (
-            <a
-              key={s}
-              href={"#" + s.toLowerCase().replace(/\s+/g, "")}
-              aria-current={page === s.toLowerCase().replace(/\s+/g, "") ? "page" : undefined}
-            >
-              <Icon
-                name={
-                  ["users", "bolt", "wave", "repeat", "shieldCheck", "trendingUp", "percent", "receipt"][
-                    i
-                  ]
-                }
-              />
+          {header.map((s) => (
+            <a key={s} href={"#" + slug(s)} aria-current={page === slug(s) ? "page" : undefined}>
+              <Icon name={icons[s]} />
               <span>{s}</span>
             </a>
           ))}
         </nav>
         <div className="header-tools">
-          <button
-            id="palette-trigger"
-            onClick={() => window.dispatchEvent(new Event("open-palette"))}
-          >
-            ⌘ K
-          </button>
           <button
             onClick={() => setAuth(true)}
             className={"connection " + (online ? "live" : "")}

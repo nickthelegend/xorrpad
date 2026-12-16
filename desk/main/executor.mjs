@@ -51,6 +51,11 @@ export class Executor {
     });
   }
   mode() { return readJson(this.#settings,{mode:'phone'}).mode; }
+  /** Read-only: the desk's confirmed fills from the on-disk ledger, newest first (every source: calls, PERPS page, Autopilot). */
+  fills(limit=10) {
+    return Object.values(this.#ledger).filter(v => v.status === 'executed' && v.signature)
+      .sort((a,b) => b.at-a.at).slice(0,limit).map(({symbol,side,usd,at,signature,cluster}) => ({symbol,side,usd,at,signature,cluster}));
+  }
   async agentWalletIdentity({create = false} = {}) {
     if (this.mode() === 'pad') {
       if (!this.padSigner) throw Error('Setup required: paired pad signer');

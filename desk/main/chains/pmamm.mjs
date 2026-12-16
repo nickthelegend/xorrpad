@@ -238,8 +238,8 @@ async function readPositions(c, wallet) {
 export async function balances(owner) { return positions(owner); }
 
 // F4 exits spend only already-owned outcome tokens; never buy the opposite side.
-export async function flattenInventory() {
- const owner=ownerKey().toBase58(),c=await ctx();
+export async function flattenInventory(wallet) {
+ const owner=ownerKey(wallet).toBase58(),c=await ctx();
  const rows=await readPositions(c,new PublicKey(owner)),legs=[];
  for(const p of rows)for(const side of ['yes','no'])if(BigInt(p[side+'Raw'])>0n) {
   if(p.resolved)throw Error('resolved outcome shares require the external claim flow');

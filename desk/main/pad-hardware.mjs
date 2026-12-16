@@ -28,12 +28,16 @@ export async function autopilotRecord(agentDesk, grants) {
 const dollars = n => "$" + Number(n).toFixed(2).replace(/\.00$/, "");
 function sessionRecord(pilot, refused) {
   const s = pilot.status(), p = s.policy, setup = refused ? [refused] : s.running ? [] : pilot.preflight();
-  const fills = s.recent.filter(r => r.decision === "filled").map(r => `${r.side === "sell" ? "Sold" : "Bought"} ${r.asset} ${dollars(r.usd)}`);
+  const own = s.recent.filter(r => r.decision === "filled").map(r => `${r.side === "sell" ? "Sold" : "Bought"} ${r.asset} ${dollars(r.usd)}`);
+  // Every confirmed fill from the desk wallet (one-press calls, the PERPS page, Autopilot), from the executor's ledger on disk.
+  const verb = { LONG: "Long", SHORT: "Short", BUY: "Bought", SELL: "Sold" };
+  const desk = (pilot.executor?.fills?.(6) || []).map(f => `${verb[f.side] || f.side} ${f.symbol} ${dollars(f.usd)} · ${new Date(f.at).toISOString().slice(11, 16)}Z`);
+  const fills = own.length ? own : desk;
   const limits = `${dollars(p.perTradeUsd)} a trade, ${dollars(p.dailyUsd)} a day · ${p.markets.join(", ")} · ${p.venues.join(", ")}${p.maxLeverage > 1 ? ` · up to ${p.maxLeverage}x` : ""}`;
   const state = s.running ? "On duty" : !setup.length ? "Off" : /^Setup required/.test(setup[0]) ? "Setup required" : setup[0].split(":")[0];
   return { type: "hardware", page: "autopilot", mode: "session", state, open: true, running: s.running,
     headline: (fills[0] || (s.lastTradeAt ? `Last trade ${s.lastTradeAt.slice(11, 16)}Z` : "No trades yet")).slice(0, 48),
-    detail: [...setup, `Limits: ${limits}`, `Today: ${dollars(s.today.spentUsd)} of ${dollars(p.dailyUsd)}, ${s.today.trades} trade${s.today.trades === 1 ? "" : "s"}`].join("\n").slice(0, 1200), // the module's setup lines stay whole
+    detail: [...setup, ...(desk.length ? [`Desk wallet fills: ${desk.slice(0, 3).join(" | ")}`] : []), `Limits: ${limits}`, `Today: ${dollars(s.today.spentUsd)} of ${dollars(p.dailyUsd)}, ${s.today.trades} trade${s.today.trades === 1 ? "" : "s"}`].join("\n").slice(0, 1200), // the module's setup lines stay whole
     spent: s.today.spentUsd, cap: p.dailyUsd, trades: fills.slice(0, 2),
     limits: { perTradeUsd: p.perTradeUsd, dailyUsd: p.dailyUsd, markets: p.markets, venues: p.venues, maxLeverage: p.maxLeverage, cooldownSec: p.cooldownSec } };
 }

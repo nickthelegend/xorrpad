@@ -152,9 +152,12 @@ export async function positions(authority, options = {}) {
 }
 export const balances = positions;
 // F4 reads a fresh snapshot, never a remembered trading journal.
-export async function flattenInventory() {
- const authority=authorityKey(),traderPdaIndex=index(undefined,'PHOENIX_TRADER_PDA_INDEX');
- const [state,twap]=await usingClient(c=>Promise.all([c.api.traders().getTraderStateSnapshot(authority,{traderPdaIndex}),c.api.traders().getTwap(authority,{traderPdaIndex})]));
+export async function flattenInventory(wallet) {
+ const authority=authorityKey(wallet || process.env.PHOENIX_AUTHORITY),traderPdaIndex=index(undefined,'PHOENIX_TRADER_PDA_INDEX');
+ let state,twap;
+ try{[state,twap]=await usingClient(c=>Promise.all([c.api.traders().getTraderStateSnapshot(authority,{traderPdaIndex}),c.api.traders().getTwap(authority,{traderPdaIndex})]));}
+ catch(e){if(wallet && /register and fund this Phoenix trader/.test(String(e?.message)))return [];throw e;}
+ if(wallet && state?.snapshot?.capabilities?.state==="uninitialized")return []; // never registered: nothing to flatten on Phoenix
  if(twap.accounts.some(a=>a.order?.childOrdersRemaining>0))throw Error('Phoenix TWAP parents need external cancellation before Flatten all');
  cache.delete(`trader:${authority}:${traderPdaIndex}`);
  const ps=await positions(authority,{traderPdaIndex}),legs=[];
