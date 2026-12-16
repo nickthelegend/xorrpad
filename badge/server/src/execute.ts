@@ -9,6 +9,8 @@ import { readFill, type Order } from './orders';
 import { RpcError, rpc } from './rpc';
 import { TradeRefusal, buildOrderTx, type Built, type Plan } from './trade';
 import { COMPUTE_BUDGET, MEMO_PROGRAM } from './tx';
+import { createHash } from 'node:crypto';
+import type { Quote } from './jupiter';
 import type { HotWallet } from './wallet';
 import { GuardRefusal, type Guard } from './guard';
 
@@ -50,7 +52,46 @@ function atas(owner: PublicKey, mint: string): string[] {
  * Refuses a transaction the server's wallet must not sign: a fee payer or signer other than the wallet, a program
  * outside ALLOWED_PROGRAMS, SOL or tokens moved anywhere but the wallet's own accounts, a fee past the bound.
  */
-export function checkRoute(tx: VersionedTransaction, tables: AddressLookupTableAccount[], wallet: PublicKey, plan: Plan, limits: Limits) {
+const jupDisc = (name: string) => createHash('sha256').update(`global:${name}`).digest().subarray(0, 8).toString('hex');
+const JUP = { route: jupDisc('route'), shared: jupDisc('shared_accounts_route'), v2: jupDisc('route_v2'), sharedV2: jupDisc('shared_accounts_route_v2') };
+
+/**
+ * The Jupiter instruction itself, decoded from its bytes (account order from Jupiter's on-chain Anchor IDL): the wallet
+ * is the swap's authority, the output lands in the wallet's own account for the planned mint (and the optional
+ * destination override is unset), no platform fee, the planned input mint and amount, and the quote's own output
+ * and slippage (so the minimum the program enforces is the quoted one).
+ */
+export function checkJupiterSwap(data: Buffer, acct: (i: number) => string | undefined, wallet: PublicKey, plan: Plan, limits: Limits, quote?: Quote) {
+  const head = data.subarray(0, 8).toString('hex');
+  let authority, source, dest, destOverride, sourceMint, destMint, feeAccount: string | undefined;
+  let inAmount: bigint, quoted: bigint, slip: number, fee: number;
+  if (head === JUP.route || head === JUP.shared) {
+    if (data.length < 8 + 4 + 19) throw new RouteRefusal('the Jupiter route is malformed');
+    const t = data.length - 19; // route_plan is a vec, so the fixed fields sit at the end
+    inAmount = data.readBigUInt64LE(t); quoted = data.readBigUInt64LE(t + 8); slip = data.readUInt16LE(t + 16); fee = data[t + 18];
+    if (head === JUP.route) { authority = acct(1); source = acct(2); dest = acct(3); destOverride = acct(4); destMint = acct(5); feeAccount = acct(6); }
+    else { authority = acct(2); source = acct(3); dest = acct(6); sourceMint = acct(7); destMint = acct(8); feeAccount = acct(9); }
+  } else if (head === JUP.v2 || head === JUP.sharedV2) {
+    const o = head === JUP.v2 ? 8 : 9;
+    if (data.length < o + 22) throw new RouteRefusal('the Jupiter route is malformed');
+    inAmount = data.readBigUInt64LE(o); quoted = data.readBigUInt64LE(o + 8); slip = data.readUInt16LE(o + 16); fee = data.readUInt16LE(o + 18);
+    if (head === JUP.v2) { authority = acct(0); source = acct(1); dest = acct(2); sourceMint = acct(3); destMint = acct(4); destOverride = acct(7); }
+    else { authority = acct(1); source = acct(2); dest = acct(5); sourceMint = acct(6); destMint = acct(7); }
+  } else throw new RouteRefusal('the Jupiter instruction is not an exact-in route');
+  if (authority !== wallet.toBase58()) throw new RouteRefusal('the Jupiter swap is not authorised by the wallet');
+  if (destOverride !== undefined && destOverride !== JUPITER_V6) throw new RouteRefusal(`the swap sends its output to ${destOverride.slice(0, 8)}`);
+  if (destMint !== plan.outputMint || !atas(wallet, plan.outputMint).includes(dest ?? '')) throw new RouteRefusal('the swap pays out somewhere other than the wallet');
+  if (sourceMint !== undefined ? sourceMint !== plan.inputMint : !atas(wallet, plan.inputMint).includes(source ?? '')) throw new RouteRefusal('the swap sells another token');
+  if (fee !== 0 || (feeAccount !== undefined && feeAccount !== JUPITER_V6)) throw new RouteRefusal('the swap carries a platform fee');
+  if (inAmount !== plan.amount) throw new RouteRefusal(`the swap spends ${inAmount}, the order ${plan.amount}`);
+  if (slip > limits.maxSlippageBps) throw new RouteRefusal(`slippage ${slip} bps is over the bound`);
+  if (quote) {
+    if (quoted < BigInt(quote.outAmount)) throw new RouteRefusal('the swap quotes less than Jupiter\'s quote');
+    if (slip > quote.slippageBps) throw new RouteRefusal(`the swap allows ${slip} bps, the quote ${quote.slippageBps}`);
+  }
+}
+
+export function checkRoute(tx: VersionedTransaction, tables: AddressLookupTableAccount[], wallet: PublicKey, plan: Plan, limits: Limits, quote?: Quote) {
   const msg = tx.message;
   const keys = msg.getAccountKeys({ addressLookupTableAccounts: tables });
   const signers = msg.staticAccountKeys.slice(0, msg.header.numRequiredSignatures).map((k) => k.toBase58());
@@ -62,7 +103,10 @@ export function checkRoute(tx: VersionedTransaction, tables: AddressLookupTableA
     if (!ALLOWED_PROGRAMS.has(program)) throw new RouteRefusal(`the swap calls an unexpected program ${program.slice(0, 8)}`);
     const data = Buffer.from(ix.data);
     const acct = (i: number) => keys.get(ix.accountKeyIndexes[i])?.toBase58();
-    if (program === JUPITER_V6) jupiter++;
+    if (program === JUPITER_V6) {
+      jupiter++;
+      checkJupiterSwap(data, acct, wallet, plan, limits, quote);
+    }
     if (program === COMPUTE_BUDGET.toBase58()) {
       if (data[0] === 2 && data.length >= 5) cuLimit = data.readUInt32LE(1);
       if (data[0] === 3 && data.length >= 9) cuPrice = data.readBigUInt64LE(1);
@@ -173,7 +217,7 @@ export async function execute(o: Order, d: ExecuteDeps): Promise<void> {
       },
     });
     await checkQuote(built, { mint: o.market.mint, decimals: o.market.decimals, priceUsd: o.priceUsd }, d.limits);
-    checkRoute(built.tx, built.tables, d.wallet.publicKey, built.plan, d.limits);
+    checkRoute(built.tx, built.tables, d.wallet.publicKey, built.plan, d.limits, built.quote);
     o.inputMint = built.plan.inputMint;
     o.outputMint = built.plan.outputMint;
     o.pay = built.plan.pay;

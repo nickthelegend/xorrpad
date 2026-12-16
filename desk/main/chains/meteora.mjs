@@ -89,7 +89,8 @@ export async function buildSwap(q,owner,{request=true}={}) {
   const fresh=await quote(q.sell,q.buy,q.amountIn,{slippageBps:q.slippageBps});
   const pool=await DLMM.create(connection(),new PublicKey(fresh.pool));
   const tx=await pool.swap({inToken:new PublicKey(fresh.raw.inputMint),outToken:new PublicKey(fresh.raw.outputMint),
-    inAmount:new BN(fresh.raw.inAmount),minOutAmount:new BN(fresh.raw.minOutAmount),lbPair:pool.pubkey,user,
+    // Never a lower minimum than the quote the trade was approved on: a worse price fails on chain instead of filling.
+    inAmount:new BN(fresh.raw.inAmount),minOutAmount:BN.max(new BN(fresh.raw.minOutAmount),new BN(/^\d+$/.test(String(q.raw?.minOutAmount))?String(q.raw.minOutAmount):"0")),lbPair:pool.pubkey,user,
     binArraysPubkey:fresh.raw.binArraysPubkey.map(k=>new PublicKey(k))});
   tx.feePayer=user;
   return {unsignedTx:tx.serialize({requireAllSignatures:false,verifySignatures:false}).toString("base64"),

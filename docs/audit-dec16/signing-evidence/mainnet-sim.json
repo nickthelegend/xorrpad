@@ -1,0 +1,197 @@
+{
+ "rpc": "api.mainnet-beta.solana.com",
+ "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+ "started": "2026-12-16T07:01:46.276Z",
+ "steps": [
+  {
+   "step": "Jupiter v1 spot buy $5 SOL (chains/solana.mjs buildSwap)",
+   "venue": "jupiter",
+   "signers": 1,
+   "feePayer": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+   "programs": [
+    "ComputeBudget111111111111111111111111111111",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+   ],
+   "inspect": "PASS",
+   "rows": [
+    {
+     "program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+     "what": "Jupiter swap",
+     "inAmount": "5000000",
+     "minOut": "89712744",
+     "slippageBps": 100,
+     "outputMint": "So11111111111111111111111111111111111111112",
+     "to": "7k8GvPF3tyz7VREUhTJ1uArrfDPUHr2o7wzd3KoGBZP"
+    },
+    {
+     "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "what": "close token account",
+     "account": "7k8GvPF3tyz7VREUhTJ1uArrfDPUHr2o7wzd3KoGBZP"
+    }
+   ],
+   "priorityLamports": 3925,
+   "simErr": null,
+   "units": 64087,
+   "logTail": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 15631 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+   ]
+  },
+  {
+   "step": "Meteora DLMM spot buy $5 SOL (chains/meteora.mjs buildSwap)",
+   "venue": "meteora",
+   "signers": 1,
+   "feePayer": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+   "programs": [
+    "ComputeBudget111111111111111111111111111111",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+   ],
+   "inspect": "PASS",
+   "rows": [
+    {
+     "program": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+     "what": "Meteora swap",
+     "inAmount": "5000000",
+     "minOut": "89654348",
+     "outputMint": "So11111111111111111111111111111111111111112",
+     "to": "7k8GvPF3tyz7VREUhTJ1uArrfDPUHr2o7wzd3KoGBZP"
+    },
+    {
+     "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "what": "close token account",
+     "account": "7k8GvPF3tyz7VREUhTJ1uArrfDPUHr2o7wzd3KoGBZP"
+    }
+   ],
+   "priorityLamports": 0,
+   "simErr": null,
+   "units": 48689,
+   "logTail": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 50118 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+   ]
+  },
+  {
+   "step": "Jupiter v2 spot buy $5 SOL (jupiter-venue spotSwap, venue router)",
+   "venue": "jupiter",
+   "signers": 1,
+   "feePayer": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+   "programs": [
+    "ComputeBudget111111111111111111111111111111",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+   ],
+   "inspect": "PASS",
+   "rows": [
+    {
+     "program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+     "what": "Jupiter swap",
+     "inAmount": "5000000",
+     "minOut": "89710653",
+     "slippageBps": 100,
+     "outputMint": "So11111111111111111111111111111111111111112",
+     "to": "7k8GvPF3tyz7VREUhTJ1uArrfDPUHr2o7wzd3KoGBZP"
+    },
+    {
+     "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "what": "close token account",
+     "account": "7k8GvPF3tyz7VREUhTJ1uArrfDPUHr2o7wzd3KoGBZP"
+    }
+   ],
+   "priorityLamports": 2848,
+   "simErr": null,
+   "units": 240436,
+   "logTail": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 362682 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+   ]
+  },
+  {
+   "step": "Jupiter Perps open long SOL $10 1.1x (chains/jupperps.mjs buildOpen)",
+   "venue": "jupperps",
+   "signers": 3,
+   "feePayer": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+   "programs": [
+    "ComputeBudget111111111111111111111111111111",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+   ],
+   "inspect": "transaction refused: the owner must be the fee payer and the only signer",
+   "simErr": null,
+   "units": 237307,
+   "logTail": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 47577 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+   ],
+   "note": "Expected: Jupiter co-signs these (keeper/relay), so the executor's single-signer inspector refuses them; the desk never sends them through the executor. The builder now runs assertVenuePrograms (static program allowlist) instead; the simulation itself passed."
+  },
+  {
+   "step": "Jupiter Prediction order $5 (Bitcoin Up or Down - December 16, 2:00AM-2:05AM ET)",
+   "venue": "jupiter-prediction",
+   "signers": 2,
+   "feePayer": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+   "programs": [
+    "ComputeBudget111111111111111111111111111111",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    "3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp"
+   ],
+   "inspect": "transaction refused: the owner must be the fee payer and the only signer",
+   "simErr": null,
+   "units": 114193,
+   "logTail": [
+    "Program data: 4AHlP/48vp/51jgh05wtHIXvoXXxpcMtnHZuKJjfohW0KwZfdjay0iAAAABlZDI2MmZlMWYxM2ZhZGI2ZGVjNjZjMjVkYzMzMDllOVGZS8umzINmlBB85GFqZmPTnYQgRAmSZCxcs4MCRH1lACAAAAA1NmZlMDJhYmM3YmQ0ZWRhYTQ1YzU4MzkxMzJhMTRkZgEBsD/pDQAAAAAgTgAAAAAAAPE9TAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB6NyJrAAAAAA==",
+    "Program 3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp consumed 61799 of 697606 compute units",
+    "Program 3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp success"
+   ],
+   "note": "Expected: Jupiter co-signs these (keeper/relay), so the executor's single-signer inspector refuses them; the desk never sends them through the executor. The builder now runs assertVenuePrograms (static program allowlist) instead; the simulation itself passed."
+  },
+  {
+   "step": "Phoenix open long SOL $5 (chains/phoenix.mjs buildOpen)",
+   "venue": "phoenix",
+   "signers": 1,
+   "feePayer": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
+   "programs": [
+    "ComputeBudget111111111111111111111111111111",
+    "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+   ],
+   "inspect": "transaction refused: the owner must be the fee payer and the only signer",
+   "simErr": null,
+   "units": 361564,
+   "logTail": [
+    "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 361414 of 1399850 compute units",
+    "Program return: EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih AAAAAAAAAAAAAAAAAAAAANjplwAAAAAAAAAAAAAAAAAAAAAAAAAAABIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success"
+   ],
+   "note": "Superseded: built for an actor that is not a registered Phoenix trader; see the rerun step at the end."
+  },
+  {
+   "step": "Phoenix open long SOL $5 (chains/phoenix.mjs buildOpen), rerun with the registered Phoenix trader",
+   "venue": "phoenix",
+   "owner": "DuyJffWSmNtaauW2UDiULLUeT1J57UQWphUoZCwvvDdm",
+   "inspect": "PASS",
+   "rows": [
+    {
+     "program": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+     "what": "phoenix instruction",
+     "discriminator": "5a76c0fcc0632791"
+    }
+   ],
+   "priorityLamports": 0,
+   "simErr": null,
+   "units": 449322,
+   "setupRequirements": []
+  }
+ ],
+ "actor": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+ "finished": "2026-12-16T07:02:33.631Z"
+}

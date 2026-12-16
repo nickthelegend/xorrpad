@@ -22,6 +22,7 @@ const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { PmAmmClient } = require("@pm-amm/sdk");
 
 const RPC = process.env.SOLANA_RPC, DIR = process.env.XORR_LOCALFORK_DIR;
+const PROOF_DIR = process.env.XORR_PROOF_DIR ? new URL(`file://${process.env.XORR_PROOF_DIR.replace(/\/?$/, "/")}`) : new URL("../../docs/proof/", import.meta.url); // a run beside others writes its proof elsewhere
 const PM = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
 const MUSDC = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
 const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
@@ -143,6 +144,27 @@ test("LOCAL FORK: one signed grant; the agent trades alone; the chain refuses ev
       proof.steps.push({ step: "agent tries to route pm-AMM's DAO fee to its own account", signature: sig, ok: false, refused: `${why.name}: ${why.msg}` });
     }
 
+    // Another program, or another instruction of the venue: the grant forwards only the venue's own swap.
+    // (Dec 16 audit: the README lists VenueNotAllowed / InstructionNotAllowed; until now no run sent either.)
+    for (const [step, name, mutate] of [
+      ["agent tries to forward to another program (SPL Token) through the grant", "VenueNotAllowed", (ix, swap) => { ix.keys[3] = { ...ix.keys[3], pubkey: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA") }; return ix; }],
+      ["agent tries another pm-AMM instruction (not swap) through the grant", "InstructionNotAllowed", (ix, swap) => grantLib.executeInstruction({ ...ix.args, swap: { ...swap, data: Buffer.concat([Buffer.alloc(8), swap.data.subarray(8)]) } })],
+    ]) {
+      const g = await grantLib.readGrant(conn, open.grant);
+      const built = await pmamm.buildVaultSwap({ market: market.toBase58(), side: "yes", usdc: "1" }, { payer: agent, vault: agentTrader.vault });
+      const args = { agent, grant: open.grant, budgets: g.budgets, venue: "pmamm", swap: built.swap };
+      const ix = Object.assign(grantLib.executeInstruction(args), { args });
+      const tx = await grantLib.agentTransaction(conn, agent, [grantLib.computeLimit(700000), mutate(ix, built.swap)]);
+      const kp = Keypair.fromSecretKey(Uint8Array.from(await readFile(path.join(dir, "agent-key.node.key"))));
+      tx.sign(kp); kp.secretKey.fill(0);
+      const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: true });
+      await conn.confirmTransaction({ signature: sig, blockhash: tx.recentBlockhash, lastValidBlockHeight: tx.lastValidBlockHeight }, "confirmed");
+      const landed = await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+      const why = grantLib.grantRefusal(landed.meta.err, landed.meta.logMessages);
+      assert.equal(why?.name, name, `${step}: ${JSON.stringify(landed.meta.err)}`);
+      proof.steps.push({ step, signature: sig, ok: false, refused: `${why.name}: ${why.msg}` });
+    }
+
     // Total cap: the mUSDC budget has spent $2; $3 + $3 brings it to exactly $8, then $1 more is over.
     await ok("buy YES $3", () => agentTrader.buyOutcome({ market: market.toBase58(), side: "yes", usd: 3 }));
     const full = await ok("buy YES $3", () => agentTrader.buyOutcome({ market: market.toBase58(), side: "yes", usd: 3 }));
@@ -180,8 +202,8 @@ test("LOCAL FORK: one signed grant; the agent trades alone; the chain refuses ev
     await assert.rejects(agentTrader.buySpot({ token: BONK.toBase58(), usd: 1 }), /no open grant/);
 
     proof.at = new Date().toISOString();
-    await mkdir(new URL("../../docs/proof/", import.meta.url), { recursive: true });
-    await writeFile(new URL("../../docs/proof/grant-fork.json", import.meta.url), JSON.stringify(proof, null, 2) + "\n");
+    await mkdir(PROOF_DIR, { recursive: true });
+    await writeFile(new URL("grant-fork.json", PROOF_DIR), JSON.stringify(proof, null, 2) + "\n");
     console.log(JSON.stringify(proof, null, 2));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

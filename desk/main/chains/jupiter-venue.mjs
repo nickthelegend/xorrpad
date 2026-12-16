@@ -9,6 +9,7 @@
  * name only, lifts that to 4 a second. Builds and reads only: nothing here signs, and only `predictionExecute`
  * forwards a transaction the owner already signed. Docs: developers.jup.ag/docs (swap/build, prediction/*). */
 import { AddressLookupTableAccount, ComputeBudgetProgram, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { assertVenuePrograms } from "../clear-sign.mjs";
 
 export const API = "https://api.jup.ag";
 export const PRICE_API = "https://lite-api.jup.ag/price/v3";
@@ -141,6 +142,9 @@ export async function predictionOrder({ owner, marketId, depositUsd }) {
     isYes: true, isBuy: true, depositAmount: String(Math.round(usd * 1e6)), depositMint: USDC_MINT }) });
   const tx = VersionedTransaction.deserialize(Buffer.from(r.transaction, "base64"));
   if (!tx.message.staticAccountKeys.some(k => k.toBase58() === new PublicKey(owner).toBase58())) throw new Error("Jupiter Prediction order is not for this owner");
+  if (tx.message.staticAccountKeys[0].toBase58() !== new PublicKey(owner).toBase58()) throw new Error("Jupiter Prediction order: the owner must pay the fee");
+  // Jupiter Prediction programs plus the Jupiter swap it uses for the deposit; no approval or transfer of the owner's funds.
+  assertVenuePrograms(tx, "jupiter-prediction", ["JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"]);
   const o = r.order ?? {}, n = v => (v == null ? null : Number(v) / 1e6);
   return { tx, unsignedTx: r.transaction, order: o, execution: r.execution ?? null, requiredSigners: r.requiredSigners ?? null,
     contracts: o.contractsDecimal != null ? Number(o.contractsDecimal) : null, orderCostUsd: n(o.orderCostUsd), payoutUsd: n(o.payoutUsd),

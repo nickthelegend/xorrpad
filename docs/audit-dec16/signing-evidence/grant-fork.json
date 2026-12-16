@@ -1,0 +1,105 @@
+{
+  "genesis": "DsddKMYaNfZ96fVBz23fHXt1e2F1voreuD1eABz8Ca6A",
+  "program": "84A4WhY3FHciSoQ1k5cQEELEoD4j5RErr1itoofZvfDJ",
+  "steps": [
+    {
+      "step": "owner signs the grant (2 markets, $3/trade, $8 total per budget, 10 min) and funds the vault",
+      "signature": "4smFrRHYhiK6aXqBTX2zpoFNwxQeLSQLMvMiPpBQ84jdahbFDdiagQ7M1X1g6ha2fPrWfRdsFXqjgDieG4zh6hZ7",
+      "ok": true
+    },
+    {
+      "step": "agent buys BONK $2 (Meteora DLMM)",
+      "signature": "5FpacaqWLSCQgi4VxHXc4p3Zo5AYtxe2t5Lyb5MJzPox6TYydZb2GZ6N1Wzh5LPf3Wgsuuzsbs75EF9RreVD6f54",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "983153.1817 BONK in the vault"
+    },
+    {
+      "step": "agent sells all BONK",
+      "signature": "5LTQi2UBVUt52CENmpUsey6tgfSqd5z3cDmEKs8tRyM93KUKArdiZ9e2vt66zuYrJ9qyaGHfuaZFyXMZ9bmSnRPP",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "0 BONK; vault USDC 9.991816"
+    },
+    {
+      "step": "agent buys YES $2 (pm-AMM)",
+      "signature": "3jdLZgip1AR6XVGaBqpAckxqwPfufwcpGt5A1DNWWFJ22RMKq9eUDZ4fZaYDmmt6VLQXqBz6Z6Ny5WwQQ8aMgbJr",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "3.895831 YES in the vault"
+    },
+    {
+      "step": "agent closes YES (all shares)",
+      "signature": "2HzHyvmH5fzWzFSu7H7VTbP3bAKtPTQnXVJT97Qpkjmq538qkybvm76svDy45uqKXaLuHCvFgzwiNMmqMCv2kyLo",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "0 YES"
+    },
+    {
+      "step": "agent tries BONK $4: over the $3 per-trade cap",
+      "signature": "44d1nTNtzq95b6CbRR144V5GbXpCVkNKQrrdaeFKotquTziWTUVfVcqP9nKEdBj9oyDKAZZB3hYeivkNuxnrvwKa",
+      "ok": false,
+      "refused": "PerTradeCapExceeded: per-trade cap exceeded",
+      "error": null
+    },
+    {
+      "step": "agent tries YES on a market outside the grant",
+      "signature": "4tCSGN2rX85uA5iAgWThpVMFKQXWnJuF8eoNqveRvHeC36iWL4mhkJWBeuxZGaAEjPuydS4JcCZXf7MJjYbCz17G",
+      "ok": false,
+      "refused": "MarketNotAllowed: market not in the grant",
+      "error": null
+    },
+    {
+      "step": "agent tries to send the swap output to its own account",
+      "signature": "5VCVQ3aLbPrnAFXEtdLam4YXbnwjPZdWDEbWCNHEN5Z47dGAvaMLQtN3rQXAXhi5RecttRvxx6yRFLHAxhjDNhH2",
+      "ok": false,
+      "refused": "ForeignTokenAccount: token account is not owned by the vault"
+    },
+    {
+      "step": "agent tries to route pm-AMM's DAO fee to its own account",
+      "signature": "3VV9Gbf26MmBU1AEATDkE4JQKhw6RMAKT8GPLxjRD6q72UHpTWPeNN13ZSqN7DFSok7SubwcEAyL24b2PyoRjQm4",
+      "ok": false,
+      "refused": "FeeAccountNotAllowed: fee accounts must be the venue's own"
+    },
+    {
+      "step": "agent buys YES $3 twice: the mUSDC budget is now spent to exactly $8",
+      "signature": "2KhQQsfbCJQ1Vxvpb2oxNi29jXq8dtTzi8MzTK2RV7CLHwEJMutgXGgW62x837KY9fcppUBpy9mNPxKi8Mezhy8T",
+      "ok": true,
+      "refused": null,
+      "error": null,
+      "readBack": "spent 8 of 8"
+    },
+    {
+      "step": "agent tries YES $1: over the $8 total",
+      "signature": "4EyKY9L6Y4qD5V5cWtbbjFvtHD12L62h3qWVp6JzvYfQqr5LUeQYhGCSJPTNzucMfdtomAfj1mww72PTpGJ5HpN7",
+      "ok": false,
+      "refused": "TotalCapExceeded: total cap exceeded",
+      "error": null
+    },
+    {
+      "step": "agent closes YES again (closing is never capped)",
+      "signature": "5no1WxQGV8yAVbkePq7LGdAgPxc2z9LafTqu7UJyePUrFw46EjkffxecxW3GvvrrJSdTZ1MXwTyjvzbxbJ1foAJW",
+      "ok": true,
+      "refused": null,
+      "error": null
+    },
+    {
+      "step": "agent tries BONK $1 after its grant expired",
+      "signature": "26szKNgLDLAThi4mez9qtqPiEiHKxYN77zE8WfWK1fGWbEuKLNz6P1BXnWEtGGMxoMHF3z54qNskbJR354vgVrig",
+      "ok": false,
+      "refused": "GrantExpired: grant expired",
+      "error": null
+    },
+    {
+      "step": "owner revokes: vault swept back to the owner, grant closed",
+      "signature": "neGKEGLhc5aombQiFZzHaELZBLVizmVdPypyEB2TvytTB6qtgK3PqSNn4G6egeMhXdxCBPPt6wJkqQcHysTTRax",
+      "ok": true,
+      "readBack": "owner USDC 39 -> 48.991816"
+    }
+  ],
+  "at": "2026-12-16T07:14:05.554Z"
+}

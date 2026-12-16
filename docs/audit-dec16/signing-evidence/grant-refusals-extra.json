@@ -1,0 +1,48 @@
+{
+ "genesis": "DsddKMYaNfZ96fVBz23fHXt1e2F1voreuD1eABz8Ca6A",
+ "steps": [
+  {
+   "step": "owner opens a grant (1 market, $3/trade, $8 total)",
+   "signature": "2thsRKE1qi1Bf8JYrFAZ5NQD5gK6yW5FFCbpjitGHrVKLvFVnQj1Kvbdez5Jh6KukRuZvxBuJj5zW2U1GmvoR6zf"
+  },
+  {
+   "step": "agent asks the grant to forward a call to the SPL Token program (not a venue)",
+   "signature": "55jk6jcNfzY6QxJc2ostnRXG9oEpzEcCT42YGuUKrUS2rTx3f6QPaUPibXsgf7KV9vD38o5KcxV2YN7yeb6oWcMG",
+   "err": {
+    "InstructionError": [
+     0,
+     {
+      "Custom": 6004
+     }
+    ]
+   },
+   "log": "Program log: AnchorError thrown in programs/xorr-grant/src/lib.rs:167. Error Code: VenueNotAllowed. Error Number: 6004. Error Message: venue not allowed."
+  },
+  {
+   "step": "agent forwards DLMM's v1 swap instead of swap2",
+   "signature": "5VJ4myNka9DN4odb8fqDjF8w89534tz1DsksnzuS3tbZtvfHquGyA3TURtk8BZk7RUk6nVGc7p1VGh4vah3yqxaR",
+   "err": {
+    "InstructionError": [
+     0,
+     {
+      "Custom": 6005
+     }
+    ]
+   },
+   "log": "Program log: AnchorError thrown in programs/xorr-grant/src/lib.rs:172. Error Code: InstructionNotAllowed. Error Number: 6005. Error Message: only the venue's swap instruction may be forwarded."
+  },
+  {
+   "step": "agent forwards an arbitrary DLMM instruction",
+   "signature": "4WZT9EBrWSn2NPprczbwi1Mcz8FCjjLwZdwzDagY6Eeq9Wqx4VhL9twTZuZLCfCgiZwBPNct4SvCQkr6CrL85hjm",
+   "err": {
+    "InstructionError": [
+     0,
+     {
+      "Custom": 6005
+     }
+    ]
+   },
+   "log": "Program log: AnchorError thrown in programs/xorr-grant/src/lib.rs:172. Error Code: InstructionNotAllowed. Error Number: 6005. Error Message: only the venue's swap instruction may be forwarded."
+  }
+ ]
+}

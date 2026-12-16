@@ -172,7 +172,9 @@ export async function buildSwap(q, signer = address, { request = true } = {}) {
     method: "POST", headers: { "content-type": "application/json", ...UA }, signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
       quoteResponse: q.raw, userPublicKey: signer,
-      dynamicComputeUnitLimit: true, dynamicSlippage: true,
+      // The quote's own slippage, not Jupiter's dynamic estimate: the transaction's minimum is then exactly the
+      // quoted otherAmountThreshold the desk showed, and the executor checks the bytes against it (clear-sign.mjs).
+      dynamicComputeUnitLimit: true, dynamicSlippage: false,
     }),
   });
   const j = await r.json().catch(() => null);

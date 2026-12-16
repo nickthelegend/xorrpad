@@ -1,4 +1,5 @@
 import { genesisOk, clusterLabel, explorerTx } from './localfork.mjs';
+import { inspectTrade, approvedFill, lookupTables } from './clear-sign.mjs';
 import {CrewGate} from "./crew.mjs";
 /** Shared executor. The venue adapters remain unsigned builders. */
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
@@ -134,9 +135,14 @@ export class Executor {
       const genesisHash = await connection.getGenesisHash();
       if (!genesisOk(cluster, genesisHash, connection.rpcEndpoint)) throw new Error('execution RPC genesis mismatch');
       if (mode === 'session' || mode === 'pad') assertSigningCluster(cluster,{endpoint:connection.rpcEndpoint,genesisHash});
+      // Every wallet (session, pad, phone, venue owner) is handed only bytes that decode to the approved trade.
+      const approved = approvedFill(entry.proposal), expect = approvedFill(fresh);
+      if (approved && expect && (approved.inputMint !== expect.inputMint || approved.outputMint !== expect.outputMint))
+        throw new Error('transaction refused: the re-quoted swap trades other mints than the approved one');
+      const inspection = inspectTrade(tx,{owner,venue:fresh.signal.venue,expect,tables:await lookupTables(connection,tx)});
       const gated = await this.#gate(id,fresh);
       this.#ledger[id] = {usd:fresh.verdict.sizeUsd,symbol:fresh.signal.symbol,side:fresh.signal.side,at:Date.now(),status:'reserved',cluster}; this.#save();
-      const record = {proposal:fresh,built,tx,connection,cluster,owner,mode,label:clusterLabel(cluster,connection.rpcEndpoint,genesisHash)}; this.#pending.set(id,record);
+      const record = {proposal:fresh,built,tx,inspection,connection,cluster,owner,mode,label:clusterLabel(cluster,connection.rpcEndpoint,genesisHash)}; this.#pending.set(id,record);
       if(this.crew)record.crew=await this.crew.collect(tx,{usd:fresh.verdict.sizeUsd,signalId:id,expiresAt:gated.entry.expiresAt,cluster,
         inputMint:fresh.routing?.best?.quote?.inputMint,recheck:()=>this.#gate(id,fresh)});
       if(ticket){

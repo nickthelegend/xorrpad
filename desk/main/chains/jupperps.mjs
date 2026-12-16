@@ -3,6 +3,7 @@ import {assertCloseSnapshot} from './perp-close.mjs';
 import {readFileSync} from 'node:fs';
 import {BorshAccountsCoder} from '@anchor-lang/core';
 import {Connection,PublicKey,VersionedTransaction} from '@solana/web3.js';
+import {assertVenuePrograms} from '../clear-sign.mjs';
 export const id='jupperps',label='Jupiter Perps';
 export const PROGRAM=new PublicKey('PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu');
 const POOL='5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq';
@@ -129,6 +130,7 @@ function ownerKey(owner){
 function unsigned(j,owner,action){
  const tx=VersionedTransaction.deserialize(Buffer.from(j.serializedTxBase64,'base64'));
  if(tx.message.staticAccountKeys[0].toBase58()!==owner||tx.signatures[0].some(b=>b!==0))throw new Error('Jupiter API did not return an unsigned transaction for this owner');
+ assertVenuePrograms(tx,'jupperps');
  const relay=tx.message.header.numRequiredSignatures>1;
  return {unsignedTx:j.serializedTxBase64,signWith:owner,signing:'external',cluster:'mainnet-beta',quote:j.quote,...j.txMetadata,
   action,submit:relay?'jupiter-execute':'rpc'};
