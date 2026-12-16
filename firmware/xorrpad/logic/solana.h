@@ -171,8 +171,10 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     if(tag==17 && ix.accounts.size()==1 && writable(0)){d.name="Sync native SOL";d.source=a(0);return finish();}
     if(tag==9 && ix.accounts.size()==3 && signer(2) && writable(0) && writable(1)){d.name="Close token account";d.source=a(0);d.destination=a(1);d.details.push_back("return rent / remaining native SOL");return finish();}
     if(tag==4 && ix.accounts.size()==3 && writable(0) && signer(2)){
+      // An approval is a standing right for the delegate to move these tokens later, not a one-off amount: the rows show
+      // it, and it is never known (blind consent only; the desk's inspectTrade refuses Approve outright).
       d.name="SPL token approval";d.amount=r.le(8);d.source=a(0);d.destination=a(1);
-      d.details.push_back("delegate may spend this amount");return finish();
+      d.details.push_back("delegate can move these tokens later");return d;
     }
     bool checked=tag==12;
     if((tag!=3 && !checked) || ix.accounts.size()!=(checked?4u:3u) || !signer(checked?3:2) || !writable(0) || !writable(checked?2:1))return d;
@@ -271,6 +273,9 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
   if(program=="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4") {
     if(discriminator(ix.data,"global:route_v2")){
       if(ix.accounts.size()<10 || !signer(0))return d;
+      // IDL slot 7 is the optional destination_token_account (the program id when unused). When it is set, Jupiter pays
+      // the output there instead of slot 2, so the destination shown would be false: unknown, blind consent only.
+      if(a(7)!="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"){d.name="Jupiter collateral route";return d;}
       r.at=8;d.amount=r.le(8);auto quoted=r.le(8),slip=r.le(2),fee=r.le(2),positive=r.le(2),steps=r.le(4);
       if(slip>10000 || fee>10000 || positive>10000 || !steps || steps>32)return d;
       for(size_t i=0;i<steps;i++){
@@ -289,6 +294,8 @@ inline Decoded decode(const Message &m,const Instruction &ix,const std::vector<M
     if(!shared && !discriminator(ix.data,"global:route"))return d;
     if(ix.accounts.size()<(shared?11u:7u) || !signer(shared?2:1))return d;
     d.name=shared?"Jupiter v6 shared route":"Jupiter v6 route";
+    // route: IDL slot 4 is the optional destination_token_account (the program id when unused); set, it overrides slot 3.
+    if(!shared && a(4)!="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4")return d;
     r.at=8;if(shared)r.le(1);
     auto steps=r.le(4);if(!steps || steps>32)return d;
     // Generated from the actual program's public on-chain Anchor IDL.

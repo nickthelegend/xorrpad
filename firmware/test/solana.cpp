@@ -2,6 +2,8 @@
 #include "../xorrpad/logic/clear-sign.h"
 #include <fstream>
 #include <iterator>
+#include <algorithm>
+#include <cstring>
 using namespace xorr::solana;
 struct Fixture {std::vector<uint8_t> bytes;std::vector<TableData> tables;std::string hash;};
 static Fixture fixture(const char *name) {
@@ -138,6 +140,70 @@ TEST_CASE("Solana Jupiter ordinary route mint is proven by ATA derivation") {
  }CHECK(route);CHECK(r.value.blind); // Unauthenticated address tables always need blind consent.
  d["mintProofs"][0]["mint"]="11111111111111111111111111111111";
  serializeJson(d,request=std::string());CHECK_FALSE(parseRequest(request,r));
+}
+// SURFACE Dec 16 (from the SIGNING audit): Jupiter pays the output to the optional destination_token_account when it is
+// set (IDL: route slot 4, route_v2 slot 7; the program id marks it unused). The pad showed slot 3 / slot 2 as "to" with
+// known=1, so a redirected route displayed a false destination. Now it is unknown: blind consent only.
+static std::vector<MintProof> fixtureProofs(const char *name) {
+ std::ifstream f(std::string("firmware/test/fixtures/")+name+".json");std::string s((std::istreambuf_iterator<char>(f)),{});
+ JsonDocument d;REQUIRE_FALSE(deserializeJson(d,s));std::vector<MintProof> out;
+ for(auto row:d["mintProofs"].as<JsonArray>()){MintProof p;REQUIRE(keyFromString(row["account"].as<std::string>(),p.account));
+  REQUIRE(keyFromString(row["mint"].as<std::string>(),p.mint));REQUIRE(keyFromString(row["owner"].as<std::string>(),p.owner));
+  REQUIRE(keyFromString(row["program"].as<std::string>(),p.program));p.bump=row["bump"];REQUIRE(verifyMintProof(p));out.push_back(p);}
+ return out;
+}
+static void compactTo(std::vector<uint8_t> &out,size_t n){do{uint8_t b=n&127;n>>=7;if(n)b|=128;out.push_back(b);}while(n);}
+// Byte offset of one instruction's serialized account list inside the message (re-serialized patch, not an in-memory edit).
+static size_t accountsAt(const std::vector<uint8_t> &bytes,const Instruction &ix) {
+ std::vector<uint8_t> pattern{ix.program};compactTo(pattern,ix.accounts.size());size_t lead=pattern.size();
+ pattern.insert(pattern.end(),ix.accounts.begin(),ix.accounts.end());compactTo(pattern,ix.data.size());
+ pattern.insert(pattern.end(),ix.data.begin(),ix.data.end());
+ auto at=std::search(bytes.begin(),bytes.end(),pattern.begin(),pattern.end());REQUIRE(at!=bytes.end());
+ REQUIRE(std::search(at+1,bytes.end(),pattern.begin(),pattern.end())==bytes.end());
+ return size_t(at-bytes.begin())+lead;
+}
+TEST_CASE("Solana Jupiter route with a destination_token_account override is unknown, never a false destination") {
+ auto f=fixture("jupiter-known-route");auto proofs=fixtureProofs("jupiter-known-route");
+ auto m=parse(f.bytes,f.tables);REQUIRE(m.valid);
+ const Instruction *route=nullptr;for(const auto &ix:m.instructions)if(address(m.keys[ix.program])=="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4")route=&ix;
+ REQUIRE(route);REQUIRE(route->accounts.size()>4);
+ auto honest=decode(m,*route,proofs);REQUIRE(honest.known);REQUIRE(honest.name=="Jupiter v6 route");
+ CHECK(address(m.keys[route->accounts[4]])=="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");CHECK(honest.destination==address(m.keys[route->accounts[3]]));
+ // Point slot 4 (destination_token_account) at slot 2's account (the user's source account) and re-serialize.
+ auto b=f.bytes;b[accountsAt(b,*route)+4]=route->accounts[2];
+ auto v=review(b,f.tables,proofs);REQUIRE(v.valid());CHECK(v.message.hash!=f.hash);
+ bool found=false;for(const auto &d:v.decoded)if(d.name=="Jupiter v6 route"){found=true;CHECK_FALSE(d.known);}CHECK(found);
+ CHECK(v.blind);auto row=std::find(v.rows.begin(),v.rows.end(),"UNKNOWN / Jupiter v6 route");REQUIRE(row!=v.rows.end());
+ // The route shows no "to" row at all, only the arbitrary-effects warning.
+ REQUIRE(row+2<v.rows.end());CHECK(*(row+1)=="program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");CHECK(*(row+2)=="unparsed instruction: arbitrary effects");
+}
+static Key testKey(const char *seed){Key k{};auto h=xorr::sha(seed,std::strlen(seed));std::copy(h.begin(),h.end(),k.begin());return k;}
+TEST_CASE("Solana Jupiter route_v2 with a destination_token_account override is unknown, never a false destination") {
+ // IDL route_v2: 0 user_transfer_authority (signer) 1 source 2 user destination 3 source mint 4 destination mint
+ // 5 source token program 6 destination token program 7 destination_token_account? 8 event authority 9 program.
+ Message m;m.valid=true;m.required=1;m.staticCount=10;
+ const char *seeds[]={"owner","source","user-dest","in-mint","out-mint","tok-a","tok-b","attacker","event"};
+ for(auto seed:seeds)m.keys.push_back(testKey(seed));
+ Key jup;REQUIRE(keyFromString("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",jup));m.keys.push_back(jup);
+ Instruction ix;ix.program=9;ix.accounts={0,1,2,3,4,5,6,9,8,9};
+ auto h=xorr::sha("global:route_v2",15);ix.data.assign(h.begin(),h.begin()+8);
+ auto le=[&](uint64_t v,int n){for(int i=0;i<n;i++)ix.data.push_back(uint8_t(v>>(8*i)));};
+ le(1000000,8);le(2000000,8);le(50,2);le(0,2);le(0,2);le(1,4);le(0,1);le(10000,2);le(0,1);le(1,1); // one Saber step, 100%
+ auto honest=decode(m,ix);REQUIRE(honest.known);CHECK(honest.name=="Jupiter collateral route");
+ CHECK(honest.destination==address(testKey("user-dest")));
+ ix.accounts[7]=7; // destination_token_account set: Jupiter pays the attacker's account, not slot 2
+ auto redirected=decode(m,ix);CHECK_FALSE(redirected.known);CHECK(redirected.name=="Jupiter collateral route");
+ ix.accounts[7]=2; // even the user's own destination named twice is not the program-id sentinel
+ CHECK_FALSE(decode(m,ix).known);
+}
+TEST_CASE("Solana SPL Approve is a standing delegate right: unknown, blind consent only") {
+ auto f=fixture("spl-transfer");auto m=parse(f.bytes);REQUIRE(m.valid);REQUIRE(m.instructions.size()==1);
+ auto ix=m.instructions[0];REQUIRE(ix.data[0]==3);
+ auto b=f.bytes;b[accountsAt(b,ix)+ix.accounts.size()+1]=4; // the opcode byte after the account list and data length: Transfer -> Approve
+ auto v=review(b);REQUIRE(v.valid());REQUIRE(v.decoded.size()==1);
+ const auto &d=v.decoded[0];CHECK(d.name=="SPL token approval");CHECK_FALSE(d.known);CHECK(d.amount==123456);
+ CHECK(std::find(d.details.begin(),d.details.end(),"delegate can move these tokens later")!=d.details.end());
+ CHECK(v.blind);CHECK(std::find(v.rows.begin(),v.rows.end(),"UNKNOWN / SPL token approval")!=v.rows.end());
 }
 TEST_CASE("Solana account index and compact account counts reject out of bounds") {
  auto f=fixture("system-v0");auto m=parse(f.bytes);REQUIRE(m.valid);
