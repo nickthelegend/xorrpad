@@ -54,6 +54,7 @@ let xorStub: ReturnType<typeof Bun.serve> | undefined;
 const badges: Badge[] = [];
 const serverLog: string[] = [];
 const answers: string[] = []; // every body the server answered
+const answered: string[] = []; // the method and route of each answer, in the same order
 const fills: any[] = []; // what XOR Live's /api/fills received
 const proof: Record<string, any> = { swaps: [] as any[] };
 
@@ -232,6 +233,7 @@ beforeAll(async () => {
   handler = async (req) => {
     const res = await app(req);
     answers.push(await res.clone().text());
+    answered.push(`${req.method} ${new URL(req.url).pathname.replace(/^(\/b\/order)\/.+$/, '$1/:id')}`);
     return res;
   };
 }, 600_000);
@@ -395,11 +397,15 @@ describe('what the server wallet refuses', () => {
       forms.push(bs58.encode(k), buf.toString('base64'), buf.toString('hex'), JSON.stringify(Array.from(k)), Array.from(k).join(','));
     }
     // Every answer of the run (markets, prices, /b/me, orders, polls of each order) and every line logged around 5 trades.
-    expect(answers.length).toBeGreaterThan(40);
+    // Coverage, not a raw count (fast fills mean fewer polls): the answers include the markets, the owner's /b/me, every
+    // order placed (5 trades) and the order polls, so the leak check below reads what each trade route answered.
+    const routes = new Set(answered);
+    for (const r of ['GET /b/markets', 'GET /b/me', 'POST /b/order']) expect(routes.has(r)).toBe(true);
+    expect(answered.filter((r) => r === 'POST /b/order').length).toBeGreaterThanOrEqual(5);
     expect(serverLog.filter((l) => / sent (buy|sell) .* sig /.test(l)).length).toBeGreaterThanOrEqual(5);
     const all = answers.join('\n') + serverLog.join('\n');
     expect(all).toContain(wallet.address);
     expect(forms.filter((f) => all.includes(f))).toEqual([]);
-    proof.keyCheck = { answers: answers.length, logLines: serverLog.length, secretFound: false };
+    proof.keyCheck = { answers: answers.length, routes: [...routes].sort(), logLines: serverLog.length, secretFound: false };
   });
 });

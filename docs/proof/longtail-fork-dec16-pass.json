@@ -1,0 +1,96 @@
+{
+  "what": "Long-tail agent on the film rig, Dec 16 re-run after the claims audit: CoinGecko on-chain data -> scout -> deep checks. All five pools that passed the screen failed a deep check, so XOR raised no call and nothing was bought (the Dec 7 run in longtail-fork.json shows the fill path).",
+  "at": "2026-12-16T09:54:10.210Z",
+  "steps": [
+    {
+      "name": "owner opts in (LONGTAIL, $5 cap)",
+      "at": "2026-12-16T09:54:06.173Z",
+      "status": 200
+    },
+    {
+      "name": "XOR reads the long tail",
+      "at": "2026-12-16T09:54:10.210Z",
+      "ok": true,
+      "raised": false,
+      "error": null,
+      "discovered": 40,
+      "passedScreen": 5,
+      "survivors": [],
+      "rejectedBy": {
+        "not a vertical run (24 h)": 3,
+        "buyers vs sellers (1 h)": 9,
+        "FDV": 6,
+        "pairs with SOL or USDC": 3,
+        "long tail (not a major)": 5,
+        "a ticker XOR can say": 5,
+        "liquidity": 18,
+        "24 h volume": 19,
+        "pool age": 20,
+        "buys in the last hour": 8,
+        "not dumping now (5 min)": 5,
+        "not a vertical chase (1 h)": 1
+      },
+      "pick": null,
+      "deep": [
+        {
+          "name": "AgenC / SOL",
+          "dex": "pumpswap",
+          "pass": false,
+          "failed": [
+            "top 10 holders=57.5268"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "Pnut / SOL",
+          "dex": "raydium",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-24.2",
+            "top 10 holders=70.2169"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "TWO / SOL",
+          "dex": "pumpswap",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-10.2"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "CLAUDIA / SOL",
+          "dex": "pumpswap",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-6.3",
+            "pool is on this fork=not in the snapshot"
+          ],
+          "unchecked": []
+        },
+        {
+          "name": "WOULD / SOL",
+          "dex": "raydium",
+          "pass": false,
+          "failed": [
+            "6 h trend up=-11.2",
+            "pool is on this fork=not in the snapshot"
+          ],
+          "unchecked": []
+        }
+      ],
+      "sources": {
+        "text": "Data by CoinGecko",
+        "url": "https://www.coingecko.com/en/api",
+        "endpoints": [
+          "onchain/networks/solana/trending_pools",
+          "onchain/networks/solana/new_pools",
+          "onchain/networks/solana/pools/{pool}/ohlcv/hour",
+          "onchain/networks/solana/tokens/{mint}/info"
+        ]
+      }
+    }
+  ]
+}

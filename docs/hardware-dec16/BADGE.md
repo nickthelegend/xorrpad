@@ -34,7 +34,8 @@ first real trade is Nick's, after the steps at the end.
 
 ## Proof: 5 trades signed by the server wallet, on a local copy of mainnet
 
-`bun test test/sim/wallet.fork.test.ts`: **8 / 8 pass** (run at 2026-12-15 21:53 UTC). The setup:
+`bun test test/sim/wallet.fork.test.ts`: **8 / 8 pass** (run at 2026-12-15 21:53 UTC; re-run 2026-12-16 09:48 UTC after the
+claims audit: 8 / 8, 5 new fork signatures, 57 server answers across 8 routes, none carrying key material). The setup:
 
 - **Chain:** Agave 4.4.2 `solana-test-validator` on `127.0.0.1:20899`, genesis
   `H9N4Lp42ST5pCx44BVEkQ7rtSySdx3jDRGSp5orZN8Tx`.

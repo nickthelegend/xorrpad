@@ -261,7 +261,13 @@ quote side. The inspector was right in every case; nothing to report against `cl
 - `desk/test/longtail-jupiter.live.test.mjs` (new): 1/1. It runs the inspector on a live buy and sell and skips without the key.
 - `longtail.test.mjs` 5/5, `longtail-vertical.test.mjs` 3/3, `coingecko-feeds.test.mjs` 6/6.
 
-**Not run:** `tools/localfork/longtail-proof.mjs`, the only long-tail fill on a fork. It needs the film rig on :8710 and a
-local fork, which this auditor may not start or touch. To run it:
-`tools/localfork/start.sh` with the `dump-longtail.mjs` pools, the rig on :8710, then
-`PAD_TOKEN=… node tools/localfork/longtail-proof.mjs`.
+**Run after the audit (2026-12-16 09:54 UTC):** `tools/localfork/longtail-proof.mjs` on a fresh fork (today's
+`dump-longtail.mjs` snapshot, slot 482154729: AgenC, TWO and Pnut pools, Jupiter v6, Pump.fun AMM and Raydium AMM v4)
+with the film rig on :8710 and the Analyst key. XOR read 40 pools from CoinGecko's trending and new Solana pools; 5
+passed the screen and every one failed a deep check (top-10 holders 57.5% and 70.2%; 6 h trend −6% to −24%; two pools
+not in the snapshot), so XOR raised no call and nothing was bought:
+[docs/proof/longtail-fork-dec16-pass.json](../proof/longtail-fork-dec16-pass.json). The fill path stays proven by the
+Dec 7 run, [docs/proof/longtail-fork.json](../proof/longtail-fork.json) (QBTC, accepted with the shown fingerprint,
+filled through Jupiter v6 on the fork, signature `4CzuJuQv…`). Two tool fixes came out of the run: `dump-longtail.mjs`
+dumps programs through the temp dir (the Solana CLI can't write to a path with a space), and `longtail-proof.mjs`
+writes its output with `fileURLToPath` (`.pathname` kept the `%20`).

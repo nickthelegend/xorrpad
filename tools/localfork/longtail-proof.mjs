@@ -6,8 +6,10 @@
  *
  *   node tools/localfork/longtail-proof.mjs [out.json]   (with the rig running on :8710, PAD_TOKEN in the env) */
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 const base = "http://127.0.0.1:8710", H = { authorization: `Bearer ${process.env.PAD_TOKEN || "xorr-film"}`, "content-type": "application/json" };
-const out = process.argv[2] || new URL("../../docs/proof/longtail-fork.json", import.meta.url).pathname;
+// fileURLToPath, not .pathname: the repo lives under "/Volumes/Extreme SSD/…" and .pathname keeps the %20.
+const out = process.argv[2] || fileURLToPath(new URL("../../docs/proof/longtail-fork.json", import.meta.url));
 const steps = [], log = (name, r) => { steps.push({ name, at: new Date().toISOString(), ...r }); console.log(name, JSON.stringify(r).slice(0, 300)); };
 const j = async (p, body) => { const r = await fetch(base + p, { method: body === undefined ? "GET" : "POST", headers: H, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(600000) });
   return { status: r.status, body: await r.json().catch(() => ({})) }; };
