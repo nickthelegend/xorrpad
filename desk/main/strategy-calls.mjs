@@ -26,7 +26,7 @@
  *
  * Profiles (XORR_SIGNALS_PROFILE, read by call-subscriber.mjs; the default is "standard", the numbers above):
  *   standard   BTC/ETH/SOL on CoinGecko's live prices (5-minute history), the windows above. A few calls an hour.
- *   recording  the SAME two rules on the shortest real timeframe: 1-minute candles of each asset's deepest Solana pool from
+ *   recording  the SAME two rules on the shortest real timeframe: 1-minute candles of each asset's most-traded Solana pool from
  *              CoinGecko's on-chain API (Analyst key), SOL/BTC/ETH/JUP, shorter windows and cooldowns. Tuned on recorded
  *              1-minute candles (desk/test/fixtures/coingecko-minute) to raise a call every one to three minutes across the
  *              four assets. These are short-term signals for filming the pad, labelled "recording profile" on every call
@@ -48,7 +48,10 @@ export const RULES = {
 const MIN = 60_000;
 /** CoinGecko coin ids of every asset a profile may scan (the standard profile reads ASSETS only). */
 export const COIN_IDS = { ...ASSETS, JUP: "jupiter-exchange-solana" };
-/** The deepest Solana pool per asset, read for 1-minute candles (CoinGecko on-chain OHLCV, priced in USD for `token`). */
+/** The most-traded Solana pool per asset (the most swaps in 24 h on CoinGecko, so the fewest empty minutes), read for 1-minute
+ * candles (CoinGecko on-chain OHLCV, priced in USD for `token`). Checked live Dec 16: SOL/USDC Orca (also the deepest SOL pool
+ * with real liquidity, $13.7M), cbBTC/USDC Orca, WETH/SOL Orca (the deepest WETH pool); JUP/SOL Orca trades 9x as often as the
+ * deeper JUP/SOL Meteora pool. BTC here is Coinbase's cbBTC, ETH is Wormhole WETH: both track the coin within basis points. */
 export const MINUTE_POOLS = Object.freeze({
   SOL: { pool: "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", token: "So11111111111111111111111111111111111111112", name: "SOL / USDC · Orca" },
   BTC: { pool: "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", token: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", name: "cbBTC / USDC · Orca" },
@@ -236,8 +239,10 @@ export class LivePrices extends PriceStore {
   }
 }
 
-/** 1-minute candles of each asset's deepest Solana pool (MINUTE_POOLS), from CoinGecko's on-chain OHLCV (Analyst key), polled.
- * Points are [close time ms, close]; the newest bar is still forming, so its point is stamped at its last update (now at most). */
+/** 1-minute candles of each asset's most-traded Solana pool (MINUTE_POOLS), from CoinGecko's on-chain OHLCV (Analyst key), polled.
+ * Points are [close time ms, close]; the newest bar is still forming, so its point is stamped at its last update (now at most).
+ * A 429 or 5xx pauses every pull (Retry-After, else 40 s doubling to 5 min); the points already held keep their own times, so
+ * the scanner's staleness check stops calls on them instead of treating them as live. */
 export class MinuteFeed extends PriceStore {
   constructor({ coingeckoKey, plan = process.env.COINGECKO_PLAN, assets = PROFILES.recording.assets, pollMs = 20_000, onTick = () => {}, log = () => {}, fetchImpl = fetch } = {}) {
     if (!coingeckoKey) throw new Error("Setup required: COINGECKO_API_KEY (CoinGecko Analyst key) for 1-minute candles");
@@ -245,15 +250,23 @@ export class MinuteFeed extends PriceStore {
     const pro = /^(pro|analyst|lite|enterprise|paid)/i.test(String(plan || "pro"));
     Object.assign(this, { key: String(coingeckoKey).trim(), pollMs, log, fetch: fetchImpl, base: pro ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3",
       header: pro ? "x-cg-pro-api-key" : "x-cg-demo-api-key" });
-    this.timer = null; this.stopped = true; this.bars = {}; this.errors = {}; this.pulls = 0;
+    this.timer = null; this.stopped = true; this.bars = {}; this.errors = {}; this.pulls = 0; this.pausedUntil = 0; this.backoffMs = 0;
   }
   async pull(asset) {
     const m = MINUTE_POOLS[asset];
     if (!m) throw new Error(`no 1-minute pool for ${asset}`);
     const url = `${this.base}/onchain/networks/solana/pools/${m.pool}/ohlcv/minute?aggregate=1&limit=180&currency=usd&token=${m.token}`;
     const r = await this.fetch(url, { headers: { [this.header]: this.key, accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+    if (r.status === 429 || r.status >= 500) {
+      const after = Number(r.headers?.get?.("retry-after"));
+      this.backoffMs = Math.min(300_000, Number.isFinite(after) && after > 0 ? after * 1000 : Math.max(40_000, this.backoffMs * 2));
+      this.pausedUntil = Date.now() + this.backoffMs;
+      await r.body?.cancel?.().catch(() => {});
+      throw new Error(`CoinGecko on-chain OHLCV answered ${r.status} for ${m.name}; pausing 1-minute candles ${Math.round(this.backoffMs / 1000)} s`);
+    }
     const j = await r.json().catch(() => null);
     if (!r.ok || !j) throw new Error(`CoinGecko on-chain OHLCV answered ${r.status} for ${m.name}`);
+    this.backoffMs = 0;
     const list = (j.data?.attributes?.ohlcv_list || []).filter(x => Array.isArray(x) && x.length >= 5 && x[4] > 0).sort((a, b) => a[0] - b[0]);
     if (list.length < 20) throw new Error(`CoinGecko sent ${list.length} 1-minute candles for ${m.name}`);
     const now = Date.now();
@@ -266,7 +279,10 @@ export class MinuteFeed extends PriceStore {
     delete this.errors[asset];
   }
   async pullAll() {
-    for (const a of this.assets) { if (this.stopped) return; try { await this.pull(a); } catch (e) { this.errors[a] = e.message; this.log(`1-minute candles ${a}: ${e.message}`); } }
+    for (const a of this.assets) {
+      if (this.stopped || Date.now() < this.pausedUntil) return;              // backing off after a 429/5xx: no calls at all
+      try { await this.pull(a); } catch (e) { this.errors[a] = e.message; this.log(`1-minute candles ${a}: ${e.message}`); }
+    }
   }
   async start() {
     if (!this.stopped) return;
@@ -277,6 +293,7 @@ export class MinuteFeed extends PriceStore {
   stop() { this.stopped = true; clearInterval(this.timer); this.timer = null; }
   status() {
     return { source: "CoinGecko on-chain 1-minute candles", pollMs: this.pollMs, pulls: this.pulls, lastTickAt: this.lastTickAt, pools: this.bars, errors: this.errors,
+      pausedUntil: this.pausedUntil > Date.now() ? new Date(this.pausedUntil).toISOString() : null,
       points: Object.fromEntries(Object.entries(this.points).map(([a, p]) => [a, p.length])) };
   }
 }

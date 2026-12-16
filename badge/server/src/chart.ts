@@ -7,7 +7,10 @@ const GT = process.env.GECKOTERMINAL_API || 'https://api.geckoterminal.com/api/v
 const pools = new Map<string, { pool: string; side: 'base' | 'quote'; at: number }>();
 const charts = new Map<string, { body: Chart; at: number }>();
 
-export interface Chart { s: string; p: number[]; h: string; l: string; c: number | null; from: number }
+// `at` is when the candles were read (unix seconds); `src` names the data source on the badge's chart screen.
+export interface Chart { s: string; p: number[]; h: string; l: string; c: number | null; from: number; at: number; src: string }
+/** A chart older than this is never served when GeckoTerminal fails: the badge says "No chart right now" instead. */
+export const STALE_MAX_MS = 15 * 60_000;
 
 // One call at a time, at least 2.5 s apart (24 a minute), with one retry after a 429.
 let queue: Promise<unknown> = Promise.resolve();
@@ -54,7 +57,7 @@ export async function chart(m: Market): Promise<Chart> {
     const { pool, side } = await poolFor(m.mint);
     body = await gt(`/networks/solana/pools/${pool}/ohlcv/minute?aggregate=15&limit=96&currency=usd&token=${side}`);
   } catch (e) {
-    if (hit) return hit.body; // a slightly old chart beats none
+    if (hit && Date.now() - hit.at < STALE_MAX_MS) return hit.body; // a chart under 15 min old (its `at` says so) beats none
     throw e;
   }
   const rows: number[][] = (body.data?.attributes?.ohlcv_list ?? []).slice().sort((a: number[], b: number[]) => a[0] - b[0]);
@@ -70,6 +73,8 @@ export async function chart(m: Market): Promise<Chart> {
     l: fmtPrice(lo),
     c: Math.round(((closes.at(-1)! - closes[0]) / closes[0]) * 10000) / 100,
     from: rows[0][0],
+    at: Math.floor(Date.now() / 1000),
+    src: 'GeckoTerminal',
   };
   charts.set(m.mint, { body: out, at: Date.now() });
   return out;

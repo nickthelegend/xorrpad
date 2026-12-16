@@ -5,6 +5,7 @@ import path from "node:path";
 import { appDataDir } from "./permissions.mjs";
 import { MARKETS } from "./markets.mjs";
 import { tokenOf } from "./spot-book.mjs";
+import { cgPlan } from "./longtail/coingecko.mjs";
 
 export const PYTH_HISTORY =
   "https://benchmarks.pyth.network/v1/shims/tradingview/history";
@@ -249,13 +250,16 @@ let geckoTail = Promise.resolve(),
   nextGeckoAt = 0;
 const inflight = new Map();
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// With a paid CoinGecko key (any plan but "demo") the same on-chain endpoints come from CoinGecko's Pro API: the
-// same bars and fields, keyed, and allowed far more requests a minute, so requests start 250 ms apart instead of 2.1 s.
+// With a paid CoinGecko key (COINGECKO_PLAN=pro, or analyst/lite/enterprise, read the way the scout reads it) the same
+// on-chain endpoints come from CoinGecko's Pro API: the same bars and fields, keyed, and allowed far more requests a
+// minute, so requests start 250 ms apart instead of 2.1 s. A Demo key, an unset plan (the scout's default is Demo, and a
+// Demo key on the Pro host is refused) or an unknown plan name read GeckoTerminal's public API, labelled as such.
 // The cache key stays the GeckoTerminal URL, so both sources share one disk cache.
-function geckoRoute(url) {
-  const key = process.env.COINGECKO_API_KEY,
-    plan = String(process.env.COINGECKO_PLAN || "").toLowerCase();
-  if (!key || plan === "demo" || !url.startsWith("https://api.geckoterminal.com/api/v2"))
+export function geckoRoute(url, env = process.env) {
+  const key = String(env.COINGECKO_API_KEY || "").trim();
+  let plan = null;
+  try { plan = cgPlan(env).plan; } catch { /* unknown plan name: the public API */ }
+  if (!key || plan !== "pro" || !url.startsWith("https://api.geckoterminal.com/api/v2"))
     return { url, headers: { accept: "application/json" }, spacing: 2100 };
   return {
     url: url.replace("https://api.geckoterminal.com/api/v2", "https://pro-api.coingecko.com/api/v3/onchain"),
@@ -307,7 +311,7 @@ async function geckoJson(url) {
 async function cachedGecko(
   dir,
   url,
-  { prefix, ttl = Infinity, decode },
+  { prefix, ttl = Infinity, decode, store = true },
   counts,
 ) {
   const file = path.join(
@@ -333,6 +337,7 @@ async function cachedGecko(
     job = (async () => {
       const payload = await geckoJson(url);
       decode(payload);
+      if (!store) return payload;
       await mkdir(dir, { recursive: true, mode: 0o700 });
       const tmp = file + "." + randomUUID() + ".tmp";
       try {
@@ -464,6 +469,10 @@ function aggregateBars(candles, sourceStep, targetStep) {
     ];
   });
 }
+/** CoinGecko's on-chain OHLCV lags trades by up to a minute or two (indexing plus a 10-60 s edge cache), so a bar that
+ * closed less than this long ago may still change. Such bars are served but never cached. */
+export const SETTLE_S = 180;
+export const barMaySettle = (closeS, now = Date.now()) => closeS * 1000 > now - SETTLE_S * 1000;
 export class GeckoHistory {
   constructor({ dir = appDataDir() } = {}) {
     this.dir = path.join(dir, "history", "geckoterminal-v1");
@@ -509,6 +518,9 @@ export class GeckoHistory {
           {
             prefix: "ohlcv",
             decode: (j) => decodeGecko(j, mint, sourceStep, req),
+            // A page ending inside the provider's settle window may hold a bar that is still being filled in: serve it,
+            // never keep it, so a later read of the same URL gets the finished bar.
+            store: !barMaySettle(before + 1),
           },
           counts,
         );

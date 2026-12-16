@@ -36,6 +36,7 @@ import { SCHEMA, SYSTEM, normalize } from "./intents.mjs";
 import { speechRequest } from "../../desk/main/voice-deepgram.mjs";
 import { LLM } from "../../desk/main/llm.mjs";
 import { pcmToWav } from "./wav.mjs";
+import { cgPlan } from "../../desk/main/longtail/coingecko.mjs";
 
 const env = process.env, PORT = Number(env.PORT || 8080);
 const MODEL = env.XORR_BRAIN_MODEL || "claude-haiku-5-5";
@@ -155,7 +156,8 @@ async function answer(tokenKey, question) {
 /** GeckoTerminal endpoints the backtests read go to CoinGecko's pro host with the Analyst key (as apps/pad-web does). */
 function geckoViaCoinGecko() {
   const key = String(env.COINGECKO_API_KEY || "").trim(), PUB = "https://api.geckoterminal.com/api/v2/", PRO = "https://pro-api.coingecko.com/api/v3/onchain/";
-  if (!key || String(env.COINGECKO_PLAN || "").toLowerCase() !== "pro" || globalThis.fetch.geckoViaCoinGecko) return;
+  let plan = null; try { plan = cgPlan(env).plan; } catch { /* an unknown plan name: leave fetch alone */ }   // "analyst-…" counts as pro
+  if (!key || plan !== "pro" || globalThis.fetch.geckoViaCoinGecko) return;
   const original = globalThis.fetch;
   const wrapped = (input, init = {}) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : null;
@@ -258,9 +260,10 @@ export const server = http.createServer(async (req, res) => {
     if (p === "/v1/stats" && req.method === "GET") return json(res, 200, statsBody());
     if (p === "/v1/try" && req.method === "POST") return await tryTurn(req, res, started);
     // The strategy-call feed is public market data (read-only, CoinGecko-derived): the public page shows it too.
-    if (p === "/v1/calls/latest" && req.method === "GET") return scanner ? json(res, 200, (() => { const calls = recentCalls(); return { calls, open: calls.filter(c => !c.expired).length, attribution: ATTRIBUTION }; })()) : json(res, 503, { error: NO_SCANNER });
+    // Without a scanner the 503 says why (e.g. "Setup required: COINGECKO_API_KEY …" when the key is missing).
+    if (p === "/v1/calls/latest" && req.method === "GET") return scanner ? json(res, 200, (() => { const calls = recentCalls(); return { calls, open: calls.filter(c => !c.expired).length, attribution: ATTRIBUTION }; })()) : json(res, 503, { error: scannerError || NO_SCANNER });
     if (p === "/v1/calls/stream" && req.method === "GET") {
-      if (!scanner) return json(res, 503, { error: NO_SCANNER });
+      if (!scanner) return json(res, 503, { error: scannerError || NO_SCANNER });
       if (streams.size >= MAX_STREAMS) { req.resume(); return json(res, 503, { error: "Too many live viewers right now; GET /v1/calls/latest still works" }, { "retry-after": "30" }); }
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
       for (const c of latestCalls()) sse(res, "call", { ...c, attribution: ATTRIBUTION });

@@ -33,6 +33,7 @@ test("public page, stats, heartbeat and /v1/try limits", {timeout: 60000}, async
 
     // The call feed is public market data; a 200 carries the CoinGecko attribution.
     r = await fetch(base + "/v1/calls/latest"); assert.notEqual(r.status, 401);
+    if (r.status === 503) assert.match((await r.clone().json()).error, /^Setup required: COINGECKO_API_KEY/, "no key: the feed says which setup it needs");
     if (r.status === 200) { const j = await r.json(); assert.equal(j.attribution, "Data by CoinGecko"); assert.equal(typeof j.open, "number"); assert.ok(j.calls.length <= 20 && j.calls.every(c => typeof c.expired === "boolean" && c.expiresAt)); } else await r.body?.cancel();
     // Heartbeat: token only; then the desk counts.
     assert.equal((await fetch(base + "/v1/desk/heartbeat", {method: "POST"})).status, 401);

@@ -8,6 +8,8 @@
  *   XOR_ADMIN_TOKEN, XOR_FILL_TOKEN          bearer for POST /api/look and POST /api/fills
  *   XOR_FILL_TOKEN also guards POST /api/handoff (the pad asking the badge to sign a trade)
  *   SCAN_EVERY_S (300) · XOR_USD (5) · SOLANA_READ_RPC · PORT (8080) · DATA_DIR · XORR_USER_DATA (backtest history cache)
+ *   XOR_TAPE_POOLS (8): pools on the WebSocket when few survive. Each trade on a watched pool is one message at 0.1 CoinGecko
+ *   credit; hot memecoin pools trade hundreds of times a minute, so this is the service's largest credit cost.
  * Routes: docs/xor-live/CONTRACT.md. */
 import http from "node:http";
 import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
@@ -15,7 +17,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { timingSafeEqual } from "node:crypto";
 import { LLM } from "../../desk/main/llm.mjs";
-import { XorLive, publicCall } from "./agent.mjs";
+import { XorLive, publicCall, poolMessages } from "./agent.mjs";
+import { cgPlan } from "../../desk/main/longtail/coingecko.mjs";
 import { orient } from "../../desk/main/longtail/scout.mjs";
 import { Handoffs } from "./handoff.mjs";
 import { Backtests, STRATEGIES } from "./backtests.mjs";
@@ -38,7 +41,7 @@ function publish(type, data) {
 setInterval(() => { tradeBudget = 20; }, 1000).unref();
 
 const llm = new LLM({ provider: "anthropic", model: env.XORR_AGENT_MODEL }, { getKey: async () => env.ANTHROPIC_API_KEY || "" });
-const xor = new XorLive({ llm, usd: Number(env.XOR_USD || 5), publish, log, readRpc: env.SOLANA_READ_RPC || "https://api.mainnet-beta.solana.com" });
+const xor = new XorLive({ llm, usd: Number(env.XOR_USD || 5), tapePools: Number(env.XOR_TAPE_POOLS ?? 8), publish, log, readRpc: env.SOLANA_READ_RPC || "https://api.mainnet-beta.solana.com" });
 
 // ---------- persistence (calls, positions, agent runs) ----------
 const STATE = path.join(DATA, "state.json");
@@ -75,12 +78,13 @@ const ledgerView = (limit = 50) => ({ since: ledger.since, decisions: ledger.row
 
 // ---------- CoinGecko WebSocket: OnchainTrade (G2) on the watched pools ----------
 class Stream {
-  constructor() { this.ws = null; this.pools = []; this.ready = false; this.backoff = 2000; this.got = 0; this.lastAt = null; this.error = null; }
+  constructor() { this.ws = null; this.pools = []; this.subscribed = new Set(); this.ready = false; this.backoff = 2000; this.got = 0; this.lastAt = null; this.error = null; }
   connect() {
     const key = (env.COINGECKO_API_KEY || "").trim();
-    if (!key || (env.COINGECKO_PLAN || "").toLowerCase() !== "pro") { this.error = "Setup required: the CoinGecko WebSocket needs COINGECKO_API_KEY on the Analyst plan (COINGECKO_PLAN=pro)"; log(this.error); return; }
+    let plan = null; try { plan = cgPlan(env).plan; } catch { /* reported below */ }
+    if (!key || plan !== "pro") { this.error = "Setup required: the CoinGecko WebSocket needs COINGECKO_API_KEY on the Analyst plan (COINGECKO_PLAN=pro)"; log(this.error); return; }
     const ws = new WebSocket(`wss://stream.coingecko.com/v1?x_cg_pro_api_key=${encodeURIComponent(key)}`);
-    this.ws = ws; this.ready = false;
+    this.ws = ws; this.ready = false; this.subscribed = new Set();          // a new socket starts with no pools
     const id = JSON.stringify({ channel: "OnchainTrade" });
     ws.onopen = () => ws.send(JSON.stringify({ command: "subscribe", identifier: id }));
     ws.onmessage = e => {
@@ -92,16 +96,19 @@ class Stream {
     ws.onerror = () => { this.error = "CoinGecko stream connection error"; };
     ws.onclose = () => { this.ready = false; log(`stream closed; reconnecting in ${this.backoff / 1000}s`); setTimeout(() => this.connect(), this.backoff); this.backoff = Math.min(60_000, this.backoff * 2); };
   }
+  /** Watch exactly `pools`: pools dropped since the last scan are unsubscribed (unset_pools), new ones subscribed. */
   setPools(pools, force = false) {
     const next = [...new Set(pools)].slice(0, 30);
     if (!force && next.join() === this.pools.join()) return;
     this.pools = next;
-    if (!this.ready || !this.ws || !next.length) return;
-    const id = JSON.stringify({ channel: "OnchainTrade" });
-    this.ws.send(JSON.stringify({ command: "message", identifier: id, data: JSON.stringify({ "network_id:pool_addresses": next.map(a => `solana:${a}`), action: "set_pools" }) }));
-    log(`watching ${next.length} pools live`);
+    if (!this.ready || !this.ws) return;
+    const { drop, add, messages } = poolMessages(this.subscribed, next);
+    for (const m of messages) this.ws.send(m);
+    for (const a of drop) this.subscribed.delete(a);
+    for (const a of add) this.subscribed.add(a);
+    if (messages.length) log(`watching ${next.length} pools live (+${add.length} −${drop.length})`);
   }
-  status() { return { ready: this.ready, pools: this.pools.length, trades: this.got, lastTradeAt: this.lastAt, error: this.error }; }
+  status() { return { ready: this.ready, pools: this.pools.length, subscribed: this.subscribed.size, trades: this.got, lastTradeAt: this.lastAt, error: this.error }; }
 }
 const stream = new Stream();
 

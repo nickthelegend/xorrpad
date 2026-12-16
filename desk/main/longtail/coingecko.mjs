@@ -30,7 +30,8 @@ export function cgPlan(env = process.env) {
   };
 }
 
-const TTL = { trending: 60_000, new: 60_000, ohlcv: 300_000, info: 600_000, holders: 600_000, pool: 60_000 };
+// Minute candles are cached for one minute (CoinGecko refreshes on-chain OHLCV every ~10-60 s); hourly ones for five.
+const TTL = { trending: 60_000, new: 60_000, ohlcv: 300_000, ohlcvMinute: 60_000, info: 600_000, holders: 600_000, pool: 60_000 };
 
 export class CoinGecko {
   #key; #cache = new Map(); #last = 0; #gtLast = 0; #tail = Promise.resolve();
@@ -95,6 +96,7 @@ export class CoinGecko {
     if (!r.ok) { this.errors++; throw new Error(`Setup required: COINGECKO_API_KEY (keyless ${tag} refused by CoinGecko, and GeckoTerminal answered HTTP ${r.status})`); }
     const value = { json: await r.json(), source: { provider: "CoinGecko on-chain data via GeckoTerminal's public API (keyless)", endpoint: path, plan: "keyless", fetchedAt: new Date().toISOString(), ...ATTRIBUTION } };
     this.#cache.set(cacheKey, { at: Date.now(), value });
+    if (this.#cache.size > 500) this.#cache.delete(this.#cache.keys().next().value);
     return value;
   }
   trendingPools({ duration = "1h", page = 1 } = {}) {
@@ -106,9 +108,11 @@ export class CoinGecko {
   pool(address) {
     return this.get(`/onchain/networks/${NETWORK}/pools/${address}`, {}, { ttl: TTL.pool, tag: "pool" }).then(r => ({ pool: normalizePool(r.json.data), source: r.source }));
   }
-  /** Hourly candles, oldest first: [{t, o, h, l, c, v}]. */
-  ohlcv(pool, { timeframe = "hour", aggregate = 1, limit = 24 } = {}) {
-    return this.get(`/onchain/networks/${NETWORK}/pools/${pool}/ohlcv/${timeframe}`, { aggregate, limit, currency: "usd" }, { ttl: TTL.ohlcv, tag: "pool OHLCV" })
+  /** Candles, oldest first: [{t, o, h, l, c, v}], t in seconds (the bar's open). `token` is the side to price: the mint
+   * (or "base"/"quote"); without it CoinGecko prices the pool's BASE token, which is SOL in a "SOL / X" pool. */
+  ohlcv(pool, { timeframe = "hour", aggregate = 1, limit = 24, token } = {}) {
+    return this.get(`/onchain/networks/${NETWORK}/pools/${pool}/ohlcv/${timeframe}`, { aggregate, limit, currency: "usd", token: token || undefined },
+      { ttl: timeframe === "minute" ? TTL.ohlcvMinute : TTL.ohlcv, tag: "pool OHLCV" })
       .then(r => ({ candles: (r.json.data?.attributes?.ohlcv_list || []).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v })).sort((a, b) => a.t - b.t), source: r.source }));
   }
   /** Token info: holders (count and top-10 share), mint/freeze authority, GT score, socials. */

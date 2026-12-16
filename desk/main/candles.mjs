@@ -14,7 +14,7 @@
 import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { History, HistoryUnavailable, historyRequest } from "./history.mjs";
+import { History, HistoryUnavailable, historyRequest, barMaySettle } from "./history.mjs";
 import { appDataDir } from "./permissions.mjs";
 
 const BASE = "https://api.binance.com/api/v3/klines";
@@ -174,6 +174,9 @@ export class CandleCache {
         from: Math.min(f, held?.from ?? f), to: Math.max(t, held?.to ?? t), bars: [...bars.values()].sort((a, b) => a.t - b.t) };
       if (held.bars.length > CANDLE_CAP) { held.bars = held.bars.slice(-CANDLE_CAP); held.from = held.bars[0].t / 1000; }
     }
+    // A bar that closed inside the provider's settle window may still change (history.mjs SETTLE_S): this read gets it, but
+    // the held series ends before it, so the next read fetches it again instead of keeping it forever.
+    if (spans.length && barMaySettle(held.to) && held.to - req.step > held.from) held.to -= req.step;
     this.memory.set(file, held);
     if (spans.length) await mkdir(dir, { recursive: true, mode: 0o700 }).then(async () => {
       const tmp = file + "." + randomUUID() + ".tmp";

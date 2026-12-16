@@ -46,6 +46,14 @@ test("with a CoinGecko Analyst key, history reads go to CoinGecko's on-chain API
   assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k", COINGECKO_PLAN: "pro" }, target), false, "wrapped once");
 });
 
+test("the CoinGecko plan is read like the scout reads it: an Analyst plan name counts as pro, Demo and unknown names do not", () => {
+  const fresh = () => ({ fetch: async () => "sent" });
+  assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k", COINGECKO_PLAN: "analyst-hackathon-until-2026-12-31" }, fresh()), true);
+  assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k", COINGECKO_PLAN: "demo" }, fresh()), false);
+  assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k", COINGECKO_PLAN: "gold" }, fresh()), false);
+  assert.equal(geckoViaCoinGecko({ COINGECKO_API_KEY: "k" }, fresh()), false, "no plan: the scout's default is Demo");
+});
+
 test("the server rate-limits a visitor before any model call", async () => {
   const s = await serve({ env: KEYS, limiter: new Limiter({ perIp: [[60_000, 0]], global: [[60_000, 100]] }) });
   try {
@@ -79,6 +87,7 @@ test("a missing key says Setup required, and the page and health answer", async 
     const page = await (await fetch(s.base + "/pad")).text();
     assert.match(page, /Hold MIC and talk to the pad/);
     for (const k of ["MIC", "YES", "NO", "KILL", "SCAN"]) assert.match(page, new RegExp(`"${k}"`));
+    assert.match(page, /Data by <a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>CoinGecko<\/a> \(on-chain candles; XOR&rsquo;s calls and trending through XOR Live\)/, "CoinGecko attribution names what comes from where");
     assert.equal((await fetch(s.base + "/pad/api/session/" + "0".repeat(32))).status, 404);
   } finally { await s.close(); }
 });

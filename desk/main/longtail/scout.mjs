@@ -138,7 +138,8 @@ export class Scout {
       const d = { ...s, checks: [...s.checks] };
       try {
         log("coingecko.pool_ohlcv", { pool: s.pool.address, token: s.token.symbol });
-        const { candles } = await this.cg.ohlcv(s.pool.address, { timeframe: "hour", limit: 24 });
+        // Priced for the long-tail token itself: in a "SOL / X" pool the default (base) side would be SOL's candles.
+        const { candles } = await this.cg.ohlcv(s.pool.address, { timeframe: "hour", limit: 24, token: s.token.mint });
         d.candles = candleRead(candles);
         d.checks.push(...candleChecks(d.candles, this.rules));
       } catch (e) { d.checks.push(/^Setup required/.test(e.message) ? unchecked("CoinGecko hourly candles", "pool OHLCV needs COINGECKO_API_KEY (Demo or Analyst)") : check("CoinGecko hourly candles", false, e.message.slice(0, 80), "candles")); }

@@ -57,8 +57,10 @@ const ASK_TOOLS = TOOLS.filter(t => !["call_trade", "pass"].includes(t.name)).co
 ]);
 
 export class XorLive {
-  constructor({ llm, usd = 5, callTtlS = 600, agentGapS = 120, publish = () => {}, readRpc, log = console.log } = {}) {
-    Object.assign(this, { llm, usd, callTtlS, agentGapS, publish, log });
+  /** tapePools: how many pools the WebSocket watches when few survive (the hottest rejected trending pools fill the rest, for
+   * the tape only). Every trade on a watched pool is one WebSocket message, and CoinGecko charges 0.1 credit per message. */
+  constructor({ llm, usd = 5, callTtlS = 600, agentGapS = 120, tapePools = 8, publish = () => {}, readRpc, log = console.log } = {}) {
+    Object.assign(this, { llm, usd, callTtlS, agentGapS, tapePools, publish, log });
     this.cg = new CoinGecko({ log: m => this.log(`[cg] ${m}`) });
     this.scout = new Scout({ cg: this.cg, readRpc });
     this.pools = new Map();          // CoinGecko pool address -> { address, name, sym, mint, dex, survivor, deep, trades[] }
@@ -79,7 +81,7 @@ export class XorLive {
       keep.add(a);
     }
     // Keep the tape alive when few pools pass: also watch the hottest trending pools that failed the screen (tape only).
-    for (const r of s.rejected.filter(r => r.list === "trending").slice(0, Math.max(0, 8 - keep.size))) {
+    for (const r of s.rejected.filter(r => r.list === "trending").slice(0, Math.max(0, this.tapePools - keep.size))) {
       const prev = this.pools.get(r.address), sym = String(r.name || "").split(" / ")[0].replace(/^\$/, "").toUpperCase().slice(0, 10);
       this.pools.set(r.address, { address: r.address, name: r.name, sym, mint: null, base: true, dex: r.dex, survivor: false, deep: { failed: r.failed, pool: { page: `https://www.geckoterminal.com/solana/pools/${r.address}` } }, trades: prev?.trades || [] });
       keep.add(r.address);
@@ -136,8 +138,12 @@ export class XorLive {
     }
     if (name === "minute_candles") {
       const p = P(args); if (!p) return Promise.resolve({ error: "not a watched pool" });
-      return this.cg.ohlcv(p.address, { timeframe: "minute", limit: 30 }).then(({ candles }) => {
-        if (!candles.length) return { error: "no minute candles" };
+      // Priced for the watched token (the pool's base side when the mint is unknown), and only bars that opened in the last
+      // 30 minutes: a quiet pool has no bar for a minute without trades, so 30 bars can reach back much further.
+      const since = Math.floor(Date.now() / 1000) - 30 * 60;
+      return this.cg.ohlcv(p.address, { timeframe: "minute", limit: 30, token: p.mint || "base" }).then(({ candles: all }) => {
+        const candles = all.filter(c => c.t >= since);
+        if (!candles.length) return { error: "no trades in the last 30 minutes" };
         const first = candles[0], last = candles.at(-1), hi = Math.max(...candles.map(c => c.h)), vol = candles.reduce((s, c) => s + (c.v || 0), 0);
         const out = { minutes: candles.length, change30minPct: round((last.c / first.o - 1) * 100, 1), fromHigh30minPct: round((last.c / hi - 1) * 100, 1),
           greenMinutes: candles.filter(c => c.c >= c.o).length, volume30minUsd: round(vol, 0), last5: candles.slice(-5).map(c => round((c.c / c.o - 1) * 100, 2)) };
@@ -335,6 +341,19 @@ export class XorLive {
 /** Cut text to n characters at a word boundary, with an ellipsis (the badge shows 3 lines of 38). */
 const clip = (t, n) => { t = String(t || ""); if (t.length <= n) return t; const cut = t.slice(0, n - 1); const sp = cut.lastIndexOf(" "); return (sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:]+$/, "") + "…"; };
 export const publicCall = c => { const { deep, ...rest } = c; return rest; };
+
+/** The OnchainTrade (G2) messages that move a socket from the pools it is subscribed to onto `next`: unset_pools for the
+ * pools no longer watched, set_pools for the new ones, nothing for the rest. Re-sending the whole list each scan left every
+ * old pool subscribed (CoinGecko answered "Pool address subscription already exist" and kept streaming, and billing, the
+ * trades of pools nobody watched any more). */
+export function poolMessages(subscribed, next, network = "solana") {
+  const want = new Set(next), id = JSON.stringify({ channel: "OnchainTrade" }), out = [];
+  const drop = [...subscribed].filter(a => !want.has(a)), add = [...want].filter(a => !subscribed.has(a));
+  const msg = (pools, action) => JSON.stringify({ command: "message", identifier: id, data: JSON.stringify({ "network_id:pool_addresses": pools.map(a => `${network}:${a}`), action }) });
+  if (drop.length) out.push(msg(drop, "unset_pools"));
+  if (add.length) out.push(msg(add, "set_pools"));
+  return { drop, add, messages: out };
+}
 function brief(r) {
   const s = JSON.stringify(r);
   return s.length > 600 ? JSON.parse(JSON.stringify(r, (k, v) => (Array.isArray(v) && v.length > 5 ? [...v.slice(0, 5), `…${v.length - 5} more`] : v))) : r;

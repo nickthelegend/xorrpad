@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { LLM } from "../../desk/main/llm.mjs";
 import { HostedPad, Limiter, TOOL_COUNT } from "../../desk/main/hosted-pad.mjs";
 import { plainSpeech } from "../../desk/main/spoken.mjs";
+import { cgPlan } from "../../desk/main/longtail/coingecko.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const MAX_AUDIO_BYTES = 640 * 1024, MAX_AUDIO_S = 15;
@@ -42,7 +43,8 @@ export function wavSeconds(buf) {
 export const GECKO_PUBLIC = "https://api.geckoterminal.com/api/v2/", GECKO_PRO = "https://pro-api.coingecko.com/api/v3/onchain/";
 export function geckoViaCoinGecko(env = process.env, target = globalThis) {
   const key = String(env.COINGECKO_API_KEY || "").trim();
-  if (!key || String(env.COINGECKO_PLAN || "").toLowerCase() !== "pro" || target.fetch.geckoViaCoinGecko) return false;
+  let plan = null; try { plan = cgPlan(env).plan; } catch { /* an unknown plan name: leave fetch alone */ }   // "analyst-…" counts as pro
+  if (!key || plan !== "pro" || target.fetch.geckoViaCoinGecko) return false;
   const original = target.fetch;
   const wrapped = (input, init = {}) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : null;
