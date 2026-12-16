@@ -90,6 +90,9 @@ void onTelnetCommand(const String &line);
 // Debug console "press <key> [ms]": the desk presses a key through the same onKey path as the matrix (pages, chimes,
 // key effects), then releases it after ms. Never YES, never a call's agree/fade: money moves only by the owner's hand.
 struct RemotePress { uint8_t r=0,c=0; uint32_t releaseAt=0; bool down=false; } remotePress;
+// Debug console "rearm": holds only the kill switch's re-arm timer (never onKey, never the flatten plan's YES),
+// and only inside the 15 s window the desk opened with /pad/rearm. Re-arming moves no money.
+uint32_t remoteRearmUntil=0;
 uint32_t lastActionChime=0;
 void actionChime(xorr::Chime kind){ if(uint32_t(millis()-lastActionChime)<250)return; lastActionChime=millis(); audio.chime(kind); }
 xorr::UsbDebugGate usbDebugGate;
@@ -814,6 +817,13 @@ void onTelnetCommand(const String &line) {
     telnet.logf("  ♪ chime %s · speaker %s · volume %d · mute %d · audible now %d\n",w.c_str(),audio.speakerUp?"up":"DOWN",
       audio.volume,audio.sounds.mute,audio.sounds.allowed(kind,audio.utcMinute()));
     audio.chime(kind);
+  } else if (cmd == "rearm") {
+    bool online=padlink.secureReady() && !padlink.blePairing && rearmTransport==padlink.active();
+    if(!killSwitch.killed){telnet.logf("  ✗ rearm: the pad is not killed\n");return;}
+    if(!killSwitch.window(millis(),online)){audio.chime(xorr::Chime::Refuse);
+      telnet.logf("  ✗ rearm: no re-arm request open (POST /pad/rearm first, then rearm within 15 s)\n");return;}
+    killSwitch.confirmKey(true,millis(),online); remoteRearmUntil=millis()+1100;
+    telnet.logf("  ▸ rearm: holding the re-arm timer 1100 ms\n");
   } else if (cmd.startsWith("press ")) {
     String rest=line.substring(6); rest.trim();
     int sp=rest.indexOf(' '); String id=sp<0?rest:rest.substring(0,sp);
@@ -1261,6 +1271,10 @@ void loop() {
   abilities.tick(padlink.connectionEpoch(),padlink.secureReady(),health.displayUp && !padlink.blePairing && !accessibility.idle.blank(millis()) && !killSwitch.killed && !ota.busy && !pad.pending && !recording && !pad.listening && !clearSigning.active && !pad.errorCode.length() && !pad.pairCode.length() && !killSwitch.requested,pad,abilityChime);
   if(abilityChime>=0)audio.chime(abilityChime?xorr::Chime::Fill:xorr::Chime::Accept);
   matrix.scan(onKey);
+  if(remoteRearmUntil && int32_t(millis()-remoteRearmUntil)>=0){
+    remoteRearmUntil=0; killSwitch.confirmKey(false,millis(),false);
+    telnet.logf("  ▸ rearm released · killed=%d\n",killSwitch.killed);
+  }
   if(remotePress.down && int32_t(millis()-remotePress.releaseAt)>=0){
     remotePress.down=false; onKey(remotePress.r,remotePress.c,false);
     telnet.logf("  ▸ released · view=%s page=%s killed=%d pending=%d\n",padMirrorView(pad,millis()),pad.deskPage.c_str(),killSwitch.killed,pad.pending);
