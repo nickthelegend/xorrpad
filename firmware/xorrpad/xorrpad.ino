@@ -272,6 +272,24 @@ void onPadMessage(JsonVariantConst d) {
   if(debugType=="portfolio" || debugType=="fund") actionChime(xorr::Chime::Ledger);
   if(debugType=="hardware" || debugType=="reply" || debugType=="result")
     telnet.logf("  ◂ %s %s %s\n",debugType.c_str(),(const char*)(d["page"] | ""),(const char*)(d["headline"] | ""));
+  // The decision on screen changed state: accepted/signed, refused/expired, failed.
+  if(debugType=="signal_state" && pad.signalId.length() && pad.signalId==(const char*)(d["signalId"] | "")){
+    String st=d["state"] | "";
+    if(st=="accepted" || st=="signed")actionChime(xorr::Chime::Accept);
+    else if(st=="refused" || st=="expired")actionChime(xorr::Chime::Refuse);
+    else if(st=="failed")actionChime(xorr::Chime::Error);
+  }
+  // FLATTEN ALL: a new plan to answer (the renewals keep the same id and stay quiet), then executing, complete, failed.
+  if(debugType=="flatten" && killSwitch.killed){
+    std::string fid=d["id"] | "",st=d["state"] | "";
+    if(fid!=pad.flatten.id){ if(st=="awaiting")actionChime(xorr::Chime::Error); }
+    else if(st!=pad.flatten.state){
+      if(st=="executing")actionChime(xorr::Chime::Accept);
+      else if(st=="complete")actionChime(xorr::Chime::Fill);
+      else if(st=="failed")actionChime(xorr::Chime::Error);
+    }
+    telnet.logf("  ◂ flatten %s %s\n",st.c_str(),(const char*)(d["message"] | ""));
+  }
   if (debugType == "result" && pad.keyAnim.kind == xorr::KeyAnim::Refuse && !(d["headline"] | "")[0])
     telnet.println("Refused by desk: missing headline");
   presentationMessage(d,pad,chartNow);
@@ -787,6 +805,15 @@ void onTelnetCommand(const String &line) {
     else telnet.logf("armed=%d pending=%d chain=%d remembers=%d agent=%s market=%s price=%.4f spent=%.2f/%.2f\n",
                      st.armed, st.pending, st.chainOk, st.remembers,
                      st.agent.c_str(), st.market.c_str(), st.price, st.spentToday, st.dayLimit);
+  } else if (cmd.startsWith("chime ")) {
+    String w=line.substring(6); w.trim(); bool found=false; xorr::Chime kind=xorr::Chime::Accept;
+#define EARCON(k, name, a, b, c, d, peak) if(!found && w==#name){kind=xorr::Chime::k;found=true;}
+#include "logic/earcons-table.h"
+#undef EARCON
+    if(!found){telnet.logf("  ✗ chime %s: unknown (accept refuse fill alert kill select buy sell ledger scan …)\n",w.c_str());return;}
+    telnet.logf("  ♪ chime %s · speaker %s · volume %d · mute %d · audible now %d\n",w.c_str(),audio.speakerUp?"up":"DOWN",
+      audio.volume,audio.sounds.mute,audio.sounds.allowed(kind,audio.utcMinute()));
+    audio.chime(kind);
   } else if (cmd.startsWith("press ")) {
     String rest=line.substring(6); rest.trim();
     int sp=rest.indexOf(' '); String id=sp<0?rest:rest.substring(0,sp);
@@ -796,9 +823,12 @@ void onTelnetCommand(const String &line) {
     if(fr<0){telnet.logf("  ✗ press %s: no such key on this map\n",id.c_str());return;}
     const KeyBind &kb=accessibility.key(fr,fc);
     const char *call=pad.deskPage=="call"?xorr::callKeyAction(kb.id):nullptr;
-    if(kb.role==ROLE_CONFIRM){telnet.logf("  ✗ press %s refused: remote presses never send YES (owner's hand)\n",id.c_str());return;}
-    if(call && strcmp(call,"desk:call_skip")){telnet.logf("  ✗ press %s refused: a call's agree/fade trades; owner's hand\n",id.c_str());return;}
+    if(kb.role==ROLE_CONFIRM){audio.chime(xorr::Chime::Refuse);telnet.logf("  ✗ press %s refused: remote presses never send YES (owner's hand)\n",id.c_str());return;}
+    if(call && strcmp(call,"desk:call_skip")){audio.chime(xorr::Chime::Refuse);telnet.logf("  ✗ press %s refused: a call's agree/fade trades; owner's hand\n",id.c_str());return;}
     if(remotePress.down){telnet.logf("  ✗ press %s: previous press still held\n",id.c_str());return;}
+    if(killSwitch.killed && kb.role!=ROLE_KILL && kb.role!=ROLE_REFUSE){audio.chime(xorr::Chime::Refuse);
+      telnet.logf("  ✗ press %s: pad is KILLED, keys locked until re-arm (only YES/NO on the flatten page and KILL work)\n",id.c_str());return;}
+    lastActionChime=0;actionChime(xorr::Chime::Select);
     telnet.logf("  ▸ press %s [%d,%d] %u ms · before view=%s page=%s\n",id.c_str(),fr,fc,ms,padMirrorView(pad,millis()),pad.deskPage.c_str());
     onKey(fr,fc,true); remotePress.r=fr; remotePress.c=fc; remotePress.releaseAt=millis()+ms; remotePress.down=true;
   } else if (cmd.startsWith("key ")) {

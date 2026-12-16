@@ -953,7 +953,7 @@ export class PadLink extends EventEmitter {
   debugCommand(device, command, { autoAccept = false } = {}) {
     if (!this.options.usbDebug) throw Error("Setup required: turn on the pad option usbDebug (POST /pad/options)");
     const c = String(command || "").trim();
-    if (!/^(press [a-z:]+( \d{2,4})?|screen|status|pad|map|heap)$/.test(c)) throw Error("debug command not allowed");
+    if (!/^(press [a-z:]+( \d{2,4})?|chime [a-z_]+|screen|status|pad|map|heap)$/.test(c)) throw Error("debug command not allowed");
     if (/^press (yes|long|short)\b/.test(c)) throw Error("remote presses never send YES or a trade side");
     if (/^press (buy|sell)\b/.test(c) && autoAccept) throw Error("BUY/SELL refused: auto-accept is on, a decision would fill without YES");
     const peers = [...this.peers].filter((p) => (!device || p.device === device) && p.secure && p.verified);
