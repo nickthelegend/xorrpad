@@ -23,6 +23,23 @@ export function assertSigningCluster(cluster, {endpoint, genesisHash} = {}) {
     throw new Error(`Mainnet signing refused: ${MAINNET_ACK}`);
 }
 /** A single-use capability bound to the exact message and the gate's exact size. */
+/** A permit for one owner-clicked transfer from the session wallet to the paired pad's own venue key (desk UI
+ * "Move to pad", local only). Only System transfer, the receiver's USDC account and a USDC transfer may appear,
+ * and every transfer must land on `to` or its USDC account: nothing else can be signed with it. */
+export function authorizeFundPad(transaction, {to, usdcAccount, cluster, ttlMs = 60000}) {
+  const keys = transaction.message.staticAccountKeys.map(k => k.toBase58());
+  const allowed = new Set(['11111111111111111111111111111111','ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+    'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','ComputeBudget111111111111111111111111111111']);
+  for (const ix of transaction.message.compiledInstructions) {
+    const program = keys[ix.programIdIndex];
+    if (!allowed.has(program)) throw new Error(`fund-pad transfer may not call ${program}`);
+    if (program === '11111111111111111111111111111111' && keys[ix.accountKeyIndexes[1]] !== to) throw new Error('SOL must go to the pad venue owner');
+    if (program === 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' && keys[ix.accountKeyIndexes[2]] !== usdcAccount) throw new Error('USDC must go to the pad venue owner');
+  }
+  const permit = Object.freeze({});
+  permits.set(permit,{hash:digest(transaction),expiresAt:Date.now() + ttlMs,cluster});
+  return permit;
+}
 export function authorizeSigning(transaction, entry, brief, policy, context = {}) {
   if (entry.state !== 'accepted' || Date.now() >= entry.expiresAt) throw new Error('signal is not accepted or has expired');
   const proposal = entry.proposal;

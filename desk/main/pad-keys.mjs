@@ -76,7 +76,8 @@ export const TOP_COINS = Object.freeze(["SOL", "cbBTC", "ETH@7vfCXTUXx5WJV5JADk1
  * xStocks (xstocks.mjs). The full Jupiter catalog has thousands of tickers; a detent per token would
  * make the market in hand unreachable. A key bound to a symbol still selects any catalog market.
  */
-export const KNOB_MARKETS = Object.freeze([...new Set([...TOP_COINS, ...Object.keys(XSTOCKS)])].filter((s) => MARKETS[s]));
+// The xStocks sit after the top 10 coins: NEXT MKT reaches the majors first, PREV MKT wraps into memecoins, not stocks.
+export const KNOB_MARKETS = Object.freeze([...new Set([...TOP_COINS.slice(0, 10), ...Object.keys(XSTOCKS), ...TOP_COINS.slice(10)])].filter((s) => MARKETS[s]));
 
 /** Real inputs for one market: a quoted price and its 24h change from hourly pool history. */
 async function marketInHand(symbol) {

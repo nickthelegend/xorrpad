@@ -22,10 +22,10 @@ export async function venueOwnerFunds(owner, connection) {
 }
 
 /** What the pad still needs before it can sign a Jupiter Perps open of `usd` on mainnet. */
-export function fundingGaps({ sol, usdc, mainnetSigning }, usd = 15) {
+export function fundingGaps({ sol, usdc, mainnetSigning }, usd = 5) {
   const gaps = [];
   if (!(sol >= 0.02)) gaps.push("Send at least 0.02 SOL for network fees and account rent");
-  if (!(usdc >= usd)) gaps.push(`Send at least ${usd} USDC for the order`);
+  if (!(usdc >= usd)) gaps.push(`Send at least ${usd} USDC (a Jupiter Prediction order is 5 USDC; a pad-signed Jupiter Perps open needs 10+)`);
   if (!mainnetSigning) gaps.push("Start the desk with XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS");
   return gaps;
 }
@@ -76,4 +76,25 @@ export async function returnFunds({ peer, link, armed, to, asset, amount }) {
   const r = await connection.confirmTransaction({ signature, blockhash: built.tx.message.recentBlockhash, lastValidBlockHeight: built.lastValidBlockHeight }, "confirmed");
   if (r.value.err) throw new Error("Return failed on chain: " + JSON.stringify(r.value.err));
   return { signature, slot: r.context.slot, summary: built.summary };
+}
+
+/** "Move to pad" (desk UI, the owner's click): one USDC or SOL transfer from the desk session wallet to the paired
+ * pad's own venue key, which signs Jupiter Prediction and pad-signed perp orders. The recipient is fixed to that key. */
+export async function fundPadFromDesk({ wallet, venueOwner, asset, amount }) {
+  if (!mainnetSigningEnabled()) throw new Error("Mainnet signing disabled: start the desk with XORR_ALLOW_MAINNET=I_ACKNOWLEDGE_REAL_FUNDS");
+  if (!venueOwner) throw new Error("Pad did not report a venue owner (pair the pad first)");
+  if (amount === "max" || !(Number(amount) > 0)) throw new Error("Enter an amount to move");
+  const { authorizeFundPad } = await import("./session-wallet.mjs");
+  const spl = await import("@solana/spl-token");
+  const owner = (await wallet.info()).publicKey;
+  const connection = await mainnetConnection();
+  const built = await buildReturn({ owner, to: venueOwner, asset, amount, connection });
+  const usdcAccount = spl.getAssociatedTokenAddressSync(new PublicKey(USDC_MAINNET), new PublicKey(venueOwner), true).toBase58();
+  const permit = authorizeFundPad(built.tx, { to: venueOwner, usdcAccount, cluster: "mainnet-beta" });
+  const signed = await wallet.sign(built.tx, { permit, cluster: "mainnet-beta", connection });
+  const signature = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false, maxRetries: 3 });
+  const r = await connection.confirmTransaction({ signature, blockhash: built.tx.message.recentBlockhash, lastValidBlockHeight: built.lastValidBlockHeight }, "confirmed");
+  if (r.value.err) throw new Error("Transfer failed on chain: " + JSON.stringify(r.value.err));
+  const summary = [built.summary[0].replace(/^Return/, "Moved"), "from the desk wallet " + owner.slice(0, 4) + "…" + owner.slice(-4), "to the pad " + venueOwner.slice(0, 4) + "…" + venueOwner.slice(-4)];
+  return { signature, slot: r.context.slot, summary };
 }

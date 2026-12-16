@@ -97,6 +97,27 @@ function ReturnFunds({ device }) {
   </form>;
 }
 
+function FundFromDesk({ device }) {
+  const d = useDesk(), [busy, setBusy] = useState(false), [result, setResult] = useState({});
+  async function submit(e) {
+    e.preventDefault(); if (busy) return;
+    const f = new FormData(e.currentTarget);
+    setBusy(true); setResult({});
+    try { setResult({ ok: await d.api("/pad/venue-owner/fund", { device: device.device, asset: f.get("asset"), amount: String(f.get("amount")).trim() }) }); d.refresh(); }
+    catch (err) { setResult({ error: err.message }); }
+    finally { setBusy(false); }
+  }
+  return <form onSubmit={submit}>
+    <p>Move from the desk wallet: one transfer to this pad's own key, sent when you click.</p>
+    <Field label="Asset"><select name="asset" disabled={busy}><option>USDC</option><option>SOL</option></select></Field>
+    <Field label="Amount"><input name="amount" inputMode="decimal" required disabled={busy} /></Field>
+    {result.error && <State state={result} title="Move refused" />}
+    {busy && <p role="status">Sending…</p>}
+    {result.ok && <p role="status">{result.ok.summary.join(" ")}. Confirmed at slot {result.ok.slot}: <a href={"https://solscan.io/tx/" + result.ok.signature} target="_blank" rel="noreferrer">{result.ok.signature.slice(0, 12)}…</a></p>}
+    <button disabled={busy}>Move to pad</button>
+  </form>;
+}
+
 function VenueOwner({ device }) {
   const funds = useRead("/pad/venue-owner?device=" + encodeURIComponent(device.device), 30000, true);
   const f = funds.error ? null : funds.data;
@@ -110,6 +131,7 @@ function VenueOwner({ device }) {
       <p>{f.sol.toFixed(4)} SOL · {f.usdc.toFixed(2)} USDC on mainnet, read {new Date(f.at).toLocaleTimeString()}.</p>
       <p>Mainnet signing: {f.mainnetSigning ? "on" : "off (simulation only)"}.</p>
       {f.gaps?.length ? <ul>{f.gaps.map(g => <li key={g}>{g}</li>)}</ul> : <p>Ready: the pad can sign a mainnet order. Nothing signs until you hold YES.</p>}
+      <FundFromDesk device={device} />
       <ReturnFunds device={device} />
     </>}
   </div>;

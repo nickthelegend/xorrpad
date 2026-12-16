@@ -721,6 +721,17 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         const jup = await import('./chains/jupperps.mjs');
         return send(200, {owner: st.venuePublicKey, positions: await jup.positions(st.venuePublicKey)});
       }
+      if (url.pathname === '/pad/venue-owner/fund' && req.method === 'POST') {
+        if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return send(403,{error:'moving funds is local only'});
+        if (executor.mode() !== 'session') return send(409,{error:'Switch the desk to its session wallet first'});
+        const st = await srv.padlink.sessionStatus(body.device);
+        try {
+          const {fundPadFromDesk} = await import('./pad-venue-funds.mjs');
+          const r = await fundPadFromDesk({wallet:executor.wallet, venueOwner:st?.venuePublicKey, asset:body.asset, amount:body.amount});
+          note(`${r.summary.join(' ')} · ${r.signature}`);
+          return send(200, r);
+        } catch (e) { return send(400,{error:e.message}); }
+      }
       if (url.pathname === '/pad/venue-owner/return') {
         const peer = srv.padlink.sessionPeer(body.device);
         if (!peer) return send(409, {error:'Pair the pad first'});
