@@ -839,7 +839,10 @@ Phoenix, Jupiter Perps and Meteora round trips; both write `docs/proof/mainnet.j
 is generated from it (`node tools/mainnet/record.mjs table`).
 
 <!-- MAINNET:table -->
-Not on mainnet yet. Nick runs the commands in [docs/NICK.md](docs/NICK.md); this table fills itself from `docs/proof/mainnet.json`.
+| What | Address / read back | Detail | Transaction |
+|---|---|---|---|
+| Open: BUY (agree) on a "BTC moving down" call, one press → Jupiter Perps short $10 × 5x | JCi4eBgSNjyuDWPcViwrsisNiTa7xdVq731nTor43zkz, entry $43,778.12, liq $52,415; slot 482225594, 13:43:03 UTC | $49.82 | [5FnBuYTY…](https://solscan.io/tx/5FnBuYTYyTEYXrzD5o8Nuqtct4PhrvZ1oBJX4qxL6jBUfcpX4TRrtsYgF6KDW7umM1fm7JoqwWB91HLLep1U8cY7) |
+| Close: KILL → FLATTEN ALL → hold YES → Jupiter Perps decrease-position (entire) | open perps 0; USDC 5.00 → 15.53 (collateral + ~$0.53 profit); slot 482248612, 15:06:40 UTC | $49.82 | [5XYGs9Ps…](https://solscan.io/tx/5XYGs9PsXc5ia4ABb5Ac44opjyVhZ5yXNodunmV6RN6D1CdQ1kdVJSH3JUhdujiHRj7M8bhbUrWme4fpvHWnGUo8) |
 <!-- /MAINNET:table -->
 
 ## Local fork: real trades without devnet or mainnet funds

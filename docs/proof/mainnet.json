@@ -1,0 +1,21 @@
+{
+  "prove": {
+    "cluster": "mainnet-beta",
+    "source": "xorrpad desk wallet 5MHTnHWcBG7EDi8He9HHxAmVhCarnqVhMvhnvAUSDeSD, Jupiter Perps, pressed on the pad (Dec 16 2026)",
+    "steps": [
+      {
+        "step": "Open: BUY (agree) on a \"BTC moving down\" call, one press \u2192 Jupiter Perps short $10 \u00d7 5x",
+        "position": "JCi4eBgSNjyuDWPcViwrsisNiTa7xdVq731nTor43zkz, entry $43,778.12, liq $52,415; slot 482225594, 13:43:03 UTC",
+        "notionalUsd": 49.82,
+        "signature": "5FnBuYTYyTEYXrzD5o8Nuqtct4PhrvZ1oBJX4qxL6jBUfcpX4TRrtsYgF6KDW7umM1fm7JoqwWB91HLLep1U8cY7"
+      },
+      {
+        "step": "Close: KILL \u2192 FLATTEN ALL \u2192 hold YES \u2192 Jupiter Perps decrease-position (entire)",
+        "readBack": "open perps 0; USDC 5.00 \u2192 15.53 (collateral + ~$0.53 profit); slot 482248612, 15:06:40 UTC",
+        "notionalUsd": 49.82,
+        "signature": "5XYGs9PsXc5ia4ABb5Ac44opjyVhZ5yXNodunmV6RN6D1CdQ1kdVJSH3JUhdujiHRj7M8bhbUrWme4fpvHWnGUo8"
+      }
+    ]
+  },
+  "updated": "2026-12-16T15:29:57.812Z"
+}
