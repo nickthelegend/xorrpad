@@ -1527,7 +1527,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   const callDesk=new CallDesk({link:srv.padlink,settings:agentSettings,notify:(...a) => agentDesk.notify(...a),journal:e => mem.journal(e),brief:() => mem.recallBrief(),
     raise:spot.raise,raisePerp:spot.raisePerp,perpViaDecision:() => executor.mode()==="session",
     // XORR_CALL_ONE_PRESS=1: ↑/✓ on a call takes it (the press is the owner's YES), no second decision screen.
-    acceptNow:process.env.XORR_CALL_ONE_PRESS==="1" ? id => acceptTrade(id,signals.get(id)?.fingerprint,true) : null,signals,size:() => state.sizeUsd,pendingDecision:() => !!state.pending,dir:executor.dir,
+    acceptNow:process.env.XORR_CALL_ONE_PRESS==="1" ? id => acceptTrade(id,signals.get(id)?.fingerprint,true) : null,signals,size:() => state.sizeUsd,pendingDecision:() => !!state.pending,dir:executor.dir,holds:s => heldQty(executor,s),
     publish:e => signals.publish(e),isArmed:() => state.armed,pushTicket:async (peer,order) => {
       const {padPerpTicket}=await import("./pad-perp-ticket.mjs");
       if(order.venue==="Jupiter Perps" && !peer.sessionState?.venuePublicKey)await srv.padlink.sessionStatus(peer.device);

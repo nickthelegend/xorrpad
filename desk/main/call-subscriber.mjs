@@ -137,8 +137,8 @@ export class CallDesk {
   /** raise(signal): propose() + the signal queue (server.mjs), for spot calls; signals: the queue (fills and passes are followed);
    *  size(): the owner's trade size for spot calls; pendingDecision(): a decision is waiting on the pad; dir: where signal-log.jsonl is kept. */
   constructor({ link, settings, notify = () => {}, journal = async () => {}, brief = async () => null, publish = () => {}, pushTicket, isArmed = () => true,
-    env = process.env, log = m => console.log(`[calls] ${m}`), raise = null, raisePerp = null, perpViaDecision = null, acceptNow = null, signals = null, size = () => 10, pendingDecision = () => false, dir = null } = {}) {
-    Object.assign(this, { link, settings, notify, journal, brief, publish, pushTicket, isArmed, env, log, raise, size, pendingDecision, raisePerp, perpViaDecision, acceptNow });
+    env = process.env, log = m => console.log(`[calls] ${m}`), raise = null, raisePerp = null, perpViaDecision = null, acceptNow = null, signals = null, size = () => 10, pendingDecision = () => false, dir = null, holds = null } = {}) {
+    Object.assign(this, { link, settings, notify, journal, brief, publish, pushTicket, isArmed, env, log, raise, size, pendingDecision, raisePerp, perpViaDecision, acceptNow, holds });
     this.calls = new Map(); this.history = []; this.mode = "off"; this.error = null; this.connected = false; this.stopped = true;
     this.scanner = null; this.prices = null; this.chart = null; this.tickTimer = null; this.peerTicks = new Map(); this.ctrl = null;
     this.logFile = dir ? path.join(dir, "signal-log.jsonl") : null; this.autopilot = null; this.profile = PROFILES.standard;
@@ -254,6 +254,12 @@ export class CallDesk {
     if (!(Date.parse(c.expiresAt) - Date.now() > 5000)) return null; // already over
     c = { ...c, kind: this.kindOf(c) };
     if (c.kind === "spot") c.usd = Number.isFinite(c.usd) && c.usd > 0 ? c.usd : Number(this.size()) || 10;
+    // A spot "down" call asks the owner to sell: with none of that coin in the wallet, agreeing could only fail
+    // ("nothing to sell"), so the call is skipped and logged instead of shown. Unknown holdings still show it.
+    if (c.kind === "spot" && c.direction === "down" && this.holds) {
+      let held = null; try { held = await this.holds(c.asset); } catch (e) { this.log(`holdings of ${c.asset}: ${e.message}`); }
+      if (held === 0) { this.record("skipped", c, { why: `nothing to sell: the wallet holds no ${c.asset}` }); this.log(`skipped ${c.asset} down: the wallet holds no ${c.asset}`); return null; }
+    }
     this.record("offered", c);
     // While the session Autopilot runs it decides instead of the pad (it trades by itself inside its limits, or passes).
     if (this.autopilot?.running?.()) {

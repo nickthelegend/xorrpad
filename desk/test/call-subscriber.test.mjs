@@ -248,3 +248,26 @@ test("one-press calls (XORR_CALL_ONE_PRESS): BUY on the CALL page fills at once 
     assert.equal(bad.headline, "Not sent"); assert.match(bad.text, /429 rate limited/);
   } finally { r.done(); }
 });
+
+test("a spot sell call for a coin the wallet doesn't hold is skipped, not shown (BUY could only fail: nothing to sell)", async () => {
+  const held = { JUP: 0 };
+  const { desk, sent } = rig(); desk.holds = async s => held[s] ?? null;
+  assert.equal(await desk.onCall(call({ asset: "JUP", direction: "down", profile: "recording" })), null);
+  assert.equal(sent.filter(r => r.page === "call").length, 0);
+  // Holding some: the sell call shows, as spot.
+  held.JUP = 3;
+  await desk.onCall(call({ asset: "JUP", direction: "down", profile: "recording" }));
+  const page = sent.find(r => r.page === "call");
+  assert.equal(page.headline, "JUP moving down"); assert.match(page.rows[2][1], /sell spot/);
+});
+
+test("a spot buy call shows with nothing held, and perp calls never ask for holdings", async () => {
+  const asked = [];
+  const a = rig(); a.desk.holds = async s => { asked.push(s); return 0; };
+  await a.desk.onCall(call({ asset: "JUP", direction: "up", profile: "recording" }));
+  assert.match(a.sent.find(r => r.page === "call").rows[2][1], /buy spot/);
+  const b = rig(); b.desk.holds = async s => { asked.push(s); return 0; };
+  await b.desk.onCall(call({ asset: "BTC", direction: "down" }));
+  assert.equal(b.sent.find(r => r.page === "call").side, "short");
+  assert.deepEqual(asked, []);
+});
