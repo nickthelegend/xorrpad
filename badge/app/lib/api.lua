@@ -28,7 +28,9 @@ local function done(cb)
     local body = json.decode(res.body or "")
     if res.status ~= 200 then
       local msg = body and (body.err or body.error) or ("HTTP " .. tostring(res.status))
-      return cb(false, "Server said no", tostring(msg):sub(1, 28))
+      -- The server names its refusals ("Over the cap", "Not your wallet"); anything else is "Server said no".
+      local title = type(body) == "table" and type(body.t) == "string" and body.t or "Server said no"
+      return cb(false, title, tostring(msg):sub(1, 38))
     end
     if type(body) ~= "table" then return cb(false, "Bad answer", "Try again") end
     cb(true, body)
@@ -36,6 +38,8 @@ local function done(cb)
 end
 
 function M.markets(cb) http.get(M.BASE .. "/b/markets", done(cb)) end
+-- Who signs this badge's trades: XORR's server wallet (its address, the caps, whether this badge owns it) or Solana Pay.
+function M.me(cb) http.get(M.BASE .. "/b/me", done(cb)) end
 function M.order(sym, side, usd, cb)
   http.post(M.BASE .. "/b/order", {m = sym, side = side, usd = usd}, done(cb))
 end

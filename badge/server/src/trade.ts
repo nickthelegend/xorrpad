@@ -1,18 +1,23 @@
 // What a badge order becomes for a given wallet: which token it pays with, how much, and the
 // unsigned swap transaction. Reads the wallet's real balances first, so a wallet that can't pay
 // gets a plain reason instead of a transaction that fails in the wallet.
-import { PublicKey, VersionedTransaction } from '@solana/web3.js';
+import { PublicKey, VersionedTransaction, type AddressLookupTableAccount } from '@solana/web3.js';
 import { quote, swapInstructions, type Quote } from './jupiter';
 import { USDC, WSOL, bySym, fmtUnits, prices, type Market } from './markets';
 import { rpc } from './rpc';
-import { buildSwapTx, latestBlockhash, lookupTables } from './tx';
+import { buildSwapTx, latestBlockhashInfo, lookupTables } from './tx';
 
 export type Side = 'buy' | 'sell';
 
 /** SOL the wallet keeps for fees and new token accounts (token-2022 accounts cost a little more rent). */
 export const SOL_RESERVE = 15_000_000n; // 0.015 SOL
 
-export class TradeRefusal extends Error {}
+/** A trade the wallet can't make, with a reason a person can read. `code` names the empty-wallet cases. */
+export class TradeRefusal extends Error {
+  constructor(message: string, readonly code?: 'no-sol' | 'low-funds' | 'no-usdc') {
+    super(message);
+  }
+}
 
 export async function solBalance(owner: string): Promise<bigint> {
   const r = await rpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }]);
@@ -48,7 +53,7 @@ export async function plan(market: Market, side: Side, usd: number, wallet: stri
   if (!solPx || (side === 'sell' && !all && !mPx)) throw new Error(`No live price for ${market.sym}`);
 
   const sol = await solBalance(wallet);
-  if (sol < 5_000_000n) throw new TradeRefusal('This wallet needs a little SOL for fees');
+  if (sol < 5_000_000n) throw new TradeRefusal('This wallet needs a little SOL for fees', 'no-sol');
 
   if (side === 'buy') {
     const usdcNeed = BigInt(Math.round(usd * 1e6));
@@ -58,9 +63,9 @@ export async function plan(market: Market, side: Side, usd: number, wallet: stri
         return { inputMint: USDC, outputMint: market.mint, amount: usdcNeed, pay: `${fmtUnits(usdcNeed, 6, 2)} USDC`, payWith: 'USDC' };
       }
     }
-    if (market.mint === WSOL) throw new TradeRefusal(`Needs ${usd} USDC to buy SOL`);
+    if (market.mint === WSOL) throw new TradeRefusal(`Needs ${usd} USDC to buy SOL`, 'no-usdc');
     const lamports = toUnits(usd, solPx, 9);
-    if (sol < lamports + SOL_RESERVE) throw new TradeRefusal(`Needs $${usd} of USDC or SOL`);
+    if (sol < lamports + SOL_RESERVE) throw new TradeRefusal(`Needs $${usd} of USDC or SOL`, 'low-funds');
     return { inputMint: WSOL, outputMint: market.mint, amount: lamports, pay: `${fmtUnits(lamports, 9, 4)} SOL`, payWith: 'SOL' };
   }
 
@@ -90,6 +95,8 @@ export interface Built {
   plan: Plan;
   quote: Quote;
   receive: string; // "≈0.0144 TSLAx"
+  tables: AddressLookupTableAccount[];
+  lastValidBlockHeight: number;
 }
 
 export async function buildOrderTx(args: {
@@ -101,11 +108,18 @@ export async function buildOrderTx(args: {
   memo: string;
   all?: boolean;
   priceUsd?: number | null;
+  /** The most slippage the swap may take (the server wallet's bound); memes ask 300 bps, the rest 100. */
+  maxSlippageBps?: number;
+  /** Checks the plan before anything is asked of Jupiter (the server wallet's caps on a sell of everything). */
+  check?: (p: Plan) => void;
 }): Promise<Built> {
   const p = await plan(args.market, args.side, args.usd, args.wallet, args.all, args.priceUsd);
-  const q = await quote(p.inputMint, p.outputMint, p.amount, args.market.kind === 'meme' ? 300 : 100);
+  args.check?.(p);
+  const want = args.market.kind === 'meme' ? 300 : 100;
+  const q = await quote(p.inputMint, p.outputMint, p.amount, args.maxSlippageBps !== undefined ? Math.min(want, args.maxSlippageBps) : want);
   const ixs = await swapInstructions(q, args.wallet);
-  const [tables, blockhash] = await Promise.all([lookupTables(ixs.addressLookupTableAddresses), latestBlockhash()]);
+  const [tables, bh] = await Promise.all([lookupTables(ixs.addressLookupTableAddresses), latestBlockhashInfo()]);
+  const blockhash = bh.blockhash;
   const tx = buildSwapTx({
     wallet: new PublicKey(args.wallet),
     swap: ixs,
@@ -116,7 +130,7 @@ export async function buildOrderTx(args: {
   });
   const outDec = p.outputMint === USDC ? 6 : p.outputMint === WSOL ? 9 : args.market.decimals;
   const outSym = p.outputMint === USDC ? 'USDC' : p.outputMint === WSOL ? 'SOL' : args.market.sym;
-  return { tx, plan: p, quote: q, receive: `≈${fmtUnits(BigInt(q.outAmount), outDec, 4)} ${outSym}` };
+  return { tx, plan: p, quote: q, receive: `≈${fmtUnits(BigInt(q.outAmount), outDec, 4)} ${outSym}`, tables, lastValidBlockHeight: bh.lastValidBlockHeight };
 }
 
 export { bySym };

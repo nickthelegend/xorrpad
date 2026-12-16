@@ -8,3 +8,9 @@ dist/
 tools/.venv/
 dist/
 __pycache__/
+# The server wallet key and its spend ledger (XORR_BADGE_WALLET_KEY): never committed
+wallet/
+server/wallet/
+*.key
+badge-wallet*.json
+spend.json

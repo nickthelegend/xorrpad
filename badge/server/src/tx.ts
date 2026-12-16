@@ -48,8 +48,13 @@ export async function lookupTables(addresses: string[]): Promise<AddressLookupTa
 }
 
 export async function latestBlockhash(): Promise<string> {
-  const r = await rpc<{ value: { blockhash: string } }>('getLatestBlockhash', [{ commitment: 'confirmed' }]);
-  return r.value.blockhash;
+  return (await latestBlockhashInfo()).blockhash;
+}
+
+/** The blockhash, and the last block height a transaction made with it can land at. */
+export async function latestBlockhashInfo(): Promise<{ blockhash: string; lastValidBlockHeight: number }> {
+  const r = await rpc<{ value: { blockhash: string; lastValidBlockHeight: number } }>('getLatestBlockhash', [{ commitment: 'confirmed' }]);
+  return r.value;
 }
 
 export interface BuildArgs {

@@ -5,7 +5,8 @@ import { USDC, WSOL, fmtUnits, type Market } from './markets';
 import { rpc } from './rpc';
 import type { Side } from './trade';
 
-export type State = 'waiting' | 'scanned' | 'sent' | 'filled' | 'failed' | 'expired';
+// Solana Pay: waiting -> scanned -> sent -> filled. The server's wallet: sending (building, signing) -> sent -> filled.
+export type State = 'waiting' | 'scanned' | 'sending' | 'sent' | 'filled' | 'failed' | 'expired';
 
 export interface Order {
   id: string;
@@ -34,6 +35,9 @@ export interface Order {
   outUnits?: string; // what the wallet received, in the output token's base units
   report?: 'sending' | 'done' | 'skipped' | 'failed';
   reportTries?: number;
+  signer?: 'wallet' | 'solana-pay'; // who signs: the server's wallet, or the phone wallet that scans the QR
+  step?: string; // what the server's wallet is doing now, for the badge ("Signing", "Landing on chain")
+  errTitle?: string; // a short title for `error` on the badge ("Wallet empty")
 }
 
 export const PAY_WINDOW_MS = 5 * 60_000; // the wallet must fetch the transaction within this
@@ -101,11 +105,18 @@ export async function refresh(o: Order): Promise<Order> {
     return o;
   }
   o.state = 'sent';
+  return readFill(o, s.signature);
+}
+
+/** Reads a landed transaction: filled with what the wallet got and gave, or failed. Unchanged while not readable yet. */
+export async function readFill(o: Order, signature: string): Promise<Order> {
+  o.signature = signature;
   const tx = await rpc<any>('getTransaction', [
-    s.signature,
+    signature,
     { maxSupportedTransactionVersion: 0, encoding: 'json', commitment: 'confirmed' },
   ]);
   if (!tx) return o;
+  if (typeof tx.slot === 'number') o.slot = tx.slot;
   if (tx.meta?.err) {
     o.state = 'failed';
     o.error = 'Swap failed on chain';

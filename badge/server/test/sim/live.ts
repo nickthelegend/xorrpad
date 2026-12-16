@@ -2,13 +2,16 @@
 // runs in real time against the real XORR badge server and the real XOR Live agent. Its screen objects and 8 LEDs
 // are drawn in the page; the page's buttons (or the keyboard) press the badge's keys.
 //
-// Taking XOR's call: the badge shows a Solana Pay QR. The "phone wallet" panel in the page is a SIMULATED wallet
-// (a throwaway key) on a local validator that holds copies of the mainnet accounts of the call's live Jupiter route
-// (validator.ts); it pays the real Solana Pay request the badge server built. The fill goes back to XOR Live as
-// network "sim". Nothing on screen is drawn by hand.
+// Trading (LIVE_SIGNER=wallet, the default): SELECT and the badge server's built-in wallet (a throwaway key here) signs
+// and sends the real Jupiter swap on a local validator that holds copies of the mainnet accounts of the route
+// (validator.ts) and gives that wallet 2 SOL and 50 USDC; the badge shows "Sending…" then "Filled". No QR.
+// LIVE_SIGNER=solana-pay: the badge shows a Solana Pay QR instead, and the "phone wallet" panel in the page is a
+// SIMULATED wallet that pays the real Solana Pay request the badge server built.
+// A fill of XOR's call goes back to XOR Live as network "sim" only when XOR_FILL_TOKEN is set. Nothing on screen is
+// drawn by hand.
 //
-//   cd badge/server && SOLANA_RPC_URL=<mainnet> XOR_FILL_TOKEN=… [XOR_LIVE_URL=http://127.0.0.1:8790] \
-//     SOLANA_TEST_VALIDATOR=… bun test/sim/live.ts        -> http://127.0.0.1:8824
+//   cd badge/server && SOLANA_RPC_URL=<mainnet> [XOR_FILL_TOKEN=…] [XOR_LIVE_URL=http://127.0.0.1:8790] \
+//     SOLANA_TEST_VALIDATOR=… bun test/sim/live.ts        -> http://127.0.0.1:8730 (LIVE_PORT)
 // SOLANA_TEST_VALIDATOR must be Agave 4.x: Jupiter v6 on mainnet is an sBPF v3 program, and an older validator
 // answers every swap with "Program is not deployed". POST /prepare?sym=TSLAx copies any badge market's route too.
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -17,9 +20,12 @@ import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import { Badge, type Screen } from './badge';
 import { Wallet, rpcAt } from './fork';
-import { routeAccounts, startValidator, type Validator } from './validator';
+import { routeAccounts, simPort, startValidator, type Validator } from './validator';
 import { testBadge } from '../helpers';
 import { MARKETS } from '../../src/markets';
+// No rpc.ts in these two: it reads SOLANA_RPC_URL when first imported, which must be the local chain (set below).
+import { HotWallet } from '../../src/wallet';
+import { Guard } from '../../src/guard';
 // @ts-ignore: plain CommonJS, MIT (kazuhikoarase/qrcode-generator), already in the repo's site/ dependencies
 import qrcode from '../../../../site/node_modules/qrcode-generator/qrcode.js';
 
@@ -29,21 +35,31 @@ const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', SOL = 'So1111111111
 // LIVE_PAY=sol: the wallet holds no USDC, so the badge server's buys pay with SOL. A memecoin's SOL pool is then one
 // hop, and Jupiter's route (and its lookup tables) changes far less between the copy and the swap than USDC → SOL → token.
 const PAY_SOL = process.env.LIVE_PAY === 'sol';
-const PORT = Number(process.env.LIVE_PORT || 8824), CHAIN = Number(process.env.LIVE_CHAIN_PORT || 18899);
+const PORT = Number(process.env.LIVE_PORT || 8730), CHAIN = Number(process.env.LIVE_CHAIN_PORT || simPort());
+const SERVER_WALLET = process.env.LIVE_SIGNER !== 'solana-pay';
 const XOR = (process.env.XOR_LIVE_URL || 'http://127.0.0.1:8790').replace(/\/+$/, '');
 const mainnet = process.env.SOLANA_RPC_URL;
 if (!mainnet || mainnet.includes('127.0.0.1')) throw new Error('Setup required: SOLANA_RPC_URL (mainnet, to copy route accounts from)');
-if (!process.env.XOR_FILL_TOKEN) throw new Error('Setup required: XOR_FILL_TOKEN');
+if (!SERVER_WALLET && !process.env.XOR_FILL_TOKEN) throw new Error('Setup required: XOR_FILL_TOKEN');
 if (!process.env.SOLANA_TEST_VALIDATOR) throw new Error('Setup required: SOLANA_TEST_VALIDATOR (an Agave 4.x solana-test-validator; Jupiter v6 is sBPF v3)');
 
 process.env.SOLANA_RPC_URL = `http://127.0.0.1:${CHAIN}`; // the badge server trades on the local chain
-const kp = Keypair.generate(), me = kp.publicKey.toBase58();
+// Pools whose whole state is in their accounts, so the copy trades as mainnet would (operator-quoted venues like BisonFi
+// or HumidiFi pay zero on a frozen copy), and few enough that Jupiter's pick holds between the copy and the trade.
+// JUPITER_DEXES= (empty) lets Jupiter use every venue, as the server does on mainnet.
+process.env.JUPITER_DEXES ??= 'Whirlpool,Pump.fun Amm';
+const kp = Keypair.generate();
+// The badge server's own wallet (a throwaway key file, mode 600, in a temp folder), funded by the local validator.
+const hot = SERVER_WALLET ? HotWallet.loadOrCreate(join(mkdtempSync(join(tmpdir(), 'xorr-live-key-')), 'badge-wallet.json')).wallet : undefined;
+const me = hot ? hot.address : kp.publicKey.toBase58();
 const { createApp } = await import('../../src/app');
 const { makeVerifier } = await import('../../src/badge');
 const { quote, swapInstructions } = await import('../../src/jupiter');
 const signer = await testBadge('xorr');
 const handler = createApp({ origin: `https://${HOST}`, verify: makeVerifier('xorr', signer.keys), appDir: APP_DIR, xorLive: XOR,
-  xorFillToken: process.env.XOR_FILL_TOKEN, log: (l: string) => events.push({ t: Date.now(), m: `server: ${l}` }) }) as any;
+  xorFillToken: process.env.XOR_FILL_TOKEN, log: (l: string) => events.push({ t: Date.now(), m: `server: ${l}` }),
+  // testBadge signs as badge T3ST01: the owner of the server wallet here.
+  ...(hot ? { wallet: hot, guard: new Guard({ owners: ['T3ST01'], maxTradeUsd: 25, dailyUsd: 100, perMinute: 4 }) } : { signer: 'solana-pay' as const }) }) as any;
 const wallet = new Wallet(`http://127.0.0.1:${CHAIN}`, handler, kp);
 const store = join(mkdtempSync(join(tmpdir(), 'xorr-live-')), 'storage.json');
 writeFileSync(store, '{}');
@@ -86,7 +102,8 @@ setInterval(() => { if (ticking) return; ticking = true; serial(() => badge.tick
 setInterval(async () => {
   try {
     const b = await (await fetch(`${XOR}/api/badge`, { signal: AbortSignal.timeout(5000) })).json() as any;
-    if (b.call && b.call.id !== lastCall) { lastCall = b.call.id; note(`XOR call ${b.call.sym}: ${b.call.why}`); prepare(b.call.mint, b.call.usd); }
+    // LIVE_FOLLOW_CALLS=off keeps the chain copied with POST /prepare (a new call would otherwise restart it).
+    if (b.call && b.call.id !== lastCall) { lastCall = b.call.id; note(`XOR call ${b.call.sym}: ${b.call.why}`); if (process.env.LIVE_FOLLOW_CALLS !== 'off') prepare(b.call.mint, b.call.usd); }
   } catch { /* XOR Live offline: the badge says so itself */ }
 }, 3000);
 
@@ -95,7 +112,7 @@ function qrRows(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.mak
 function qrSvg(text: string) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 function view() {
   const s: Screen = badge.screen, link = badge.qr();
-  return { screen: s, meshSent: badge.meshSent.slice(-3), leds: badge.leds, qr: link ? qrSvg(link) : null, qrRows: link ? qrRows(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
+  return { screen: s, meshSent: badge.meshSent.slice(-3), leds: badge.leds, qr: link ? qrSvg(link) : null, qrRows: link ? qrRows(link) : null, link, chain: { state: chain.state, error: chain.error }, wallet: me, mode: hot ? 'wallet' : 'solana-pay', paying, lastSig, events: events.slice(-8), errors: badge.errors.slice(-3) };
 }
 
 Bun.serve({

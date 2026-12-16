@@ -1,6 +1,12 @@
 # XORR badge server on the hackathon VPS, behind Coolify's Traefik.
 #   cd /opt/hk/xorr-badge && docker compose -f deploy/compose.vps.yml up -d --build
-# Env (mode 600, never committed): /opt/hk/xorr-badge/env/server.env with SOLANA_RPC_URL and XOR_FILL_TOKEN.
+# Env (mode 600, never committed): /opt/hk/xorr-badge/env/server.env with SOLANA_RPC_URL, XOR_FILL_TOKEN and
+# XORR_BADGE_OWNERS (the owner's badge id, comma-separated; without it every trade is refused).
+#
+# The server's built-in wallet: its key is made on first start in /opt/hk/xorr-badge/wallet (a host folder, mode 700,
+# owned by the container's `bun` user, uid 1000), mounted at /srv/wallet. The key file is mode 600 and never leaves the
+# folder: the server prints and serves only its public address. spend.json beside it keeps the daily cap across restarts.
+# Back the folder up (it holds the wallet); losing it loses whatever the wallet holds.
 name: xorr-badge
 services:
   server:
@@ -14,8 +20,19 @@ services:
       MAX_USD: "100"
       APP_DIR: /srv/app
       XOR_LIVE_URL: http://xor-live:8080   # XOR Live on the same Docker network (apps/xor-live)
+      # Who signs: the server wallet ("wallet", the default) or a phone wallet over Solana Pay ("solana-pay").
+      XORR_BADGE_SIGNER: wallet
+      XORR_BADGE_WALLET_KEY: /srv/wallet/badge-wallet.json
+      # Guard rails (the server's defaults). Change them here: these override env/server.env.
+      XORR_BADGE_MAX_TRADE_USD: "25"
+      XORR_BADGE_DAILY_USD: "100"
+      XORR_BADGE_TRADES_PER_MIN: "4"
+      XORR_BADGE_SLIPPAGE_BPS: "300"
+      XORR_BADGE_MAX_IMPACT_PCT: "3"
+      XORR_BADGE_MAX_LOSS_PCT: "5"
     volumes:
       - ../app:/srv/app:ro
+      - ../wallet:/srv/wallet
     mem_limit: 256m
     networks: [coolify]
     labels:

@@ -1,0 +1,143 @@
+{
+  "swaps": [
+    {
+      "what": "Ticket buy $5 TSLAx",
+      "signature": "2V6vMsQtHToyQTe6jokHcXjFE9RYWTMLS4GqZb6ZobsKB6RhtgQqH1TR56Qk5hoG6awnUbjJ1Nwqc8t24UY832RD",
+      "slot": 34,
+      "fee": 13239,
+      "memo": [
+        "\"XORR badge T3ST01 buy TSLAx #2KajbIg-rD9u\""
+      ],
+      "screen": [
+        "Filled",
+        "+0.0136 TSLAx",
+        "paid 5 USDC",
+        "Confirmed on a local test chain, slot 34",
+        "Receipt",
+        "Done"
+      ]
+    },
+    {
+      "what": "Wallet-tab sell $2 TSLAx",
+      "signature": "468Beyy6JV7qtBwy9Luxm4HSrXQq5uCR22G4cvhre8WDggcEeCXJMs9B6Dk6uRHBCaqB3GCktNTRw477dqEAxvZB",
+      "slot": 37,
+      "fee": 10441,
+      "memo": [
+        "\"XORR badge T3ST01 sell TSLAx #eVj2WSegKhtF\""
+      ],
+      "screen": [
+        "Filled",
+        "+1.9999 USDC",
+        "paid 0.0054 TSLAx",
+        "Confirmed on a local test chain, slot 37",
+        "Receipt",
+        "Done"
+      ]
+    },
+    {
+      "what": "Alert buy on hit $2 TSLAx",
+      "signature": "MHmgCLLzDdK2CvQrSHCFV6LCnSHvVwbu1WgUPL3eJZtnJCaL1WfSEkDMDqpNzgreYDtvpT8s3UNm4fHFSLi5JwH",
+      "slot": 42,
+      "fee": 8902,
+      "memo": [
+        "\"XORR badge T3ST01 buy TSLAx #KzdwsVjZIatA\""
+      ],
+      "screen": [
+        "Filled",
+        "+0.0054 TSLAx",
+        "paid 2 USDC",
+        "Confirmed on a local test chain, slot 42",
+        "Receipt",
+        "Done"
+      ]
+    },
+    {
+      "what": "XOR call take $5 NOVA (recorded call bc88b4)",
+      "signature": "3w4FDi3a8pLfYk5CThadC4bQ9NdjsirZ5aZdnSaHDXcNbkBexxAa8eaQx9zkX2ZbznYy6Af5EAoJZthWWw42atto",
+      "slot": 47,
+      "fee": 86615,
+      "memo": [
+        "\"xorr xor bc88b4\""
+      ],
+      "screen": [
+        "Filled",
+        "+11884.9136 NOVA",
+        "paid 5 USDC",
+        "Confirmed on a local test chain, slot 47",
+        "Receipt",
+        "Done"
+      ]
+    },
+    {
+      "what": "XOR position close: all NOVA",
+      "signature": "3d8WxNKWxaFGAW2pofzP5hgGDbXv5YufXt124GssNqX65X4a8BDDGa8ASsqFNJyZaaaCmGaZ2dkEHXhsYfJWSNff",
+      "slot": 52,
+      "fee": 50717,
+      "memo": [
+        "\"xorr xor exit bc88b4\""
+      ],
+      "screen": [
+        "Filled",
+        "+4.899 USDC",
+        "paid 11884.9136 NOVA",
+        "Confirmed on a local test chain, slot 52",
+        "Receipt",
+        "Done"
+      ]
+    }
+  ],
+  "localValidator": {
+    "url": "http://127.0.0.1:20899",
+    "genesisHash": "H9N4Lp42ST5pCx44BVEkQ7rtSySdx3jDRGSp5orZN8Tx",
+    "clonedFrom": "api.mainnet-beta.solana.com",
+    "startedAt": "2026-12-15T21:53:34.003Z",
+    "jupiterDexes": "Whirlpool,Pump.fun Amm"
+  },
+  "wallet": "G9viZ6huauywYMA2usatQjHwMUpVXVT1pcUDhDaqEbG9",
+  "emptyWallet": {
+    "address": "526KdE3C18wZq7pP4ewr3jrQWx91aTxxPsKNBqhsZ9mz",
+    "log": [
+      "wallet eBaRbrclpY0S refused: Wallet empty: send SOL to 526KdE3C18wZq7pP4ewr3jrQWx91aTxxPsKNBqhsZ9mz"
+    ]
+  },
+  "keyCheck": {
+    "answers": 54,
+    "logLines": 19,
+    "secretFound": false
+  },
+  "finishedAt": "2026-12-15T21:54:10.826Z",
+  "xorFills": [
+    {
+      "callId": "bc88b4",
+      "via": "badge",
+      "side": "buy",
+      "network": "sim",
+      "signature": "3w4FDi3a8pLfYk5CThadC4bQ9NdjsirZ5aZdnSaHDXcNbkBexxAa8eaQx9zkX2ZbznYy6Af5EAoJZthWWw42atto",
+      "outAmount": "11884913664",
+      "usd": 5
+    },
+    {
+      "callId": "bc88b4",
+      "via": "badge",
+      "side": "sell",
+      "network": "sim",
+      "signature": "3d8WxNKWxaFGAW2pofzP5hgGDbXv5YufXt124GssNqX65X4a8BDDGa8ASsqFNJyZaaaCmGaZ2dkEHXhsYfJWSNff",
+      "outAmount": "4899034",
+      "usd": 4.93
+    }
+  ],
+  "serverLog": [
+    "wallet 2KajbIg-rD9u sent buy $5 TSLAx via Whirlpool: 5 USDC -> ≈0.0136 TSLAx sig 2V6vMsQtHToyQTe6jokHcXjFE9RYWTMLS4GqZb6ZobsKB6RhtgQqH1TR56Qk5hoG6awnUbjJ1Nwqc8t24UY832RD",
+    "wallet 2KajbIg-rD9u filled: got 0.0136 TSLAx gave 5 USDC slot 34",
+    "wallet eVj2WSegKhtF sent sell $2 TSLAx via Whirlpool: 0.0054 TSLAx -> ≈1.9998 USDC sig 468Beyy6JV7qtBwy9Luxm4HSrXQq5uCR22G4cvhre8WDggcEeCXJMs9B6Dk6uRHBCaqB3GCktNTRw477dqEAxvZB",
+    "wallet eVj2WSegKhtF filled: got 1.9999 USDC gave 0.0054 TSLAx slot 37",
+    "wallet KzdwsVjZIatA sent buy $2 TSLAx via Whirlpool: 2 USDC -> ≈0.0054 TSLAx sig MHmgCLLzDdK2CvQrSHCFV6LCnSHvVwbu1WgUPL3eJZtnJCaL1WfSEkDMDqpNzgreYDtvpT8s3UNm4fHFSLi5JwH",
+    "wallet KzdwsVjZIatA filled: got 0.0054 TSLAx gave 2 USDC slot 42",
+    "wallet MEoM2pxcJT4Y sent buy $5 NOVA via Whirlpool > Pump.fun Amm: 5 USDC -> ≈11886.5374 NOVA sig 3w4FDi3a8pLfYk5CThadC4bQ9NdjsirZ5aZdnSaHDXcNbkBexxAa8eaQx9zkX2ZbznYy6Af5EAoJZthWWw42atto",
+    "wallet MEoM2pxcJT4Y filled: got 11884.9136 NOVA gave 5 USDC slot 47",
+    "xor fill MEoM2pxcJT4Y call=bc88b4 reported: reported (200)",
+    "wallet 8fFpCzuWJ7ra sent sell all NOVA via Pump.fun Amm > Whirlpool: 11884.9136 NOVA -> ≈4.896 USDC sig 3d8WxNKWxaFGAW2pofzP5hgGDbXv5YufXt124GssNqX65X4a8BDDGa8ASsqFNJyZaaaCmGaZ2dkEHXhsYfJWSNff",
+    "wallet 8fFpCzuWJ7ra filled: got 4.899 USDC gave 11884.9136 NOVA slot 52",
+    "xor fill 8fFpCzuWJ7ra call=bc88b4 reported: reported (200)"
+  ]
+}

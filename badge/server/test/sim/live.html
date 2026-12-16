@@ -49,9 +49,9 @@
 </div>
 <aside>
   <div class="card">
-    <span class="tag">SIMULATED PHONE WALLET</span>
-    <h2>Scan the badge's QR</h2>
-    <small>A throwaway wallet on a local validator holding copies of the mainnet accounts of the call's live Jupiter route. It pays the badge server's real Solana Pay request.</small>
+    <span class="tag" id="wtag">SIMULATED PHONE WALLET</span>
+    <h2 id="wtitle">Scan the badge's QR</h2>
+    <small id="wnote">A throwaway wallet on a local validator holding copies of the mainnet accounts of the call's live Jupiter route. It pays the badge server's real Solana Pay request.</small>
     <div id="qr"></div>
     <button class="pay" id="pay" disabled>Approve and sign</button>
     <div class="chain" id="chain"></div>
@@ -93,7 +93,14 @@ async function poll() {
     const v = await (await fetch("/state")).json();
     draw(v.screen, v.qrRows);
     [...leds.children].forEach((el, i) => { const c = v.leds[i] || 0; el.style.background = c ? hex(c) : "#1d1c22"; el.style.boxShadow = c ? `0 0 18px ${hex(c)}, inset 0 0 4px #fff8` : "inset 0 2px 3px #0008"; });
-    $("qr").innerHTML = v.qr ? `<div class="qr">${v.qr}</div>` : `<p class="chain">The QR appears here when the badge shows one.</p>`;
+    const sw = v.mode === "wallet";
+    if (sw && $("wtag").dataset.mode !== "wallet") {
+      $("wtag").dataset.mode = "wallet"; $("wtag").textContent = "XORR SERVER WALLET";
+      $("wtitle").textContent = "SELECT, and the server signs";
+      $("wnote").textContent = "The badge server's built-in wallet (a throwaway key here) signs and sends each trade on a local validator holding copies of the mainnet accounts of the live Jupiter route. No QR, no phone wallet.";
+      $("pay").style.display = "none";
+    }
+    $("qr").innerHTML = v.qr ? `<div class="qr">${v.qr}</div>` : `<p class="chain">${sw ? "No QR to scan: the badge shows Sending, then Filled." : "The QR appears here when the badge shows one."}</p>`;
     $("pay").disabled = !v.qr || v.chain.state !== "ready" || v.paying;
     $("pay").textContent = v.paying ? "Signing…" : "Approve and sign";
     $("chain").innerHTML = `Local chain: <b>${v.chain.state}</b>${v.chain.error ? " · " + v.chain.error : ""} · wallet ${v.wallet.slice(0, 4)}…${v.wallet.slice(-4)}${v.lastSig ? ` · last tx ${v.lastSig.slice(0, 8)}…` : ""}`;

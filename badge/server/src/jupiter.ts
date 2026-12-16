@@ -61,6 +61,12 @@ export async function quote(inputMint: string, outputMint: string, amount: bigin
     slippageBps: String(slippageBps),
     restrictIntermediateTokens: 'true',
   });
+  // Optional venue lists (Jupiter's labels, comma-separated). Unset on mainnet: every venue. The local-fork proofs set
+  // JUPITER_DEXES to pools whose whole state lives in their accounts, since venues priced by quotes their operators
+  // push every slot (BisonFi, HumidiFi, …) can't trade on a frozen copy.
+  const only = process.env.JUPITER_DEXES?.trim(), skip = process.env.JUPITER_EXCLUDE_DEXES?.trim();
+  if (only) q.set('dexes', only);
+  if (skip) q.set('excludeDexes', skip);
   return jfetch(`/swap/v1/quote?${q}`);
 }
 

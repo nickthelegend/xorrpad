@@ -15,14 +15,14 @@ import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import { Badge, svg } from './badge';
 import { Wallet, rpcAt } from './fork';
-import { routeAccounts, startValidator, type Validator } from './validator';
+import { routeAccounts, simPort, startValidator, type Validator } from './validator';
 import { testBadge } from '../helpers';
 
 const APP_DIR = join(import.meta.dir, '../../../app');
 const HOST = 'xorr-badge.201-18-198-162.sslip.io';
 const ORIGIN = `https://${HOST}`;
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const PORT = 18899;
+const PORT = simPort();
 const XOR = (process.env.XOR_LIVE_URL || 'http://127.0.0.1:8790').replace(/\/+$/, '');
 // XOR_PROOF_OUT=<file.json>: also write what this run saw (the call, the local chain, the fill, what
 // XOR Live recorded) there, with the badge's Filled screen as an SVG beside it. Nothing is asserted on it.

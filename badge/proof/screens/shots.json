@@ -1,0 +1,241 @@
+[
+  {
+    "name": "01-xor-tab",
+    "texts": [
+      "XOR",
+      "Holding",
+      "Data by CoinGecko",
+      "HOLD $5 TWO",
+      "pnl -17.3%",
+      "Taken on the badge, tx 4YxGLU3pEiL2.\nXOR grades it live from CoinGecko\ntrades.",
+      "TWO 60s 4:2 in $578 out $224",
+      "+0.3%",
+      "B $4.80 30s AgmL",
+      "S $20 32s 6RBK",
+      "S $205 45s J9xN",
+      "B $13 55s AgmL",
+      "B $283 52s BkXu",
+      "B $276 1m AgmL",
+      "B $11 1m AgmL",
+      "B $5.47 1m 4fti"
+    ],
+    "hint": "SELECT close it   DOWN record   L/R tabs",
+    "leds": [
+      5245465,
+      5245465,
+      5245465,
+      5245465,
+      5245465,
+      5245465,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "02-stocks",
+    "texts": [
+      "Stocks",
+      "TSLAx  Tesla",
+      "$366.65",
+      "+0.88% today",
+      "TSLAx",
+      "$366.65",
+      "+0.88%",
+      "NVDAx",
+      "$119.35",
+      "-4.11%",
+      "AAPLx",
+      "$328.74",
+      "-1.14%"
+    ],
+    "hint": "UP/DOWN pick   L/R tabs   SELECT open",
+    "leds": [
+      17955,
+      17955,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "03-market",
+    "texts": [
+      "TSLAx",
+      "Tesla",
+      "$366.65",
+      "+0.88% today",
+      "Low $360.25",
+      "High $379.34",
+      "Buy",
+      "Sell"
+    ],
+    "hint": "LEFT buy   RIGHT sell   UP alert   CANCEL back",
+    "leds": [
+      17955,
+      17955,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "04-ticket",
+    "texts": [
+      "Buy TSLAx",
+      "$366.65",
+      "Amount",
+      "$5",
+      "about 0.0136 TSLAx",
+      "Buy",
+      "Sell"
+    ],
+    "hint": "UP/DOWN amount   L/R side   SELECT go",
+    "leds": [
+      17955,
+      17955,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "05-sending",
+    "texts": [
+      "Sending",
+      "Buy $5 TSLAx",
+      "≈0.01364 TSLAx",
+      "Signing with XORR's wallet",
+      "XORR wallet 6RWf..8Fcu signs"
+    ],
+    "hint": "No QR, no phone: XORR's wallet signs",
+    "leds": [
+      3091523,
+      3091523,
+      3091523,
+      3091523,
+      3091523,
+      3091523,
+      3091523,
+      3091523
+    ]
+  },
+  {
+    "name": "06-filled-chase",
+    "texts": [
+      "Filled",
+      "+0.0136 TSLAx",
+      "paid 5 USDC",
+      "Confirmed on a local test chain, slot 34",
+      "Receipt",
+      "Done"
+    ],
+    "hint": "LEFT receipt   SELECT done",
+    "leds": [
+      0,
+      0,
+      46170,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "07-filled-confirmed",
+    "texts": [
+      "Filled",
+      "+0.0136 TSLAx",
+      "paid 5 USDC",
+      "Confirmed on a local test chain, slot 34",
+      "Receipt",
+      "Done"
+    ],
+    "hint": "LEFT receipt   SELECT done",
+    "leds": [
+      0,
+      0,
+      0,
+      0,
+      46170,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "08-receipt",
+    "texts": [
+      "Solscan receipt"
+    ],
+    "hint": "SELECT done   CANCEL back",
+    "qr": "https://solscan.io/tx/5sT5rsp7eCkz5csjPZNiTi3tJBrHZMwLDhEuTkmUSkXv6iduEqxPwnfM42zP1Ajx6DnsAG1bHDiQFvwSAXzk7oL7",
+    "leds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      46170
+    ]
+  },
+  {
+    "name": "09-wallet-tab",
+    "texts": [
+      "Wallet",
+      "XORR wallet 6RWf..8Fcu",
+      "$160.98",
+      "$95 of $100 left today",
+      "SOL",
+      "1.9978",
+      "$111.00",
+      "USDC",
+      "45",
+      "$44.98",
+      "TSLAx",
+      "0.0136",
+      "$5.00"
+    ],
+    "hint": "UP/DOWN pick   SELECT sell   L/R tabs",
+    "qr": "solana:6RWfwAB1ryxN6ndVqyu7nxqUXvo3coes2t3M72RM8Fcu",
+    "leds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "10-fund",
+    "texts": [
+      "Send SOL or USDC  6RWf..8Fcu"
+    ],
+    "hint": "SELECT done   CANCEL back",
+    "qr": "solana:6RWfwAB1ryxN6ndVqyu7nxqUXvo3coes2t3M72RM8Fcu",
+    "leds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]

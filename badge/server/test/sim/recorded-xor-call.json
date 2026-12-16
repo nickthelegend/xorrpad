@@ -1,0 +1,172 @@
+{
+  "recordedAt": "2026-12-15T21:00:21Z",
+  "source": "https://xor-live.201-18-198-162.sslip.io (GET /api/call/bc88b4 and GET /api/badge), the hosted XOR Live",
+  "note": "A real XOR call, recorded while it was open. The fork test replays it (times re-stamped) so the server wallet can take it on a local validator when no live call is open.",
+  "call": {
+    "id": "bc88b4",
+    "at": "2026-12-15T20:54:14.460Z",
+    "expiresAt": "2026-12-15T21:04:14.460Z",
+    "state": "open",
+    "trigger": "scan",
+    "pool": "4DNqigiczGitsusk9pkBZfQnWfV2STZbWLVYHzxpMGPv",
+    "cgPool": "4DNqigiczGitsusk9pkBZfQnWfV2STZbWLVYHzxpMGPv",
+    "mint": "AnAL9QQBFE3QiAnVDUXFUSutaNXei4msP6sV1npQpump",
+    "symbol": "NOVA",
+    "decimals": 6,
+    "quoteMint": "So11111111111111111111111111111111111111112",
+    "dex": "Pump.fun Amm",
+    "usd": 5,
+    "reason": "NOVA: 5-min buys $2063 vs sells $469, 50 buyers vs 19 sellers, revoked mint. Pool is modest at $52k liquidity.",
+    "reasonFrom": "model",
+    "modelReason": "NOVA: 5-min buys $2063 vs sells $469, 50 buyers vs 19 sellers, revoked mint. Pool is modest at $52k liquidity.",
+    "conviction": 2,
+    "priceUsd": 0.0005115725879767098,
+    "live60s": {
+      "seconds": 60,
+      "trades": 21,
+      "buys": 15,
+      "sells": 6,
+      "buyUsd": 290,
+      "sellUsd": 27,
+      "buyers": 11,
+      "sellers": 5,
+      "biggestBuyUsd": 89,
+      "changePct": 1.34
+    },
+    "page": "https://www.geckoterminal.com/solana/pools/4DNqigiczGitsusk9pkBZfQnWfV2STZbWLVYHzxpMGPv",
+    "model": "claude-haiku-5-5",
+    "speech": "XOR call from CoinGecko data: buy five dollars of NOVA. NOVA: 5-min buys $2063 vs sells $469, 50 buyers vs 19 sellers, revoked mint. Pool is modest at $52k liquidity."
+  },
+  "badge": {
+    "v": 1,
+    "at": 1797368421,
+    "state": "call",
+    "note": "40 pools read · 3 survive · 8 live",
+    "call": {
+      "id": "bc88b4",
+      "sym": "NOVA",
+      "mint": "AnAL9QQBFE3QiAnVDUXFUSutaNXei4msP6sV1npQpump",
+      "dec": 6,
+      "usd": 5,
+      "why": "NOVA: 5-min buys $2063 vs sells $469, 50 buyers vs 19 sellers, revoked mint. Pool is modest at $52k liquidity.",
+      "px": "0.0005116",
+      "conv": 2,
+      "trig": "scan",
+      "age": 367,
+      "exp": 233
+    },
+    "tapeSym": "NOVA",
+    "tape": [
+      {
+        "s": "s",
+        "usd": "19",
+        "age": 5,
+        "who": "DeMr"
+      },
+      {
+        "s": "b",
+        "usd": "1.20",
+        "age": 7,
+        "who": "FHpc"
+      },
+      {
+        "s": "s",
+        "usd": "9.93",
+        "age": 8,
+        "who": "AgmL"
+      },
+      {
+        "s": "b",
+        "usd": "25",
+        "age": 12,
+        "who": "2N4m"
+      },
+      {
+        "s": "s",
+        "usd": "1.67",
+        "age": 15,
+        "who": "FHpc"
+      },
+      {
+        "s": "s",
+        "usd": "1.80",
+        "age": 13,
+        "who": "FHpc"
+      },
+      {
+        "s": "s",
+        "usd": "2.23",
+        "age": 15,
+        "who": "GZGX"
+      },
+      {
+        "s": "b",
+        "usd": "55",
+        "age": 17,
+        "who": "BtkF"
+      }
+    ],
+    "flow": {
+      "b": 8,
+      "s": 10,
+      "busd": "109",
+      "susd": "40",
+      "chg": "-0.5%"
+    },
+    "pos": {
+      "sym": "TWO",
+      "usd": 5,
+      "pnl": "-12.5%",
+      "via": "badge",
+      "sig": "4YxGLU3pEiL2vBicuESVLrZtN68wC5RtbQMTSZHsMXX2es6xZZGiSYmQwDMztZ1GLt544ZdsfVAMma5oYEBEK22C",
+      "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "callId": "d61d4d"
+    },
+    "last": {
+      "k": "call",
+      "sym": "NOVA",
+      "why": "NOVA: 5-min buys $2063 vs sells $469, 50 buyers vs 19 sellers, revoked mint. Pool is modest at $52k liquidity.",
+      "age": 378
+    },
+    "src": "Data by CoinGecko",
+    "record": {
+      "n": 20,
+      "wins": 9,
+      "losses": 8,
+      "pnlPct": 0.11,
+      "last": [
+        {
+          "sym": "NOVA",
+          "result": "open",
+          "pnlPct": null,
+          "ago": 367
+        },
+        {
+          "sym": "JOB",
+          "result": "open",
+          "pnlPct": null,
+          "ago": 1571
+        },
+        {
+          "sym": "LOOKSMAX",
+          "result": "loss",
+          "pnlPct": -8.21,
+          "ago": 3679
+        },
+        {
+          "sym": "TWO",
+          "result": "win",
+          "pnlPct": 2.62,
+          "ago": 10872
+        },
+        {
+          "sym": "TWO",
+          "result": "loss",
+          "pnlPct": -5.73,
+          "ago": 14165
+        }
+      ]
+    },
+    "handoff": null
+  }
+}

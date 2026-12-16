@@ -1,7 +1,10 @@
-// HTTP routes. /b/* answer the badge (through the Solana badge server, signed headers checked);
-// /pay/* are the Solana Pay transaction request the wallet scans from the badge's QR code.
+// HTTP routes. /b/* answer the badge (through the Solana badge server, signed headers checked).
+// Who signs a trade (XORR_BADGE_SIGNER):
+// - "wallet" (the default): the server's built-in wallet (wallet.ts) signs and sends it for the owner's badge, inside
+//   the guard rails (guard.ts, execute.ts). The badge itself never holds a key.
+// - "solana-pay": /pay/* are the Solana Pay transaction request a phone wallet scans from the badge's QR code.
 import { PublicKey } from '@solana/web3.js';
-import { MARKETS, bySym, fmtPrice, prices } from './markets';
+import { MARKETS, USDC, byMint, bySym, fmtPrice, prices } from './markets';
 import { OrderBook, PAY_WINDOW_MS, refresh, type Order } from './orders';
 import { portfolio } from './portfolio';
 import { chart } from './chart';
@@ -9,6 +12,9 @@ import { TradeRefusal, buildOrderTx, type Side } from './trade';
 import type { BadgeCaller } from './badge';
 import { XorRefusal, network, reportFill, xorBadgeView, xorBase, xorCall, xorGet, xorPost } from './xor';
 import { tokenInfos, tokenMarket } from './token';
+import type { HotWallet } from './wallet';
+import { Guard, GuardRefusal, guardConfigFromEnv } from './guard';
+import { execute, limitsFromEnv, type Limits } from './execute';
 
 /** The ticket's quick picks; any whole dollar from 1 to the server's maximum is accepted. */
 export const AMOUNTS = [1, 2, 5, 10, 25, 50, 100];
@@ -25,6 +31,12 @@ export interface AppOptions {
   xorFillToken?: string; // bearer for XOR Live's POST /api/fills (else XOR_FILL_TOKEN)
   brainUrl?: string; // the xorrpad brain, for its CoinGecko strategy calls (else XORR_BRAIN_URL)
   brainToken?: string; // its bearer (else XORR_BRAIN_TOKEN)
+  /** Who signs: the server's wallet (default when `wallet` is given) or a phone wallet over Solana Pay. */
+  signer?: 'wallet' | 'solana-pay';
+  wallet?: HotWallet; // the server's built-in wallet (wallet.ts)
+  guard?: Guard; // its limits (else from the XORR_BADGE_* env)
+  limits?: Limits; // its route bounds (else from the XORR_BADGE_* env)
+  extraMints?: string[]; // tokens the wallet may buy besides the listed, trending, XOR's and the xorrpad's
 }
 
 const CORS = {
@@ -51,6 +63,9 @@ function badgeView(o: Order) {
     slot: o.slot ?? null,
     w: o.wallet ?? null,
     err: o.error ?? null,
+    t: o.errTitle ?? null,
+    mode: o.signer ?? 'solana-pay',
+    step: o.step ?? null,
   };
 }
 
@@ -68,6 +83,59 @@ export function createApp(opts: AppOptions) {
   const maxUsd = opts.maxUsd ?? 100;
   const log = opts.log ?? ((l: string) => console.log(l));
   const xorUrl = () => xorBase(opts.xorLive);
+  const walletMode = (opts.signer ?? (opts.wallet ? 'wallet' : 'solana-pay')) === 'wallet';
+  if (walletMode && !opts.wallet) throw new Error('Setup required: XORR_BADGE_WALLET_KEY (the server wallet signs every trade)');
+  const hot = opts.wallet;
+  const guard = opts.guard ?? new Guard(guardConfigFromEnv());
+  const limits = opts.limits ?? limitsFromEnv();
+  const trendSeen = new Map<string, number>(); // mints this server showed in /b/trending, and when
+  const refuse = (e: GuardRefusal) => json({ err: e.message, t: e.title }, e.status);
+
+  /**
+   * Whether the server's wallet may buy `mint`: a listed market, a token this server showed as trending in the last
+   * 30 minutes (or trending now), the xorrpad's handoff naming it, or XORR_BADGE_EXTRA_MINTS. Selling needs none of
+   * that: the wallet sells only what it holds. Returns a refusal, or null.
+   */
+  async function unknownToken(mint: string, side: Side, handoff?: string): Promise<string | null> {
+    if (side === 'sell' || byMint(mint) || mint === USDC || opts.extraMints?.includes(mint)) return null;
+    const seen = trendSeen.get(mint);
+    if (seen && Date.now() - seen < 30 * 60_000) return null;
+    try {
+      if (handoff) {
+        const h = (await xorGet(xorUrl(), '/api/badge'))?.handoff;
+        if (h && h.id === handoff && h.mint === mint) return null;
+      }
+      const t = await xorGet(xorUrl(), '/api/trending');
+      if ((Array.isArray(t?.pools) ? t.pools : []).some((p: any) => p?.mint === mint)) return null;
+    } catch (e) {
+      log(`known token ${mint}: ${(e as Error).message}`);
+      return 'XOR offline: can\'t check this token';
+    }
+    return 'Unknown token: not listed, trending or from XOR';
+  }
+
+  /**
+   * Starts an order: with Solana Pay, the QR link for a phone wallet; with the server's wallet, the guard holds the
+   * order's dollars and the wallet builds, signs and sends it while the badge watches GET /b/order/:id.
+   */
+  function launch(o: Order, extra: Record<string, unknown>): Response {
+    if (!walletMode || !hot) return json({ id: o.id, url: `solana:${opts.origin}/pay/${o.id}`, ref: o.reference.toBase58(), ...extra });
+    o.signer = 'wallet';
+    o.wallet = hot.address;
+    try {
+      guard.reserve(o.id, o.all ? 0 : o.usd);
+    } catch (e) {
+      o.state = 'failed';
+      o.error = (e as Error).message;
+      log(`order ${o.id} refused: ${o.error}`);
+      if (e instanceof GuardRefusal) return refuse(e);
+      throw e;
+    }
+    o.state = 'sending';
+    o.step = 'Pricing the route';
+    void execute(o, { wallet: hot, guard, limits, log, onFilled: reportXorFill });
+    return json({ id: o.id, mode: 'wallet', w: hot.address, ...extra });
+  }
 
   /** Tells XOR Live a badge took its call. Once per order; a failed report is tried again on the next poll (3 tries). */
   async function reportXorFill(o: Order) {
@@ -105,8 +173,9 @@ export function createApp(opts: AppOptions) {
     const o = book.create(caller.badge, call.market, 'buy', usd, call.id);
     const est = call.priceUsd ? `≈${fmtUnitsFloat(usd / call.priceUsd)} ${call.market.sym}` : `$${usd} of ${call.market.sym}`;
     o.receive = est;
+    o.priceUsd = call.priceUsd;
     log(`order ${o.id} badge=${caller.badge} buy $${usd} ${call.market.sym} xor call ${call.id}`);
-    return json({ id: o.id, url: `solana:${opts.origin}/pay/${o.id}`, ref: o.reference.toBase58(), est, px: call.priceUsd ? fmtPrice(call.priceUsd) : null });
+    return launch(o, { est, px: call.priceUsd ? fmtPrice(call.priceUsd) : null });
   }
 
   async function badgeRoute(req: Request, path: string, body: string): Promise<Response> {
@@ -127,6 +196,22 @@ export function createApp(opts: AppOptions) {
       });
     }
 
+    // Who signs this badge's trades: the server's wallet (its public address, the caps, whether this badge owns it),
+    // or the badge player's phone wallet over Solana Pay.
+    if (req.method === 'GET' && path === '/b/me') {
+      if (!walletMode || !hot) return json({ b: caller.badge, mode: 'solana-pay', own: true, w: null, cap: maxUsd });
+      return json({
+        b: caller.badge,
+        mode: 'wallet',
+        own: guard.isOwner(caller),
+        setup: guard.cfg.owners.length === 0 ? 'XORR_BADGE_OWNERS' : null,
+        w: hot.address,
+        cap: guard.cfg.maxTradeUsd,
+        day: guard.cfg.dailyUsd,
+        left: guard.left(),
+      });
+    }
+
     if (req.method === 'GET' && path === '/b/xor') {
       try {
         return json(await xorBadgeView(xorUrl()));
@@ -143,6 +228,15 @@ export function createApp(opts: AppOptions) {
       } catch {}
       const side = input.side === 'sell' ? 'sell' : input.side === 'buy' ? 'buy' : null;
       const all = input.all === true && side === 'sell';
+      // The server's wallet trades for its owner's badge only.
+      if (walletMode) {
+        try {
+          guard.owner(caller);
+        } catch (e) {
+          log(`order refused for badge=${caller.badge} user=${caller.user}: ${(e as Error).message}`);
+          return refuse(e as GuardRefusal);
+        }
+      }
       // Closing XOR's position: a sell of all of its token, reported back to XOR as the exit.
       if ((input.market === 'xor' || input.m === 'xor') && !(side === 'sell' && all)) return await xorOrder(caller, input);
       const xorExit = (input.market === 'xor' || input.m === 'xor') ? String(input.callId ?? '').slice(0, 32) || undefined : undefined;
@@ -166,21 +260,28 @@ export function createApp(opts: AppOptions) {
       if (priceUsd === null) priceUsd = (await prices()).get(market.mint)?.usd ?? null;
       if (!priceUsd && !all && side === 'sell') return json({ err: `no live price for ${market.sym}` }, 503);
       const handoff = typeof input.handoff === 'string' && /^[A-Za-z0-9_-]{3,32}$/.test(input.handoff) ? input.handoff : undefined;
+      if (walletMode) {
+        const why = await unknownToken(market.mint, side as Side, handoff);
+        if (why) return json({ err: why, t: 'Token refused' }, why.startsWith('XOR offline') ? 503 : 400);
+      }
       const o = book.create(caller.badge, market, side as Side, usd, xorExit, { all, priceUsd, handoff });
       const est = all ? `all your ${market.sym}` : side === 'buy' ? (priceUsd ? `≈${fmtUnitsFloat(usd / priceUsd)} ${market.sym}` : `$${usd} of ${market.sym}`) : `≈${usd} USDC`;
       o.receive = est;
       log(`order ${o.id} badge=${caller.badge} ${side} ${all ? 'all' : `$${usd}`} ${market.sym}${xorExit ? ` closes xor ${xorExit}` : ''}${handoff ? ` handoff ${handoff}` : ''}`);
-      return json({ id: o.id, url: `solana:${opts.origin}/pay/${o.id}`, ref: o.reference.toBase58(), est, px: priceUsd ? fmtPrice(priceUsd) : null, s: market.sym });
+      return launch(o, { est, px: priceUsd ? fmtPrice(priceUsd) : null, s: market.sym });
     }
 
     const om = path.match(/^\/b\/order\/([A-Za-z0-9_-]{6,20})$/);
     if (req.method === 'GET' && om) {
       const o = book.get(om[1]);
       if (!o || o.badge !== caller.badge) return json({ err: 'no such order' }, 404);
-      try {
-        await refresh(o);
-      } catch (e) {
-        log(`refresh ${o.id}: ${(e as Error).message}`);
+      // The server's wallet reports its own progress; a Solana Pay order is looked up on chain by its reference.
+      if (o.signer !== 'wallet') {
+        try {
+          await refresh(o);
+        } catch (e) {
+          log(`refresh ${o.id}: ${(e as Error).message}`);
+        }
       }
       await reportXorFill(o);
       return json(badgeView(o));
@@ -203,6 +304,8 @@ export function createApp(opts: AppOptions) {
       try {
         const t = await xorGet(xorUrl(), '/api/trending');
         const pools = (Array.isArray(t?.pools) ? t.pools : []).slice(0, 10).filter((p: any) => typeof p?.mint === 'string' && p.mint.length <= 44);
+        for (const [m, at] of trendSeen) if (Date.now() - at > 30 * 60_000) trendSeen.delete(m);
+        for (const p of pools) trendSeen.set(p.mint, Date.now()); // the server's wallet may buy what it showed
         return json({
           src: 'Data by CoinGecko',
           r: pools.map((p: any) => ({
@@ -341,6 +444,8 @@ export function createApp(opts: AppOptions) {
   }
 
   async function payRoute(req: Request, id: string): Promise<Response> {
+    // With the server's wallet signing, there is nothing for a phone wallet to scan or sign.
+    if (walletMode) return json({ error: 'Solana Pay is off on this server: XORR\'s own wallet signs badge trades.' }, 404, CORS);
     const o = book.get(id);
     if (req.method === 'GET') {
       if (!o) return json({ error: 'expired' }, 404, CORS);

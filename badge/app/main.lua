@@ -1,14 +1,15 @@
 -- XORR on the Breakpoint badge: tokenized stocks, SOL and memecoins on Solana mainnet. Pick a
--- market, look at its day, buy or sell a dollar amount, then scan the badge's QR with Phantom or
--- Solflare. The wallet signs a real Jupiter swap; the badge watches the chain, lights up when it
--- fills, and checks the signature with its own RPC. It also keeps price alerts (on the LEDs), your
--- wallet's holdings and your trades with their receipts. The first tab is XOR, the agent: it reads
--- CoinGecko's live trades, makes one small call at a time, and SELECT takes it with the same wallet flow.
+-- market, look at its day, buy or sell a dollar amount, and press SELECT: the XORR server's built-in
+-- wallet signs and sends a real Jupiter swap, and the badge shows "Sending…" then the fill, lights up,
+-- and checks the signature with its own RPC. It also keeps price alerts (on the LEDs), the wallet's
+-- holdings and your trades with their receipts. The first tab is XOR, the agent: it reads CoinGecko's
+-- live trades, makes one small call at a time, and SELECT takes it the same way.
 -- Also: CoinGecko's trending long tail (any token, by mint), the strategy book with backtests on real candles,
--- XOR's graded record, closing XOR's position, alerts that open the buy on their own, calls passed to nearby
+-- XOR's graded record, closing XOR's position, alerts that buy on their own, calls passed to nearby
 -- badges over the mesh, and trades sent from the xorrpad by voice (the badge has no microphone).
--- The badge never holds a key (Solana OS gives apps no signing, on purpose): every trade is signed in the
--- player's own wallet.
+-- The badge itself never holds a key (Solana OS gives apps no signing, on purpose): the XORR server's wallet
+-- signs, for the owner's badge only and inside its caps. A server set to Solana Pay shows a QR instead, and
+-- the player's phone wallet signs.
 local api = require("lib.api")
 
 -- XORR colours (dark): black ground, one lavender accent, green and red only for numbers and sides.
@@ -35,7 +36,7 @@ local TABS = {
   {key = "wallet", name = "Wallet"},
   {key = "trades", name = "Trades"},
 }
-local MAX_USD = 100                 -- any whole dollar from 1 to this; 0 on a sell means all of it
+local MAX_USD = 100                 -- any whole dollar from 1 to this (the server wallet's per-trade cap); 0 on a sell means all
 local MAX_TRADES, MAX_ALERTS = 50, 6
 local BT_SYMS, BT_DAYS = {"SOL", "BTC", "ETH", "JUP", "TSLAx", "NVDAx", "SPY"}, {7, 30, 90}
 
@@ -65,7 +66,16 @@ local S = {
   bt = {sym = 1, days = 2},     -- the backtest being set up (indexes into BT_SYMS, BT_DAYS)
   hseen = storage.get("hseen"), -- the last xorrpad handoff shown, so it shows once
   shared = nil,                 -- a call another badge passed over the mesh {from, id, sym, usd}
+  me = nil,                     -- who signs, from the server {b, mode, own, w, cap, day, left}
 }
+
+-- XORR's server wallet signs this badge's trades (else a phone wallet scans a Solana Pay QR).
+local function server_wallet() return S.me ~= nil and S.me.mode == "wallet" end
+-- The wallet the Wallet tab shows: the server's, or the phone wallet that last paid a QR.
+local function wallet_addr()
+  if server_wallet() and type(S.me.w) == "string" then return S.me.w end
+  return S.wallet
+end
 
 do
   local k = storage.get("tabk")
@@ -177,6 +187,7 @@ end
 
 local show_home, draw_home, show_market, show_ticket, show_alert, show_scan, show_filled, receipt, message
 local show_record, show_handoff, show_bt, run_bt, show_bt_result, place, check_handoff
+local show_sending, show_fund, load_me
 
 -- A short message screen: the mark, a title, one line, and what SELECT does.
 message = function(title, line, on_select, select_text)
@@ -199,6 +210,17 @@ local function load_markets(cb)
     if not ok then return cb(false, body, line) end
     S.markets = body.m
     cb(true)
+  end)
+end
+
+-- Who signs (once a launch): the server wallet's address and caps; the ticket's top amount follows its per-trade cap.
+load_me = function(cb)
+  api.me(function(ok, body)
+    if ok and type(body) == "table" then
+      S.me = body
+      if body.mode == "wallet" and isnum(body.cap) and body.cap >= 1 then MAX_USD = math.min(100, math.floor(body.cap)) end
+    end
+    if cb then cb(ok) end
   end)
 end
 
@@ -227,7 +249,7 @@ local function check_alerts()
   local idle = S.screen == "home" or S.screen == "market" or S.screen == "message" or S.screen == "alert"
     or S.screen == "record" or S.screen == "bt" or S.screen == "btres"
   if idle and isnum(fired.buy) and fired.buy >= 1 then
-    -- An alert armed to buy goes straight to the order and its QR: the wallet still signs it.
+    -- An alert armed to buy goes straight to the order: XORR's wallet sends it (or, with Solana Pay, its QR shows).
     S.xc, S.tok, S.side, S.usd, S.sym = nil, nil, "buy", math.min(MAX_USD, fired.buy), fired.s
     ui.toast(text .. ": buying $" .. S.usd)
     place()
@@ -308,16 +330,24 @@ end
 
 local function draw_wallet_tab()
   leds_off()
-  if not S.wallet then
+  local addr = wallet_addr()
+  if not addr then
     ui.image(128, 44, art("mark-64"))
     label(0, 118, "No wallet yet", 20, C.text, ui.W, "center")
     label(0, 146, "Trade once to link it", 14, C.dim, ui.W, "center")
     return
   end
-  label(16, 38, "Wallet " .. short(S.wallet), 14, C.dim)
+  local own = server_wallet()
+  label(16, 38, (own and "XORR wallet " or "Wallet ") .. short(addr), 14, C.dim)
   label(16, 58, S.wal and ("$" .. S.wal.t) or "...", 32, C.text)
+  if own then
+    -- The server wallet's address, to fund it from any wallet (SELECT shows it full size).
+    ui.qr(222, 30, 90, "solana:" .. addr)
+    if S.me.own == false then label(16, 98, "Badge " .. tostring(S.me.b) .. " can't trade", 12, C.red, 200)
+    elseif isnum(S.me.left) then label(16, 98, "$" .. tostring(S.me.left) .. " of $" .. tostring(S.me.day) .. " left today", 12, C.dim, 200) end
+  end
   local list = wallet_rows()
-  if S.wal and #list == 0 then label(18, 128, "Nothing here yet", 14, C.dim) end
+  if S.wal and #list == 0 then label(18, 128, own and "Empty: SELECT to fund it" or "Nothing here yet", 14, C.dim) end
   local sel = math.min(S.pick[S.tab] or 1, math.max(1, #list))
   S.pick[S.tab] = sel
   rows(#list, sel, function(i, y, on)
@@ -329,8 +359,9 @@ local function draw_wallet_tab()
 end
 
 local function fetch_wallet()
-  if not S.wallet then return end
-  api.wallet(S.wallet, function(ok, body, line)
+  local addr = wallet_addr()
+  if not addr then return end
+  api.wallet(addr, function(ok, body, line)
     if S.screen ~= "home" or TABS[S.tab].key ~= "wallet" then return end
     if not ok then
       if not S.wal then return message(body, line, function() show_home() end) end
@@ -338,6 +369,10 @@ local function fetch_wallet()
     end
     S.wal = body
     draw_home()
+    -- What is left of today's cap changes with every trade: ask again each time the tab opens.
+    if server_wallet() then
+      load_me(function() if S.screen == "home" and TABS[S.tab].key == "wallet" then draw_home() end end)
+    end
   end)
 end
 
@@ -900,8 +935,10 @@ show_handoff = function(h)
   label(0, 100, (sell and "Sell $" or "Buy $") .. tostring(h.usd) .. " " .. tostring(h.sym), 20, sell and C.red or C.green, ui.W, "center")
   label(0, 134, (type(h.note) == "string" and h.note ~= "") and h.note or "Asked by voice on the pad", 12, C.dim, ui.W, "center")
   pill(16, 162, 138, 34, "Dismiss", false)
-  pill(166, 162, 138, 34, "Sign", true)
-  ui.hint("SELECT sign   CANCEL dismiss")
+  -- XORR's server wallet sends it; with Solana Pay the phone wallet signs it.
+  local verb = server_wallet() and "Send" or "Sign"
+  pill(166, 162, 138, 34, verb, true)
+  ui.hint("SELECT " .. verb:lower() .. "   CANCEL dismiss")
 end
 
 -- A new handoff shows once, and only between trades (never over a QR or a ticket).
@@ -950,7 +987,8 @@ draw_home = function()
     ui.hint(S.strats and "UP/DOWN pick   SELECT backtest   L/R tabs" or "L/R tabs   CANCEL exit")
   elseif key == "wallet" then
     draw_wallet_tab()
-    ui.hint(#wallet_rows() > 0 and "UP/DOWN pick   SELECT sell   L/R tabs" or (S.wallet and "L/R tabs   SELECT refresh" or "L/R tabs   CANCEL exit"))
+    ui.hint(#wallet_rows() > 0 and "UP/DOWN pick   SELECT sell   L/R tabs" or (server_wallet() and "SELECT fund   L/R tabs")
+      or (S.wallet and "L/R tabs   SELECT refresh" or "L/R tabs   CANCEL exit"))
     every(30000, fetch_wallet)
   elseif key == "trades" then
     draw_trades_tab()
@@ -973,8 +1011,13 @@ show_home = function()
     label(0, 132, "Loading prices", 14, C.dim, ui.W, "center")
     load_markets(function(ok, title, line)
       if not ok then return message(title, line, function() show_home() end) end
-      if S.screen == "loading" then show_home() end
-      check_alerts()
+      -- Then who signs (the Wallet tab and the ticket's cap need it); the app works without the answer.
+      local function go()
+        if S.screen == "loading" then show_home() end
+        check_alerts()
+      end
+      if S.me then return go() end
+      load_me(go)
     end)
   end
 end
@@ -1073,7 +1116,8 @@ show_alert = function(sym)
   label(0, 124, a and ("Now set: " .. (a.above and "above $" or "below $") .. a.px) or "The LEDs flash when it hits", 12, a and C.lav or C.dim, ui.W, "center")
   -- RIGHT arms the alert to open a buy of the ticket's amount on its own (the wallet still signs it).
   local buy = S.alert_buy
-  label(0, 142, buy and ("On hit: buy $" .. buy .. ", QR ready to sign") or "On hit: flash and show it", 12, buy and C.green or C.dim, ui.W, "center")
+  local how = server_wallet() and ", XORR's wallet sends it" or ", QR ready to sign"
+  label(0, 142, buy and ("On hit: buy $" .. buy .. how) or "On hit: flash and show it", 12, buy and C.green or C.dim, ui.W, "center")
   pill(100, 164, 120, 32, a and "Replace" or "Set alert", true)
   ui.hint("UP/DOWN price   RIGHT buy on hit   SELECT set" .. (a and "   LEFT remove" or ""))
 end
@@ -1113,6 +1157,7 @@ show_ticket = function(sym)
   if tok and tok.xor then S.side = "sell"; S.usd = 0 end -- closing XOR's position: all of it
   local buy = S.side == "buy"
   if buy and S.usd == 0 then S.usd = 1 end
+  if S.usd > MAX_USD then S.usd = MAX_USD end -- the server wallet's per-trade cap
   local usd = S.usd
 
   label(16, 6, (buy and "Buy " or "Sell ") .. m.s, 20, C.text)
@@ -1165,7 +1210,8 @@ place = function()
     S.order = {id = body.id, url = body.url, ref = body.ref, sym = xc and xc.sym or tok and tok.s or sym, side = side, usd = usd,
       est = body.est, st = "waiting", xor = xc and xc.id or tok and tok.xor}
     if tok and tok.handoff then api.handoff_done(tok.handoff) end
-    show_scan()
+    -- No Solana Pay link: XORR's server wallet is already signing and sending it.
+    if type(body.url) == "string" then show_scan() else show_sending() end
   end
   if xc then api.xorder(xc.id, usd, placed)
   elseif tok then api.order_tok({mint = tok.mint, side = side, usd = usd, xor = tok.xor, handoff = tok.handoff}, placed)
@@ -1232,6 +1278,101 @@ show_scan = function()
       if s then st:text(s[1]); st:color(s[2]) end
     end)
   end)
+end
+
+---------------------------------------------------------------- sending: XORR's server wallet signs and sends it, no QR
+
+-- What the server's wallet is doing, as it says (its `step`), else by state.
+local SEND_TEXT = {sending = "Signing with XORR's wallet", sent = "Landing on chain"}
+
+-- A failed order, said plainly: an empty wallet offers its funding QR.
+local function send_failed(o, body)
+  if led then led.fill(80, 0, 10) end
+  local err = type(body.err) == "string" and body.err or "Nothing was taken"
+  local title = type(body.t) == "string" and body.t or "Not sent"
+  if err:match("^Wallet empty") or err:match("^Wallet low") then
+    local addr = wallet_addr()
+    return message(title, "Send " .. (err:match("send ([%w ]-) to") or "SOL") .. " to " .. (addr and short(addr) or "the wallet"),
+      function() show_fund(show_home) end, "Fund")
+  end
+  message(title, err:sub(1, 38), show_home)
+end
+
+-- A trade left while sending is still followed (every 3 s), so its fill lands in Trades.
+local function follow(o, body)
+  if body.st == "filled" then
+    o.sig = type(body.sig) == "string" and body.sig or nil
+    o.got = type(body.got) == "string" and body.got or nil
+    o.gave = type(body.gave) == "string" and body.gave or nil
+    if isnum(body.slot) or type(body.slot) == "string" then o.slot = body.slot end
+    record_trade(o)
+    S.wal = nil
+    return "filled"
+  elseif body.st == "failed" or body.st == "expired" then
+    return "failed"
+  end
+end
+
+show_sending = function()
+  fresh("sending")
+  local o = S.order
+  S.pending = nil
+  ui.image(148, 6, art("mark-24"))
+  label(0, 38, "Sending", 32, C.lav, ui.W, "center")
+  label(0, 82, (o.usd == 0 and "Sell all " or (o.side == "buy" and "Buy $" or "Sell $") .. o.usd .. " ") .. o.sym, 20,
+    o.side == "buy" and C.green or C.red, ui.W, "center")
+  label(0, 108, type(o.est) == "string" and o.est or "", 14, C.dim, ui.W, "center")
+  local st = label(0, 130, SEND_TEXT.sending, 12, C.lav, ui.W, "center")
+  local addr = wallet_addr()
+  if addr then label(0, 170, "XORR wallet " .. short(addr) .. " signs", 12, C.dim, ui.W, "center") end
+  ui.hint("No QR, no phone: XORR's wallet signs")
+
+  local t0 = sys.millis()
+  S.breathe = 0
+  every(1500, function()
+    if S.screen ~= "sending" then return end
+    if sys.millis() - t0 > 180000 then
+      S.pending = o
+      return message("Still sending", "It shows in Trades once it lands", show_home)
+    end
+    if sys.millis() - t0 > 15000 then ui.hint("CANCEL home (it still sends)") end
+    api.status(o.id, function(ok, body)
+      if not ok or S.screen ~= "sending" then return end
+      o.st = body.st
+      local done = follow(o, body)
+      if done == "filled" then return show_filled() end
+      if done == "failed" then return send_failed(o, body) end
+      local text = type(body.step) == "string" and body.step or SEND_TEXT[body.st]
+      if text then st:text(text) end
+    end)
+  end)
+end
+
+-- After CANCEL on "Sending": keep asking, quietly, until it fills or fails.
+local function poll_pending()
+  local o = S.pending
+  if not o or S.screen == "sending" then return end
+  api.status(o.id, function(ok, body)
+    if not ok or S.pending ~= o then return end
+    local done = follow(o, body)
+    if done then
+      S.pending = nil
+      ui.toast(done == "filled" and ("Filled +" .. tostring(o.got or o.sym)) or ("Not sent: " .. tostring(body.err or o.sym)):sub(1, 38))
+      if done == "filled" and S.screen == "home" and TABS[S.tab].key == "trades" then draw_home() end
+    end
+  end)
+end
+
+-- The server wallet's address, full size, to fund it from any wallet or exchange.
+show_fund = function(back)
+  local addr = wallet_addr()
+  if not addr then return show_home() end
+  fresh("fund")
+  leds_off()
+  S.fund_back = back
+  ui.qr(70, 11, 180, "solana:" .. addr)
+  label(0, 192, "Send SOL or USDC  " .. short(addr), 12, C.dim, ui.W, "center")
+  ui.hint("SELECT done   CANCEL back")
 end
 
 ---------------------------------------------------------------- filled
@@ -1342,7 +1483,8 @@ KEYS.home = function(k)
       if st then S.btn = st.n; show_bt() end
     elseif key == "wallet" then
       local r = wallet_rows()[S.pick[S.tab] or 1]
-      if r and r.s ~= "USDC" and market_by_sym(r.s) then S.side = "sell"; show_ticket(r.s)
+      if server_wallet() and (not r or r.s == "USDC") then show_fund(draw_home)
+      elseif r and r.s ~= "USDC" and market_by_sym(r.s) then S.side = "sell"; show_ticket(r.s)
       elseif r and r.s ~= "USDC" and type(r.m) == "string" then
         -- A token outside the listed markets (a trending buy, XOR's position): sell it by mint.
         S.tok = {s = r.s, mint = r.m, side = "sell"}
@@ -1383,7 +1525,7 @@ KEYS.alert = function(k)
     show_alert(S.sym)
   elseif k == "select" then set_alert()
   elseif k == "right" then
-    S.alert_buy = not S.alert_buy and math.max(1, S.usd) or nil
+    S.alert_buy = not S.alert_buy and math.min(MAX_USD, math.max(1, S.usd)) or nil
     show_alert(S.sym)
   elseif k == "left" and alert_for(S.sym) then remove_alert()
   elseif k == "back" then S.alert_sym = nil; show_market(S.sym) end
@@ -1461,6 +1603,17 @@ KEYS.scan = function(k)
   return true
 end
 
+-- CANCEL while sending goes home; the server still sends it, and the badge keeps following it.
+KEYS.sending = function(k)
+  if k == "back" then S.pending = S.order; leds_off(); show_home() end
+  return true
+end
+
+KEYS.fund = function(k)
+  if k == "back" or k == "select" then (S.fund_back or show_home)() end
+  return true
+end
+
 KEYS.filled = function(k)
   if k == "left" and S.order.sig then receipt(S.order.sig, show_filled)
   elseif k == "select" or k == "back" then show_home() end
@@ -1492,7 +1645,7 @@ end
 function on_tick(ms)
   if xor_on() then xor_tick(ms) end
   -- Lavender breathing on the LEDs while the wallet has the order.
-  if S.screen == "scan" and S.breathe and led then
+  if (S.screen == "scan" or S.screen == "sending") and S.breathe and led then
     S.breathe = (S.breathe + ms) % 2400
     local t = S.breathe < 1200 and S.breathe or 2400 - S.breathe
     local v = t * 255 // 1200
@@ -1516,4 +1669,5 @@ else
   show_home()
   timer.every(30000, poll_prices)
   timer.every(10000, poll_handoff)
+  timer.every(3000, poll_pending)
 end

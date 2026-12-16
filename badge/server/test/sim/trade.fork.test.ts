@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { Badge } from './badge';
 import { Keypair } from '@solana/web3.js';
 import { Wallet } from './fork';
-import { routeAccounts, startValidator, type Validator } from './validator';
+import { routeAccounts, simPort, startValidator, type Validator } from './validator';
 import { testBadge } from '../helpers';
 
 const APP_DIR = join(import.meta.dir, '../../../app');
@@ -46,7 +46,7 @@ async function newBadge(extra: Partial<ConstructorParameters<typeof Badge>[0]> =
 }
 
 beforeAll(async () => {
-  const LOCAL = 'http://127.0.0.1:18899';
+  const LOCAL = `http://127.0.0.1:${simPort()}`;
   process.env.SOLANA_RPC_URL = LOCAL; // the server under test reads and writes the local chain
   const { quote, swapInstructions } = await import('../../src/jupiter');
   const { prices } = await import('../../src/markets');
@@ -142,7 +142,7 @@ describe('XORR on a simulated badge, trading on a local copy of mainnet', () => 
 
   test('the trade is in the Trades tab, with its Solscan receipt', async () => {
     await badge.press('select'); // done -> home (Stocks)
-    await badge.press('left', 'left', 'left'); // Stocks -> Trending -> XOR -> Trades
+    await badge.press('left', 'left', 'left', 'left'); // Stocks -> Trending -> Calls (added in d59843b) -> XOR -> Trades
     expect(badge.has('Buy TSLAx')).toBe(true);
     expect(badge.has(/^\+[\d.]+ TSLAx$/)).toBe(true);
     await badge.press('select');

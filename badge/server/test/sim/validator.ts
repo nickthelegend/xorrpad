@@ -55,6 +55,9 @@ function tokenAccountFile(address: string, mint: string, owner: string, amount: 
 
 export interface Validator { url: string; stop: () => void }
 
+/** The badge simulator's validator port: BADGE_SIM_PORT, else 20899 (its faucet, gossip and dynamic ports follow it). */
+export const simPort = () => Number(process.env.BADGE_SIM_PORT || 20899);
+
 export async function startValidator(opts: {
   mainnet: string;
   route: RouteAccounts;
@@ -62,7 +65,8 @@ export async function startValidator(opts: {
   usdc: bigint;
   port?: number;
 }): Promise<Validator> {
-  const port = opts.port ?? 18899;
+  // 20899 by default: the repo's own local fork (tools/localfork) uses 18899, and both can run.
+  const port = opts.port ?? simPort();
   const taken = await rpcAt(`http://127.0.0.1:${port}`, 'getHealth').then(() => true, () => false);
   if (taken) throw new Error(`something already answers on port ${port}: stop it first`);
   const dir = mkdtempSync('/private/tmp/xorr-validator-');

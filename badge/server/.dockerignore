@@ -2,3 +2,7 @@ node_modules
 test
 *.log
 .env*
+wallet
+*.key
+badge-wallet*.json
+spend.json
