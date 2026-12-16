@@ -134,8 +134,11 @@ test('a refused proposal in the journal no longer puts the whole allowlist into 
   // The gate's own words for a spoken "buy five dollars of BONK" (the catalog spells it "Bonk").
   const verdict=decide({agent:'agent',kind:'spot',side:'BUY',symbol:'BONK',sizeUsd:5,leverage:1,reason:'Owner asked'},brief);
   assert.equal(verdict.ruleId,'memory.allowlist');
+  // The gate now gives the count, not the list; journals written before the fix still hold the whole list.
+  assert.equal(verdict.why.at(-1),`BONK is not in the allowlist (${allow.length} symbols)`);
+  const legacyWhy=[...verdict.why.slice(0,-1),`BONK is not in the allowlist [${allow.join(', ')}]`];
   const entry=w=>({id:'e'+w,ts:'2026-12-16T07:28:04.339Z',evaluated:{signal:{symbol:'BONK',sizeUsd:5},signalId:'sig-'+w},
-    acted:{action:'proposed',executed:false,ruleId:verdict.ruleId},forward:{why:verdict.why}});
+    acted:{action:'proposed',executed:false,ruleId:verdict.ruleId},forward:{why:legacyWhy}});
   const journal=[entry(1),entry(2),{id:'e3',ts:'2026-12-16T07:29:00Z',acted:{action:'ANSWERED',executed:false}},entry(4)];
   assert.ok(JSON.stringify(journal).length>200000,'three refusals carry the 7,556-symbol list three times');
   const prompt=assemblePrompt({brief:{...brief,journal_recent:journal}});
@@ -143,7 +146,7 @@ test('a refused proposal in the journal no longer puts the whole allowlist into 
   const seen=promptBrief({...brief,journal_recent:journal}).journal_recent;
   assert.equal(seen.length,4);assert.equal(seen[0].evaluated.signalId,'sig-1');assert.equal(seen[3].acted.ruleId,'memory.allowlist');
   assert.match(seen[0].forward.why.at(-1),/^BONK is not in the allowlist \[.*… \(\d+ characters\)$/);
-  assert.equal(journal[0].forward.why,verdict.why,'the journal itself is not changed');
+  assert.equal(journal[0].forward.why,legacyWhy,'the journal itself is not changed');
   // A short journal reaches the model exactly as recalled.
   const short={limits:{allow:['SOL']},journal_recent:[{id:'x',acted:{action:'ANSWERED'}}]};
   assert.equal(promptBrief(short),short);
@@ -169,7 +172,7 @@ test('a spoken "BONK" proposal reaches the gate as the catalog spells it ("Bonk"
   assert.deepEqual(calls,[['/signals','SOL']]);
   calls.length=0;const nope=await executeTool('propose_trade',{kind:'spot',market:'ZZZ',side:'buy',size:5,reason:'spoken'},{request});
   assert.equal(nope.awaitingPadYes,false);assert.equal(nope.verdict.ruleId,'memory.allowlist');
-  assert.match(nope.verdict.why.at(-1),/^ZZZ is not in the allowlist \[SOL, wSOL, Bonk, .*… \(\d+ characters\)$/);
+  assert.equal(nope.verdict.why.at(-1),`ZZZ is not in the allowlist (${allow.length} symbols)`);
   assert.ok(JSON.stringify(nope).length<2000,'fits the agent loop\'s 100,000-character tool-result cap');
   assert.deepEqual(calls,[['/signals','ZZZ'],['/route','ZZZ']]);
   // A perp or prediction proposal is never re-spelled.

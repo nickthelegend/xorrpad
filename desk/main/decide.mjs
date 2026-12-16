@@ -97,7 +97,10 @@ function memoryDecision(signal, brief) {
     }
     why.push(`long-tail call allowed up to $${ltCap} (remembered)`);
   } else if (!allow.includes(signal.symbol)) {
-    why.push(`${signal.symbol} is not in the allowlist [${allow.join(", ")}]`);
+    // Exact match on purpose: the catalog can hold two tokens whose symbols differ only by case. Spoken symbols are
+    // re-spelled through /route first (agent-tools.mjs). The count, not the list: a 7,556-symbol list journaled with
+    // every refusal filled the memory store (Dec 16 audit).
+    why.push(`${signal.symbol} is not in the allowlist (${allow.length} symbols)`);
     return { action: "REJECT", sizeUsd: 0, why, memoryUsed, ruleId:"memory.allowlist" };
   }
 
