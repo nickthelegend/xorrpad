@@ -1163,7 +1163,8 @@ export class PadLink extends EventEmitter {
           });
         if (e.type === "speech_error" && e.text && (!e.device || p.device === e.device))
           this.send(p,{type:"reply",text:e.text.slice(0,2000),headline:replyHeadline(e.text).slice(0,48),voiceOff:e.voiceOff});
-        if (e.type === "speech_chunk" && e.seq === 0 && e.text)
+        // The reply's words: with the first audio chunk, or before any audio when the voice renders slowly (Chatterbox).
+        if ((e.type === "speech_text" || (e.type === "speech_chunk" && e.seq === 0 && !e.shown)) && e.text)
           this.send(p, { type: "reply", text: e.text.slice(0, 2000), headline: replyHeadline(e.text).slice(0, 48) });
         if (e.type === "speech_chunk")
           this.audioChunk(p, Buffer.from(e.pcm, "base64"), e);

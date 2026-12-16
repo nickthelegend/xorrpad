@@ -278,7 +278,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       // Aura streams (voice.mjs ttsStream): each 512-byte chunk goes to the pad as it arrives, and the last is held back to
       // carry `end`. A stream that fails part-way is still ended, so the pad's speaker stops cleanly.
       const stream=randomUUID();let seq=0,rest=Buffer.alloc(0);
-      const emit=(pcm,end) => signals.publish({type:'speech_chunk',text,stream,seq:seq++,end,pcm:pcm.toString('base64'),sampleRate:16000});
+      // Chatterbox renders the whole line before any audio (~8 s a sentence): the words go on the pad now, the voice follows.
+      const shown=ttsProvider()==='chatterbox';
+      if(shown)signals.publish({type:'speech_text',text,stream});
+      const emit=(pcm,end) => signals.publish({type:'speech_chunk',text,stream,seq:seq++,end,pcm:pcm.toString('base64'),sampleRate:16000,...(shown ? {shown:true} : {})});
       try {
         const pcm=await ttsStream(text,part => {rest=Buffer.concat([rest,part]);while(rest.length>512){emit(rest.subarray(0,512),false);rest=rest.subarray(512);}});
         emit(rest,true);return pcm;
@@ -307,7 +310,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     }});
   };
   // Voice turns are spoken on the pad's speaker: keep them short and plain (a 75 s markdown read-out is unusable).
-  const VOICE_RULE='\n\nThis reply is spoken aloud by the pad. Answer in at most three short sentences of plain speech: no markdown, no lists, no headings. Round prices to cents and name only the venues that matter. Still say plainly when something is a quote and not a fill.';
+  const VOICE_RULE='\n\nThis reply is spoken aloud by the pad. Answer in at most two short sentences of plain speech, under 30 words in all: no markdown, no lists, no headings. Round prices to cents, name at most one venue, and skip spreads and basis points unless asked. Still say plainly when something is a quote and not a fill.';
   // Spoken confirm before big trades (voice-confirm.mjs): the held trade's page on every paired pad, cleared when it ends.
   const padPeers=() => [...(srv.padlink?.peers || [])].filter(p => p.device && p.secure && p.verified);
   const voiceConfirm=new VoiceConfirm({

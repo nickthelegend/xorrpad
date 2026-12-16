@@ -141,7 +141,14 @@ export async function tts(text) {
 export async function ttsStream(text, onPcm = () => {}) {
   if (typeof text !== "string" || !text.trim() || text.length > 10000) throw new Error("invalid speech text");
   const said = spokenText(text);
-  if (ttsProvider() === 'chatterbox') { const pcm = await chatterboxPcm(said); await onPcm(pcm); return pcm; }
+  // Chatterbox renders a whole line before any audio (~0.7 s a word): one sentence at a time, so the pad starts
+  // speaking after the first sentence instead of after the whole answer. The pad plays chunks as they come.
+  if (ttsProvider() === 'chatterbox') {
+    const parts = said.split(/(?<=[.!?]["')\]]*)\s+/).map(s => s.trim()).filter(Boolean);
+    const out = [];
+    for (const part of parts) { const pcm = await chatterboxPcm(part); out.push(pcm); await onPcm(pcm); }
+    return Buffer.concat(out);
+  }
   return deepgram.speakStream(said, onPcm);
 }
 /** MIC is down: warm the speech connection so the answer's first audio is not a TLS handshake (Aura only). */
