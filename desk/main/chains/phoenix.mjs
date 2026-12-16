@@ -93,15 +93,19 @@ function walk(book, side, units) {
   if (left > Math.max(1e-12,units*1e-12) || !worst) throw new Error("insufficient live Phoenix orderbook depth for this size");
   return { entryPrice: cost/units, notionalUsd: cost, worstPrice: worst, slot: book.slot };
 }
-export async function perpQuote({ market, side, usd, leverage }) {
+/** `lots` (optional, whole base lots) sizes the quote exactly; otherwise usd × leverage at the mark price is rounded down to
+ * whole lots. */
+export async function perpQuote({ market, side, usd, leverage, lots: wantLots }) {
   if (side !== "long" && side !== "short") throw new Error('side must be "long" or "short"');
   usd = Number(usd); leverage = Number(leverage);
   if (!Number.isFinite(usd) || usd <= 0 || !Number.isFinite(leverage) || leverage < 1) throw new Error("usd must be positive and leverage must be at least 1");
   const m = await marketOf(market);
   if (m.status !== "active") throw new Error(`Phoenix market is ${m.status}`);
   if (!(m.markPrice > 0)) throw new Error("Phoenix mark price is unavailable");
+  if (wantLots != null && !/^[1-9]\d*$/.test(String(wantLots))) throw new Error("lots must be a whole number of base lots");
   if (!Number.isFinite(usd*leverage) || usd*leverage > 1e12) throw new Error("order size is out of range");
-  const lots = baseUnitsToBaseLotsWithMarketParams(usd*leverage/m.markPrice,m);
+  // An order already sized in lots keeps them: lots → usd → lots in floating point can land on 0.999… and floor to 0.
+  const lots = wantLots != null ? BigInt(wantLots) : baseUnitsToBaseLotsWithMarketParams(usd*leverage/m.markPrice,m);
   if (lots <= 0n || lots > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("order size rounds below one base lot or exceeds safe precision");
   const tier = m.leverageTiers.find(t => lots <= BigInt(t.maxSizeBaseLots));
   if (!tier || leverage > tier.maxLeverage) throw new Error(`leverage exceeds size tier maximum (${tier?.maxLeverage ?? "no available tier"})`);

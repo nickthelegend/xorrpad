@@ -138,7 +138,7 @@ export async function orderInstruction({ authority, market, side, type = "market
     baseUnits = baseLotsToBaseUnits(n, m.baseLotsDecimals);
   }
   if (type === "market") {
-    quote = await perpQuote({ market: m.market, side, usd: usd ?? (baseUnits * m.markPrice) / leverage, leverage });
+    quote = await perpQuote({ market: m.market, side, usd: usd ?? (baseUnits * m.markPrice) / leverage, leverage, ...(lots != null ? { lots } : {}) });
     baseUnits ??= quote.baseUnits;
     limitPrice = quote.worstPrice * (1 + (side === "long" ? 1 : -1) * slippageBps / 10000);
   } else {
