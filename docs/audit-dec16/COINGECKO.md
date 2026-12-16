@@ -220,3 +220,44 @@ on it (XOR Live, the brain, the web pad, Zerem, Clashy social, MEARI, the local 
    `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162 'docker stop clashy-cg-social-1 meari-meari-1 zerem-zerem-1'`,
    or to ask CoinGecko for more hackathon credits.
 3. Watch the balance: `set -a; . ~/.config/grokbot/coingecko.env; set +a; curl -s -H "x-cg-pro-api-key: $COINGECKO_API_KEY" https://pro-api.coingecko.com/api/v3/key`
+
+## 12. Follow-up: the long-tail path under the swap inspector (commit 5440747)
+
+The long-tail fill path still passes the inspector. I ran it the way the executor does, without signing or sending:
+`longtailRoute` → `jupiter.build` (unsigned, mainnet RPC, owner a fresh unfunded key) → `approvedFill` + `lookupTables` +
+`inspectTrade(venue "jupiter")`. I did this for live trending pools on Dec 16, about 07:35 UTC.
+
+| DEX (Jupiter label) | Token program | BUY | SELL |
+|---|---|---|---|
+| Pump.fun Amm | Token-2022 | accepted, `route` | accepted, `route` |
+| Raydium | Token | accepted, `route` | accepted, `route` |
+| Meteora DLMM (USDC quote) | Token | accepted, `route` | accepted, `route` |
+| Whirlpool (USDC quote) | Token | accepted, `route` | accepted, `route` |
+| Raydium CLMM | Token | accepted, `route` | accepted, `route` |
+| Pump.fun (bonding curve) | Token-2022 | accepted, `route` | Jupiter: no route (not an inspector case) |
+| Meteora DAMM v2 | Token-2022 | accepted, `route` | accepted, `route` |
+| Meteora DBC | Token-2022 | Jupiter: no route | — |
+
+Instructions the inspector saw:
+- Buys with SOL: create token account, wrap SOL, sync wrapped SOL, create token account, Jupiter swap, close token account.
+- Sells and USDC pairs: create token account, Jupiter swap, plus a close only when SOL is unwrapped.
+
+Priority fees were 0 to 280,000 lamports, under the 0.01 SOL cap. No pool in this sample had the long-tail token on the
+quote side. The inspector was right in every case; nothing to report against `clear-sign.mjs`.
+
+**Hardening, in `desk/main/longtail/jupiter.mjs`:**
+- The quote asks for `swapMode=ExactIn`.
+- The swap-instructions request pins `dynamicSlippage: false` and `useTokenLedger: false` (next to the existing
+  `useSharedAccounts: false`), so Jupiter keeps returning the plain `route`, signed at the approved quote's slippage.
+- The new `exactInRoute()` refuses any swap instruction other than route, shared_accounts_route, route_v2 or
+  shared_accounts_route_v2 before a transaction is built. `build()` returns which route it got.
+
+**Tests:**
+- `desk/test/longtail-jupiter.test.mjs` (new): 2/2.
+- `desk/test/longtail-jupiter.live.test.mjs` (new): 1/1. It runs the inspector on a live buy and sell and skips without the key.
+- `longtail.test.mjs` 5/5, `longtail-vertical.test.mjs` 3/3, `coingecko-feeds.test.mjs` 6/6.
+
+**Not run:** `tools/localfork/longtail-proof.mjs`, the only long-tail fill on a fork. It needs the film rig on :8710 and a
+local fork, which this auditor may not start or touch. To run it:
+`tools/localfork/start.sh` with the `dump-longtail.mjs` pools, the rig on :8710, then
+`PAD_TOKEN=… node tools/localfork/longtail-proof.mjs`.

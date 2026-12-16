@@ -10,11 +10,23 @@
  *     A pool that is not there is refused with that reason instead of failing on chain.
  * Never signs, never sends. */
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 const require = createRequire(import.meta.url);
 const { Connection, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } = require("@solana/web3.js");
 import { localForkActive } from "../localfork.mjs";
 
 const JUP = () => (process.env.JUPITER_API || "https://lite-api.jup.ag").replace(/\/+$/, "");
+export const JUPITER_PROGRAM = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
+/** The exact-in Jupiter v6 instructions the desk's swap inspector (clear-sign.mjs inspectTrade) lets a wallet sign. */
+const EXACT_IN = new Map(["route", "shared_accounts_route", "route_v2", "shared_accounts_route_v2"]
+  .map(n => [createHash("sha256").update(`global:${n}`).digest().subarray(0, 8).toString("hex"), n]));
+/** The swap instruction's name if it is one of those four; otherwise throws before anything is built or shown. */
+export function exactInRoute(swapInstruction) {
+  const head = Buffer.from(swapInstruction?.data || "", "base64").subarray(0, 8).toString("hex");
+  if (swapInstruction?.programId !== JUPITER_PROGRAM || !EXACT_IN.has(head))
+    throw new Error(`Jupiter returned a swap the desk will not sign (${swapInstruction?.programId === JUPITER_PROGRAM ? `instruction ${head}` : `program ${swapInstruction?.programId}`}): only an exact-in route is signed`);
+  return EXACT_IN.get(head);
+}
 export const WSOL = "So11111111111111111111111111111111111111112";
 export const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const QUOTES = Object.freeze({ [WSOL]: { symbol: "SOL", decimals: 9 }, [USDC]: { symbol: "USDC", decimals: 6 } });
@@ -46,7 +58,7 @@ export async function quote({ pool, dex, inputMint, outputMint, amountRaw, slipp
   const label = jupiterLabel(dex);
   if (!label) throw new Error(`no Jupiter route label for CoinGecko dex "${dex}"`);
   const q = await jup(`/swap/v1/quote?${new URLSearchParams({ inputMint, outputMint, amount: String(amountRaw), slippageBps: String(slippageBps),
-    onlyDirectRoutes: "true", dexes: label })}`);
+    onlyDirectRoutes: "true", dexes: label, swapMode: "ExactIn" })}`);
   const hop = q.routePlan?.[0]?.swapInfo;
   if (!hop || q.routePlan.length !== 1) throw new Error(`Jupiter has no direct ${label} route for this pair`);
   // With a pool pinned (an accepted call re-quoting) the route must stay in that pool.
@@ -65,9 +77,11 @@ export function swapAccounts(si) {
   for (const j of all) { keys.add(j.programId); for (const a of j.accounts) keys.add(a.pubkey); }
   return [...keys];
 }
+/** Pinned so the swap is the plain exact-in `route` the inspector decodes: no shared accounts, no token ledger, and no
+ * dynamic slippage (which would sign another slippage than the quote the owner approved). */
 export async function swapInstructions(quoteRaw, owner) {
   return jup("/swap/v1/swap-instructions", { method: "POST", body: JSON.stringify({ quoteResponse: quoteRaw, userPublicKey: owner,
-    wrapAndUnwrapSol: true, dynamicComputeUnitLimit: false, useSharedAccounts: false }) });
+    wrapAndUnwrapSol: true, dynamicComputeUnitLimit: false, dynamicSlippage: false, useSharedAccounts: false, useTokenLedger: false }) });
 }
 /** Accounts that the owner's own setup creates, which a snapshot cannot hold: the owner, and token accounts
  * the setup instructions create (ATA create idempotent: account index 1). */
@@ -82,6 +96,7 @@ export async function build(q, owner, { endpoint = process.env.SOLANA_RPC || "ht
   if (!owner) throw new Error("Setup required: an owner wallet for the long-tail swap");
   const connection = new Connection(endpoint, "confirmed");
   const si = await swapInstructions(q.raw, owner);
+  const route = exactInRoute(si.swapInstruction);
   const fork = localForkActive(endpoint);
   const ixs = [ComputeBudgetProgram.setComputeUnitLimit({ units: Math.min(1_400_000, Math.max(200_000, Number(si.computeUnitLimit) || 400_000)) }),
     ...(fork ? [] : [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: Math.min(200_000, Math.round(((Number(si.prioritizationFeeLamports) || 0) * 1e6) / 400_000)) })]),
@@ -107,6 +122,6 @@ export async function build(q, owner, { endpoint = process.env.SOLANA_RPC || "ht
   const tx = new VersionedTransaction(message);
   const bytes = tx.serialize();
   if (bytes.length > 1232) throw new Error(`long-tail swap transaction is ${bytes.length} bytes (limit 1232)`);
-  return { unsignedTx: Buffer.from(bytes).toString("base64"), lastValidBlockHeight, cluster: "mainnet-beta", signWith: owner, fork,
+  return { unsignedTx: Buffer.from(bytes).toString("base64"), lastValidBlockHeight, cluster: "mainnet-beta", signWith: owner, fork, route,
     accounts: swapAccounts(si).length, note: "unsigned: the desk's session wallet signs it only after ✓ on the pad" };
 }
