@@ -1,0 +1,2018 @@
+{
+ "note": "VOICE worker proof, Dec 16. Desk createServer on 127.0.0.1:8718, padsim SessionPadSimulator on 8719 (encrypted v2 link, Opus 20 ms MIC packets + empty end frame, like the firmware). Local mainnet fork RPC 127.0.0.1:38899. Fork fills are not mainnet trades.",
+ "fork": {
+  "rpc": "http://127.0.0.1:38899",
+  "genesis": "B8tSkb1nTkVi12NjWo6AmS8HRGC16sUHcm8VcSHGwHCi",
+  "padOwner": "C3aQQ3JpCjdubPWbJnQ397aaBiYzi3KGdFDcQ6E37Pra",
+  "deskWallet": "AZcfXumfKhNKURF944iWxS2DexMaowmA7zKuNCkNKSET"
+ },
+ "fills": [
+  {
+   "run": "run1",
+   "label": "buy10",
+   "signature": "TWyzDWg4QMkmwVvN4qXhfHtxpLAVGjhDNU2irtYZmoVmu1Wquz6tTSd8De8rZKvxrYfzFHTNBsRUmxJqURyE28C",
+   "usd": "10",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 129,
+   "err": null
+  },
+  {
+   "run": "run1",
+   "label": "yes",
+   "signature": "2LuAaf2GD57BhqkahEHsZ8MwsKiLtCbFC5PA81Lz33jpwCi6RVqbVsJPVw74YEfBrudKG6BGeuiXvrPWEEaDxhpC",
+   "usd": "20",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 292,
+   "err": null
+  },
+  {
+   "run": "run2",
+   "label": "buy10",
+   "signature": "3wBiG1vvFTytAuX6D6HLU5VSpHcG55pKv8EVrbKzydBov44ijJUEogwWn2sSMhRnMUy9Sa9oZV7GeXY1i8cnXkz",
+   "usd": "10",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 688,
+   "err": null
+  },
+  {
+   "run": "run2",
+   "label": "yes",
+   "signature": "pfH6u6FRPU2bF2EU9KkSZmDe2Z8A7CMiaz9vMte28ae6yyLh7j5EMUW1vsmt11fgLV7tAQGLE4LYT6bJtB8NxvD",
+   "usd": "20",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 885,
+   "err": null
+  },
+  {
+   "run": "run4",
+   "label": "buy10",
+   "signature": "2UcX7h94J9heLenbJh1wm7CnXjDR43kCNky2CTXoSDqrbAx6neGwswRYfLUfsnGaNgveVtwAhEr94b3ZSPTzuX4x",
+   "usd": "10",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 2058,
+   "err": null
+  },
+  {
+   "run": "run4",
+   "label": "yes",
+   "signature": "7Tk2EYPjagBKNcXbNiJoRVaNNrGmyfU3d1ZJRacPpFjzpQ4BW46gxtxAurX8RvaS5uDKepYgkBCndQQuBtcCpYT",
+   "usd": "20",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 2290,
+   "err": null
+  },
+  {
+   "run": "run5",
+   "label": "buy10",
+   "signature": "2MvVXt5hnnGMdVoGwWX7vAqscsoQE4UoMnZWAMgHhucTjqom1NsTBSvii2xrPLjD51UvSdi8Hq1jokymivo5tYJR",
+   "usd": "10",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 2539,
+   "err": null
+  },
+  {
+   "run": "run5",
+   "label": "yes",
+   "signature": "2Yj2voEyKfwaGNTwzFdfAGVXjserzpJFNwyrSZqUCmLd7LQrSQxLRVJdVmb6pGvSwDJSMYEUgKdhMwUYtPX6nF9g",
+   "usd": "20",
+   "venue": "meteora",
+   "cluster": "localfork",
+   "slot": 2749,
+   "err": null
+  }
+ ],
+ "baseline": [
+  {
+   "run": "baseline",
+   "name": "size",
+   "said": "set my trade size to five dollars",
+   "transcript": "Set my trade size to five dollars.",
+   "tools": [
+    {
+     "name": "set_size",
+     "args": {
+      "usd": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    null,
+    null
+   ],
+   "usage": [
+    null,
+    null
+   ],
+   "reply": "Done, ser. Your default trade size is now five dollars, and nothing was traded. This only changes the default for pad and voice trades.",
+   "timings": {
+    "sttMs": 7371,
+    "modelTurnsMs": [
+     2186,
+     1706
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_size",
+      "ms": 9
+     }
+    ],
+    "replyTextMs": 16594,
+    "firstAudioMs": 16594,
+    "audioDoneMs": 16689,
+    "speechSec": 2.2,
+    "ttsFirstAudioMs": 5322
+   }
+  },
+  {
+   "run": "baseline",
+   "name": "xor",
+   "said": "what is X O R watching",
+   "transcript": "What is XOR watching?",
+   "tools": [
+    {
+     "name": "xor_status",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    null,
+    null
+   ],
+   "usage": [
+    null,
+    null
+   ],
+   "reply": "XOR is watching eight long-tail pools, and NOVA and JOB are the two that passed its screen. NOVA has buyers ahead of sellers, $553 to $235 in the last minute, but XOR has no open call right now. XOR also holds a $5 TWO position, down 14.91 percent, on a sim network, not mainnet.",
+   "timings": {
+    "sttMs": 946,
+    "modelTurnsMs": [
+     1027,
+     2091
+    ],
+    "toolsMs": [
+     {
+      "tool": "xor_status",
+      "ms": 137
+     }
+    ],
+    "replyTextMs": 13130,
+    "firstAudioMs": 13131,
+    "audioDoneMs": 13424,
+    "speechSec": 1.41,
+    "ttsFirstAudioMs": 8930
+   }
+  },
+  {
+   "run": "baseline",
+   "name": "buy10",
+   "said": "buy ten dollars of sol",
+   "transcript": "Buy ten dollars of SOL.",
+   "tools": [
+    {
+     "name": "route_trade",
+     "args": {
+      "asset": "SOL",
+      "side": "buy",
+      "usd": 10,
+      "kind": "spot"
+     }
+    }
+   ],
+   "stopReasons": [
+    null,
+    null
+   ],
+   "usage": [
+    null,
+    null
+   ],
+   "reply": "The SOL buy did not go through. It was refused because there is no open grant, so you need to sign one on your pad first. Nothing was traded and nothing is pending. Once a grant is signed, I can send the $10 spot buy again for your approval.",
+   "timings": {
+    "sttMs": 546,
+    "modelTurnsMs": [
+     3311,
+     1343
+    ],
+    "toolsMs": [
+     {
+      "tool": "route_trade",
+      "ms": 4283
+     }
+    ],
+    "replyTextMs": 17729,
+    "firstAudioMs": 17729,
+    "audioDoneMs": 17871,
+    "speechSec": 1.41,
+    "ttsFirstAudioMs": 8246
+   }
+  },
+  {
+   "run": "baseline",
+   "name": "confirm10",
+   "said": "confirm anything over ten dollars",
+   "transcript": "Confirm anything over ten dollars.",
+   "tools": [
+    {
+     "name": "set_confirm_over",
+     "args": {
+      "usd": 10
+     }
+    }
+   ],
+   "stopReasons": [
+    null,
+    null
+   ],
+   "usage": [
+    null,
+    null
+   ],
+   "reply": "Done. Any trade over $10 will now wait for your yes before it goes anywhere. Nothing was traded just now.",
+   "timings": {
+    "sttMs": 461,
+    "modelTurnsMs": [
+     1622,
+     1095
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_confirm_over",
+      "ms": 3
+     }
+    ],
+    "replyTextMs": 7915,
+    "firstAudioMs": 7916,
+    "audioDoneMs": 7987,
+    "speechSec": 1.99,
+    "ttsFirstAudioMs": 4735
+   }
+  }
+ ],
+ "run5": [
+  {
+   "run": "run5",
+   "name": "size",
+   "said": "set my trade size to five dollars",
+   "transcript": "Set my trade size to five dollars.",
+   "tools": [
+    {
+     "name": "set_size",
+     "args": {
+      "usd": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 912,
+     "output": 48
+    },
+    {
+     "input": 2,
+     "cache_read": 10135,
+     "cache_write": 81,
+     "output": 44
+    }
+   ],
+   "reply": "Done, ser. Your default trade size is now five dollars, and nothing was traded. This only changes the default for pad and voice trades.",
+   "timings": {
+    "sttMs": 362,
+    "toAgentMs": 370,
+    "modelTurnsMs": [
+     916,
+     922
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_size",
+      "ms": 9
+     }
+    ],
+    "replyTextMs": 2584,
+    "firstAudioMs": 2584,
+    "audioDoneMs": 6570,
+    "speechSec": 2.2,
+    "ttsFirstAudioMs": 367
+   }
+  },
+  {
+   "run": "run5",
+   "name": "xor",
+   "said": "what is X O R watching",
+   "transcript": "What is XOR watching?",
+   "tools": [
+    {
+     "name": "xor_status",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 1093,
+     "output": 27
+    },
+    {
+     "input": 2,
+     "cache_read": 10316,
+     "cache_write": 1528,
+     "output": 246
+    }
+   ],
+   "reply": "XOR is watching eight long-tail Solana pools, and its last scan passed none of them as a trade. The busiest are DMR and FRONTIER, where buys and sells are roughly even. NOVA is the one survivor, but XOR passed on it because the tape is thin and one wallet drove most of the buying. XOR also still holds a $5 TWO position from the badge, down 17.15% (sim network, not a mainnet fill).",
+   "timings": {
+    "sttMs": 463,
+    "toAgentMs": 472,
+    "modelTurnsMs": [
+     684,
+     1889
+    ],
+    "toolsMs": [
+     {
+      "tool": "xor_status",
+      "ms": 142
+     }
+    ],
+    "replyTextMs": 4073,
+    "firstAudioMs": 4073,
+    "audioDoneMs": 18927,
+    "speechSec": 1.41,
+    "ttsFirstAudioMs": 886
+   }
+  },
+  {
+   "run": "run5",
+   "name": "buy10",
+   "said": "buy ten dollars of sol",
+   "transcript": "Buy ten dollars of SOL.",
+   "tools": [
+    {
+     "name": "route_trade",
+     "args": {
+      "asset": "SOL",
+      "kind": "spot",
+      "side": "buy",
+      "usd": 10
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 2778,
+     "output": 204
+    },
+    {
+     "input": 2,
+     "cache_read": 12001,
+     "cache_write": 499,
+     "output": 179
+    }
+   ],
+   "reply": "The $10 SOL buy is a proposal, not a fill. Meteora quotes SOL at $70.15, with about $0.0036 in fees included, on mainnet. Hold YES on the pad to take it; it's a spot trade with price risk, and nothing is signed until you do.",
+   "timings": {
+    "sttMs": 406,
+    "toAgentMs": 419,
+    "modelTurnsMs": [
+     1446,
+     1642
+    ],
+    "toolsMs": [
+     {
+      "tool": "route_trade",
+      "ms": 1201
+     }
+    ],
+    "replyTextMs": 5454,
+    "firstAudioMs": 5454,
+    "audioDoneMs": 14692,
+    "speechSec": 1.41,
+    "ttsFirstAudioMs": 746
+   },
+   "ticket": {
+    "label": "buy10",
+    "ticket": {
+     "kind": "signal",
+     "signalId": "a8f02a2c-818a-49f3-98db-801623709699",
+     "trusted": {
+      "fee": "0.0036",
+      "market": "SOL",
+      "price": "70.15357874135543",
+      "side": "buy",
+      "signalId": "a8f02a2c-818a-49f3-98db-801623709699",
+      "size": "10",
+      "venue": "meteora"
+     },
+     "fingerprint": "3Y58PC"
+    },
+    "fill": {
+     "label": "buy10",
+     "signalId": "a8f02a2c-818a-49f3-98db-801623709699",
+     "signature": "2MvVXt5hnnGMdVoGwWX7vAqscsoQE4UoMnZWAMgHhucTjqom1NsTBSvii2xrPLjD51UvSdi8Hq1jokymivo5tYJR",
+     "cluster": "localfork",
+     "venue": "meteora",
+     "side": "buy",
+     "sizeUsd": "10",
+     "chain": {
+      "found": true,
+      "err": null,
+      "slot": 2539
+     },
+     "ms": 347
+    }
+   }
+  },
+  {
+   "run": "run5",
+   "name": "long",
+   "said": "long sol twenty bucks five x",
+   "transcript": "Long SOL twenty bucks five x.",
+   "tools": [
+    {
+     "name": "pad_perp",
+     "args": {
+      "market": "SOL",
+      "side": "long",
+      "operation": "open",
+      "usd": 20,
+      "leverage": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    null
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 6026,
+     "output": 264
+    },
+    null
+   ],
+   "reply": "That's a $20 SOL long at 5x, $100 of exposure, at about $55.68. Say yes, or press Confirm on the pad.",
+   "timings": {
+    "sttMs": 454,
+    "toAgentMs": 460,
+    "modelTurnsMs": [
+     1733,
+     1
+    ],
+    "toolsMs": [
+     {
+      "tool": "pad_perp",
+      "ms": 369
+     }
+    ],
+    "replyTextMs": 3459,
+    "firstAudioMs": 3459,
+    "audioDoneMs": 9846,
+    "speechSec": 1.97,
+    "ttsFirstAudioMs": 896
+   },
+   "padKey": {
+    "key": "yes",
+    "tool": "pad_perp",
+    "result": {
+     "type": "result",
+     "id": "voice-pad:355",
+     "ok": true,
+     "summary": "The SOL long ticket could not be quoted: Setup required: JUPPERPS_AUTHORITY (fund wallet with SOL and USDC). Nothing is ",
+     "headline": "Confirmed"
+    },
+    "reply": "The SOL long ticket could not be quoted: Setup required: JUPPERPS_AUTHORITY (fund wallet with SOL and USDC). Nothing is waiting on the pad.",
+    "ticket": {
+     "label": "long (pad YES on the held trade)",
+     "ticket": {
+      "kind": "perp",
+      "page": "perp",
+      "headline": "Quote unavailable"
+     },
+     "note": "perp ticket on the pad (not a gated signal)"
+    }
+   }
+  },
+  {
+   "run": "run5",
+   "name": "bot",
+   "said": "run the momentum bot on sol",
+   "transcript": "Run the momentum bot on SOL.",
+   "tools": [
+    {
+     "name": "attach_strategy",
+     "args": {
+      "bot": "momentum",
+      "strategy": "bot:momentum",
+      "venue": "meteora",
+      "market": "SOL",
+      "usd": 5
+     }
+    },
+    {
+     "name": "start_bot",
+     "args": {
+      "bot": "momentum"
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 6397,
+     "output": 339
+    },
+    {
+     "input": 2,
+     "cache_read": 15620,
+     "cache_write": 677,
+     "output": 101
+    }
+   ],
+   "reply": "The momentum bot is running on SOL, sized at $5 per buy, with a 60-minute cooldown. There's no grant open, so each fire lands on the pad as a call for you to hold YES on. Nothing has traded yet. This is mainnet spot exposure, so each buy carries SOL price risk.",
+   "timings": {
+    "sttMs": 465,
+    "toAgentMs": 473,
+    "modelTurnsMs": [
+     1946,
+     1102
+    ],
+    "toolsMs": [
+     {
+      "tool": "attach_strategy",
+      "ms": 4
+     },
+     {
+      "tool": "start_bot",
+      "ms": 3
+     }
+    ],
+    "replyTextMs": 4362,
+    "firstAudioMs": 4362,
+    "audioDoneMs": 14800,
+    "speechSec": 1.66,
+    "ttsFirstAudioMs": 834
+   }
+  },
+  {
+   "run": "run5",
+   "name": "updown",
+   "said": "up or down on btc in fifteen minutes",
+   "transcript": "Up or down on BTC in fifteen minutes.",
+   "tools": [],
+   "stopReasons": [
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 7053,
+     "output": 344
+    }
+   ],
+   "reply": "I don't have a directional read on BTC for the next 15 minutes, so I won't call up or down. If you pick a side, I can route a 15-minute BTC Up/Down round through Jupiter Prediction as a proposal, which you'd hold YES to take. Tell me the side and the stake, and I'll quote it.",
+   "timings": {
+    "sttMs": 230,
+    "toAgentMs": 238,
+    "modelTurnsMs": [
+     2824
+    ],
+    "toolsMs": [],
+    "replyTextMs": 3718,
+    "firstAudioMs": 3718,
+    "audioDoneMs": 8898,
+    "speechSec": 2.3,
+    "ttsFirstAudioMs": 656
+   }
+  },
+  {
+   "run": "run5",
+   "name": "upfive",
+   "said": "up, five dollars",
+   "transcript": "Up. Five dollars.",
+   "tools": [
+    {
+     "name": "route_trade",
+     "args": {
+      "asset": "BTC",
+      "kind": "prediction",
+      "side": "long",
+      "usd": 5,
+      "minutes": 15
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 7173,
+     "output": 141
+    },
+    {
+     "input": 2,
+     "cache_read": 16396,
+     "cache_write": 325,
+     "output": 105
+    }
+   ],
+   "reply": "The BTC Up round for $5 was refused, not proposed. It's on Jupiter Prediction, mainnet, and the reason is that no grant is open, so the pad has no caps to check against. Sign a grant on your pad, then ask again. Nothing was traded.",
+   "timings": {
+    "sttMs": 343,
+    "toAgentMs": 351,
+    "modelTurnsMs": [
+     1173,
+     1171
+    ],
+    "toolsMs": [
+     {
+      "tool": "route_trade",
+      "ms": 639
+     }
+    ],
+    "replyTextMs": 4195,
+    "firstAudioMs": 4195,
+    "audioDoneMs": 13257,
+    "speechSec": 1.42,
+    "ttsFirstAudioMs": 861
+   }
+  },
+  {
+   "run": "run5",
+   "name": "confirm10",
+   "said": "confirm anything over ten dollars",
+   "transcript": "Confirm anything over ten dollars.",
+   "tools": [
+    {
+     "name": "set_confirm_over",
+     "args": {
+      "usd": 10
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 7601,
+     "output": 52
+    },
+    {
+     "input": 2,
+     "cache_read": 16824,
+     "cache_write": 92,
+     "output": 32
+    }
+   ],
+   "reply": "Done. Any trade over $10 now waits for your yes. Nothing was traded by this change.",
+   "timings": {
+    "sttMs": 404,
+    "toAgentMs": 412,
+    "modelTurnsMs": [
+     859,
+     853
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_confirm_over",
+      "ms": 2
+     }
+    ],
+    "replyTextMs": 2476,
+    "firstAudioMs": 2476,
+    "audioDoneMs": 5860,
+    "speechSec": 1.99,
+    "ttsFirstAudioMs": 350
+   }
+  },
+  {
+   "run": "run5",
+   "name": "buy20",
+   "said": "buy twenty dollars of sol",
+   "transcript": "Buy twenty dollars of SOL.",
+   "tools": [
+    {
+     "name": "route_trade",
+     "args": {
+      "asset": "SOL",
+      "kind": "spot",
+      "side": "buy",
+      "usd": 20
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    null
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 7741,
+     "output": 118
+    },
+    null
+   ],
+   "reply": "That's $20 of SOL at about $55.67. Say yes, or press Confirm on the pad.",
+   "timings": {
+    "sttMs": 508,
+    "toAgentMs": 520,
+    "modelTurnsMs": [
+     909,
+     1
+    ],
+    "toolsMs": [
+     {
+      "tool": "route_trade",
+      "ms": 372
+     }
+    ],
+    "replyTextMs": 2155,
+    "firstAudioMs": 2156,
+    "audioDoneMs": 5992,
+    "speechSec": 1.53,
+    "ttsFirstAudioMs": 354
+   }
+  },
+  {
+   "run": "run5",
+   "name": "yes",
+   "said": "yes",
+   "transcript": "Yes.",
+   "tools": [],
+   "stopReasons": [],
+   "usage": [],
+   "reply": "Confirmed. Buy $20 of SOL is on the pad. Hold YES to sign it.",
+   "timings": {
+    "sttMs": 697,
+    "toAgentMs": null,
+    "modelTurnsMs": [],
+    "toolsMs": [],
+    "replyTextMs": 3165,
+    "firstAudioMs": 3165,
+    "audioDoneMs": 6443,
+    "speechSec": 0.48
+   },
+   "ticket": {
+    "label": "yes",
+    "ticket": {
+     "kind": "signal",
+     "signalId": "9edf5231-ddf2-4141-8216-63820652f68f",
+     "trusted": {
+      "fee": "0.0072",
+      "market": "SOL",
+      "price": "70.15357849527919",
+      "side": "buy",
+      "signalId": "9edf5231-ddf2-4141-8216-63820652f68f",
+      "size": "20",
+      "venue": "meteora"
+     },
+     "fingerprint": "2geNMU"
+    },
+    "fill": {
+     "label": "yes",
+     "signalId": "9edf5231-ddf2-4141-8216-63820652f68f",
+     "signature": "2Yj2voEyKfwaGNTwzFdfAGVXjserzpJFNwyrSZqUCmLd7LQrSQxLRVJdVmb6pGvSwDJSMYEUgKdhMwUYtPX6nF9g",
+     "cluster": "localfork",
+     "venue": "meteora",
+     "side": "buy",
+     "sizeUsd": "20",
+     "chain": {
+      "found": true,
+      "err": null,
+      "slot": 2749
+     },
+     "ms": 446
+    }
+   }
+  }
+ ],
+ "run3": [
+  {
+   "run": "run3",
+   "name": "size",
+   "said": "set my trade size to five dollars",
+   "transcript": "Set my trade size to five dollars.",
+   "tools": [
+    {
+     "name": "set_size",
+     "args": {
+      "usd": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 912,
+     "output": 48
+    },
+    {
+     "input": 2,
+     "cache_read": 10135,
+     "cache_write": 81,
+     "output": 44
+    }
+   ],
+   "reply": "Done, ser. Your default trade size for pad and voice trades is now five dollars. Nothing traded, this only changes the default size.",
+   "timings": {
+    "sttMs": 327,
+    "toAgentMs": 337,
+    "modelTurnsMs": [
+     694,
+     886
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_size",
+      "ms": 9
+     }
+    ],
+    "replyTextMs": 2295,
+    "firstAudioMs": 2295,
+    "audioDoneMs": 7002,
+    "speechSec": 2.2,
+    "ttsFirstAudioMs": 369
+   }
+  },
+  {
+   "run": "run3",
+   "name": "when",
+   "said": "when SOL drops below one twenty, short ten dollars at two x",
+   "transcript": "When SOL drops below one twenty, short ten dollars at two x.",
+   "tools": [
+    {
+     "name": "pad_perp_when",
+     "args": {
+      "market": "SOL",
+      "side": "short",
+      "usd": 10,
+      "leverage": 2,
+      "below": 120
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 1107,
+     "output": 248
+    },
+    {
+     "input": 2,
+     "cache_read": 10330,
+     "cache_write": 349,
+     "output": 97
+    }
+   ],
+   "reply": "Armed, not traded. If the SOL mark drops below $120, the pad will queue a $10 short at 2x on Jupiter Perps, mainnet, and you still have to hold YES to sign. It expires at 22:39 UTC, and the short is risky if SOL rallies back above $120.",
+   "timings": {
+    "sttMs": 270,
+    "toAgentMs": 278,
+    "modelTurnsMs": [
+     1844,
+     1074
+    ],
+    "toolsMs": [
+     {
+      "tool": "pad_perp_when",
+      "ms": 3
+     }
+    ],
+    "replyTextMs": 4094,
+    "firstAudioMs": 4094,
+    "audioDoneMs": 15699,
+    "speechSec": 3.98,
+    "ttsFirstAudioMs": 895
+   }
+  },
+  {
+   "run": "run3",
+   "name": "dip",
+   "said": "buy the dip on JUP five percent",
+   "transcript": "Buy the dip on JUP five percent.",
+   "tools": [
+    {
+     "name": "add_rule",
+     "args": {
+      "mode": "dip",
+      "venue": "meteora",
+      "market": "JUP",
+      "pct": 5,
+      "usd": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 1461,
+     "output": 269
+    },
+    {
+     "input": 2,
+     "cache_read": 10684,
+     "cache_write": 585,
+     "output": 83
+    }
+   ],
+   "reply": "The JUP dip rule didn't go in. The desk can't get a live JUP price from the Meteora pools right now, so there's nothing to watch. Nothing was placed or traded. I can retry in a bit, or you can give me a price level to watch instead.",
+   "timings": {
+    "sttMs": 431,
+    "toAgentMs": 446,
+    "modelTurnsMs": [
+     1697,
+     1186
+    ],
+    "toolsMs": [
+     {
+      "tool": "add_rule",
+      "ms": 264
+     }
+    ],
+    "replyTextMs": 4324,
+    "firstAudioMs": 4324,
+    "audioDoneMs": 11584,
+    "speechSec": 1.91,
+    "ttsFirstAudioMs": 731
+   }
+  },
+  {
+   "run": "run3",
+   "name": "alert",
+   "said": "alert me when BTC is above one hundred K",
+   "transcript": "Alert me when BTC is above one hundred k.",
+   "tools": [
+    {
+     "name": "set_alert",
+     "args": {
+      "kind": "price",
+      "asset": "BTC",
+      "direction": "above",
+      "level": 100000
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 2019,
+     "output": 117
+    },
+    {
+     "input": 2,
+     "cache_read": 11242,
+     "cache_write": 265,
+     "output": 59
+    }
+   ],
+   "reply": "Alert set, ser. It fires when BTC goes above $100,000. BTC is at $45,162.79 right now, so that's a long way up. This is only an alert, no trade.",
+   "timings": {
+    "sttMs": 244,
+    "toAgentMs": 255,
+    "modelTurnsMs": [
+     1065,
+     971
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_alert",
+      "ms": 368
+     }
+    ],
+    "replyTextMs": 3402,
+    "firstAudioMs": 3402,
+    "audioDoneMs": 11595,
+    "speechSec": 2.55,
+    "ttsFirstAudioMs": 743
+   }
+  },
+  {
+   "run": "run3",
+   "name": "longeth",
+   "said": "long ETH five x",
+   "transcript": "Long ETH five x.",
+   "tools": [
+    {
+     "name": "pad_perp",
+     "args": {
+      "market": "ETH",
+      "side": "long",
+      "usd": 5,
+      "leverage": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 2353,
+     "output": 268
+    },
+    {
+     "input": 2,
+     "cache_read": 11576,
+     "cache_write": 319,
+     "output": 93
+    }
+   ],
+   "reply": "Didn't go through. Jupiter Perps needs at least $10 collateral, and your default size is $5. Nothing was placed. Say the word and I'll queue a $10 ETH long at 5x, which is $50 of exposure on mainnet, and you still hold YES to sign.",
+   "timings": {
+    "sttMs": 503,
+    "toAgentMs": 520,
+    "modelTurnsMs": [
+     1806,
+     1117
+    ],
+    "toolsMs": [
+     {
+      "tool": "pad_perp",
+      "ms": 3
+     }
+    ],
+    "replyTextMs": 4330,
+    "firstAudioMs": 4330,
+    "audioDoneMs": 14913,
+    "speechSec": 1.53,
+    "ttsFirstAudioMs": 884
+   },
+   "padKey": {
+    "key": "no",
+    "result": {
+     "type": "result",
+     "id": "voice-pad:613",
+     "ok": false,
+     "error": "nothing pending",
+     "headline": "Nothing waiting"
+    },
+    "reply": null
+   }
+  },
+  {
+   "run": "run3",
+   "name": "backtest",
+   "said": "backtest SOL momentum on Jupiter Perps",
+   "transcript": "Back test SOL momentum on Jupiter perps.",
+   "tools": [
+    {
+     "name": "backtest",
+     "args": {
+      "kind": "strategy",
+      "symbol": "SOL",
+      "venue": "jupperps",
+      "from": 1794778872,
+      "to": 1797370872,
+      "resolution": "60",
+      "initialCash": 100,
+      "tradeUsd": 5,
+      "rule": {
+       "name": "SOL momentum",
+       "side": "long",
+       "entry": [
+        {
+         "left": {
+          "indicator": "close"
+         },
+         "op": "gt",
+         "right": {
+          "indicator": "sma",
+          "period": 20
+         }
+        }
+       ],
+       "exit": [
+        {
+         "left": {
+          "indicator": "close"
+         },
+         "op": "lt",
+         "right": {
+          "indicator": "sma",
+          "period": 20
+         }
+        }
+       ],
+       "stopPct": 2,
+       "takeProfitPct": 4,
+       "maxHoldMin": 240,
+       "requireUptrend": true
+      },
+      "strategy": "rule"
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 2634,
+     "output": 661
+    },
+    {
+     "input": 2,
+     "cache_read": 11857,
+     "cache_write": 730,
+     "output": 63
+    }
+   ],
+   "reply": "The SOL momentum backtest on Jupiter Perps timed out, so I have no results yet. Nothing was traded or turned on. I can retry with a shorter window, or try a different rule.",
+   "timings": {
+    "sttMs": 271,
+    "toAgentMs": 279,
+    "modelTurnsMs": [
+     3191,
+     1213
+    ],
+    "toolsMs": [
+     {
+      "tool": "backtest",
+      "ms": 60004
+     }
+    ],
+    "replyTextMs": 65357,
+    "firstAudioMs": 65357,
+    "audioDoneMs": 69010,
+    "speechSec": 2.66,
+    "ttsFirstAudioMs": 670
+   }
+  },
+  {
+   "run": "run3",
+   "name": "turnon",
+   "said": "turn it on",
+   "transcript": "Turn it on.",
+   "tools": [],
+   "stopReasons": [
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 3136,
+     "output": 215
+    }
+   ],
+   "reply": "Nothing to turn on yet, ser. The SOL momentum backtest timed out, so there's no finished result to run live. I'd rerun it on a shorter window first, and nothing starts until you say so.",
+   "timings": {
+    "sttMs": 476,
+    "toAgentMs": 486,
+    "modelTurnsMs": [
+     1718
+    ],
+    "toolsMs": [],
+    "replyTextMs": 2462,
+    "firstAudioMs": 2462,
+    "audioDoneMs": 6169,
+    "speechSec": 0.71,
+    "ttsFirstAudioMs": 258
+   }
+  }
+ ],
+ "run2": [
+  {
+   "run": "run2",
+   "name": "look",
+   "said": "have X O R look now",
+   "transcript": "Have XOR look now.",
+   "tools": [
+    {
+     "name": "xor_look",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 9930,
+     "output": 27
+    },
+    {
+     "input": 2,
+     "cache_read": 19153,
+     "cache_write": 9646,
+     "output": 175
+    }
+   ],
+   "reply": "XOR read 40 pools and none passed every check, so it made no call. Five got deep reads, and each failed at least one test, mostly a negative 6-hour trend or the pool missing from this fork's snapshot. Data by CoinGecko.",
+   "timings": {
+    "sttMs": 537,
+    "toAgentMs": 544,
+    "modelTurnsMs": [
+     747,
+     1868
+    ],
+    "toolsMs": [
+     {
+      "tool": "xor_look",
+      "ms": 23849
+     }
+    ],
+    "replyTextMs": 27893,
+    "firstAudioMs": 27893,
+    "audioDoneMs": 36205,
+    "speechSec": 1.39,
+    "ttsFirstAudioMs": 885
+   }
+  },
+  {
+   "run": "run2",
+   "name": "take",
+   "said": "put X O R's call on the pad",
+   "transcript": "Put XOR's call on the pad.",
+   "tools": [],
+   "stopReasons": [
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 19670,
+     "output": 192
+    }
+   ],
+   "reply": "I won't put one up. XOR's latest pass made no call, so there's nothing new to take. Its last open call was NOVA, which it itself rated low conviction. Say the word if you still want that one on the pad.",
+   "timings": {
+    "sttMs": 430,
+    "toAgentMs": 442,
+    "modelTurnsMs": [
+     1727
+    ],
+    "toolsMs": [],
+    "replyTextMs": 2530,
+    "firstAudioMs": 2532,
+    "audioDoneMs": 9394,
+    "speechSec": 1.79,
+    "ttsFirstAudioMs": 363
+   }
+  },
+  {
+   "run": "run2",
+   "name": "record",
+   "said": "how has X O R been doing",
+   "transcript": "How has XOR been doing?",
+   "tools": [
+    {
+     "name": "xor_record",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 19749,
+     "output": 27
+    },
+    {
+     "input": 2,
+     "cache_read": 28972,
+     "cache_write": 508,
+     "output": 97
+    }
+   ],
+   "reply": "XOR is roughly flat: 22 graded calls, 10 wins, 9 losses, and a total P&L of +0.29%. Its latest calls are NOVA and JOB, both still open, and its one open position is a $5 TWO trade down 17.7%. Data by CoinGecko.",
+   "timings": {
+    "sttMs": 452,
+    "toAgentMs": 462,
+    "modelTurnsMs": [
+     1170,
+     1282
+    ],
+    "toolsMs": [
+     {
+      "tool": "xor_record",
+      "ms": 73
+     }
+    ],
+    "replyTextMs": 3854,
+    "firstAudioMs": 3854,
+    "audioDoneMs": 15430,
+    "speechSec": 1.58,
+    "ttsFirstAudioMs": 867
+   }
+  },
+  {
+   "run": "run2",
+   "name": "trending",
+   "said": "what's trending",
+   "transcript": "What's trending?",
+   "tools": [
+    {
+     "name": "trending",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 20361,
+     "output": 25
+    },
+    {
+     "input": 2,
+     "cache_read": 29584,
+     "cache_write": 1729,
+     "output": 122
+    }
+   ],
+   "reply": "Top trending on Solana right now: DMR up 3,868.81% in 24 hours, LAST up 725.51%, NOVA up 73.48%, and JOB up 83.66%. TWO is up 18.78% and PENGUIN is down 42.11%. Those are huge moves on thin liquidity, so treat them as high risk. Data by CoinGecko.",
+   "timings": {
+    "sttMs": 633,
+    "toAgentMs": 644,
+    "modelTurnsMs": [
+     706,
+     1153
+    ],
+    "toolsMs": [
+     {
+      "tool": "trending",
+      "ms": 72
+     }
+    ],
+    "replyTextMs": 2925,
+    "firstAudioMs": 2926,
+    "audioDoneMs": 18164,
+    "speechSec": 0.83,
+    "ttsFirstAudioMs": 351
+   }
+  },
+  {
+   "run": "run2",
+   "name": "backtest",
+   "said": "backtest SOL momentum on Jupiter Perps",
+   "transcript": "Back test SOL momentum on Jupiter perps.",
+   "tools": [
+    {
+     "name": "backtest",
+     "args": {
+      "kind": "strategy",
+      "symbol": "SOL",
+      "venue": "jupperps",
+      "from": 1796160851,
+      "to": 1797370451,
+      "resolution": "60",
+      "tradeUsd": 5,
+      "initialCash": 100,
+      "rule": {
+       "name": "sol_momentum",
+       "side": "long",
+       "entry": [
+        {
+         "left": {
+          "indicator": "close"
+         },
+         "op": "gt",
+         "right": {
+          "indicator": "sma",
+          "period": 20
+         }
+        }
+       ],
+       "exit": [
+        {
+         "left": {
+          "indicator": "close"
+         },
+         "op": "lt",
+         "right": {
+          "indicator": "sma",
+          "period": 20
+         }
+        }
+       ],
+       "stopPct": 2,
+       "takeProfitPct": 4,
+       "maxHoldMin": 240,
+       "requireUptrend": true
+      },
+      "strategy": "rule"
+     }
+    },
+    {
+     "name": "backtest",
+     "args": {
+      "kind": "strategy",
+      "symbol": "SOL",
+      "venue": "jupperps",
+      "from": 1796764851,
+      "to": 1797370451,
+      "resolution": "60",
+      "tradeUsd": 5,
+      "initialCash": 100,
+      "strategy": "book:volume_thrust"
+     }
+    },
+    {
+     "name": "backtest",
+     "args": {
+      "kind": "strategy",
+      "symbol": "SOL",
+      "venue": "jupperps",
+      "from": 1796764851,
+      "to": 1797370451,
+      "resolution": "60",
+      "tradeUsd": 5,
+      "initialCash": 100,
+      "strategy": "rule",
+      "rule": {
+       "name": "sol_momentum",
+       "side": "long",
+       "entry": [
+        {
+         "left": {
+          "indicator": "close"
+         },
+         "op": "gt",
+         "right": {
+          "indicator": "sma",
+          "period": 20
+         }
+        }
+       ],
+       "exit": [
+        {
+         "left": {
+          "indicator": "close"
+         },
+         "op": "lt",
+         "right": {
+          "indicator": "sma",
+          "period": 20
+         }
+        }
+       ],
+       "stopPct": 2,
+       "takeProfitPct": 4,
+       "maxHoldMin": 240,
+       "requireUptrend": true
+      }
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "tool_use",
+    "tool_use"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 22232,
+     "output": 773
+    },
+    {
+     "input": 2,
+     "cache_read": 31455,
+     "cache_write": 842,
+     "output": 285
+    },
+    {
+     "input": 2,
+     "cache_read": 32297,
+     "cache_write": 405,
+     "output": 444
+    }
+   ],
+   "reply": null,
+   "timings": {
+    "sttMs": 282,
+    "toAgentMs": 294,
+    "modelTurnsMs": [
+     3746,
+     1756,
+     2090
+    ],
+    "toolsMs": [
+     {
+      "tool": "backtest",
+      "ms": 60009
+     },
+     {
+      "tool": "backtest",
+      "ms": 3
+     }
+    ],
+    "replyTextMs": null,
+    "firstAudioMs": null,
+    "audioDoneMs": null,
+    "speechSec": 2.66
+   }
+  }
+ ],
+ "run6": [
+  {
+   "run": "run6",
+   "name": "size",
+   "said": "set my trade size to five dollars",
+   "transcript": "Set my trade size to five dollars.",
+   "tools": [
+    {
+     "name": "set_size",
+     "args": {
+      "usd": 5
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 912,
+     "output": 48
+    },
+    {
+     "input": 2,
+     "cache_read": 10135,
+     "cache_write": 81,
+     "output": 44
+    }
+   ],
+   "reply": "Done, ser. Your default trade size is now five dollars, and nothing was traded. It applies to pad and voice trades from here on.",
+   "timings": {
+    "sttMs": 412,
+    "toAgentMs": 422,
+    "modelTurnsMs": [
+     777,
+     952
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_size",
+      "ms": 7
+     }
+    ],
+    "replyTextMs": 2509,
+    "firstAudioMs": 2510,
+    "audioDoneMs": 7342,
+    "speechSec": 2.2,
+    "ttsFirstAudioMs": 352
+   }
+  },
+  {
+   "run": "run6",
+   "name": "xor",
+   "said": "what is X O R watching",
+   "transcript": "What is XOR watching?",
+   "tools": [
+    {
+     "name": "xor_status",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 1093,
+     "output": 27
+    },
+    {
+     "input": 2,
+     "cache_read": 10316,
+     "cache_write": 1605,
+     "output": 207
+    }
+   ],
+   "reply": "XOR is watching eight Solana long-tail pools, with DMR and FRONTIER the busiest, DMR's last minute showing about $2,992 in buys against $2,286 in sells. There's no open call right now, and the only position is a simulated TWO position, not a live trade, sitting at minus 17.93 percent. XOR's last scan passed NOVA and PUNCH, but it judged both weak.",
+   "timings": {
+    "sttMs": 511,
+    "toAgentMs": 520,
+    "modelTurnsMs": [
+     736,
+     1677
+    ],
+    "toolsMs": [
+     {
+      "tool": "xor_status",
+      "ms": 133
+     }
+    ],
+    "replyTextMs": 3418,
+    "firstAudioMs": 3418,
+    "audioDoneMs": 18411,
+    "speechSec": 1.41,
+    "ttsFirstAudioMs": 352
+   }
+  },
+  {
+   "run": "run6",
+   "name": "record",
+   "said": "how has X O R been doing",
+   "transcript": "How has XOR been doing?",
+   "tools": [
+    {
+     "name": "xor_record",
+     "args": {}
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 2843,
+     "output": 27
+    },
+    {
+     "input": 2,
+     "cache_read": 12066,
+     "cache_write": 500,
+     "output": 140
+    }
+   ],
+   "reply": "XOR has graded 23 calls, with 11 wins and 9 losses, and 1 still open, for a total P&L of plus 1.5 percent. Its last five calls were two JOB wins (+28.05 percent and +6.82 percent), two losses (NOVA at -2.61 percent and LOOKSMAX at -8.21 percent), and one NOVA call still open. That's a thin, mixed record, so size small.",
+   "timings": {
+    "sttMs": 305,
+    "toAgentMs": 314,
+    "modelTurnsMs": [
+     635,
+     1599
+    ],
+    "toolsMs": [
+     {
+      "tool": "xor_record",
+      "ms": 44
+     }
+    ],
+    "replyTextMs": 2939,
+    "firstAudioMs": 2939,
+    "audioDoneMs": 18129,
+    "speechSec": 1.58,
+    "ttsFirstAudioMs": 347
+   }
+  },
+  {
+   "run": "run6",
+   "name": "confirm10",
+   "said": "confirm anything over ten dollars",
+   "transcript": "Confirm anything over ten dollars.",
+   "tools": [
+    {
+     "name": "set_confirm_over",
+     "args": {
+      "usd": 10
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9223,
+     "cache_write": 3498,
+     "output": 52
+    },
+    {
+     "input": 2,
+     "cache_read": 12721,
+     "cache_write": 92,
+     "output": 42
+    }
+   ],
+   "reply": "Done, ser. Any trade over ten dollars now waits for your yes before it goes anywhere. Nothing was traded.",
+   "timings": {
+    "sttMs": 315,
+    "toAgentMs": 326,
+    "modelTurnsMs": [
+     844,
+     924
+    ],
+    "toolsMs": [
+     {
+      "tool": "set_confirm_over",
+      "ms": 4
+     }
+    ],
+    "replyTextMs": 2462,
+    "firstAudioMs": 2463,
+    "audioDoneMs": 6334,
+    "speechSec": 1.99,
+    "ttsFirstAudioMs": 365
+   }
+  }
+ ],
+ "autopilot": [
+  {
+   "run": "run8",
+   "name": "apstatus",
+   "transcript": "What is Autopilot doing?",
+   "tools": [
+    {
+     "name": "autopilot_session",
+     "args": {
+      "action": "status"
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9969,
+     "cache_write": 910,
+     "output": 50
+    },
+    {
+     "input": 2,
+     "cache_read": 10879,
+     "cache_write": 226,
+     "output": 102
+    }
+   ],
+   "reply": "Autopilot is not running. It's stopped, with no trades today and $0 spent out of a $25 daily limit. Its policy is set to $5 per trade, SOL only, Meteora and Jupiter, max 1x leverage, and a 60-second cooldown. Nothing will trade until you say to start it.",
+   "timings": {
+    "sttMs": 363,
+    "toAgentMs": 374,
+    "modelTurnsMs": [
+     843,
+     1158
+    ],
+    "toolsMs": [
+     {
+      "tool": "autopilot_session",
+      "ms": 2
+     }
+    ],
+    "replyTextMs": 2627,
+    "firstAudioMs": 2627,
+    "audioDoneMs": 9411,
+    "speechSec": 1.32,
+    "ttsFirstAudioMs": 250
+   }
+  },
+  {
+   "run": "run8",
+   "name": "apstart",
+   "transcript": "Turn on autopilot with five dollars a trade. Twenty a day, SOL only.",
+   "tools": [
+    {
+     "name": "autopilot_session",
+     "args": {
+      "action": "start",
+      "perTradeUsd": 5,
+      "dailyUsd": 20,
+      "markets": [
+       "SOL"
+      ]
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    null
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9969,
+     "cache_write": 1269,
+     "output": 130
+    },
+    null
+   ],
+   "reply": "That starts Autopilot trading by itself with the session wallet: up to $5 a trade and $20 a day, SOL only, on Meteora or Jupiter, no leverage, at most one trade a minute. Say yes, or press Confirm on the pad.",
+   "timings": {
+    "sttMs": 9454,
+    "toAgentMs": 9467,
+    "modelTurnsMs": [
+     1141,
+     1
+    ],
+    "toolsMs": [
+     {
+      "tool": "autopilot_session",
+      "ms": 2
+     }
+    ],
+    "replyTextMs": 10892,
+    "firstAudioMs": 10893,
+    "audioDoneMs": 16348,
+    "speechSec": 4.65,
+    "ttsFirstAudioMs": 282
+   }
+  },
+  {
+   "run": "run8",
+   "name": "yes",
+   "transcript": "Yes.",
+   "tools": [],
+   "stopReasons": [],
+   "usage": [],
+   "reply": "Autopilot did not start. Setup required: wallet mode \"session\". Setup required: Permissions auto-accept for spot trades. Setup required: Permissions auto-accept for one of the Autopilot's venues.",
+   "timings": {
+    "sttMs": 582,
+    "toAgentMs": null,
+    "modelTurnsMs": [],
+    "toolsMs": [],
+    "replyTextMs": 1062,
+    "firstAudioMs": 1062,
+    "audioDoneMs": 5650,
+    "speechSec": 0.48
+   }
+  },
+  {
+   "run": "run8",
+   "name": "apstatus",
+   "transcript": "What is Autopilot doing?",
+   "tools": [
+    {
+     "name": "autopilot_session",
+     "args": {
+      "action": "status"
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9969,
+     "cache_write": 2053,
+     "output": 50
+    },
+    {
+     "input": 2,
+     "cache_read": 12022,
+     "cache_write": 256,
+     "output": 107
+    }
+   ],
+   "reply": "Autopilot is not running. Nothing has traded today, and $0 of the $20 daily limit is spent. The policy is saved at $5 a trade, $20 a day, SOL only. It still needs setup before it can start: the session wallet mode and auto-accept permissions for spot trades and for Meteora or Jupiter.",
+   "timings": {
+    "sttMs": 384,
+    "toAgentMs": 396,
+    "modelTurnsMs": [
+     838,
+     1266
+    ],
+    "toolsMs": [
+     {
+      "tool": "autopilot_session",
+      "ms": 4
+     }
+    ],
+    "replyTextMs": 2789,
+    "firstAudioMs": 2789,
+    "audioDoneMs": 10296,
+    "speechSec": 1.32,
+    "ttsFirstAudioMs": 285
+   }
+  },
+  {
+   "run": "run8",
+   "name": "apstop",
+   "transcript": "Stop autopilot.",
+   "tools": [
+    {
+     "name": "autopilot_session",
+     "args": {
+      "action": "stop"
+     }
+    }
+   ],
+   "stopReasons": [
+    "tool_use",
+    "end_turn"
+   ],
+   "usage": [
+    {
+     "input": 4,
+     "cache_read": 9969,
+     "cache_write": 2426,
+     "output": 51
+    },
+    {
+     "input": 2,
+     "cache_read": 12395,
+     "cache_write": 263,
+     "output": 51
+    }
+   ],
+   "reply": "Autopilot is stopped. It was never running, so nothing is trading. The policy stays saved at $5 a trade, $20 a day, SOL only.",
+   "timings": {
+    "sttMs": 431,
+    "toAgentMs": 441,
+    "modelTurnsMs": [
+     1320,
+     831
+    ],
+    "toolsMs": [
+     {
+      "tool": "autopilot_session",
+      "ms": 3
+     }
+    ],
+    "replyTextMs": 2863,
+    "firstAudioMs": 2864,
+    "audioDoneMs": 6532,
+    "speechSec": 1.13,
+    "ttsFirstAudioMs": 269
+   }
+  }
+ ]
+}

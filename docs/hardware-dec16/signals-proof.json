@@ -1,0 +1,519 @@
+{
+  "cluster": "localfork",
+  "rpc": "http://127.0.0.1:28899",
+  "genesis": "Dkcuqhc5QwNpCRUDw3jj8up8PgAknAV3iSSuRegnJeUC",
+  "startedAt": "2026-12-15T22:03:59.984Z",
+  "profile": "recording (XORR_SIGNALS_PROFILE=recording, XORR_CALL_KIND=spot)",
+  "calls": [
+    {
+      "id": "40ca98cd-6548-45ed-af6d-9f8ef0170eff",
+      "at": "2026-12-15T22:08:30.340Z",
+      "headline": "JUP moving down",
+      "rows": [
+        [
+          "Strategy",
+          "Momentum · 1m"
+        ],
+        [
+          "Why",
+          "-0.14% in 3 min, 10-min low"
+        ],
+        [
+          "Size",
+          "$2 · sell spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Momentum",
+      "profile": "recording",
+      "answer": "NO (pass: the fork has no JUP pool)"
+    },
+    {
+      "id": "30f8656f-ab24-4244-8c16-cac0b7bf585c",
+      "at": "2026-12-15T22:11:30.345Z",
+      "headline": "BTC moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Fade · 1m"
+        ],
+        [
+          "Why",
+          "1.8 sd under 20-min mean"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Fade",
+      "profile": "recording",
+      "answer": "NO (pass: the fork has no BTC pool)"
+    },
+    {
+      "id": "5bcb257c-4298-4cb7-a266-ac8ef10a8f25",
+      "at": "2026-12-15T22:14:10.301Z",
+      "headline": "BTC moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Momentum · 1m"
+        ],
+        [
+          "Why",
+          "+0.12% in 3 min, 10-min high"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Momentum",
+      "profile": "recording",
+      "answer": "NO (pass: the fork has no BTC pool)"
+    },
+    {
+      "id": "bd2fb090-2e31-462a-b83b-793db4920d49",
+      "at": "2026-12-15T22:15:30.519Z",
+      "headline": "JUP moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Momentum · 1m"
+        ],
+        [
+          "Why",
+          "+0.11% in 3 min, 10-min high"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Momentum",
+      "profile": "recording",
+      "answer": "NO (pass: the fork has no JUP pool)"
+    },
+    {
+      "id": "debb172b-0279-4aff-bb5a-15e234b26809",
+      "at": "2026-12-15T22:17:10.312Z",
+      "headline": "BTC moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Momentum · 1m"
+        ],
+        [
+          "Why",
+          "+0.17% in 3 min, 10-min high"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Momentum",
+      "profile": "recording",
+      "answer": "NO (pass: the fork has no BTC pool)"
+    },
+    {
+      "id": "72ea2a5d-7d24-4c9d-96c1-72087de8af2a",
+      "at": "2026-12-15T22:18:45.607Z",
+      "headline": "SOL moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Momentum · 1m"
+        ],
+        [
+          "Why",
+          "+0.09% in 3 min, 10-min high"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Momentum",
+      "profile": "recording",
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Momentum",
+        "why": "Took the Momentum call (CoinGecko): +0.09% in 3 min, 10-min high"
+      },
+      "signature": "mTH8DK1fRBFtXW9n1yFzJiWVWp38rgXRqVHEus67GRM7xw5VYu2ZU3dt32WCbYhimNEgEYRpYYngSenSnyfTDYZ",
+      "cluster": "localfork",
+      "slot": 6068
+    },
+    {
+      "id": "bot-mxp9jx8e-nbo0h",
+      "at": "2026-12-15T22:18:47.841Z",
+      "headline": "Buy SOL?",
+      "rows": [
+        [
+          "Strategy",
+          "Bot dca-sol · dca"
+        ],
+        [
+          "Why",
+          "bot dca-sol: recurring buy every 24h"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "Bot signal",
+      "ttl": 60,
+      "source": "bot",
+      "strategy": "Bot dca-sol · dca",
+      "profile": null,
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Bot dca-sol",
+        "why": "Took the Bot dca-sol · dca call (Bot): bot dca-sol: recurring buy every 24h"
+      },
+      "signature": "46udkSJ1BgrGVeMeGg8jqNKnf7Qn76gCeCH5hyDnPTTFuQxeNMTVBmau7TqQR68Wz5cmUL5N1QE1z4eug3YNaqZs",
+      "cluster": "localfork",
+      "slot": 6072
+    }
+  ],
+  "padDecisions": [
+    {
+      "id": "72ea2a5d-7d24-4c9d-96c1-72087de8af2a",
+      "at": "2026-12-15T22:18:45.607Z",
+      "headline": "SOL moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Momentum · 1m"
+        ],
+        [
+          "Why",
+          "+0.09% in 3 min, 10-min high"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 60,
+      "source": "coingecko",
+      "strategy": "Momentum",
+      "profile": "recording",
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Momentum",
+        "why": "Took the Momentum call (CoinGecko): +0.09% in 3 min, 10-min high"
+      },
+      "signature": "mTH8DK1fRBFtXW9n1yFzJiWVWp38rgXRqVHEus67GRM7xw5VYu2ZU3dt32WCbYhimNEgEYRpYYngSenSnyfTDYZ",
+      "cluster": "localfork",
+      "slot": 6068
+    },
+    {
+      "id": "bot-mxp9jx8e-nbo0h",
+      "at": "2026-12-15T22:18:47.841Z",
+      "headline": "Buy SOL?",
+      "rows": [
+        [
+          "Strategy",
+          "Bot dca-sol · dca"
+        ],
+        [
+          "Why",
+          "bot dca-sol: recurring buy every 24h"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "Bot signal",
+      "ttl": 60,
+      "source": "bot",
+      "strategy": "Bot dca-sol · dca",
+      "profile": null,
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Bot dca-sol",
+        "why": "Took the Bot dca-sol · dca call (Bot): bot dca-sol: recurring buy every 24h"
+      },
+      "signature": "46udkSJ1BgrGVeMeGg8jqNKnf7Qn76gCeCH5hyDnPTTFuQxeNMTVBmau7TqQR68Wz5cmUL5N1QE1z4eug3YNaqZs",
+      "cluster": "localfork",
+      "slot": 6072
+    }
+  ],
+  "autopilot": {
+    "trades": [
+      {
+        "at": "2026-12-15T22:22:16.318Z",
+        "decision": "filled",
+        "callId": "b749ddb1-4a3f-4130-b901-12a84f87f1e6",
+        "asset": "SOL",
+        "side": "sell",
+        "source": "coingecko",
+        "strategy": "Fade",
+        "signal": "1.9 sd over 20-min mean",
+        "signalId": "d63c6907-0b07-402e-8e27-cec184a230e7",
+        "usd": 2,
+        "venue": "meteora",
+        "signature": "2i64wW47i2HXRq1hGjDxCsJkHwwJbDtYpsnCmuVLhPTBMPocGKG3qz1Vbd3AyXfB3RFnzqnckXgc2XSenFM7dHUf",
+        "cluster": "localfork",
+        "reason": "Fade SOL sell: price 1.9 sd above 20-min mean, no conflicting signal",
+        "model": "claude-haiku-5-5",
+        "slot": 6452
+      },
+      {
+        "at": "2026-12-15T22:25:16.096Z",
+        "decision": "filled",
+        "callId": "8463fcb7-cedb-48d6-8ac3-344ae07007be",
+        "asset": "SOL",
+        "side": "buy",
+        "source": "coingecko",
+        "strategy": "Momentum",
+        "signal": "+0.10% in 3 min, 10-min high",
+        "signalId": "c2b7f9a0-bef6-4c9d-9f18-270cbe05a250",
+        "usd": 2,
+        "venue": "meteora",
+        "signature": "5h9fFJujeG3jc27fFZhmRZ9RChwdcPTUeBVCHHLDZgAX6z8pdFLgrwBP33G7iNcPm8q8qRutRh7zDm4XNPENkMmN",
+        "cluster": "localfork",
+        "reason": "SOL momentum buy: +0.10% in 3 min, at 10-min high; within $2 per-trade limit.",
+        "model": "claude-haiku-5-5",
+        "slot": 6783
+      },
+      {
+        "at": "2026-12-15T22:28:16.920Z",
+        "decision": "filled",
+        "callId": "68bfde9e-c303-4c90-81cc-a548d669c7ce",
+        "asset": "SOL",
+        "side": "buy",
+        "source": "coingecko",
+        "strategy": "Momentum",
+        "signal": "+0.20% in 3 min, 10-min high",
+        "signalId": "15a2bddc-f34e-46cf-acca-c629160df7d6",
+        "usd": 2,
+        "venue": "meteora",
+        "signature": "2R6qzmA5U1NZwHAneSuDsJbquxWqVCh6tbRYB6B3fEgLJbRU1XvJg5r9CxBm5VngSc6AAa59fyZf4x3C2aNA855C",
+        "cluster": "localfork",
+        "reason": "SOL momentum buy: +0.20% in 3 min, at 10-min high; within limits.",
+        "model": "claude-haiku-5-5",
+        "slot": 7115
+      }
+    ],
+    "notices": [
+      {
+        "type": "auto_trade",
+        "side": "SELL",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Fade): Fade SOL sell: price 1.9 sd above 20-min mean, no conflicting signal"
+      },
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Momentum): SOL momentum buy: +0.10% in 3 min, at 10-min high; within $2 per-trade limit."
+      },
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Momentum): SOL momentum buy: +0.20% in 3 min, at 10-min high; within limits."
+      }
+    ],
+    "passes": 6,
+    "decisions": [
+      {
+        "at": "2026-12-15T22:18:49.477Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-15T22:18:49.480Z",
+        "decision": "start",
+        "model": "claude-haiku-5-5"
+      },
+      {
+        "at": "2026-12-15T22:20:10.625Z",
+        "decision": "pass",
+        "asset": "JUP",
+        "side": "buy",
+        "by": "policy",
+        "why": "JUP is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-15T22:21:10.638Z",
+        "decision": "pass",
+        "asset": "BTC",
+        "side": "buy",
+        "by": "policy",
+        "why": "BTC is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-15T22:22:12.762Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "sell",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "why": "Fade SOL sell: price 1.9 sd above 20-min mean, no conflicting signal"
+      },
+      {
+        "at": "2026-12-15T22:22:16.318Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "sell",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "why": "Fade SOL sell: price 1.9 sd above 20-min mean, no conflicting signal",
+        "signature": "2i64wW47i2HXRq1hGjDxCsJkHwwJbDtYpsnCmuVLhPTBMPocGKG3qz1Vbd3AyXfB3RFnzqnckXgc2XSenFM7dHUf"
+      },
+      {
+        "at": "2026-12-15T22:23:10.666Z",
+        "decision": "pass",
+        "asset": "ETH",
+        "side": "buy",
+        "by": "policy",
+        "why": "ETH is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-15T22:24:10.677Z",
+        "decision": "pass",
+        "asset": "BTC",
+        "side": "sell",
+        "by": "policy",
+        "why": "BTC is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-15T22:25:12.763Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "why": "SOL momentum buy: +0.10% in 3 min, at 10-min high; within $2 per-trade limit."
+      },
+      {
+        "at": "2026-12-15T22:25:16.096Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "why": "SOL momentum buy: +0.10% in 3 min, at 10-min high; within $2 per-trade limit.",
+        "signature": "5h9fFJujeG3jc27fFZhmRZ9RChwdcPTUeBVCHHLDZgAX6z8pdFLgrwBP33G7iNcPm8q8qRutRh7zDm4XNPENkMmN"
+      },
+      {
+        "at": "2026-12-15T22:26:10.701Z",
+        "decision": "pass",
+        "asset": "BTC",
+        "side": "buy",
+        "by": "policy",
+        "why": "BTC is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-15T22:27:10.709Z",
+        "decision": "pass",
+        "asset": "ETH",
+        "side": "buy",
+        "by": "policy",
+        "why": "ETH is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-15T22:28:12.549Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "why": "SOL momentum buy: +0.20% in 3 min, at 10-min high; within limits."
+      },
+      {
+        "at": "2026-12-15T22:28:16.920Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "why": "SOL momentum buy: +0.20% in 3 min, at 10-min high; within limits.",
+        "signature": "2R6qzmA5U1NZwHAneSuDsJbquxWqVCh6tbRYB6B3fEgLJbRU1XvJg5r9CxBm5VngSc6AAa59fyZf4x3C2aNA855C"
+      },
+      {
+        "at": "2026-12-15T22:28:16.964Z",
+        "decision": "stop",
+        "why": "stopped by KILL"
+      },
+      {
+        "at": "2026-12-15T22:28:16.964Z",
+        "decision": "kill",
+        "why": "KILL"
+      }
+    ],
+    "policy": {
+      "perTradeUsd": 2,
+      "dailyUsd": 10,
+      "markets": [
+        "SOL"
+      ],
+      "venues": [
+        "meteora"
+      ],
+      "maxLeverage": 1,
+      "cooldownSec": 30,
+      "tickSec": 15
+    }
+  },
+  "kill": {
+    "at": "2026-12-15T22:28:17.210Z",
+    "stoppedWithin": "the KILL record (2 s hold) -> /key kill -> AgentDesk.kill -> SessionAutopilot.kill",
+    "status": {
+      "at": "2026-12-15T22:28:16.963Z",
+      "reason": "KILL"
+    },
+    "armed": false,
+    "tradesBeforeKill": 6,
+    "tradesInTwoMinutesAfter": 0,
+    "callsSeenAfter": 2
+  },
+  "owner": "FuH392R4zSmMrKBsnjwHqCyix97DvN5eFvGAgAjZKf6e",
+  "signalLog": "46 lines in signal-log.jsonl",
+  "finishedAt": "2026-12-15T22:30:17.211Z"
+}

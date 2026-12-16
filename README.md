@@ -16,6 +16,21 @@ a paid hosted LLM service is outside this release. Nothing is removed in v1:
 the original desk remains at `/classic`, alongside the nine-page desk, legacy
 HTTP/voice paths, tokenized-stock book and NYSE-hours warnings.
 
+## Dec 16: everything on the real hardware
+
+On Dec 15 we ran the real xorrpad against the desk for hours and wrote down everything that broke. Each fix below has
+tests. Trades are proved on a **local mainnet fork** (mainnet program bytes and pool snapshots on a local validator);
+we moved no mainnet money. The Dec 16 firmware is built and tested on the Mac but **not flashed yet**, so the pad flows
+below ran on the pad simulator speaking the same encrypted protocol v2.
+
+| Area | What broke on the hardware | Fix | Proof |
+|---|---|---|---|
+| **Pad firmware** | Rebooted every 4–7 min: lwIP `pbuf_free` asserts and Wi-Fi driver faults while USB carried the desk (every saved core dump). YES never reached the desk from confirm pages. "Desk offline" showed while the desk was up. | `XORR_LINK_USB` build never starts Wi-Fi or Bluetooth; one task makes every socket call; Wi-Fi turns itself off while USB is verified; whole-frame USB writes; YES/NO answer every confirm and notification page; offline only after 8 s with no authenticated frame; one-round-trip re-pair after a desk restart. New "Take this trade?" page (source badge, reason, countdown) and an "Autopilot bought …" notice. | `firmware/test/run.sh`: 362 cases, 0 failed; images 76–81 % of the 3 MB partition. [FIRMWARE.md](docs/hardware-dec16/FIRMWARE.md) |
+| **Pad keys** (desk side) | 88 "invalid pad view" errors on screen; YES with nothing pending got no answer; a refused YES came back as success; KILL left a held voice trade alive; a rebooted pad had to be re-paired by hand; a long voice turn froze the pad's keys. | In-place re-pair (10–180 ms); CALL page accepted; "Nothing waiting"; refusals carry the reason; KILL drops held trades; voice turns run outside the pad's frame chain; backtests cached (warm 0.5 s) and read from CoinGecko's Pro on-chain API. | `padflows.fork` 16/16 and 7 fork fills (SOL, Bonk, pm-AMM, voice-held buy, price alert): [PADFLOWS.md](docs/hardware-dec16/PADFLOWS.md) |
+| **Signals and Autopilot** | About 2.6 calls an hour; bots and rules needed a grant (not deployed on mainnet); JUP, bot and rule signals never reached the pad; every Autopilot needed the grant. | Recording profile on CoinGecko 1-minute candles (about 30 calls an hour, labelled); every signal becomes "Take this trade?" with its source and reason; bots and rules run in signal mode without a grant; the **session Autopilot** (Claude Haiku) trades by itself inside your limits, and KILL stops it. | 85 tests; fork run: live Momentum call → YES → fill, a DCA bot → fill, 3 Autopilot trades by itself, KILL → 0 trades in the next 2 min: [SIGNALS.md](docs/hardware-dec16/SIGNALS.md) |
+| **Voice** | Defaulted to Opus; sent about 90k tokens a turn; 8–18 s to first audio; heard "long SOL" as "long sold"; said "Confirmed and sent" when nothing was sent. | `claude-haiku-5-5` everywhere with refusal handling; cached system prompt and tools; streaming Aura; Deepgram key terms; true confirms; no-grant trades become pad tickets. | 76 tests; first audio 2.2–5.5 s after you stop talking; spoken trades filled on the fork: [VOICE.md](docs/hardware-dec16/VOICE.md) |
+| **Badge** | Every trade ended in a Solana Pay QR to scan with a phone wallet. | The XORR badge server's **built-in wallet** signs and sends the swap on SELECT. Only the owner's badge (Ed25519-signed badge headers) can trade; $25 a trade, $100 a day, 4 a minute; known programs only; bounded slippage and price impact. Solana Pay stays as an option. | 26 unit + 8 fork tests, 5 fork swaps (buy, sell, alert buy-on-hit, XOR call take and close). Live server: `https://xorr-badge.201-18-198-162.sslip.io`, wallet `sEDE39h47w5wV8rkYNgwgC5s9FzM7gAAL7ZAHTuDtXH` (empty until funded): [BADGE.md](docs/hardware-dec16/BADGE.md) |
+
 ## Long Tail entry (Dec 15): XOR Live, one agent on two pieces of hardware
 
 > **Long Tail hackathon (CoinGecko API on Solana), AI Agents track.** New from Dec 15, 2026.
@@ -28,11 +43,12 @@ service, **XOR Live** ([`apps/xor-live`](apps/xor-live)). Two pieces of hardware
 - **xorrpad** (this repo's trading pad): the call is spoken aloud and lands on the pad as a decision; hold YES and it
   fills through Jupiter v6 on the exact pool.
 - **Breakpoint 2026 badge** ([`badge/`](badge)): the badge's first tab shows XOR's call, the live tape and the last
-  minute's buyers vs sellers, with the LEDs pulsing; SELECT puts a Solana Pay QR on the badge and your own wallet signs.
+  minute's buyers vs sellers, with the LEDs pulsing; SELECT trades: the XORR server's built-in wallet signs and sends
+  the swap (no phone wallet, no QR; Solana Pay stays as an option). See [Dec 16](#dec-16-everything-on-the-real-hardware).
 
 **Try the pad in your browser: https://xor-live.201-18-198-162.sslip.io/pad** (no install, no pad needed). A drawn
 xorrpad (its 320×240 screen, the knob and the 14-key map) runs the pad's own voice agent: hold MIC (or type), and
-Deepgram Nova-3 hears you, Claude Haiku answers with the desk's tools (the same `agent-tools.mjs`, 38 of them) and Aura
+Deepgram Nova-3 hears you, Claude Haiku answers with the desk's tools (the same `agent-tools.mjs`, 39 of them) and Aura
 speaks the answer while the tool calls show beside the pad. Set your trade size, ask for XOR's call and why, backtest
 strategies on real history, arm alerts and "short SOL below $50" for the session, get live quotes, propose a trade, say
 "yes" to a trade held for a spoken confirm, or "turn it on" after a backtest. It runs on the VPS with **no wallet and no
@@ -57,22 +73,22 @@ How XOR decides, end to end:
    numbers. Most of the time it passes, and says why.
 5. **Speak** with Deepgram: the call is read out in Aura's voice, and "Ask XOR" on the page takes a spoken question
    (Nova-3) and answers from the same tools.
-6. **Take** on the pad (YES) or the badge (QR → wallet). Each fill is reported back (`POST /api/fills`), and XOR then
+6. **Take** on the pad (YES) or the badge (SELECT; the badge server's own wallet signs). Each fill is reported back (`POST /api/fills`), and XOR then
    grades the position from the live trade stream.
 
 | Piece | Where | Tests |
 |---|---|---|
 | XOR Live (agent, WebSocket, Deepgram, page) | [`apps/xor-live`](apps/xor-live), contract [`docs/xor-live/CONTRACT.md`](docs/xor-live/CONTRACT.md) | 9: agent 3 unit + 1 live, badge API 4 unit + 1 live against the hosted agent (`npm test`, `npm run test:live`) |
 | Desk follows XOR Live → pad | [`desk/main/longtail/xorlive.mjs`](desk/main/longtail/xorlive.mjs), `LongTail.adopt` | `desk/test/longtail.test.mjs` 5/5 |
-| Badge XOR tab, Solana Pay order for a call, fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; 6 newer flows against the hosted XOR Live (`test/sim/features.live.test.ts`); the XOR sim suite (`test/sim/xor.fork.test.ts`, runs only while XOR has a call open): 4/4 on Dec 15, XOR's call on TWO taken on the simulated badge, filled on a local validator and reported to the hosted XOR Live as `sim`, graded a win (+4.32% over 30 min) in XOR's record ([proof](docs/proof/xor-loop-2026-12-15.json)) |
-| Pad voice agent (hold MIC: 38 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 39 desk agent tests (4 skip without keys); 7/7 spoken turns on the fork rig (Dec 15) |
+| Badge XOR tab, server-wallet trade for a call (Solana Pay optional), fill report | [`badge/app/main.lua`](badge/app/main.lua), [`badge/server/src/xor.ts`](badge/server/src/xor.ts) | 12 unit; 14 simulated-badge trades on a local copy of mainnet; 6 newer flows against the hosted XOR Live (`test/sim/features.live.test.ts`); the XOR sim suite (`test/sim/xor.fork.test.ts`, runs only while XOR has a call open): 4/4 on Dec 15, XOR's call on TWO taken on the simulated badge, filled on a local validator and reported to the hosted XOR Live as `sim`, graded a win (+4.32% over 30 min) in XOR's record ([proof](docs/proof/xor-loop-2026-12-15.json)) |
+| Pad voice agent (hold MIC: 39 tools) | [`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs), film rig [`tools/film/voice-pad.sh`](tools/film/voice-pad.sh) | 39 desk agent tests (4 skip without keys); 7/7 spoken turns on the fork rig (Dec 15) |
 | Web pad (the pad's agent in a browser, no wallet) | [`apps/pad-web`](apps/pad-web), [`desk/main/hosted-pad.mjs`](desk/main/hosted-pad.mjs), live at `/pad` | 10: 8 unit (rate limits, 15 s audio cap, Setup required, refusal to sign, spoken confirm, history via CoinGecko's on-chain API) + 2 live (a real quote that can't sign; one agent turn on the hosted pad) (`npm test`, `npm run test:live`) |
 | Live badge simulator | [`badge/server/test/sim/live.ts`](badge/server/test/sim/live.ts): the badge's own Lua app in real time, in a browser | — |
 
 ### Hold MIC on the pad: one voice agent for everything
 
 Hold MIC (or the knob) and speak. Deepgram Nova-3 hears it, Claude Haiku answers with the desk's tools, and Deepgram
-Aura speaks the answer on the pad. The agent has 38 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
+Aura speaks the answer on the pad. The agent has 39 tools ([`desk/main/agent-tools.mjs`](desk/main/agent-tools.mjs)):
 
 | Say | Tools it uses |
 |---|---|
@@ -83,13 +99,15 @@ Aura speaks the answer on the pad. The agent has 38 tools ([`desk/main/agent-too
 | "When SOL drops below 120, short ten dollars at 2x" | `pad_perp_when`, `pad_strategies`, `cancel_pad_strategies` |
 | "Buy the dip on JUP 5%", "Alert me when BTC is above 100k" | `add_rule`, `set_alert` (+ `list_`/`cancel_`) |
 | "Run the momentum bot on SOL", "Hire Momo" | `attach_strategy`, `start_bot`, `stop_bot`, `list_bots`, `hire_strategy`, `strategies` |
+| "Turn on autopilot, five dollars a trade, twenty a day, SOL only", "What is autopilot doing?", "Stop autopilot" | `autopilot_session` (status / start / stop / set_policy; start and raised limits wait for your yes) |
 | "Up or down on BTC in 15 minutes?" | `route_trade kind=prediction` (Jupiter Prediction rounds), `pm_markets`, `positions` |
 | "How has XOR been doing?", "What's trending?", "Buy ten dollars of TWO" | `xor_record`, `trending`, `buy_trending` (XOR Live: graded record, CoinGecko trending pools) |
 | "Confirm anything over ten dollars" | `set_confirm_over` (spoken confirm, below) |
 | "Turn it on" (after a backtest) | `turn_on_backtest` |
 
-No tool signs. A trade lands on the pad as a ticket and only a held YES signs it; rules and bots trade inside the
-on-chain grant's caps, and KILL stops all of them.
+No tool signs. A trade lands on the pad as a ticket and only a held YES signs it; rules and bots trade inside the on-chain grant's caps when a grant is open; with no grant (mainnet today) each fire is
+a CALL on the pad that YES takes, or the session Autopilot trades it inside its limits. KILL stops all of them
+([signals](docs/hardware-dec16/SIGNALS.md)).
 
 **Spoken confirm, "turn it on", XOR's record (Dec 15).** A trade the voice agent would send (`propose_trade`,
 `route_trade`, `pad_perp`, `send_to_badge`, `buy_trending`) whose exposure is over the owner's threshold (default $25,
@@ -100,9 +118,8 @@ anything else, or 60 s of silence drops it. The pad's own YES signing and the gr
 ([`desk/main/voice-confirm.mjs`](desk/main/voice-confirm.mjs)). After a backtest, "turn it on" starts that book
 strategy on the same symbol's candles as a bot inside the grant, or says what it needs. `buy_trending` pins the trending
 token's exact mint and routes a Jupiter spot buy as a pad-signed `route_trade` proposal. Tests:
-`desk/test/voice-confirm.test.mjs`, `desk/test/voice-confirm.http.test.mjs`. Limit: the pad's physical YES key only
-reaches the desk while a trade decision is on screen (firmware), so on the pad the held trade is confirmed by voice or
-the Confirm button (knob).
+`desk/test/voice-confirm.test.mjs`, `desk/test/voice-confirm.http.test.mjs`. With the Dec 16 firmware the pad's YES and NO keys answer a held trade from any screen, as well as a spoken yes or the
+Confirm button ([firmware](docs/hardware-dec16/FIRMWARE.md), [pad keys](docs/hardware-dec16/PADFLOWS.md)).
 
 **Simulated, and labelled so:** the film's pad fills are on a local mainnet fork, and the badge's are on a local
 validator holding copies of the live Jupiter route's mainnet accounts, paid by a throwaway wallet. Both report their fill
@@ -432,6 +449,15 @@ can lose money, but never more than the total cap, and only through the pools yo
 move funds anywhere except those pools and back into the vault. The caps are in stable units; a
 position's later losses are market risk, not a cap breach.
 
+### Without a grant: the session Autopilot
+
+Where no grant is deployed (mainnet today), Claude Haiku (`claude-haiku-5-5`) trades the desk's live signals by itself
+with the desk's session wallet, inside limits you set (per trade, per day, markets, venues, max leverage, cooldown), the
+way the first XORR's agents did. Every trade still passes the desk's gate and your Permissions, the pad shows "Autopilot
+bought $2 SOL: …" for each fill, every decision (passes too) is logged, and KILL stops it at once
+([`desk/main/autopilot-session.mjs`](desk/main/autopilot-session.mjs)). Proof on a local mainnet fork (3 trades by
+itself, then KILL and 0 trades in the next 2 minutes): [docs/hardware-dec16/SIGNALS.md](docs/hardware-dec16/SIGNALS.md).
+
 ### Any agent, same limits: MCP, Blinks and an on-chain activity log
 
 - **MCP server** (`desk/main/mcp.mjs`, official SDK, stdio): `grant_status`, `markets`,
@@ -601,7 +627,9 @@ spot buys use USDC, and prediction sizes use devnet mUSDC.
 ## Safety model
 
 - The pad holds no wallet or model keys. The model can propose through tools;
-  it has no tool to accept, sign, execute or change policy.
+  it has no tool to accept, sign, or change policy. The session Autopilot's model calls `trade`, which executes only
+  where your Permissions auto-accept that venue and kind, after the desk speaks it, through the same gate; it cannot
+  change its limits or Permissions.
 - Electron stores API credentials and session keys with OS-backed `safeStorage`
   (Keychain on macOS). Unavailable encryption fails closed. The optional Node
   session wallet uses an ignored owner-only 0600 file; it is not Keychain storage.
@@ -642,6 +670,10 @@ The browser desk uses the same backend; `/classic` preserves the original view.
 For a headless backend, use `PORT=8710 HOST=127.0.0.1 node desk/main/server.mjs`
 and supply configuration through your process environment. It does not offer
 Electron credential persistence. Do not load `.env` files for tests.
+
+`XORR_SIGNALS_PROFILE=recording` runs the strategy calls on 1-minute candles (SOL, BTC, ETH, JUP; a call every 1–3
+minutes, labelled "recording profile", no measured edge); `XORR_CALL_KIND=spot` makes them spot trades. See
+[SIGNALS.md](docs/hardware-dec16/SIGNALS.md).
 
 ### Pad: USB, BLE and Wi-Fi
 
@@ -707,7 +739,7 @@ to the same PCM format for the pad speaker. To use local voice, set `XORR_STT=wh
 `XORR_TTS=chatterbox` on the desk. Whisper uses `WHISPER_CLI` and `WHISPER_MODEL`, and
 Chatterbox uses `CHATTERBOX_URL`. The desk keeps completed text replies available if speech fails.
 
-**Agent calls.** While Autopilot runs, each tick the agents read the market in hand (live quote and
+**Agent calls.** While the grant Autopilot runs (or on `POST /autopilot/call`), each tick the agents read the market in hand (live quote and
 hourly pool history). When one has a real reason and the gate would execute it, the desk raises ONE
 decision on the pad and says it out loud, for example "Take this trade: buy three dollars of SOL on
 Meteora. Momentum: SOL is up two point four percent today. Hold YES on the pad." ✓ fills it, ✗

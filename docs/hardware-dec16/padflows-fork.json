@@ -1,0 +1,286 @@
+{
+  "cluster": "localfork",
+  "rpc": "http://127.0.0.1:18899",
+  "genesis": "698qMo7pLiob3UWn9nVBBV1eiMQiWG1cJ2qisHbY4Bkc",
+  "at": "2026-12-15T21:15:00.348Z",
+  "transport": "encrypted v2 over a serial PTY (CRC frames), FlattenPadSimulator with native signer/tilt/flatten drivers",
+  "desk": "in-process createServer on 127.0.0.1:8712, session-wallet mode, throwaway fork wallet",
+  "signatures": [
+    {
+      "step": "BUY SOL $2 (pad YES)",
+      "signature": "ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR",
+      "venue": "meteora"
+    },
+    {
+      "step": "SELL SOL (pad YES)",
+      "signature": "4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab",
+      "venue": "meteora"
+    },
+    {
+      "step": "BUY Bonk $2",
+      "signature": "2A1hegsyYdwffVc4fa6fupeHNRr4kmnWNQmo7Yv5V9KULj4HnF1GWQZRoLrZxDY2e9yHEkchsgagKGHXdcLugoaR",
+      "venue": "meteora"
+    },
+    {
+      "step": "SELL Bonk (all held)",
+      "signature": "318KxLU2EBGKC4GuRct8sy64iyaSgMZjD4sn1L24KBGNxxcc539nNdEwFd3o3PSWK9acPE8DeYvddzW3VEdiYJZx",
+      "venue": "meteora"
+    },
+    {
+      "step": "pm-AMM YES outcome $3",
+      "signature": "37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB",
+      "venue": "pmamm"
+    },
+    {
+      "step": "voice-held BUY SOL $30, confirmed with YES",
+      "signature": "29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3",
+      "venue": "meteora"
+    },
+    {
+      "step": "Alert hit → Buy $5 SOL",
+      "signature": "4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo",
+      "venue": "meteora"
+    }
+  ],
+  "flows": [
+    {
+      "key": "(idle)",
+      "screen": "home",
+      "expected": "desk ping + status every 5 s on USB",
+      "result": "2 pings, 4 status in 11.5 s, longest gap 4480 ms",
+      "test": "padflows.fork: link"
+    },
+    {
+      "key": "knob turn (market)",
+      "screen": "home",
+      "expected": "next/previous market in hand; status follows",
+      "result": "36 detents through 18 markets (17 stocks + SOL), back on SOL; delta 0 → \"invalid market scroll\"",
+      "test": "padflows.fork: knob"
+    },
+    {
+      "key": "BUY",
+      "screen": "home",
+      "expected": "decision screen: BUY SOL at the knob's size",
+      "result": "signal BUY SOL $3 via meteora; headline \"Buy SOL $3 · check\"",
+      "test": "padflows.fork: buy/no"
+    },
+    {
+      "key": "NO",
+      "screen": "decision",
+      "expected": "refuse: signal_state refused, back home",
+      "result": "signal_state refused; headline \"You declined buy SOL\"",
+      "test": "padflows.fork: buy/no"
+    },
+    {
+      "key": "YES",
+      "screen": "home (no ticket)",
+      "expected": "Nothing waiting",
+      "result": "result error \"nothing pending\", headline \"Nothing waiting\"",
+      "test": "padlink-repair + padflows.fork"
+    },
+    {
+      "key": "YES (held 850 ms)",
+      "screen": "decision",
+      "expected": "fills on the fork, receipt on the pad",
+      "result": "receipt ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR (localfork, meteora)",
+      "test": "padflows.fork: buy/yes",
+      "signature": "ts9Z5Xv8rt16mhm9s4LGP7xJZfGxgLYd6CL8wpTacBBKvrPxYSXPv5HpGzBPdt3NDAk1zKVPpmJCkUYBuBQJWMR"
+    },
+    {
+      "key": "PORTFOLIO",
+      "screen": "home",
+      "expected": "portfolio card from the signing wallet",
+      "result": "headline \"Balances, no USD feed\"; card {\"type\":\"portfolio\",\"address\":\"3rVLCnXDen3KccNoZzAL3EMnspizX2ouHasTqTUgspKi\",\"source\":\"desk\",\"cluster\":\"localfork\",\"totalUsd\":null,\"partial\":true,\"valuation\":\"Local fork balances have no USD market value\",\"rows\":[{\"mint\"; fork SOL 2.028504",
+      "test": "padflows.fork: portfolio"
+    },
+    {
+      "key": "(positions page)",
+      "screen": "positions",
+      "expected": "the SOL just bought",
+      "result": "pulse positions 1; SOL qty 0.02850888",
+      "test": "padflows.fork: portfolio"
+    },
+    {
+      "key": "SELL → YES",
+      "screen": "home → decision",
+      "expected": "sell never more than held; fills",
+      "result": "SELL $2 → receipt 4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab",
+      "test": "padflows.fork: sell/yes",
+      "signature": "4sD5ASAVXkEwJRAyGqbrpuG6QCX6LHs6d2z5Ymdwgcmu67ptPkddnymougwdgEygpZ5csBdAcJiCpEGdzGCvCAab"
+    },
+    {
+      "key": "Bonk key → BUY → YES → SELL → YES",
+      "screen": "home",
+      "expected": "meme in hand, both legs fill",
+      "result": "buy 2A1hegsyYdwffVc4fa6fupeHNRr4kmnWNQmo7Yv5V9KULj4HnF1GWQZRoLrZxDY2e9yHEkchsgagKGHXdcLugoaR · sell 318KxLU2EBGKC4GuRct8sy64iyaSgMZjD4sn1L24KBGNxxcc539nNdEwFd3o3PSWK9acPE8DeYvddzW3VEdiYJZx (meteora)",
+      "test": "padflows.fork: memes"
+    },
+    {
+      "key": "outcome key → YES",
+      "screen": "home",
+      "expected": "pm-AMM YES shares fill",
+      "result": "receipt 37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB",
+      "test": "padflows.fork: predict",
+      "signature": "37zCpbEFKB2g3JtLq3xGbuDMu8avuTb6F7a6GtQJifRqNBhA5WEcYCAjJNKyv9sRnsoyLj5LP1nrxmsYafiv4vrB"
+    },
+    {
+      "key": "knob + SELL",
+      "screen": "home",
+      "expected": "prediction page (XORR Markets on the fork)",
+      "result": "hardware market_tools: Markets unavailable Publish the fork keeper identity",
+      "test": "padflows.fork: predict"
+    },
+    {
+      "key": "knob + BUY",
+      "screen": "home",
+      "expected": "perp ticket (Phoenix fork / Jupiter Perps simulation)",
+      "result": "hardware perp: Quote unavailable Jupiter Perps requires mainnet-beta RPC",
+      "test": "padflows.fork: perps"
+    },
+    {
+      "key": "MOMENTUM",
+      "screen": "home",
+      "expected": "evaluates the market in hand; answer headline",
+      "result": "\"SOL -1.1% · no trigger\"",
+      "test": "padflows.fork: agents"
+    },
+    {
+      "key": "GRID",
+      "screen": "home",
+      "expected": "evaluates the market in hand; answer headline",
+      "result": "\"No entry to ladder from\"",
+      "test": "padflows.fork: agents"
+    },
+    {
+      "key": "DCA",
+      "screen": "home",
+      "expected": "evaluates the market in hand; answer headline",
+      "result": "\"Buy SOL $2 · check\" · raised BUY SOL, refused",
+      "test": "padflows.fork: agents"
+    },
+    {
+      "key": "RISK",
+      "screen": "home",
+      "expected": "evaluates the market in hand; answer headline",
+      "result": "\"No position past its stop\"",
+      "test": "padflows.fork: agents"
+    },
+    {
+      "key": "YIELD",
+      "screen": "home",
+      "expected": "evaluates the market in hand; answer headline",
+      "result": "\"Idle USDC under buffer\"",
+      "test": "padflows.fork: agents"
+    },
+    {
+      "key": "REBALANCE",
+      "screen": "home",
+      "expected": "evaluates the market in hand; answer headline",
+      "result": "\"No positions to rebalance\"",
+      "test": "padflows.fork: agents"
+    },
+    {
+      "key": "SCAN",
+      "screen": "home",
+      "expected": "SCAN card; top setup waits on ✓",
+      "result": "40262 ms; headline \"No setup in 3 markets\"; card \"no setup on 3 of 18 markets — BTC $45,311 is below its 200-day mean $69,622 — dip buying is switched off\"",
+      "test": "padflows.fork: scan"
+    },
+    {
+      "key": "NO",
+      "screen": "voice confirm page",
+      "expected": "drops the held trade, nothing sent",
+      "result": "page \"Confirm buy $30 SOL?\" → \"Cancelled\"",
+      "test": "padflows.fork: voice confirm"
+    },
+    {
+      "key": "YES → YES (held)",
+      "screen": "voice confirm page → decision",
+      "expected": "runs the held call; its ticket fills",
+      "result": "\"Confirmed\" → signal $30 → receipt 29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3",
+      "test": "padflows.fork: voice confirm",
+      "signature": "29wnppyRVXmwZQKLWWzNpDpCaFLAoyJgYv9uooxCkUVKLaxcv5HTPH9gdGqnDvLdG3JGqhRnqUshj6PEF3pi7rk3"
+    },
+    {
+      "key": "(alert arrives)",
+      "screen": "CALL page",
+      "expected": "Alert hit page with the real threshold",
+      "result": "\"SOL above $1\" canBuy=true",
+      "test": "padflows.fork: another screen"
+    },
+    {
+      "key": "knob click Buy $5 → YES",
+      "screen": "Alert hit",
+      "expected": "proposes $5 of the alerted asset; fills",
+      "result": "signal $5 SOL → 4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo",
+      "test": "padflows.fork: another screen",
+      "signature": "4TDXCcApoHJtCSnAbS7N3zjGJSXRf18nq8TeUKMTCNkygy7QfiegEGsHWYZXpRq6DBR4tGmcn7cyXPRevtjQWtQo"
+    },
+    {
+      "key": "(desk BUY)",
+      "screen": "portfolio card",
+      "expected": "the decision reaches the pad and outranks the card",
+      "result": "signal BUY SOL $2 (desk said \"Buy SOL $2 · check\")",
+      "test": "padflows.fork: another screen"
+    },
+    {
+      "key": "MIC (hold, speak, release)",
+      "screen": "home",
+      "expected": "Opus frames decoded to 16 kHz PCM at the voice path",
+      "result": "61 Opus packets → 39040 PCM bytes (1.22 s) at voiceInput; finish() called; macOS say take",
+      "test": "padflows.fork: mic"
+    },
+    {
+      "key": "MIC (no Deepgram key on this desk)",
+      "screen": "home",
+      "expected": "fails loudly, says why",
+      "result": "result \"Microphone unavailable\"; reply \"Microphone unavailable\" Deepgram key missing",
+      "test": "padflows.fork: mic"
+    },
+    {
+      "key": "(pad reboots)",
+      "screen": "decision",
+      "expected": "re-paired on the same USB link < 2 s; the decision is shown again",
+      "result": "re-paired in 10 ms; signal a80951cc re-sent",
+      "test": "padlink-repair + padflows.fork: reboot"
+    },
+    {
+      "key": "YES",
+      "screen": "decision (tilt cooldown)",
+      "expected": "refused on the pad and by the desk, with the reason",
+      "result": "pad: refused locally; desk: ok:false \"Tilt guard: Trades per hour — 59:57 left on the pad\" → \"Tilt guard: cooling down\"; signal_state refused (signals.tilt_guard)",
+      "test": "padlink-repair + padflows.fork: tilt"
+    },
+    {
+      "key": "(gate)",
+      "screen": "cooldown",
+      "expected": "desk reads the pad's state",
+      "result": "Tilt guard: Trades per hour — 59:58 left on the pad",
+      "test": "padflows.fork: tilt"
+    },
+    {
+      "key": "MOMENTUM (hold 0.7 s)",
+      "screen": "home",
+      "expected": "bot on",
+      "result": "\"Momentum bot on\"",
+      "test": "padflows.fork: kill"
+    },
+    {
+      "key": "KILL (hold 2 s)",
+      "screen": "any",
+      "expected": "disarm, stop bots, latch; FLATTEN ALL plan",
+      "result": "armed false, bots 0, status killed true, stopped \"STOPPED: SCHEDULER, AUTOPILOT, 1 BOT, 0 RULES, 0 HIRES\"; flatten building Reading live orders and positions",
+      "test": "padflows.fork: kill"
+    },
+    {
+      "key": "YES (held, after desk re-arm)",
+      "screen": "killed",
+      "expected": "latch off, desk armed",
+      "result": "armed true",
+      "test": "padflows.fork: kill"
+    }
+  ],
+  "diagnostics": [
+    "pad padflows-pad restarted its usb session; re-pairing"
+  ]
+}
