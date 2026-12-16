@@ -7,12 +7,15 @@ import path from "node:path";
 const dir = await mkdtemp(path.join(tmpdir(), "xorr-v2-http-"));
 process.env.XORR_USER_DATA = dir;
 process.env.PAD_TOKEN = "v2-http-test";
+// Hermetic: the desk's default Credentials read the real ~/.config/grokbot/*.env, so a Mac with a Deepgram key made
+// "missing voice setup" answer 200. Credentials and voice providers come from this test's own empty directory.
+for (const k of ["XORR_STT", "XORR_TTS", "DEEPGRAM_API_KEY", "ANTHROPIC_API_KEY", "XORR_BRAIN_URL"]) delete process.env[k];
 const { Memory } = await import("../main/memory.mjs"),
   { createServer } = await import("../main/server.mjs"),
+  { Credentials } = await import("../main/credentials.mjs"),
   { DEFAULT_POLICY, checkPolicy } = await import("../main/permissions.mjs");
-let server, mem;
-const origin = "http://127.0.0.1:8719",
-  headers = {
+let server, mem, origin;
+const headers = {
     authorization: "Bearer v2-http-test",
     "content-type": "application/json",
   };
@@ -27,11 +30,13 @@ async function call(p, body) {
 before(async () => {
   mem = new Memory({ db: path.join(dir, "memory.db") });
   await mem.ping();
-  server = createServer(mem);
+  server = createServer(mem, { credentials: new Credentials({ dir, configDir: dir }) });
+  // An ephemeral port: 8719 belongs to the voice desk in the shared audit port plan.
   await new Promise((r, j) => {
     server.once("error", j);
-    server.listen(8719, "127.0.0.1", r);
+    server.listen(0, "127.0.0.1", r);
   });
+  origin = `http://127.0.0.1:${server.address().port}`;
 });
 after(async () => {
   await new Promise((r) => server.close(r));
@@ -93,7 +98,7 @@ test("missing voice setup never installs fake capability or rebinds safety keys"
     config: {},
   });
   assert.equal(r.status, 503);
-  assert.match(r.data.error, /Setup required: Deepgram/);
+  assert.match(r.data.error, /^Setup required: DEEPGRAM_API_KEY$/); // the env variable to set (abilities.mjs since 8c5a309)
   assert.deepEqual((await call("/pad/keymap")).data, before);
   const no = before.keys.findIndex((k) => k.action === "no");
   assert.notEqual(

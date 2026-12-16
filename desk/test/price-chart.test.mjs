@@ -13,8 +13,11 @@ test('live quote renders before 24h reference; reference failure, timeout, empty
     res.end(await readFile(new URL('../renderer/ui' + req.url, import.meta.url)));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({headless:true});
+  // Launch inside the try: when Chromium is missing, launch() throws and the finally still closes the HTTP server.
+  // Launched outside it, the open server kept this file's process alive for hours after the test had failed.
+  let browser;
   try {
+    browser = await chromium.launch({headless:true});
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.evaluate(async () => {
@@ -59,5 +62,5 @@ test('live quote renders before 24h reference; reference failure, timeout, empty
     assert.equal(await page.locator('.market-price').textContent(),'Unavailable');
     await page.evaluate(()=>{ start(); const old=requests.slice(); chart.dispose(); old[1].resolve({quotes:[{price:999}]}); old[2].resolve({candles:[{open:1}]}); });
     assert.equal(await page.locator('.market-price').textContent(),'Unavailable');
-  } finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); }
+  } finally { await browser?.close(); await new Promise(resolve=>server.close(resolve)); }
 });

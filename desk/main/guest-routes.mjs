@@ -59,8 +59,11 @@ export function guestDesk({ passes, state, onKey, signals, acceptTrade, transcri
 
   return async function route(url, req, send, body, token) {
     const p = url.pathname;
-    if (p === "/guest/passes") return send(200, req.method === "GET" ? { passes: passes.list() } : passes.create(body || {})), true;
-    if (p === "/guest/passes/revoke") return send(200, passes.revoke(String(body?.id || ""))), true;
+    // Owner routes: a bad pass or unknown id answers 400/404 (it used to throw past the server and leave the request hanging).
+    try {
+      if (p === "/guest/passes") return send(200, req.method === "GET" ? { passes: passes.list() } : passes.create(body || {})), true;
+      if (p === "/guest/passes/revoke") return send(200, passes.revoke(String(body?.id || ""))), true;
+    } catch (e) { return send(e.status || (/no such guest pass/.test(e.message) ? 404 : 400), { error: e.message }), true; }
     if (!p.startsWith("/guest/api/")) return false;
     let pass;
     try { pass = passes.check(token); } catch (e) { return send(e.status || 401, { error: e.message }), true; }

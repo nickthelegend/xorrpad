@@ -35,7 +35,7 @@ import { hardwareAction, autopilotKey } from "./pad-hardware.mjs";
 import { plainSpeech, sayUsd, sayAsset, sayVenue } from "./spoken.mjs";
 import { AgentCalls } from "./agent-calls.mjs";
 import { strategyIntent, answerStrategy } from "./strategy-voice.mjs";
-import { VoiceConfirm, confirmWord, confirmedSpeech, confirmPage, answerHeldKey } from "./voice-confirm.mjs";
+import { VoiceConfirm, confirmWord, confirmedSpeech, confirmedHeadline, confirmPage, answerHeldKey } from "./voice-confirm.mjs";
 import { marketMenu } from "./pad-market-menu.mjs";
 import { PadLink } from "./padlink.mjs";
 import {OTA_PUBLIC_KEY} from "./firmware-release.mjs";
@@ -69,10 +69,10 @@ import { keeperCreator,keeperResolutions } from "./keeper-read.mjs";
 import { proposeHedges } from "./hedge.mjs";
 import { marketHours } from "./xstocks.mjs";
 import { route, venues } from "./aggregate.mjs";
-import { backtest } from './backtest.mjs';
+import { backtest, MostTradedHistory } from './backtest.mjs';
 import {scanRecord, readScan} from './pad-scan.mjs';
 import { predictionBacktest } from './prediction-backtest.mjs';
-import { History, RESOLUTIONS, HISTORY_SOURCE } from './history.mjs';
+import { RESOLUTIONS, HISTORY_SOURCE } from './history.mjs';
 import { BOOK } from './strategies.mjs';
 import { GrantDesk, GRANT_ROUTES } from './grant-desk.mjs';
 import { handleAction, ACTION_HEADERS, chainHeader } from './actions.mjs';
@@ -185,7 +185,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
   };
   function abilities(){return abilityStore??=new Abilities({pad:srv.padlink,permissions,configured:async n=>n==='model'?!!agentSettings.read().model:!!(await credentials.masked(n)),request:abilityRequest,
     scan:async c=>{
-      const to=Math.floor(Date.now()/3600000)*3600,history=new History();const h=await history.get({symbol:c.market||'SOL',from:to-300*3600,to});
+      const to=Math.floor(Date.now()/3600000)*3600,history=new MostTradedHistory(); // each asset's most-traded pool, as the bots readconst h=await history.get({symbol:c.market||'SOL',from:to-300*3600,to});
       const daily=await history.get({symbol:'BTC',from:to-202*86400,to,resolution:'1D'});
       const recent=daily.candles.slice(-200),ctx={symbol:c.market||'SOL',regime:regimeOf(h.candles),uptrend:recent.length===200&&recent.at(-1).close>recent.reduce((n,r)=>n+r.close,0)/200};
       const fired=(c.strategy?[c.strategy]:Object.keys(BOOK)).map(name=>{if(!BOOK[name])throw Error('invalid BOOK strategy');return BOOK[name](h.candles,ctx);}).filter(Boolean);
@@ -316,7 +316,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     try { out=await voiceConfirm.confirm(id); }
     catch (e) { return {ok:false,error:e.message,reply:'Nothing is waiting for a yes.'}; }
     const result=await Promise.resolve(out.result).catch(e => ({error:e.message}));
-    return {ok:!result?.error,confirmed:out.held.id,tool:out.held.name,args:out.held.args,result,reply:confirmedSpeech(out.held,result)};
+    return {ok:!result?.error,confirmed:out.held.id,tool:out.held.name,args:out.held.args,result,reply:confirmedSpeech(out.held,result),
+      headline:confirmedHeadline(out.held,result)};
   }
   // The clock, so "backtest the last two weeks" has an end time (backtest takes unix seconds).
   const nowLine=() => { const d=new Date(); return `\n\nNow: ${d.toISOString()} (unix ${Math.floor(d.getTime()/1000)} seconds).`; };
@@ -630,7 +631,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     }
     // Venue router: Phoenix, Jupiter spot + Prediction, Pacifica (venue-routes.mjs); agent alerts, rules, bots and the
     // strategy market (agent-routes.mjs). Each owns exactly the paths in its ROUTES table.
-    if (Object.hasOwn(GUEST_ROUTES, url.pathname) && await guestRoute(url, req, send, body, req.headers['x-guest-token'])) return;
+    if (Object.hasOwn(GUEST_ROUTES, url.pathname)) {
+      try { if (await guestRoute(url, req, send, body, req.headers['x-guest-token'])) return; }
+      catch (e) { return send(e.status || 400, { error: String(e.message || e) }); }
+    }
     if (Object.hasOwn(LONGTAIL_ROUTES, url.pathname)) {
       try { if (await longtailHttp(url, send, body)) return; }
       catch (e) { const m = String(e.message || e); return send(m.startsWith('Setup required:') ? 503 : 502, { error: m, ...(m.startsWith('Setup required:') ? { status: 'Setup required' } : {}) }); }
@@ -813,7 +817,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       });
       if (url.pathname === '/backtest' && req.method === 'POST') return send(200,await backtest(body));
       if (url.pathname === '/backtest/predict') return send(200,await predictionBacktest(body));
-      if (url.pathname === '/backtest/history') return send(200,await new History().get({
+      if (url.pathname === '/backtest/history') return send(200,await new MostTradedHistory().get({ // most-traded pool, as backtests read
         kind:url.searchParams.get('kind')??'spot',symbol:url.searchParams.get('symbol'),from:url.searchParams.has('from')?Number(url.searchParams.get('from')):undefined,
         to:url.searchParams.has('to')?Number(url.searchParams.get('to')):undefined,resolution:url.searchParams.get('resolution')??'60',
       }));
@@ -892,6 +896,10 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       if (url.pathname === "/setup") {
         const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
         if (!local) return send(403, { error: "setup is only reachable from the machine running the app" });
+        // /setup answers without the pad token and its POST returns the token in force. A web page that rebinds its own
+        // DNS name to 127.0.0.1 reaches it from this machine with a matching Origin, so the Host must be loopback too.
+        if (!/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(req.headers.host || ""))
+          return send(403, { error: "setup is only reachable at http://127.0.0.1 or http://localhost on this machine" });
 
         if (req.method === "GET") {
           const html = await readFile(new URL("../renderer/setup.html", import.meta.url));
@@ -901,6 +909,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         if (req.method === "POST") {
           if(req.headers.origin && req.headers.origin !== `http://${req.headers.host}`)return send(403,{error:'setup requires the local app origin'});
           if (body.deepgram) return send(400,{error:'Set DEEPGRAM_API_KEY in ~/.config/grokbot/deepgram.env'});
+          // The old shared default would reopen every route to the LAN (Dec 16 audit): refuse it.
+          if (typeof body.token === 'string' && body.token.trim() === 'xorrpad-dev') return send(400,{error:'pick your own pad token: xorrpad-dev is a public default'});
           const fields = {'pad-token':body.token};
           const entries = Object.entries(fields).filter(([,v]) => typeof v === 'string' && v.trim());
           if (!entries.length) return send(400,{error:'nothing to save'});
@@ -1509,7 +1519,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
           }
           const r=await confirmHeld(context.id);
           speakAnswer(r.reply,peer.device);
-          return {type:"reply",text:r.reply,headline:r.ok ? "Confirmed" : "Not sent"};
+          // "Confirmed" only after a real send (confirmedHeadline); a ticket still waiting for YES says "On the pad".
+          return {type:"reply",text:r.reply,headline:r.headline || (r.ok ? "On the pad" : "Not sent")};
         }
         if(context.kind==="predict"){
           const {predictionCommand}=await import("./pad-prediction-ticket.mjs");
@@ -1681,7 +1692,8 @@ export async function briefing(mem) {
  * Which verbs each route answers. Used only to turn a wrong-method request into
  * a truthful 405 instead of a 404 that claims the route does not exist.
  */
-const ROUTE_METHODS = {
+// Every fixed path the desk serves, with its verbs (exported for the route sweep, test/surface-routes.fork.test.mjs).
+export const ROUTE_METHODS = {
   '/classic':['GET'],
   '/backtest':['GET','POST'], '/backtest/history':['GET'], '/backtest/predict':['POST'],
   '/desk/connection':['GET'], '/desk/discover':['POST'], '/desk/profiles':['GET','POST'], '/desk/status':['GET'], '/desk/link':['GET'], '/pad/keymap':['GET','POST'], '/signals':['GET','POST'], '/session-wallet':['GET','POST'], '/agent-wallet':['GET','POST'], '/wallet/mode':['GET','POST'], '/permissions':['GET','POST'], '/events':['GET'],

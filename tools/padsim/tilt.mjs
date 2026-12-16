@@ -25,7 +25,9 @@ export class TiltPadSimulator extends PredictPadSimulator {
    if(['config','ready','status','receipt'].includes(m.type))await this.reportTilt();
   }).catch(e=>this.emit('protocol_error',e));});
  }
- async reportTilt(){const s=await this.tiltDriver.call({command:'status'});if(s.blocked && !this.tilt?.blocked)this.chime('cooldown');this.tilt=s;if(this.verified)this.send({type:'tilt_state',...s});return s;}
+ // tiltClock: seconds the test has moved the pad's UTC clock forward. The pad's own later reports keep that clock, as a
+ // real pad's would; reporting on the host clock again made the native guard see time run backwards ("Setup required: UTC time").
+ async reportTilt(){const s=await this.tiltDriver.call({command:'status',...(this.tiltClock?{now:Math.floor(Date.now()/1000)+this.tiltClock}:{})});if(s.blocked && !this.tilt?.blocked)this.chime('cooldown');this.tilt=s;if(this.verified)this.send({type:'tilt_state',...s});return s;}
  async reserve(id,reduceOnly=false){await this.tiltWork;const s=await this.tiltDriver.call({command:'accept',id,reduceOnly});await this.reportTilt();if(!s.ok)throw Error('Tilt guard: '+s.reason);}
  async key(action,options={}) {
   await this.tiltWork;

@@ -16,7 +16,7 @@ delete process.env.PHOENIX_AUTHORITY;
 delete process.env.JUPPERPS_AUTHORITY;
 const {createServer}=await import('../main/server.mjs');
 const {Memory}=await import('../main/memory.mjs');
-async function until(fn){for(let i=0;i<1000;i++){if(await fn())return;await delay(10);}throw Error('Release state timeout');}
+async function until(fn,tries=1000){for(let i=0;i<tries;i++){if(await fn())return;await delay(10);}throw Error('Release state timeout');}
 test('F7 existing desktop controls persist together, Predict only selects profile, all release screens fit 1440/375',{timeout:180000},async()=>{
   const dir=await mkdtemp(path.join(tmpdir(),'xorr-f7-release-'));process.env.XORR_USER_DATA=dir;
   const mem=new Memory({db:path.join(dir,'memory.db')}),server=createServer(mem);
@@ -69,7 +69,9 @@ test('F7 existing desktop controls persist together, Predict only selects profil
       if(route==='markets'){
         await page.getByRole('button',{name:'Predict on pad',exact:true}).click();
         await until(async()=> (await fetch(base+'/desk/profiles',{headers}).then(r=>r.json())).active==='Predictor');
-        await until(()=>pad.predict?.enabled);
+        // The desk reads /pm/markets (devnet) before it sends the Predict page, with a 25 s bound (padlink read()); public
+        // devnet answered in 22-28 s on Dec 16, so wait out the desk's own bound rather than 10 s.
+        await until(()=>pad.predict?.enabled,3000);
         assert.equal(server.signals.list().length,0,'Predict on pad only selects the profile');
       }
       for(const width of [1440,375])await capture(route,width);

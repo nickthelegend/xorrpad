@@ -15,7 +15,9 @@ import {Memory} from '../main/memory.mjs';
 process.env.PAD_TOKEN='xorr-t4-test';
 const {createServer,state}=await import('../main/server.mjs');
 const headers={authorization:'Bearer xorr-t4-test','content-type':'application/json'};
-const base='http://127.0.0.1:8720';
+// XORR_TEST_DESK_PORT / XORR_TEST_PAD_PORT: run beside other suites on other ports (defaults unchanged).
+const DESK_PORT=Number(process.env.XORR_TEST_DESK_PORT||8720),PAD_PORT=Number(process.env.XORR_TEST_PAD_PORT||8721);
+const base=`http://127.0.0.1:${DESK_PORT}`;
 
 export async function lab(fn,{serial=false,useDeskKeys=false}={}) {
  const dir=await mkdtemp(path.join(tmpdir(),'xorr-pad-'));process.env.XORR_USER_DATA=dir;
@@ -23,7 +25,7 @@ export async function lab(fn,{serial=false,useDeskKeys=false}={}) {
  const pad=new PadSimulator({fragmentBytes:7});
  let stream,socat;
  try {
-  await new Promise((r,j) => {server.once('error',j);server.listen(8720,'127.0.0.1',r);});
+  await new Promise((r,j) => {server.once('error',j);server.listen(DESK_PORT,'127.0.0.1',r);});
   await mem.setReference('risk/limits',{allow:['SOL'],max_trade_usd:10,max_day_usd:100});
   state.market='SOL';state.armed=true;state.sizeUsd=1;state.pending=null;
   if(serial) {
@@ -34,7 +36,7 @@ export async function lab(fn,{serial=false,useDeskKeys=false}={}) {
    const a=new SerialPort({path:first,baudRate:115200}),b=new SerialPort({path:second,baudRate:115200});
    pad.attach(a);stream=b;server.padlink.attach(b,'usb');
   } else {
-   await pad.listen(8721);stream=net.createConnection(8721,'127.0.0.1');server.padlink.attach(stream,'tcp');
+   await pad.listen(PAD_PORT);stream=net.createConnection(PAD_PORT,'127.0.0.1');server.padlink.attach(stream,'tcp');
   }
   await pad.waitFor(m => m.type==='keymap');
   await fn({dir,mem,server,pad,base});

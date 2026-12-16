@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {homedir} from 'node:os';
 import {parseEnv} from 'node:util';
-import {randomUUID} from 'node:crypto';
+import {randomUUID, randomBytes} from 'node:crypto';
 import { appDataDir } from './permissions.mjs';
 const ENV = {openai:'OPENAI_API_KEY',groq:'GROQ_API_KEY'};
 const FILE_KEYS = {anthropic:'ANTHROPIC_API_KEY',deepgram:'DEEPGRAM_API_KEY'};
@@ -58,4 +58,15 @@ export class Credentials {
     finally {encrypted.fill(0);await rm(temp,{force:true});}
   }
   async masked(name) { const key = await this.get(name); return !key ? '' : Object.hasOwn(FILE_KEYS, name) ? 'Configured' : `••••${key.slice(-4)}`; }
+}
+/** The desk's pad token: the saved one, else PAD_TOKEN, else a new random one, saved (Electron safeStorage) for the next
+ * start. The backend listens on the LAN (0.0.0.0) for the pad, so a well-known default token ("xorrpad-dev", until
+ * Dec 16) opened every authenticated route to anyone on the same network. */
+export async function padToken(credentials, env = process.env) {
+  const saved = await credentials.get('pad-token').catch(() => '');
+  if (saved) return {token: saved, source: 'saved', persisted: true};
+  if (env.PAD_TOKEN) return {token: env.PAD_TOKEN, source: 'env', persisted: false};
+  const token = randomBytes(16).toString('hex');
+  try { await credentials.set('pad-token', token); return {token, source: 'generated', persisted: true}; }
+  catch (e) { return {token, source: 'generated', persisted: false, error: e.message}; }
 }

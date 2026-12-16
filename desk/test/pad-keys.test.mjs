@@ -169,7 +169,7 @@ test("keys: the physical path: an encrypted pad's keys, hold and knob get the de
   const pad = new PadSimulatorV2({ device: "keys-pad", serial: true, stateFile: path.join(dir, "pad-public.json") });
   try {
     await new Promise((r) => server.listen(0, "127.0.0.1", r));
-    await pad.listen(8716); const peer = server.padlink.attach(net.createConnection(8716, "127.0.0.1"), "usb");
+    await pad.listen(8713); const peer = server.padlink.attach(net.createConnection(8713, "127.0.0.1"), "usb"); // 8713: the SURFACE audit port (8716 is AGENTS)
     await until(() => peer.candidate); server.padlink.pair(pad.pairing); await until(() => peer.verified && pad.verified);
     const answer = async (send) => { const after = pad.history.length, t0 = Date.now(), id = send(); const r = await pad.waitFor((m) => m.type === "result" && m.id === id, { after, timeout: 120000 }); console.log("  [keys-pad]", id, Date.now() - t0, "ms"); return r; };
 

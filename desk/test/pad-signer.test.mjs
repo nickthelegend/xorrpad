@@ -68,7 +68,8 @@ test('encrypted pad session policy and exact message signature use native firmwa
  const dir=mkdtempSync(path.join(tmpdir(),'xorr-sign-wire-')),link=new PadLink({dir});
  const pad=new SessionPadSimulator({device:'native-session-pad',sessionStateFile:path.join(dir,'accounting.json'),serial:true});
  try{
-  await pad.listen(8725);const peer=link.attach(net.createConnection(8725,'127.0.0.1'),'usb');
+  const PAD_PORT=Number(process.env.XORR_TEST_PAD_PORT||8725); // XORR_TEST_PAD_PORT: run beside other suites (default unchanged)
+  await pad.listen(PAD_PORT);const peer=link.attach(net.createConnection(PAD_PORT,'127.0.0.1'),'usb');
   await until(()=>peer.candidate);link.pair(pad.pairing);await until(()=>peer.verified && pad.verified);
   const initial=await link.sessionStatus(pad.device);assert.ok(initial.publicKey);assert.equal(initial.configured,false);
   const configuring=link.configureSession(pad.device,policy);await until(()=>pad.policyRequest);await pad.approvePolicy();assert.equal((await configuring).configured,true);

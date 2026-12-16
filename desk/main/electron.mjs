@@ -9,7 +9,7 @@
 import { app, BrowserWindow, shell, dialog } from "electron";
 import { networkInterfaces } from "node:os";
 
-import { Credentials } from './credentials.mjs';
+import { Credentials, padToken } from './credentials.mjs';
 // Defer keychain access and backend imports until ready, without blocking ESM startup.
 const PORT = Number(process.env.PORT || 8710);
 let TOKEN, NEEDS_SETUP;
@@ -28,7 +28,10 @@ async function boot() {
     process.env.XORR_USER_DATA = app.getPath('userData');
     process.env.PORT = String(PORT);
     const credentials = new Credentials();
-    TOKEN = await credentials.get('pad-token') || process.env.PAD_TOKEN || 'xorrpad-dev';
+    // Saved, else PAD_TOKEN, else a fresh random token (never a shared default: this backend listens on the LAN).
+    const pad = await padToken(credentials);
+    TOKEN = pad.token;
+    if (!pad.persisted && pad.source === 'generated') console.log(`  pad token generated for this run only (${pad.error}); save one in Setup to keep it`);
     process.env.PAD_TOKEN = TOKEN;
     NEEDS_SETUP = !(await credentials.get('deepgram'));
     const {start} = await import('./server.mjs');

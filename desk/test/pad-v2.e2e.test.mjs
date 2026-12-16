@@ -10,6 +10,8 @@ import { Lines } from "../main/padlink.mjs";
 import { Memory } from "../main/memory.mjs";
 import { fingerprint, sha } from "../main/pad-v2.mjs";
 import { OTA_PUBLIC_KEY } from "../main/firmware-release.mjs";
+// XORR_TEST_DESK_PORT / XORR_TEST_PAD_PORT: run beside other suites on other ports (defaults unchanged).
+const DESK_PORT = Number(process.env.XORR_TEST_DESK_PORT || 8719), PAD_PORT = Number(process.env.XORR_TEST_PAD_PORT || 8729);
 process.env.PAD_TOKEN = "xorr-v2-integration-test";
 const { createServer, state } = await import("../main/server.mjs");
 async function waitUntil(fn) {
@@ -29,7 +31,7 @@ async function lab(fn, { serial = false } = {}) {
   try {
     await new Promise((r, j) => {
       server.once("error", j);
-      server.listen(8719, "127.0.0.1", r);
+      server.listen(DESK_PORT, "127.0.0.1", r);
     });
     state.armed = true;
     state.pending = null;
@@ -45,14 +47,14 @@ async function lab(fn, { serial = false } = {}) {
       pad.on("protocol_error", (e) => {
         pad.lastError = e;
       });
-      await pad.listen(8729);
+      await pad.listen(PAD_PORT);
       // Observe actual TCP bytes without replacing either protocol endpoint.
       pad.wireFrames = { fromPad: [], fromDesk: [] };
       pad.server.on("connection", (socket) => {
         const lines = new Lines((m) => pad.wireFrames.fromDesk.push(m));
         socket.on("data", (bytes) => lines.feed(bytes));
       });
-      const stream = net.createConnection(8729, "127.0.0.1");
+      const stream = net.createConnection(PAD_PORT, "127.0.0.1");
       const lines = new Lines((m) => pad.wireFrames.fromPad.push(m));
       stream.on("data", (bytes) => lines.feed(bytes));
       server.padlink.attach(stream, serial ? "usb" : "tcp");
@@ -145,7 +147,7 @@ test("v2 encrypted serial replay is rejected by the pad without applying it twic
 test("v2 serial CRC pairing and management routes preserve authentication", async () =>
   lab(async ({ pad, server }) => {
     assert.equal(server.padlink.snapshot().devices[0].link, "usb");
-    const origin = "http://127.0.0.1:8719";
+    const origin = `http://127.0.0.1:${DESK_PORT}`;
     const headers = { authorization: "Bearer xorr-v2-integration-test", "content-type": "application/json" };
     for (const route of ["/pad/options", "/pad/pair", "/pad/rearm", "/pad/profiles", "/pad/profile", "/pad/manifest", "/pad/ota"]) {
       assert.equal((await fetch(origin + route, { method: "POST", headers: { "x-xorr-protocol": "2" }, body: "{}" })).status, 401);
@@ -384,7 +386,7 @@ test(
 
 test("v2 syncs eight three-layer profiles and receives profile and knob state over encrypted USB", async () =>
   lab(async ({ pad, server }) => {
-    const origin = "http://127.0.0.1:8719";
+    const origin = `http://127.0.0.1:${DESK_PORT}`;
     const headers = { authorization: "Bearer xorr-v2-integration-test", "content-type": "application/json" };
     const profiles = Array.from({ length: 8 }, (_, i) => ({
       name: `Profile ${i}`,

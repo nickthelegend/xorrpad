@@ -4,7 +4,8 @@
  *   GET/POST /api/actions/trade?venue=pmamm&market=<market>&side=yes&usd=2
  *   GET/POST /api/actions/trade?venue=meteora&token=Bonk&usd=2
  *   GET /actions.json */
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, VersionedTransaction } from "@solana/web3.js";
+import { assertVenuePrograms } from "./clear-sign.mjs";
 import { tokenOf } from "./spot-book.mjs";
 import * as meteora from "./chains/meteora.mjs";
 import * as pmamm from "./chains/pmamm.mjs";
@@ -17,6 +18,12 @@ export const ACTION_HEADERS = {
   "access-control-expose-headers": "X-Action-Version, X-Blockchain-Ids",
   "x-action-version": "2.4",
 };
+/** Defence in depth: a Blink hands a stranger's wallet a transaction to sign, so before it leaves the desk every
+ * instruction must belong to the venue (plus ATA/compute-budget/memo), with no token approval, transfer or assign. */
+export function checkedTransaction(built, venue) {
+  assertVenuePrograms(VersionedTransaction.deserialize(Buffer.from(built.unsignedTx, "base64")), venue);
+  return built.unsignedTx;
+}
 const CHAIN = { "mainnet-beta": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d", devnet: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG" };
 
 function intent(url) {
@@ -54,11 +61,11 @@ export async function handleAction(req, url, body, origin) {
     try { account = new PublicKey(body?.account || ""); } catch { return { status: 400, body: { message: "account must be a Solana public key" } }; }
     if (i.venue === "pmamm") {
       const built = await pmamm.buildSwap({ owner: account.toBase58(), market: i.market, side: i.side, usdc: String(i.usd) }, { request: false });
-      return { status: 200, chain: "devnet", body: { type: "transaction", transaction: built.unsignedTx, message: `Buy ${i.side.toUpperCase()} for $${i.usd} mUSDC` } };
+      return { status: 200, chain: "devnet", body: { type: "transaction", transaction: checkedTransaction(built, "pmamm"), message: `Buy ${i.side.toUpperCase()} for $${i.usd} mUSDC` } };
     }
     const q = await meteora.quote("USDC", i.mint, i.usd, { slippageBps: 100 });
     const built = await meteora.buildSwap(q, account.toBase58(), { request: false });
-    return { status: 200, chain: "mainnet-beta", body: { type: "transaction", transaction: built.unsignedTx, message: `Buy ${i.token} for $${i.usd} USDC` } };
+    return { status: 200, chain: "mainnet-beta", body: { type: "transaction", transaction: checkedTransaction(built, "meteora"), message: `Buy ${i.token} for $${i.usd} USDC` } };
   }
   return { status: 405, body: { message: "use GET or POST" } };
 }

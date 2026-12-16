@@ -16,7 +16,6 @@ import { getMarket } from "./trader.mjs";
 import { portfolioSnapshot } from "./portfolio.mjs";
 import { AgentWallet, NO_AGENT_WALLET, fundRecord } from "./agent-wallet.mjs";
 import { MARKETS, SYMBOLS, DELISTED, delistReason } from "./markets.mjs";
-import { History } from "./history.mjs";
 import { XSTOCKS } from "./xstocks.mjs";
 import { readScan } from "./pad-scan.mjs";
 import { scan } from "./scan.mjs";
@@ -79,7 +78,8 @@ async function marketInHand(symbol) {
     // (GeckoTerminal paces and rate-limits) is reported as missing, never waited out or guessed.
     let timer;
     const h = await Promise.race([
-      new History().get({ symbol, from: to - 30 * 3600, to, resolution: "60" }),
+      // Each asset's most-traded pool, as the bots and backtests read (imported at call time: backtest.mjs's graph).
+      import("./backtest.mjs").then(({ MostTradedHistory }) => new MostTradedHistory().get({ symbol, from: to - 30 * 3600, to, resolution: "60" })),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`pool history did not answer within ${HISTORY_BUDGET_MS / 1000}s`)), HISTORY_BUDGET_MS); timer.unref?.(); }),
     ]).finally(() => clearTimeout(timer));
     const c = h.candles || [], now = c.at(-1)?.close, then = c.at(-25)?.close;

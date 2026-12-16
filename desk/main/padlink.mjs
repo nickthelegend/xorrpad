@@ -413,7 +413,7 @@ export class PadLink extends EventEmitter {
   }
   // Only public display records, retained when written to the transport (not queued).
   screenSent(p, m) {
-    if (!['status','pulse','signal','signal_state','fund','portfolio','predict','outcome_positions','perps','liq_guard','flatten','ambient','scan','hardware'].includes(m.type)) return;
+    if (!['status','pulse','signal','signal_state','fund','portfolio','predict','outcome_positions','perps','liq_guard','flatten','ambient','scan','hardware','auto_trade'].includes(m.type)) return;
     p.screenRecords ||= {};
     p.screenRecords[m.type] = {...m, observedAt:new Date().toISOString(),sequence:(p.screenSequence=(p.screenSequence || 0)+1)};
     if(m.type==='signal_state' && m.signalId===p.screenRecords.signal?.signalId && m.state!=='awaiting')delete p.screenRecords.signal;
@@ -870,10 +870,10 @@ export class PadLink extends EventEmitter {
     if(candidates.length!==1)throw Error("Setup required: select one paired, online, rearmed pad");
     return candidates[0];
   }
-  waitSession(p, expected, send, timeoutMs=120000) {
+  waitSession(p, expected, send, timeoutMs=120000, timeoutMessage="pad signing timed out; debit may remain reserved") {
     if(p.sessionRequest || p.clearReview)throw Error("pad busy reviewing a transaction");
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>finish(Error("pad signing timed out; debit may remain reserved")),timeoutMs);
+      const timer=setTimeout(()=>finish(Error(timeoutMessage)),timeoutMs);
       timer.unref();
       const finish=(error,value)=>{clearTimeout(timer);if(p.sessionRequest?.finish===finish)p.sessionRequest=null;error?reject(error):resolve(value);};
       p.sessionRequest={...expected,secure:p.secure,finish,reject:error=>finish(error)};
@@ -896,7 +896,10 @@ export class PadLink extends EventEmitter {
   priceAlerts(device,alerts) {
     if(alerts!==undefined)alerts=validatePriceAlerts(alerts);
     const p=this.sessionPeer(device),requestId=randomUUID();
-    return this.waitSession(p,{type:"price_alerts_state",requestId},()=>this.send(p,{type:"price_alerts",requestId,...(alerts===undefined?{}:{alerts})}));
+    // The pad answers at once (xorrpad.ino priceAlerts.message). A pad that does not must not hold the session slot, and
+    // with it every signature, for the 120 s a signing review gets (Dec 16 sweep: GET /pad/price-alerts hung 120 s).
+    return this.waitSession(p,{type:"price_alerts_state",requestId},()=>this.send(p,{type:"price_alerts",requestId,...(alerts===undefined?{}:{alerts})}),
+      15000,"the pad did not answer the price-alerts request in 15 s");
   }
   sessionStatus(device,signalId) {
     const p=this.sessionPeer(device,signalId),requestId=randomUUID();

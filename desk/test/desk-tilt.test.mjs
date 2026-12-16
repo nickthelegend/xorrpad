@@ -98,13 +98,13 @@ test('F10 encrypted native cooldown disables the desktop click and refuses API/a
   state.armed=true;state.pending=null;
   await mem.setReference('risk/limits',{allow:[],max_trade_usd:10,max_day_usd:100});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
-  const addr=await pad.listen(8729),p=server.padlink.attach(net.createConnection(addr.port,'127.0.0.1'),'usb');
+  const addr=await pad.listen(Number(process.env.XORR_TEST_PORT||8729)),p=server.padlink.attach(net.createConnection(addr.port,'127.0.0.1'),'usb');
   await until(()=>p.candidate);server.padlink.pair(pad.pairing);await until(()=>p.verified&&pad.verified&&p.tiltGuard);await pad.tiltWork;
   clearInterval(server.padlink.heartbeat);
   const nativeNow=Math.floor(Date.now()/1000);
   await pad.tiltDriver.call({command:'settings',now:nativeNow,settings:{...DEFAULT_TILT,maxTradesHour:1}});
   await pad.tiltDriver.call({command:'accept',now:nativeNow,id:'local-native-f10-reservation'});
-  const blocked=await pad.tiltDriver.call({command:'status',now:nativeNow+11});assert.equal(blocked.blocked,true);
+  pad.tiltClock=11;const blocked=await pad.tiltDriver.call({command:'status',now:nativeNow+11});assert.equal(blocked.blocked,true);
   pad.send({...blocked,type:'tilt_state'});await until(()=>p.tiltGuard.blocked);
   const headers={authorization:'Bearer f10-public-test','content-type':'application/json'};
   const accept=async id=>(await fetch(`${base}/signals/${id}/accept`,{method:'POST',headers,body:'{}'})).json();
@@ -123,7 +123,7 @@ test('F10 encrypted native cooldown disables the desktop click and refuses API/a
   const shots=new URL('../../firmware/build/',import.meta.url);await mkdir(shots,{recursive:true});
   for(const width of [1440,375]){await page.setViewportSize({width,height:960});await page.screenshot({path:fileURLToPath(new URL(`f10-tilt-${width}.png`,shots)),fullPage:true,animations:'disabled'});}
   // Only the production C++ timer, advanced by the native test clock, releases it.
-  const ready=await pad.tiltDriver.call({command:'status',now:nativeNow+3601});assert.equal(ready.blocked,false);
+  pad.tiltClock=3601;const ready=await pad.tiltDriver.call({command:'status',now:nativeNow+3601});assert.equal(ready.blocked,false);
   pad.send({...ready,type:'tilt_state'});await until(()=>!p.tiltGuard.blocked);
   const enabled=card.getByRole('button',{name:'Accept'});await until(async()=>await enabled.count() && await enabled.isEnabled());await enabled.click();
   await until(()=>server.signals.get(ui.id).state==='refused');assert.equal(clicks.length,1);assert.equal(server.signals.get(ui.id).ruleId,'memory.allowlist');

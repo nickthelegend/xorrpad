@@ -10,7 +10,7 @@ import http from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
-import {firmwareFields} from '../app/src/three/screen.mjs';
+import {firmwareFields,autoNotice} from '../app/src/three/screen.mjs';
 import {PadLink} from '../main/padlink.mjs';
 const repo=fileURLToPath(new URL('../..',import.meta.url));
 const now=1800000000000,stamp=new Date(now).toISOString();
@@ -106,8 +106,32 @@ test('F9 ambient clock advances from record epoch and pad uptime with honest mis
 test('F9 decision uses exactly the sent trusted signal, even when pending proposal and desktop venue differ',async()=>{
  const signal=record({signalId:'local-decision',remainingMs:60000,market:'LOCAL',side:'buy',sizeUsd:5,venue:'Meteora',holdThreshold:100,fingerprint:'ABC123',why:'Local boundary vector',trusted:{side:'buy',size:'5',price:'81.44',fee:'0.01'}});
  const args=input('decision',{signal});args.status={venue:'Jupiter'};args.pending={id:'different',proposal:{signal:{symbol:'WRONG',side:'sell'},verdict:{why:['WRONG']}}};
- await parity(args,{pending:1,market:'LOCAL',venue:'Meteora',signalId:'local-decision',signalDeadline:61000,signalSide:'buy',signalSize:'5',signalPrice:'81.44',signalFee:'0.01',fingerprint:'ABC123',verdict:'buy $5.00 Local boundary vector'});
+ await parity(args,{pending:1,market:'LOCAL',venue:'Meteora',signalId:'local-decision',signalDeadline:61000,signalSide:'buy',signalSize:'5',signalPrice:'81.44',signalFee:'0.01',fingerprint:'ABC123',verdict:'buy $5.00 Local boundary vector',
+  // f7126c5: the mirror passes the Why row (reason, else the gate's why) and the countdown window, as the pad does.
+  signalReason:'Local boundary vector',signalMs:60000});
  delete args.device.screenRecords.signal;await parity(args,{venue:'Jupiter'});
+});
+test('Autopilot notice text matches the firmware (firmware/test/desk-answer.cpp vectors)',()=>{
+ assert.deepEqual(autoNotice({signalId:'sig-1',state:'executed',side:'BUY',symbol:'SOL',sizeUsd:'25',venue:'Jupiter'}),{title:'Bought SOL \u00b7 $25',detail:'Jupiter',up:true,failed:false});
+ assert.deepEqual(autoNotice({signalId:'sig-2',state:'executed',side:'sell',symbol:'NVDAx',source:'Momentum'}),{title:'Sold NVDAx',detail:'Momentum',up:false,failed:false});
+ assert.deepEqual(autoNotice({signalId:'sig-3',state:'failed',side:'buy',symbol:'SOL',sizeUsd:'5',venue:'Jupiter',reason:'slippage above limit'}),{title:'Not sent: Buy SOL \u00b7 $5',detail:'slippage above limit',up:true,failed:true});
+ assert.equal(autoNotice({signalId:'sig-5',state:'executed',side:'buy',symbol:'SOL',sizeUsd:'5',venue:'Jupiter',source:'Momentum'}).detail,'Momentum \u00b7 Jupiter');
+ // A number is printed as the pad prints a JSON number (String(x, 2)).
+ assert.equal(autoNotice({signalId:'n',state:'executed',side:'BUY',symbol:'SOL',sizeUsd:5}).title,'Bought SOL \u00b7 $5.00');
+ for(const bad of [{state:'executed',side:'buy',symbol:'SOL'},{signalId:'x',state:'executed',symbol:'SOL'},{signalId:'x',state:'executed',side:'buy'},
+  {signalId:'x',state:'awaiting',side:'buy',symbol:'SOL'},{signalId:'x',state:'proposed',side:'buy',symbol:'SOL'},{signalId:'x',state:'auto_accepted',side:'buy',symbol:'SOL'}])
+  assert.equal(autoNotice(bad),null,JSON.stringify(bad));
+});
+test('Autopilot notice renders from the sent auto_trade record with the firmware pixels, and expires after 6 s',async()=>{
+ const filled=record({type:'auto_trade',signalId:'auto-1',state:'executed',side:'BUY',symbol:'SOL',sizeUsd:5,venue:'meteora',source:'Autopilot',reason:'momentum up'});
+ await parity(input('home',{auto_trade:filled}),{noticeTitle:'Bought SOL \u00b7 $5.00',noticeDetail:'Autopilot \u00b7 meteora',noticeUp:1,noticeFailed:0,noticeUntil:7000});
+ const failed=record({type:'auto_trade',signalId:'auto-2',state:'failed',side:'SELL',symbol:'Bonk',sizeUsd:2,venue:'meteora',source:'Autopilot',reason:'slippage above limit'});
+ await parity(input('home',{auto_trade:failed}),{noticeTitle:'Not sent: Sell Bonk \u00b7 $2.00',noticeDetail:'Autopilot \u00b7 slippage above limit',noticeUp:0,noticeFailed:1,noticeUntil:7000});
+ // Never over a decision (the pad's noticeVisible), and gone 6 s after it was sent.
+ const signal=record({signalId:'d',remainingMs:60000,market:'SOL',side:'buy',sizeUsd:5,venue:'Meteora',holdThreshold:100,fingerprint:'ABC123',why:'w',trusted:{side:'buy',size:'5',price:'81.44',fee:'0.01'}});
+ const over=firmwareFields(input('decision',{auto_trade:filled,signal}));assert.equal(over.pending,true);assert.equal(over.noticeTitle,'Bought SOL \u00b7 $5.00');
+ const old={...filled,observedAt:new Date(now-7000).toISOString()};
+ const late=firmwareFields(input('home',{auto_trade:old}));assert.ok(((late.noticeUntil-late.frameMillis)|0)<=0,'expired notice is not drawn (ui.h noticeVisible)');
 });
 test('F9 outbound screen records are captured after actual writes, views validate and publish promptly',async()=>{
  const stateDir=path.join(dir,'link'),events=[],writes=[];

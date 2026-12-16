@@ -89,7 +89,25 @@ export function firmwareFields({device, status = {}, now = Date.now()} = {}) {
     Object.assign(fields,{outcomeVisible:true,outcomeMessage:outcomes.message || ''});
     outcomes.positions?.forEach((p,i)=>Object.assign(fields,{[`outcomeRow${i}Question`]:p.name,[`outcomeRow${i}Yes`]:p.yes,[`outcomeRow${i}No`]:p.no}));
   }
+  // The Autopilot notice: only from the auto_trade record written to this pad, shown 6 s from when it was sent (as the pad does).
+  const notice=records.auto_trade && autoNotice(records.auto_trade);
+  if(notice)Object.assign(fields,{noticeTitle:notice.title,noticeDetail:notice.detail,noticeUp:notice.up,noticeFailed:notice.failed,
+    noticeUntil:(at(records.auto_trade)+6000)>>>0});
   return fields;
+}
+// The firmware's notice text (firmware/xorrpad/logic/desk-answer.h autoNotice, and xorrpad.ino's auto_trade case), from the
+// desk's auto_trade record. null when there is nothing true to show, or the trade has not ended (the pad waits for that too).
+export function autoNotice({signalId,state='',side='',symbol,market,sizeUsd,venue='',source='',reason=''}={}) {
+  const id=String(signalId ?? ''),what=String(typeof symbol==='string' ? symbol : market ?? ''),s=String(side).toLowerCase();
+  if(!id || !what || !s)return null;
+  const done=state==='executed' || state==='filled',failed=['failed','refused','expired','blocked'].includes(state);
+  if(!done && !failed)return null;
+  const word=done=>s==='buy' || s==='long' ? (done ? 'Bought' : 'Buy') : s==='sell' || s==='short' ? (done ? 'Sold' : 'Sell') : s;
+  const usd=typeof sizeUsd==='number' ? sizeUsd.toFixed(2) : String(sizeUsd ?? '');
+  const title=(failed ? 'Not sent: '+word(false) : word(done))+' '+what+(usd ? ' \u00b7 $'+usd : '');
+  const tail=String(failed && reason ? reason : venue);
+  const bytes=new TextEncoder().encode(String(source)+(tail ? (source ? ' \u00b7 ' : '')+tail : '')); // the pad cuts at 96 bytes
+  return {title,detail:new TextDecoder().decode(bytes.subarray(0,96)),up:s!=='sell' && s!=='short',failed};
 }
 export async function drawFirmware(canvas, input = {}) {
   const m=await firmwareModule(), fields=firmwareFields(input);

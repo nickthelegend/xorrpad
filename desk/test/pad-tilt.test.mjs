@@ -48,7 +48,7 @@ test('verified native padsim reports actual tilt settings to Agent and Device wi
  const pad=new TiltPadSimulator({device:'f3-tilt-pad',serial:true,fragmentBytes:19,sessionStateFile:path.join(dir,'public-accounting.json')});let browser;
  try {
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
-  await pad.listen(8725);const peer=server.padlink.attach(net.createConnection(8725,'127.0.0.1'),'usb');
+  await pad.listen(Number(process.env.XORR_TEST_PORT||8725));const peer=server.padlink.attach(net.createConnection(Number(process.env.XORR_TEST_PORT||8725),'127.0.0.1'),'usb');
   await until(()=>peer.candidate);server.padlink.pair(pad.pairing);await until(()=>peer.verified&&pad.verified&&peer.tiltGuard);
   const headers={authorization:'Bearer f3-public-test','content-type':'application/json'};
   const set=tiltGuard=>fetch(base+'/pad/options',{method:'POST',headers,body:JSON.stringify({tiltGuard})});
