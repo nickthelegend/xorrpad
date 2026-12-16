@@ -1670,10 +1670,11 @@ async function heldQty(executor, symbol) {
   try {
     const identity = process.env.SOLANA_ADDRESS && executor.mode() === "phone"
       ? { address: process.env.SOLANA_ADDRESS, source: "phone" } : await executor.agentWalletIdentity();
+    // USDC is the quote/collateral coin, not a market: the wallet reads it under its own key (devnet or mainnet mint).
     const mint = MARKETS[symbol]?.mint;
-    if (!mint) return null;
+    if (!mint && symbol !== "USDC") return null;
     const wallet = await new AgentWallet(executor).read(identity);
-    const row = Object.values(wallet.balances).find((r) => r.mint === mint);
+    const row = symbol === "USDC" ? wallet.balances.USDC : Object.values(wallet.balances).find((r) => r.mint === mint);
     if (!row) return 0;
     // Native SOL is read as lamports (no token account, so no rawAmount); keep 0.01 SOL for fees and rent.
     if (row.rawAmount == null) return row.symbol === "SOL" ? Math.max(0, Math.floor((Number(row.amount) - 0.01) * 1e9) / 1e9) : Number(row.amount ?? 0);

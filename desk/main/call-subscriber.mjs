@@ -260,6 +260,16 @@ export class CallDesk {
       let held = null; try { held = await this.holds(c.asset); } catch (e) { this.log(`holdings of ${c.asset}: ${e.message}`); }
       if (held === 0) { this.record("skipped", c, { why: `nothing to sell: the wallet holds no ${c.asset}` }); this.log(`skipped ${c.asset} down: the wallet holds no ${c.asset}`); return null; }
     }
+    // A perp call needs its preset collateral in USDC (Jupiter Perps: $10 minimum): when the wallet can't fund it,
+    // BUY or SELL could only end in "Not sent", so the call is skipped and logged. Unknown balance still shows it.
+    if (c.kind === "perp" && this.holds) {
+      let usdc = null; try { usdc = await this.holds("USDC"); } catch (e) { this.log(`USDC balance: ${e.message}`); }
+      const need = Number(this.preset()?.usd) || 10;
+      if (usdc !== null && usdc < need) {
+        const why = `not enough USDC: the wallet has $${usdc.toFixed(2)}, a ${c.asset} call needs $${need} collateral`;
+        this.record("skipped", c, { why }); this.log(`skipped ${c.asset} ${c.direction}: ${why}`); return null;
+      }
+    }
     this.record("offered", c);
     // While the session Autopilot runs it decides instead of the pad (it trades by itself inside its limits, or passes).
     if (this.autopilot?.running?.()) {

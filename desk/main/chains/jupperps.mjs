@@ -21,7 +21,8 @@ async function api(path,body,method=body?'POST':'GET') {
   ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(20000)});
  const j=await r.json();
  if(!r.ok){
-  if(j.code==='insufficient_funds')throw new Error('Setup required: JUPPERPS_AUTHORITY (fund wallet with SOL and USDC)');
+  // The wallet can't cover the collateral (Jupiter Perps needs at least $10) plus fees: say so plainly.
+  if(j.code==='insufficient_funds')throw new Error(`Not enough USDC in the wallet for this position (Jupiter Perps: ${j.message||'insufficient funds'}). Close a position or add USDC.`);
   throw new Error(`Jupiter Perps: HTTP ${r.status} ${j.code||''}: ${j.message||'request failed'}`);
  }
  return j;

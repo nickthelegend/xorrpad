@@ -266,8 +266,18 @@ test("a spot buy call shows with nothing held, and perp calls never ask for hold
   const a = rig(); a.desk.holds = async s => { asked.push(s); return 0; };
   await a.desk.onCall(call({ asset: "JUP", direction: "up", profile: "recording" }));
   assert.match(a.sent.find(r => r.page === "call").rows[2][1], /buy spot/);
-  const b = rig(); b.desk.holds = async s => { asked.push(s); return 0; };
+  const b = rig(); b.desk.holds = async s => { asked.push(s); return s === "USDC" ? 50 : 0; };
   await b.desk.onCall(call({ asset: "BTC", direction: "down" }));
   assert.equal(b.sent.find(r => r.page === "call").side, "short");
-  assert.deepEqual(asked, []);
+  assert.deepEqual(asked, ["USDC"]); // the perp call asks only for USDC collateral, never the coin
+});
+
+test("a perp call the wallet can't fund (USDC under the preset collateral) is skipped, not shown", async () => {
+  const bal = { USDC: 5.53 };
+  const a = rig(); a.desk.holds = async s => bal[s] ?? null;
+  assert.equal(await a.desk.onCall(call({ asset: "ETH", direction: "up" })), null);
+  assert.equal(a.sent.filter(r => r.page === "call").length, 0);
+  bal.USDC = 15.53;
+  await a.desk.onCall(call({ asset: "ETH", direction: "up" }));
+  assert.equal(a.sent.find(r => r.page === "call").side, "long");
 });
