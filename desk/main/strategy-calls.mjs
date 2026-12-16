@@ -23,6 +23,14 @@
  *   s.stop();
  *
  * A call: {id, asset, direction:"up"|"down", strategy, reason, price, change, window, source:"coingecko", at, expiresAt}.
+ *
+ * Profiles (XORR_SIGNALS_PROFILE, read by call-subscriber.mjs; the default is "standard", the numbers above):
+ *   standard   BTC/ETH/SOL on CoinGecko's live prices (5-minute history), the windows above. A few calls an hour.
+ *   recording  the SAME two rules on the shortest real timeframe: 1-minute candles of each asset's deepest Solana pool from
+ *              CoinGecko's on-chain API (Analyst key), SOL/BTC/ETH/JUP, shorter windows and cooldowns. Tuned on recorded
+ *              1-minute candles (desk/test/fixtures/coingecko-minute) to raise a call every one to three minutes across the
+ *              four assets. These are short-term signals for filming the pad, labelled "recording profile" on every call
+ *              and on the pad; they are not a measured edge.
  */
 import { randomUUID } from "node:crypto";
 
@@ -38,6 +46,33 @@ export const RULES = {
   GAP_MIN: 3,               // at least this long between any two calls (one call per scan)
 };
 const MIN = 60_000;
+/** CoinGecko coin ids of every asset a profile may scan (the standard profile reads ASSETS only). */
+export const COIN_IDS = { ...ASSETS, JUP: "jupiter-exchange-solana" };
+/** The deepest Solana pool per asset, read for 1-minute candles (CoinGecko on-chain OHLCV, priced in USD for `token`). */
+export const MINUTE_POOLS = Object.freeze({
+  SOL: { pool: "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", token: "So11111111111111111111111111111111111111112", name: "SOL / USDC · Orca" },
+  BTC: { pool: "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", token: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", name: "cbBTC / USDC · Orca" },
+  ETH: { pool: "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF", token: "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs", name: "WETH / SOL · Orca" },
+  JUP: { pool: "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz", token: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", name: "JUP / SOL · Orca" },
+});
+/** The two scan profiles. `standard` is RULES unchanged; `recording` is the same rules on 1-minute candles (see the header). */
+export const PROFILES = Object.freeze({
+  standard: Object.freeze({ name: "standard", label: "standard", assets: Object.keys(ASSETS), timeframe: "5m", data: "CoinGecko live prices", ...RULES, FADE_BAR_MIN: 5, STALE_MIN: 2 }),
+  recording: Object.freeze({ name: "recording", label: "recording profile", assets: ["SOL", "BTC", "ETH", "JUP"], timeframe: "1m", data: "CoinGecko on-chain 1-minute candles",
+    MOMENTUM_PCT: 0.08, MOMENTUM_WINDOW_MIN: 3, BREAKOUT_LOOKBACK_MIN: 10, FADE_Z: 1.8, FADE_BARS: 20, FADE_BAR_MIN: 1,
+    COOLDOWN_MIN: 3, CALL_TTL_S: 60, GAP_MIN: 1, STALE_MIN: 3 }),
+});
+/** XORR_SIGNALS_PROFILE: standard (default) or recording. Anything else fails loudly. */
+export function profileOf(env = process.env) {
+  const n = String(env.XORR_SIGNALS_PROFILE || "standard").trim().toLowerCase();
+  if (!PROFILES[n]) throw new Error(`Setup required: XORR_SIGNALS_PROFILE must be standard or recording (got ${n})`);
+  return PROFILES[n];
+}
+/** Each rule's options under a profile. */
+export function rulesFor(profile = PROFILES.standard) {
+  return { Momentum: { pctMin: profile.MOMENTUM_PCT, windowMin: profile.MOMENTUM_WINDOW_MIN, lookbackMin: profile.BREAKOUT_LOOKBACK_MIN },
+    Fade: { z: profile.FADE_Z, bars: profile.FADE_BARS, barMin: profile.FADE_BAR_MIN } };
+}
 const pct = v => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 
 /** Price at or before time t (points sorted by time), or null. */
@@ -60,17 +95,18 @@ export function momentumRule(points, { pctMin = RULES.MOMENTUM_PCT, windowMin = 
   const hi = Math.max(...before), lo = Math.min(...before);
   if (change > 0 && !(p > hi)) return null;
   if (change < 0 && !(p < lo)) return null;
+  const span = lookbackMin === 60 ? "1h" : `${lookbackMin}-min`;
   return { direction: change > 0 ? "up" : "down", change: +change.toFixed(3), window: `${windowMin} min`,
-    reason: `${pct(change)} in ${windowMin} min, ${change > 0 ? "1h high" : "1h low"}` };
+    reason: `${pct(change)} in ${windowMin} min, ${span} ${change > 0 ? "high" : "low"}` };
 }
 /** Mean-revert fade at the last point, on 5-minute bars. Returns {direction, change, z, reason} or null. */
-export function fadeRule(points, { z: zMin = RULES.FADE_Z, bars = RULES.FADE_BARS } = {}) {
+export function fadeRule(points, { z: zMin = RULES.FADE_Z, bars = RULES.FADE_BARS, barMin = 5 } = {}) {
   if (points.length < 3) return null;
   const now = points.at(-1)[0];
-  // 5-minute bars ending now: bar i closes at now - i*5min (the last one is the live price).
+  // barMin-minute bars ending now (5 by default): bar i closes at now - i*barMin (the last one is the live price).
   const closes = [];
-  for (let i = bars; i >= 0; i--) { const v = priceAt(points, now - i * 5 * MIN); if (v == null) return null; closes.push(v); }
-  if (points[0][0] > now - bars * 5 * MIN) return null;
+  for (let i = bars; i >= 0; i--) { const v = priceAt(points, now - i * barMin * MIN); if (v == null) return null; closes.push(v); }
+  if (points[0][0] > now - bars * barMin * MIN) return null;
   const window = closes.slice(0, bars), mean = window.reduce((a, b) => a + b, 0) / bars;
   const sd = Math.sqrt(window.reduce((a, x) => a + (x - mean) ** 2, 0) / bars);
   if (!(sd > 0) || !(mean > 0)) return null;
@@ -80,13 +116,13 @@ export function fadeRule(points, { z: zMin = RULES.FADE_Z, bars = RULES.FADE_BAR
   if (z < 0 && z < prevZ) return null; // still falling away
   if (z > 0 && z > prevZ) return null; // still rising away
   const change = (p / mean - 1) * 100;
-  return { direction: z < 0 ? "up" : "down", change: +change.toFixed(3), z: +z.toFixed(2), window: `${bars * 5} min`,
-    reason: `${Math.abs(z).toFixed(1)} sd ${z < 0 ? "under" : "over"} ${bars * 5}-min mean` };
+  return { direction: z < 0 ? "up" : "down", change: +change.toFixed(3), z: +z.toFixed(2), window: `${bars * barMin} min`,
+    reason: `${Math.abs(z).toFixed(1)} sd ${z < 0 ? "under" : "over"} ${bars * barMin}-min mean` };
 }
 export const STRATEGIES = { Momentum: momentumRule, Fade: fadeRule };
 
 /** Every call the rules make walking a recorded series point by point (the backtest the tests and tuning use). */
-export function replay(asset, points, { cooldownMin = RULES.COOLDOWN_MIN, rules = {} } = {}) {
+export function replay(asset, points, { profile = null, cooldownMin = profile?.COOLDOWN_MIN ?? RULES.COOLDOWN_MIN, rules = profile ? rulesFor(profile) : {} } = {}) {
   const out = [], last = {};
   for (let i = 2; i < points.length; i++) {
     const upto = points.slice(0, i + 1), at = upto.at(-1)[0];
@@ -102,11 +138,11 @@ export function replay(asset, points, { cooldownMin = RULES.COOLDOWN_MIN, rules 
 
 /** Prices per asset, [ms, usd] sorted by time: filled by LivePrices, or by ticks relayed from the brain's stream. */
 export class PriceStore {
-  constructor({ onTick = () => {} } = {}) {
-    this.onTick = onTick; this.points = Object.fromEntries(Object.keys(ASSETS).map(a => [a, []])); this.ticks = 0; this.lastTickAt = null;
+  constructor({ onTick = () => {}, assets = Object.keys(ASSETS) } = {}) {
+    this.onTick = onTick; this.assets = assets; this.points = Object.fromEntries(assets.map(a => [a, []])); this.ticks = 0; this.lastTickAt = null;
   }
   add(asset, price, at = Date.now(), source = "CoinGecko WebSocket") {
-    if (!ASSETS[asset] || !(price > 0) || !Number.isFinite(at)) return;
+    if (!this.points[asset] || !(price > 0) || !Number.isFinite(at)) return;
     const pts = this.points[asset];
     if (pts.length && at <= pts.at(-1)[0]) return;
     pts.push([at, price]);
@@ -200,10 +236,55 @@ export class LivePrices extends PriceStore {
   }
 }
 
+/** 1-minute candles of each asset's deepest Solana pool (MINUTE_POOLS), from CoinGecko's on-chain OHLCV (Analyst key), polled.
+ * Points are [close time ms, close]; the newest bar is still forming, so its point is stamped at its last update (now at most). */
+export class MinuteFeed extends PriceStore {
+  constructor({ coingeckoKey, plan = process.env.COINGECKO_PLAN, assets = PROFILES.recording.assets, pollMs = 20_000, onTick = () => {}, log = () => {}, fetchImpl = fetch } = {}) {
+    if (!coingeckoKey) throw new Error("Setup required: COINGECKO_API_KEY (CoinGecko Analyst key) for 1-minute candles");
+    super({ onTick, assets });
+    const pro = /^(pro|analyst|lite|enterprise|paid)/i.test(String(plan || "pro"));
+    Object.assign(this, { key: String(coingeckoKey).trim(), pollMs, log, fetch: fetchImpl, base: pro ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3",
+      header: pro ? "x-cg-pro-api-key" : "x-cg-demo-api-key" });
+    this.timer = null; this.stopped = true; this.bars = {}; this.errors = {}; this.pulls = 0;
+  }
+  async pull(asset) {
+    const m = MINUTE_POOLS[asset];
+    if (!m) throw new Error(`no 1-minute pool for ${asset}`);
+    const url = `${this.base}/onchain/networks/solana/pools/${m.pool}/ohlcv/minute?aggregate=1&limit=180&currency=usd&token=${m.token}`;
+    const r = await this.fetch(url, { headers: { [this.header]: this.key, accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new Error(`CoinGecko on-chain OHLCV answered ${r.status} for ${m.name}`);
+    const list = (j.data?.attributes?.ohlcv_list || []).filter(x => Array.isArray(x) && x.length >= 5 && x[4] > 0).sort((a, b) => a[0] - b[0]);
+    if (list.length < 20) throw new Error(`CoinGecko sent ${list.length} 1-minute candles for ${m.name}`);
+    const now = Date.now();
+    const pts = list.map(([t, , , , c]) => [Math.min(now, (t + 60) * 1000), Number(c)]);
+    // The forming bar's point moves with each pull; earlier bars are closed.
+    this.points[asset] = pts.filter((p, i) => i === 0 || p[0] > pts[i - 1][0]);
+    this.bars[asset] = { pool: m.pool, name: m.name, bars: list.length, lastBarAt: new Date(list.at(-1)[0] * 1000).toISOString(), close: Number(list.at(-1)[4]) };
+    this.ticks++; this.lastTickAt = new Date(this.points[asset].at(-1)[0]).toISOString(); this.pulls++;
+    this.onTick({ asset, price: Number(list.at(-1)[4]), at: this.lastTickAt, source: `CoinGecko on-chain · ${m.name} · 1m` });
+    delete this.errors[asset];
+  }
+  async pullAll() {
+    for (const a of this.assets) { if (this.stopped) return; try { await this.pull(a); } catch (e) { this.errors[a] = e.message; this.log(`1-minute candles ${a}: ${e.message}`); } }
+  }
+  async start() {
+    if (!this.stopped) return;
+    this.stopped = false;
+    await this.pullAll();
+    this.timer = setInterval(() => this.pullAll(), this.pollMs); this.timer.unref?.();
+  }
+  stop() { this.stopped = true; clearInterval(this.timer); this.timer = null; }
+  status() {
+    return { source: "CoinGecko on-chain 1-minute candles", pollMs: this.pollMs, pulls: this.pulls, lastTickAt: this.lastTickAt, pools: this.bars, errors: this.errors,
+      points: Object.fromEntries(Object.entries(this.points).map(([a, p]) => [a, p.length])) };
+  }
+}
+
 export class CallScanner {
-  constructor({ coingeckoKey = process.env.COINGECKO_API_KEY, emit = () => {}, onTick = () => {}, everyMs = 5000, rules = {}, log = () => {}, prices = null } = {}) {
-    this.emit = emit; this.everyMs = everyMs; this.rules = rules; this.log = log;
-    this.prices = prices || new LivePrices({ coingeckoKey, log, onTick });
+  constructor({ coingeckoKey = process.env.COINGECKO_API_KEY, emit = () => {}, onTick = () => {}, everyMs = 5000, rules = {}, log = () => {}, prices = null, profile = PROFILES.standard } = {}) {
+    this.emit = emit; this.everyMs = everyMs; this.rules = rules; this.log = log; this.profile = profile;
+    this.prices = prices || (profile.name === "recording" ? new MinuteFeed({ coingeckoKey, log, onTick }) : new LivePrices({ coingeckoKey, log, onTick }));
     this.calls = []; this.lastFired = {}; this.timer = null; this.scans = 0; this.lastScanAt = null; this.lastError = null;
   }
   async start() {
@@ -213,28 +294,35 @@ export class CallScanner {
     await this.prices.start();
   }
   stop() { clearInterval(this.timer); this.timer = null; this.prices.stop(); }
-  status() { return { ...this.prices.status(), scans: this.scans, lastScanAt: this.lastScanAt, lastError: this.lastError, rules: { ...RULES } }; }
+  status() {
+    const p = this.profile, rules = p.name === "standard" ? { ...RULES } : Object.fromEntries(Object.keys(RULES).map(k => [k, p[k]]));
+    return { ...this.prices.status(), scans: this.scans, lastScanAt: this.lastScanAt, lastError: this.lastError, profile: p.name, timeframe: p.timeframe, assets: p.assets, rules: { ...rules, FADE_BAR_MIN: p.FADE_BAR_MIN } };
+  }
   latest() { const now = Date.now(); return this.calls.filter(c => Date.parse(c.expiresAt) > now); }
   recent(n = 20) { return this.calls.slice(0, n); }
   /** Evaluate every asset and strategy now; the first rule that holds becomes the call (null when none does). */
-  async scanNow() {
-    this.scans++; this.lastScanAt = new Date().toISOString();
-    const now = Date.now();
+  async scanNow(now = Date.now()) { // `now` is only moved by replays of a recorded tape (tests)
+    this.scans++; this.lastScanAt = new Date(now).toISOString();
     let fired = null;
-    if (this.lastCallAt && now - this.lastCallAt < RULES.GAP_MIN * MIN) return null;
-    for (const asset of Object.keys(ASSETS)) {
+    const P = this.profile, std = P.name === "standard", base = std ? {} : rulesFor(P);
+    if (this.lastCallAt && now - this.lastCallAt < P.GAP_MIN * MIN) return null;
+    // Assets in turn, starting after the one that called last, so one busy chart cannot take every slot.
+    const order = P.assets.slice(), k = order.indexOf(this.lastAsset);
+    if (k >= 0) order.push(...order.splice(0, k + 1));
+    for (const asset of order) {
       const pts = this.prices.points[asset];
       if (!pts?.length) continue;
-      // Never call on a stale price: the last tick must be under two minutes old.
-      if (now - pts.at(-1)[0] > 2 * MIN) continue;
+      // Never call on a stale price: the last tick must be fresh (two minutes; three for 1-minute candles).
+      if (now - pts.at(-1)[0] > P.STALE_MIN * MIN) continue;
       for (const [name, rule] of Object.entries(STRATEGIES)) {
         const key = `${asset}:${name}`;
-        if (this.lastFired[key] && now - this.lastFired[key] < RULES.COOLDOWN_MIN * MIN) continue;
-        const r = rule(pts, this.rules[name] || {});
+        if (this.lastFired[key] && now - this.lastFired[key] < P.COOLDOWN_MIN * MIN) continue;
+        const r = rule(pts, { ...base[name], ...(this.rules[name] || {}) });
         if (!r) continue;
-        this.lastFired[key] = now;
+        this.lastFired[key] = now; this.lastAsset = asset;
         const call = { id: randomUUID(), asset, direction: r.direction, strategy: name, reason: r.reason, price: +pts.at(-1)[1].toPrecision(8), change: r.change,
-          window: r.window, ...(r.z != null ? { z: r.z } : {}), source: "coingecko", at: new Date(now).toISOString(), expiresAt: new Date(now + RULES.CALL_TTL_S * 1000).toISOString() };
+          window: r.window, ...(r.z != null ? { z: r.z } : {}), source: "coingecko", at: new Date(now).toISOString(), expiresAt: new Date(now + P.CALL_TTL_S * 1000).toISOString(),
+          ...(std ? {} : { profile: P.name, timeframe: P.timeframe, data: `${P.data} · ${MINUTE_POOLS[asset]?.name || asset}` }) };
         this.calls.unshift(call); this.calls.length = Math.min(this.calls.length, 50);
         this.log(`call ${asset} ${r.direction} · ${name} · ${r.reason}`);
         try { this.emit(call); } catch (e) { this.lastError = `emit: ${e.message}`; }

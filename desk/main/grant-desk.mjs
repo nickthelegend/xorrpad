@@ -247,6 +247,12 @@ export class GrantDesk {
     await appendFile(this.log, JSON.stringify(receipt) + "\n").catch(() => {});
     this.publish({ type: "grant_trade", receipt });
     this.#pad(receipt.ok ? `AUTOPILOT ${receipt.label} · ${short(receipt.signature)}` : `REFUSED ON CHAIN · ${(receipt.refused || receipt.error || "").split(":")[0]}`);
+    // The firmware's automatic-trade notice ("Autopilot bought $5 SOL"), through padlink's autoTrade() (PADFLOWS) where the
+    // desk has it. Buys carry their dollars; a sale's size is in tokens, so it keeps only the reply above.
+    const usd = Number(receipt.usd), side = receipt.venue === "pmamm" ? (/^close/.test(receipt.label) ? "SELL" : "BUY") : String(receipt.side || "").toUpperCase();
+    if (receipt.ok && Number.isFinite(usd) && typeof this.padlink?.autoTrade === "function")
+      try { this.padlink.autoTrade({ signalId: receipt.signature, state: "executed", side, symbol: receipt.token || receipt.name || "Outcome", sizeUsd: usd,
+        venue: receipt.venue, source: "autopilot", agent: "autopilot", reason: receipt.reason || receipt.label }); } catch {}
   }
   #pad(text) {
     for (const p of this.padlink.peers) if (p.device && p.secure && p.verified) this.padlink.send(p, { type: "reply", text: text.slice(0, 200) });

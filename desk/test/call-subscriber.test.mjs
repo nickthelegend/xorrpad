@@ -118,3 +118,113 @@ test("live chart scrolls: one bucket closing sends roll, a gap re-sends the whol
   assert.equal(t[2].roll, undefined); assert.equal(t[2].closes, undefined); assert.ok(t[2].price > t[1].price);
   assert.equal(t[3].roll, undefined); assert.equal(t[3].closes.length, 120); assert.equal(t[3].closes.at(-1), t[3].price);
 });
+
+// ── Every source on the CALL page: spot calls (JUP, bots, rules) go through the keys' propose() path; passes are logged ──
+import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+function spotRig({ verdict = { action: "EXECUTE", sizeUsd: 7, why: ["ok"] }, autopilot = null } = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "xorr-calls-")), signals = new EventEmitter(), raised = [];
+  const r = rig();
+  const desk = new CallDesk({ link: { peers: new Set([r.peer]), send: (p, x) => r.sent.push(x), getStatus: () => ({ market: "SOL" }) }, env: { XORR_CALLS: "off" }, dir, signals,
+    settings: { read: () => ({ callPreset: { usd: 10, leverage: 5 } }) }, notify: (...a) => r.notes.push(a), journal: async e => r.journal.push(e), brief: async () => LIMITS, size: () => 7,
+    raise: async a => { raised.push(a); return { proposal: { signal: { venue: "jupiter", kind: "spot" }, verdict }, entry: { id: "sig-" + raised.length, state: verdict.action === "EXECUTE" ? "awaiting" : "refused" } }; },
+    pushTicket: async () => { throw Error("a spot call never opens a perp ticket"); }, log: () => {} });
+  if (autopilot) desk.autopilot = autopilot;
+  const lines = () => { try { return readFileSync(path.join(dir, "signal-log.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
+  return { ...r, desk, signals, raised, lines, done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test("a recording-profile JUP call is a spot call: CALL page with size, source and expiry; YES raises the keys' decision; the fill is logged", async () => {
+  const r = spotRig();
+  try {
+    const c = call({ asset: "JUP", reason: "+0.11% in 3 min, 10-min high", window: "3 min", profile: "recording", timeframe: "1m", data: "CoinGecko on-chain 1-minute candles · JUP / SOL · Orca",
+      expiresAt: new Date(Date.now() + 60000).toISOString() });
+    await r.desk.onCall(c);
+    const page = r.sent.find(x => x.page === "call");
+    assert.equal(page.symbol, "JUP"); assert.equal(page.headline, "JUP moving up"); assert.equal(page.network, "CoinGecko 1m · recording");
+    assert.deepEqual(page.rows, [["Strategy", "Momentum · 1m"], ["Why", "+0.11% in 3 min, 10-min high"], ["Size", "$7 · buy spot"]]);
+    assert.ok(page.ttl > 50 && page.ttl <= 60); assert.match(page.detail, /Recording profile: 1-minute timeframe/);
+    const back = await r.desk.action(r.peer, { action: "desk:call_agree", ticket: c.id });
+    assert.deepEqual(back, { type: "hardware", page: "" }, "the decision page replaces the CALL page");
+    assert.deepEqual(r.raised[0], { asset: "JUP", side: "buy", usd: 7, reason: "Took the Momentum call (CoinGecko): +0.11% in 3 min, 10-min high", source: "coingecko", strategy: "Momentum", agent: "calls", callId: c.id });
+    assert.equal(r.desk.calls.get(c.id).state, "decision"); assert.equal(r.journal.at(-1).acted.action, "CALL_AGREED");
+    r.signals.emit("event", { type: "signal", signal: { id: "sig-1", state: "executed", receipt: { signature: "5abc", cluster: "localfork", venue: "meteora", usd: 7 } } });
+    assert.equal(r.desk.calls.get(c.id).state, "filled"); assert.equal(r.desk.calls.get(c.id).signature, "5abc");
+    assert.deepEqual(r.lines().map(l => l.event), ["offered", "shown", "decision", "filled"]);
+    assert.equal(r.lines().at(-1).signature, "5abc"); assert.equal(r.lines()[0].call.profile, "recording");
+  } finally { r.done(); }
+});
+
+test("a bot's signal (offer) is a CALL; SELL takes the other side; NO on the decision and a skipped call are passes in the log", async () => {
+  const r = spotRig();
+  try {
+    await r.desk.offer({ asset: "SOL", side: "buy", strategy: "Bot dipper · level:below:60", reason: "SOL at $55.80 is under $60.00", source: "bot", ttlSec: 90 });
+    const page = r.sent.find(x => x.page === "call");
+    assert.equal(page.headline, "Buy SOL?"); assert.equal(page.network, "Bot signal");
+    assert.deepEqual(page.rows, [["Strategy", "Bot dipper · level:below:60"], ["Why", "SOL at $55.80 is under $60.00"], ["Size", "$7 · buy spot"]]);
+    await r.desk.action(r.peer, { action: "desk:call_fade", ticket: page.id });
+    assert.equal(r.raised[0].side, "sell", "SELL on a buy signal takes the opposite side"); assert.equal(r.raised[0].source, "bot");
+    r.signals.emit("event", { type: "signal", signal: { id: "sig-1", state: "refused", ruleId: "signals.operator_refused" } });
+    assert.equal(r.desk.calls.get(page.id).state, "passed");
+    r.desk.calls.get(page.id).expiresAt = new Date(0).toISOString();
+    await r.desk.offer({ asset: "JUP", side: "sell", strategy: "Rule r3 · sell the high", reason: "JUP rose 4% from its low", source: "rule" });
+    const second = r.sent.filter(x => x.page === "call").at(-1);
+    assert.equal(second.headline, "Sell JUP?");
+    await r.desk.action(r.peer, { action: "desk:call_skip", ticket: second.id });
+    const ev = r.lines().map(l => l.event);
+    assert.deepEqual(ev, ["offered", "shown", "decision", "passed", "offered", "shown", "skipped"]);
+    assert.match(r.lines().at(-1).why, /NO on the pad/);
+    assert.equal(r.raised.length, 1, "a skip raises nothing");
+    assert.equal(await r.desk.offer({ asset: "SOL", side: "hold", reason: "x", source: "bot" }), null, "only buy or sell");
+    await r.desk.onCall({ ...call(), source: "rumour" }); assert.equal(r.sent.filter(x => x.page === "call").length, 2, "unknown sources are dropped");
+  } finally { r.done(); }
+});
+
+test("a refused spot decision says why; while the session Autopilot runs, calls go to it instead of the pad", async () => {
+  const r = spotRig({ verdict: { action: "REJECT", sizeUsd: 0, why: ["SOL is not in the allowlist"] } });
+  try {
+    await r.desk.offer({ asset: "SOL", side: "buy", strategy: "Bot b", reason: "r", source: "bot" });
+    const id = r.sent.find(x => x.page === "call").id;
+    await assert.rejects(r.desk.action(r.peer, { action: "desk:call_agree", ticket: id }), /Desk refused: SOL is not in the allowlist/);
+    assert.equal(r.lines().at(-1).event, "refused");
+  } finally { r.done(); }
+  const seen = [], pilot = { running: () => true, consider: c => seen.push(c) };
+  const a = spotRig({ autopilot: pilot });
+  try {
+    const c = call({ asset: "SOL" }); await a.desk.onCall(c);
+    assert.equal(a.sent.filter(x => x.page === "call").length, 0, "nothing asks the pad");
+    assert.equal(seen[0].id, c.id); assert.equal(seen[0].state, "autopilot"); assert.equal(seen[0].kind, "perp");
+    assert.deepEqual(a.lines().map(l => l.event), ["offered", "autopilot"]);
+  } finally { a.done(); }
+});
+
+test("XORR_SIGNALS_PROFILE=recording runs a local scanner on 1-minute candles, labelled; spot kind by env", () => {
+  const d = new CallDesk({ env: { XORR_SIGNALS_PROFILE: "recording" } });
+  assert.equal(d.source().mode, "local"); assert.match(d.source().why, /1-minute CoinGecko on-chain candles \(SOL, BTC, ETH, JUP\); labelled recording profile/);
+  assert.equal(new CallDesk({ env: { XORR_SIGNALS_PROFILE: "recording", XORR_CALLS: "off" } }).source().mode, "off", "XORR_CALLS=off still wins");
+  assert.equal(d.kindOf({ asset: "SOL", source: "coingecko" }), "perp"); assert.equal(d.kindOf({ asset: "JUP", source: "coingecko" }), "spot");
+  assert.equal(new CallDesk({ env: { XORR_CALL_KIND: "spot" } }).kindOf({ asset: "SOL", source: "coingecko" }), "spot");
+  assert.equal(d.kindOf({ asset: "SOL", source: "bot" }), "spot");
+});
+
+// ── The pad's source badge and one-line reason on every signal this desk raises (padlink signal() / autoTrade()) ──
+import { signalLabel, spotRaiser } from "../main/call-subscriber.mjs";
+test("every spot signal carries a source badge and a one-line reason for the pad's Take this trade? screen", async () => {
+  assert.deepEqual(signalLabel({ source: "coingecko", strategy: "Momentum", reason: "Took the Momentum call (CoinGecko):\n  +0.12% in 3 min, 10-min high" }),
+    { source: "Momentum", reason: "Took the Momentum call (CoinGecko): +0.12% in 3 min, 10-min high" });
+  assert.equal(signalLabel({ source: "bot", strategy: "Bot dca-sol · dca" }).source, "Bot dca-sol");
+  assert.equal(signalLabel({ source: "rule", strategy: "Rule r3 · buy the dip" }).source, "Rule r3");
+  assert.equal(signalLabel({ source: "coingecko" }).source, "CoinGecko", "no strategy: the call source's name");
+  const long = signalLabel({ source: "session-autopilot", strategy: "ignored", reason: "why ".repeat(100) });
+  assert.equal(long.source, "Autopilot"); assert.equal(long.reason.length, 160); assert.doesNotMatch(long.reason, /\n/);
+  const seen = [];
+  const spot = spotRaiser({ state: { armed: true }, mem: { recallBrief: async () => ({}) }, signals: { create: async p => ({ id: "s1", state: "awaiting", ...p }) },
+    propose: async sig => { seen.push(sig); return { signal: sig, verdict: { action: "EXECUTE", sizeUsd: sig.sizeUsd } }; },
+    getMarket: async () => ({ prices: {} }), heldQty: async () => null, pendingSignal: () => ({}) });
+  await spot.raise({ asset: "SOL", side: "buy", usd: 2, reason: "Took the Fade call (CoinGecko): 1.8 sd under 20-min mean", source: "coingecko", strategy: "Fade", agent: "calls" });
+  assert.equal(seen[0].source, "Fade"); assert.equal(seen[0].reason, "Took the Fade call (CoinGecko): 1.8 sd under 20-min mean"); assert.equal(seen[0].manualConfirmation, true);
+  await spot.quote({ asset: "BTC", side: "buy", usd: 2, reason: "Autopilot (Momentum): up", source: "session-autopilot", agent: "autopilot", manual: false });
+  assert.equal(seen[1].source, "Autopilot"); assert.equal(seen[1].symbol, "cbBTC"); assert.equal(seen[1].agent, "autopilot"); assert.equal(seen[1].manualConfirmation, undefined);
+});

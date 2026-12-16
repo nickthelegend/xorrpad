@@ -135,8 +135,10 @@ export class LongTail {
   }
 
   async #raise(c, d, reason, origin) {
-    const sig = { kind: "spot", side: "BUY", symbol: c.ticker, sizeUsd: this.usd, manualConfirmation: true, source: "longtail", agent: "longtail",
-      reason: `CoinGecko long tail (${origin === "owner" ? "you took it" : "XOR's call"}): ${reason}`, slippageBps: this.slippageBps,
+    const sig = { kind: "spot", side: "BUY", symbol: c.ticker, sizeUsd: this.usd, manualConfirmation: true, agent: "longtail",
+      // The pad's source badge and one-line reason (padlink signal()).
+      source: { owner: "Long tail", agent: "Long tail scout", "xor-live": "XOR Live" }[origin] || "Long tail",
+      reason: `CoinGecko long tail (${origin === "owner" ? "you took it" : "XOR's call"}): ${reason}`.replace(/\s+/g, " ").trim().slice(0, 160), slippageBps: this.slippageBps,
       longtail: { pool: c.pool, cgPool: d.pool.address, mint: d.token.mint, quoteMint: d.token.quoteMint, dex: d.pool.dex, decimals: d.mint?.decimals, name: d.pool.name, page: d.pool.page } };
     if (!Number.isInteger(sig.longtail.decimals)) return { ok: false, error: "Setup required: the token's decimals (Solana mint read failed)", scan: this.last };
     const proposal = await this.propose(sig, await this.mem.recallBrief());

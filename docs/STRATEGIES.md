@@ -5,8 +5,9 @@ Every strategy below is a `xorrpad.strategy/v1` file in [`strategies/`](../strat
 - its source and attribution;
 - its measured numbers. Out-of-sample is labelled as such, and a `null` stays `null`.
 
-The desk seeds its Strategy library (Autopilot tab) from these files on start. Runnable files raise one gated decision
-per run, which waits for ✓ on the pad.
+The desk seeds its Strategy library (Autopilot tab) from these files on start. `POST /strategies/run` on a runnable file
+looks once at the latest closed hourly bar and, if the rule fires, raises one gated decision that waits for ✓ on the pad.
+To run a strategy continuously, attach it to a bot (below). How each one is run and proven: [hardware-dec16/SIGNALS.md](hardware-dec16/SIGNALS.md).
 
 **These are backtests, not a track record.** The first XORR traded on paper only.
 
@@ -45,8 +46,13 @@ read double-cost *expectancy* together with the other tests. The files keep both
 **Not run on this desk:** these ten are `kind: "reference"`. Their logic lives in the first XORR's Python engine
 (`backend/strategies/breadth100.py`, `breadth100b.py`, `liq_perf_v2.py`). Porting them to the desk is follow-up work.
 
-**Agent roster:** the first XORR's six agent kinds (dca, grid, momentum, rebalance, yield, risk) are `bot:<kind>` files,
-and the desk runs them.
+**Agent roster:** the first XORR's six agent kinds (dca, grid, momentum, rebalance, yield, risk) are `bot:<kind>` files.
+The desk runs them as bots (`attach_strategy`, then `start_bot`), checked on every scheduler pass. With a grant open, a bot
+trades inside the grant. With no grant (none is deployed on mainnet), a spot bot runs in **signal mode**: each fire is a
+CALL on the pad (YES takes it through the same gate and router as the BUY/SELL keys, NO passes), or the session Autopilot
+trades it inside its own limits. These six are simple rules (a recurring buy, a ladder around the remembered entry, a ±2%
+24 h move, a drift back to target weights, idle USDC above a buffer deployed, a stop below the remembered entry); they
+carry no backtest of their own.
 
 ## 2. Trained by XORR, Dec 2026
 
@@ -114,7 +120,9 @@ mean reversion.
 | | | BTC | −19.7% |
 
 **On the desk:** it ships as three runnable files (SOL, BTC, ETH, the assets whose hourly candles the desk reads). The
-per-asset numbers above are in each file. The full report is in
+per-asset numbers above are in each file. It is an hourly rule, so a bot on it acts at most once per closed hour. The
+portfolio result above comes mostly from the long-tail assets: of the three assets the desk runs it on, only SOL was
+positive out of sample (+2.5%); BTC (−19.7%) and ETH (−6.0%) were not. The full report is in
 [`strategies/trained/report-portfolio.json`](../strategies/trained/report-portfolio.json).
 
 ### Reproduce
@@ -126,7 +134,22 @@ node tools/train/train-portfolio.mjs /tmp/xorr-train/cache /tmp/xorr-train/out 7
 
 Fresh candles move the window, so expect a re-run on a later day to differ.
 
-## 3. Pine Script
+## 3. Short-term calls, and the recording profile
+
+The CALL page's live calls come from two simple rules in [`desk/main/strategy-calls.mjs`](../desk/main/strategy-calls.mjs),
+on CoinGecko's live prices: **Momentum** (a move of 0.25% in 5 min that breaks the prior hour's range) and **Fade** (2.2
+standard deviations from the 20-bar mean of 5-minute bars, no longer extending), for SOL, BTC and ETH. Replayed on
+CoinGecko's 24 hours to Dec 15, 2026 21:00 UTC they fired 62 times (SOL 23, BTC 22, ETH 17), about 2.6 an hour. They are market-state signals,
+not backtested strategies, and the pad says so by naming the rule and its numbers.
+
+`XORR_SIGNALS_PROFILE=recording` runs the same two rules on the shortest real timeframe: 1-minute candles of each asset's
+deepest Solana pool (CoinGecko on-chain OHLCV), for SOL, BTC, ETH and JUP, with a 0.08% move over 3 min past the prior
+10 minutes' range, z ≥ 1.8 over 20 one-minute bars, a 3-minute cooldown per asset and rule, and a 60 s call. It exists
+so a film shows a real call every one to three minutes. The thresholds were tuned for that cadence on recorded candles
+(`desk/test/fixtures/coingecko-minute`), not for profit: **it has no measured edge**, and every call it makes is
+labelled "recording profile" on the pad.
+
+## 4. Pine Script
 
 The first XORR's `lab/pine/` holds 148 Pine scripts that its research loop *wrote*, one per lab idea, for TradingView.
 It exports Python to Pine; it does not run Pine. It therefore cannot run trader.dev's Pine strategies on this desk.

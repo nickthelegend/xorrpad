@@ -52,7 +52,9 @@ export function strategyDesk({ dir, mem, signals, state, note = () => {} }) {
       const look = await evaluateOnce(file, { candles: h.candles, price });
       note(`strategy file ${b.title}: ${look.fired ? `${look.side} (${look.reason})` : look.why}`);
       if (!look.fired) return send(200, { ...look, candles: { source: h.source || h.provider || null, bars: h.candles.length, price } }), true;
-      const sig = { kind: "spot", side: look.side === "sell" ? "SELL" : "BUY", symbol: b.asset, sizeUsd: b.usdPerTrade, manualConfirmation: true, source: "strategy-file", agent: "strategy", reason: `${b.title}: ${look.reason}` };
+      const sig = { kind: "spot", side: look.side === "sell" ? "SELL" : "BUY", symbol: b.asset, sizeUsd: b.usdPerTrade, manualConfirmation: true, agent: "strategy",
+        // The pad's source badge and one-line reason (padlink signal()): the strategy file's title.
+        source: String(b.title || "Strategy file").replace(/\s+/g, " ").trim().slice(0, 24), reason: `${b.title}: ${look.reason}`.replace(/\s+/g, " ").trim().slice(0, 160) };
       const proposal = await propose(sig, await mem.recallBrief(), { price });
       const queued = await signals.create(proposal);
       if (signals.get(queued.id)?.state === "awaiting") state.pending = { id: queued.id, sig: proposal.signal, verdict: proposal.verdict, routing: proposal.routing };

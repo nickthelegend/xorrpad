@@ -35,12 +35,12 @@ export const TOOLS = [
     parameters: obj({ kind: { enum: ["price", "time"] }, asset: str, direction: { enum: ["above", "below"] }, level: pos, at: str, note: str }, ["kind", "asset"]) },
   { name: "list_alerts", description: "Every alert, active and fired.", parameters: obj() },
   { name: "cancel_alert", description: "Cancel an alert by id.", parameters: idArg },
-  { name: "add_rule", description: "A standing trade rule, checked on every scheduler pass. mode dip = buy the dip: when the market falls pct% from its recent high, or to/below level, buy usd. mode high = sell the high: when it rises pct% from its recent low, or to/above level, sell fraction (0-1, default all) of the vault's holding. venue meteora (market = token symbol in the grant) or pmamm (market = address; side yes|no). Give exactly one of pct or level. cooldownMin (default 60) and maxFires (default 1) bound it. Trades execute inside the grant; the chain accepts or refuses.",
+  { name: "add_rule", description: "A standing trade rule, checked on every scheduler pass. mode dip = buy the dip: when the market falls pct% from its recent high, or to/below level, buy usd. mode high = sell the high: when it rises pct% from its recent low, or to/above level, sell fraction (0-1, default all) of the vault's holding. venue meteora (market = token symbol in the grant) or pmamm (market = address; side yes|no). Give exactly one of pct or level. cooldownMin (default 60) and maxFires (default 1) bound it. Trades execute inside the grant; the chain accepts or refuses. With no grant open, a meteora rule runs in signal mode (market = any token the desk trades): each fire is a call on the pad (YES/NO) or for the session Autopilot.",
     parameters: obj({ mode: { enum: ["dip", "high"] }, venue: { enum: ["meteora", "pmamm"] }, market: str, pct: pos, level: pos, usd: pos, fraction: { type: "number", exclusiveMinimum: 0, maximum: 1 },
       side: { enum: ["yes", "no"] }, cooldownMin: { type: "number", minimum: 0 }, maxFires: { type: "integer", minimum: 1, maximum: 100 } }, ["mode", "venue", "market"]) },
   { name: "list_rules", description: "Every rule with its fires (signatures).", parameters: obj() },
   { name: "cancel_rule", description: "Cancel a rule by id.", parameters: idArg },
-  { name: "attach_strategy", description: `Put a strategy on a named bot (created if new). strategy: ${strategyCatalog().join(", ")}, or hire:<hire id> to run a hired strategy (each signal it delivers is paid). venue + market are what the bot trades inside the grant (meteora token symbol, or pmamm address with side). usd is the size per buy; a sell closes the holding. signalAsset is the price the strategy reads (default the market; book strategies read SOL, BTC or ETH hourly candles). cooldownMin default 60. The bot starts stopped.`,
+  { name: "attach_strategy", description: `Put a strategy on a named bot (created if new). strategy: ${strategyCatalog().join(", ")}, or hire:<hire id> to run a hired strategy (each signal it delivers is paid). venue + market are what the bot trades inside the grant (meteora token symbol, or pmamm address with side). usd is the size per buy; a sell closes the holding. signalAsset is the price the strategy reads (default the market; book strategies read SOL, BTC or ETH hourly candles). cooldownMin default 60. The bot starts stopped. With no grant open, a meteora bot runs in signal mode (market = any token the desk trades): each fire is a call on the pad (YES/NO) or for the session Autopilot.`,
     parameters: obj({ bot: str, strategy: str, venue: { enum: ["meteora", "pmamm"] }, market: str, side: { enum: ["yes", "no"] }, usd: pos, signalAsset: str, cooldownMin: { type: "number", minimum: 0 } }, ["bot", "strategy", "venue", "market", "usd"]) },
   { name: "start_bot", description: "Start a bot: the scheduler runs its strategy and trades on its signals.", parameters: obj({ bot: str }, ["bot"]) },
   { name: "stop_bot", description: "Stop a bot.", parameters: obj({ bot: str }, ["bot"]) },
@@ -66,6 +66,7 @@ export const SYSTEM_EXTRA = [
 
 const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 const shortSig = s => s ? s.slice(0, 8) : "";
+const SIGNAL_MODE = "No grant is open, so this runs in signal mode: each fire is a call on the pad (YES takes it through the same gate as the BUY/SELL keys, NO passes), or the session Autopilot trades it inside its limits.";
 const fail = (m, status = 400) => { throw Object.assign(new Error(m), { status }); };
 
 export class AgentDesk {
@@ -145,11 +146,11 @@ export class AgentDesk {
       case "add_rule": {
         const rule = newRule(a, { id: this.#id("r") });
         const m = await this.#grantMarket(rule.venue, rule.market);
-        rule.market = m.label; rule.priceAsset = m.priceAsset;
+        rule.market = m.label; rule.priceAsset = m.priceAsset; rule.mode_ = m.mode || "grant";
         const price = await this.price(rule.priceAsset).catch(e => fail(`no live price for ${rule.market}: ${e.message}`));
         rule.ref = price; rule.priceAtSet = price;
         s.rules.unshift(rule); this.save(); const sched = this.#autostart();
-        return { ok: true, rule, nowPrice: price, scheduler: sched };
+        return { ok: true, rule, nowPrice: price, scheduler: sched, ...(m.mode === "signal" ? { note: SIGNAL_MODE } : {}) };
       }
       case "list_rules": return { rules: s.rules.slice(0, 40), scheduler: this.status().scheduler };
       case "cancel_rule": return this.#cancel(s.rules, a.id, "rule");
@@ -166,10 +167,10 @@ export class AgentDesk {
         const signalAsset = hire ? hire.asset : a.signalAsset ? assetName(a.signalAsset) : m.priceAsset;
         if (strategy.type === "book" && !PRICE_ASSETS.includes(signalAsset)) fail("book strategies read SOL, BTC or ETH hourly candles: set signalAsset");
         const prev = s.bots.find(b => b.name === a.bot);
-        const bot = { name: a.bot, strategy: strategy.spec, venue: a.venue, market: m.label, side: m.side, usd: a.usd, signalAsset,
+        const bot = { name: a.bot, strategy: strategy.spec, venue: a.venue, market: m.label, side: m.side, usd: a.usd, signalAsset, mode: m.mode || "grant",
           cooldownMin: Math.min(a.cooldownMin ?? 60, 7 * 1440), running: false, state: prev?.state || {}, fires: prev?.fires || [], createdAt: prev?.createdAt || new Date().toISOString() };
         s.bots = [bot, ...s.bots.filter(b => b.name !== a.bot)]; this.save();
-        return { ok: true, bot };
+        return { ok: true, bot, ...(m.mode === "signal" ? { note: SIGNAL_MODE } : {}) };
       }
       case "start_bot": case "stop_bot": {
         const bot = s.bots.find(b => b.name === a.bot);
@@ -234,7 +235,12 @@ export class AgentDesk {
 
   /** A grant market by venue and name; its price source; the trade side for pm-AMM. */
   async #grantMarket(venue, market, side) {
-    const desk = this.grants();
+    const desk = this.grants(), meta = desk.meta?.();
+    // No grant open (none is deployed on mainnet): a spot bot or rule raises signals instead of trading inside a grant.
+    if (venue === "meteora" && !side && (!meta || meta.revokedAt)) {
+      let t; try { t = tokenOf(market); } catch (e) { fail(e.message); }
+      return { label: t.symbol, priceAsset: t.symbol, mint: t.mint, mode: "signal" };
+    }
     let m;
     try { m = await desk.resolve(venue, market); } catch (e) { fail(`${e.message}: sign a grant that includes it first`); }
     if (venue === "meteora") { if (side) fail("side is only for pm-AMM"); return { label: m.token, priceAsset: m.token, mint: m.mint }; }
@@ -373,13 +379,14 @@ export class AgentDesk {
   /** KILL / panic: the scheduler, every bot and rule, and every hire (in-flight payments are dropped before sending). */
   kill(by = "KILL") {
     this.stop();
+    const pilot = this.session?.kill?.(by) || false;
     const at = new Date().toISOString(), s = this.state;
     const bots = s.bots.filter(b => b.running), rules = s.rules.filter(r => r.status === "active"), hires = s.hires.filter(h => h.status === "active");
     for (const b of bots) Object.assign(b, { running: false, stoppedBy: by, stoppedAt: at });
     for (const r of rules) Object.assign(r, { status: "stopped", stoppedBy: by, stoppedAt: at });
     for (const h of hires) Object.assign(h, { status: "cancelled", cancelledBy: by, cancelledAt: at });
     for (const p of s.proposals.filter(x => x.status === "awaiting_pad")) Object.assign(p, { status: "cancelled", cancelledBy: by, cancelledAt: at });
-    s.killed = { by, at, bots: bots.length, rules: rules.length, hires: hires.length };
+    s.killed = { by, at, bots: bots.length, rules: rules.length, hires: hires.length, ...(pilot ? { autopilot: true } : {}) };
     this.save();
     if (bots.length || rules.length || hires.length)
       this.notify("kill", `${by}: scheduler stopped · ${bots.length} bots stopped · ${rules.length} rules stopped · ${hires.length} hires cancelled.`, {},
@@ -429,7 +436,7 @@ export class AgentDesk {
       const fire = { at: new Date().toISOString(), price: p.v, why: hit.why };
       r.fires.push(fire);
       Object.assign(fire, await this.#trade({ venue: r.venue, market: r.market, side: r.side, buy: r.mode === "dip", usd: r.usd, fraction: r.fraction,
-        origin: "rule", reason: `rule ${r.id}: ${hit.why}` }));
+        origin: "rule", reason: `rule ${r.id}: ${hit.why}`, mode: r.mode_, name: `Rule ${r.id} · ${r.mode === "dip" ? "buy the dip" : "sell the high"}` }));
       rearmRule(r, p.v);
       this.notify("rule", `Rule ${r.id} ${r.mode === "dip" ? "bought the dip" : "sold the high"}: ${hit.why}. ${this.#said(fire)}`, { rule:r.id,signature:fire.signature || null,
         hit:{asset:r.priceAsset,side:r.side,headline:(r.market.length>15?"Market":r.market)+" "+
@@ -490,7 +497,8 @@ export class AgentDesk {
       }
       const fire = { at: new Date().toISOString(), side: sig.side, reason: sig.reason };
       b.fires.push(fire); b.fires = b.fires.slice(-50);
-      Object.assign(fire, await this.#trade({ venue: b.venue, market: b.market, side: b.side, buy: sig.side === "buy", usd: b.usd, fraction: 1, origin: "bot", reason: `bot ${b.name}: ${sig.reason}` }));
+      Object.assign(fire, await this.#trade({ venue: b.venue, market: b.market, side: b.side, buy: sig.side === "buy", usd: b.usd, fraction: 1, origin: "bot", reason: `bot ${b.name}: ${sig.reason}`,
+        mode: b.mode, name: `Bot ${b.name} · ${b.strategy.replace(/^(bot|book):/, "")}` }));
       if (fire.ok) {
         b.state.lastFireMs = Date.now();
         if (sig.side === "buy" && price) { const q = b.usd / price, qty = (b.state.qty || 0) + q; b.state.avgEntry = ((b.state.avgEntry || 0) * (b.state.qty || 0) + b.usd) / qty; b.state.qty = qty; }
@@ -503,12 +511,23 @@ export class AgentDesk {
     this.save();
   }
   #said(f) {
+    if (f.offered) return f.callState === "autopilot" ? "Signal handed to the Autopilot." : f.callState === "dropped" ? "Signal not offered (expired or invalid)." : "Signal on the pad: YES takes it, NO passes.";
     if (f.ok) return `Filled · ${shortSig(f.signature)}.`;
     if (f.signature) return `Refused on chain · ${(f.refused || f.error || "").split(":")[0]} · ${shortSig(f.signature)}.`;
     return `Not sent: ${f.error}.`;
   }
+  /** Signal mode (no grant): the fire is offered as a call: the pad's CALL page (YES takes it through the BUY/SELL keys'
+   * gate, NO passes), or the session Autopilot trades it inside its limits (call-subscriber.mjs offer()). */
+  async #signal({ market, buy, usd, origin, reason, name }) {
+    if (!this.callDesk) return { ok: false, error: "Setup required: the desk's call path (CallDesk) is not running" };
+    const usdOk = buy && Number.isFinite(usd) && usd > 0, id = `${origin}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    await this.callDesk.offer({ id, asset: market, side: buy ? "buy" : "sell", ...(usdOk ? { usd } : {}), strategy: name, reason, source: origin === "rule" ? "rule" : "bot", agent: origin });
+    const state = this.callDesk.calls?.get(id)?.state || (this.callDesk.queue?.some(q => q.id === id) ? "queued" : "dropped");
+    return { ok: false, offered: true, callId: id, callState: state, mode: "signal" };
+  }
   /** The Autopilot's own open_trade / close_trade: the grant program on chain decides. */
-  async #trade({ venue, market, side, buy, usd, fraction, origin, reason }) {
+  async #trade({ venue, market, side, buy, usd, fraction, origin, reason, mode, name }) {
+    if (mode === "signal") return this.#signal({ market, buy, usd, origin, reason, name });
     const ap = this.grants().autopilot, prev = ap.origin;
     ap.origin = origin;
     try {

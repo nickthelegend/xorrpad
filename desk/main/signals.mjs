@@ -13,6 +13,9 @@ export class SignalQueue extends EventEmitter {
   #entries = new Map(); #timers = new Map(); #tail = Promise.resolve();
   constructor({ ttlSeconds = 60, gate, journal, announce, onAccepted, acceptGuard, reviewAgentProposal } = {}) {
     super();
+    // The desk's subscribers (padlink, executor, call desk, journal, voice) plus one short-lived waiter per Autopilot trade
+    // (autopilot-session.mjs settle, removed when the trade ends) pass Node's default warning level of 10.
+    this.setMaxListeners(50);
     if (!Number.isFinite(ttlSeconds) || ttlSeconds <= 0 || ttlSeconds > 86400) throw new Error('invalid signal expiry');
     Object.assign(this, {ttlSeconds, gate, journal, announce, onAccepted, acceptGuard, reviewAgentProposal});
   }

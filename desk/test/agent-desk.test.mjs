@@ -193,3 +193,22 @@ test("pad KILL (/key kill) and /panic stop the desk scheduler over HTTP", async 
     delete process.env.XORR_USER_DATA; delete process.env.XORR_AGENT_TICK_SEC; await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("no grant open: a spot bot runs in signal mode (each fire a call on the pad or for the session Autopilot); KILL stops the session Autopilot too", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "xorr-agent-desk-signal-"));
+  try {
+    let grant = null; const killed = [];
+    const desk = new AgentDesk({ dir, grants: () => ({ meta: () => grant, autopilot: {}, resolve: async (v, m) => { throw new Error(`${m} is not a ${v} market in the grant`); } }),
+      publish: () => {}, speak: async () => {}, isArmed: () => true, tickSec: 3600, autostart: false });
+    desk.session = { kill: by => { killed.push(by); return true; } };
+    const r = await desk.tool("attach_strategy", { bot: "dipper", strategy: "level:below:60", venue: "meteora", market: "sol", usd: 5 });
+    assert.equal(r.bot.mode, "signal"); assert.equal(r.bot.market, "SOL"); assert.match(r.note, /^No grant is open, so this runs in signal mode/);
+    await assert.rejects(desk.tool("attach_strategy", { bot: "x", strategy: "level:below:60", venue: "meteora", market: "NOT-A-TOKEN-XYZ", usd: 5 }), /not an unambiguous allowlisted Solana token/);
+    await assert.rejects(desk.tool("attach_strategy", { bot: "pm", strategy: "level:below:60", venue: "pmamm", market: "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y", side: "yes", usd: 5 }), /sign a grant that includes it first/, "prediction bots still need a grant");
+    grant = { markets: [] };
+    await assert.rejects(desk.tool("attach_strategy", { bot: "g", strategy: "level:below:60", venue: "meteora", market: "SOL", usd: 5 }), /sign a grant that includes it first/, "an open grant keeps the grant path");
+    const after = desk.kill("KILL");
+    assert.deepEqual(killed, ["KILL"]); assert.equal(after.scheduler.killed.autopilot, true);
+    assert.ok(TOOLS.find(t => t.name === "attach_strategy").description.includes("signal mode"));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
