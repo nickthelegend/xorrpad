@@ -5,8 +5,6 @@ Scorecard: [JUDGE.md](JUDGE.md).
 
 ## Pad voice
 
-**BLOCKED** for the live Aura → Nova-3 test — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
-
 The desk reads the key on each request. The microphone and speaker default to Deepgram.
 The pad retains a completed reply and shows its Voice off chip if speech is unavailable.
 
@@ -108,7 +106,6 @@ The pad retains a completed reply and shows its Voice off chip if speech is unav
 | Jupiter Perps from a phone wallet | Jupiter now co-signs perps transactions and expects its execute relay; prove.mjs uses it, but a Solana Pay wallet request would broadcast without it. Use prove.mjs (or relay support in the wallet flow, not built) |
 
 Anthropic: Autopilot reads `ANTHROPIC_API_KEY` from `~/.config/grokbot/anthropic.env` by name only.
-
 
 ## Hardware desk
 

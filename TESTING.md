@@ -5,7 +5,7 @@
 | XOR Live agent + badge API (record, trending, strategies, backtest, handoff, sell fills) | `cd apps/xor-live && npm test && npm run test:live` | 9: 7 unit + 2 live against the hosted agent, pass |
 | Web pad: the pad's agent in a browser with no wallet (rate limits, 15 s audio cap, Setup required, refusal to sign, spoken confirm, a real quote that can't sign, one turn on the hosted pad) | `cd apps/pad-web && npm run test:live` (`npm test` skips the hosted turn) | 10: 8 server checks + 2 live, pass |
 | Desk follows XOR Live → pad | `node --test desk/test/longtail.test.mjs` | 5 / 5 |
-| Desk agent tools (38 tools) | `node --test desk/test/agent.test.mjs desk/test/agent.http.test.mjs desk/test/backtest.test.mjs desk/test/strategy-voice.test.mjs desk/test/voice-confirm.test.mjs desk/test/voice-confirm.http.test.mjs` | 39: 35 pass, 4 skip without keys (with `XOR_LIVE_URL` set the live XOR record / trending test passes too) |
+| Desk agent tools (39 tools) | `node --test desk/test/agent.test.mjs desk/test/agent.http.test.mjs desk/test/backtest.test.mjs desk/test/strategy-voice.test.mjs desk/test/voice-confirm.test.mjs desk/test/voice-confirm.http.test.mjs` | 39: 35 pass, 4 skip without keys (with `XOR_LIVE_URL` set the live XOR record / trending test passes too) |
 | Pad voice agent on the fork rig (`tools/film/voice-pad.sh`) | Deepgram → Claude Haiku → Aura, 7 spoken turns | 7 / 7 answered from tools |
 | Badge server unit | `cd badge/server && bun test test/unit` | 12 / 12 |
 | Badge app end to end on a simulated badge, local validator with mainnet route copies | `cd badge/server && bun run test:sim` | 14 / 14 |
@@ -41,8 +41,6 @@ received a live Haiku answer verbatim on the simulator with the Voice off chip a
 Physical microphone pickup and speaker playback still need a board check. The native run passed 341 cases, 6,700 assertions and 42 mirror checks.
 With the release flags from `firmware/build-unsigned.sh`, Pro used 2,538,830 bytes of flash
 and 68,668 bytes of static RAM. Core used 2,308,175 bytes of flash and 68,460 bytes of static RAM.
-
-**BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
 
 ## Earlier pad market rehearsals
 
@@ -833,7 +831,6 @@ release build and checks both correct and incorrect signatures. The live signal
 test uses an actual devnet quote and independently verifies a historical receipt;
 it does **not** claim a new fill. Missing live dependencies remain explicit skips.
 
-
 ## Firmware v2 — S2 pairing and protocol (2026-11-12)
 
 Status: **compiled, not yet flashed**. S2 changes are committed independently of
@@ -876,7 +873,6 @@ Exact FQBN, commands and dependency versions are in
 [firmware/README.md](firmware/README.md). TFT/QR scan quality, BLE SMP/passkey
 interoperability, physical failover and NVS behavior still require the board.
 
-
 ## Firmware v2 — S3 kill latch (2026-11-12)
 
 Status: **compiled, not yet flashed**. The isolated S3 feature snapshot passes
@@ -892,7 +888,6 @@ The latch wins over remote armed/auto-accept status and signal messages, and
 the TFT kill screen wins over pairing, stale quotes, receipts, and keymaps.
 Re-arm is authenticated, bound to its transport, and clears memory only after
 its NVS write succeeds. No signing key, flash operation, or push was used.
-
 
 ## Firmware v2 — S3 profiles and knob (2026-11-12)
 
@@ -1121,7 +1116,6 @@ and physical wake, two-/ten-minute idle transitions, contrast in ambient light,
 left-handed cap/wiring correspondence, audible amount timing/provider setup,
 LED colors/brightness, waveform and OTA/reboot behavior. Compilation, native
 logic and laptop rendering do not establish those physical results.
-
 
 ## Firmware v2 — S7 end-to-end validation (2026-11-12)
 
@@ -1533,7 +1527,6 @@ persistence, TFT review readability, physical holds, LED and chimes still need
 the board. The crew threshold is enforced by the coordinating desk; this is not
 an on-chain multisig or protection from a desk that disables its own policy.
 
-
 ## Firmware v3 — V6 OTA channels and delta updates (2026-11-12)
 
 **Compiled, not yet flashed.** One local feature commit on `fw-v3`; no push,
@@ -1819,7 +1812,6 @@ PSRAM/timing, power-loss behavior and actual OTA rollback still require the
 board. Factory public trust anchors and irreversible secure boot/flash
 provisioning remain operator work; no eFuse or existing private key was accessed.
 Final logs use `firmware/build/attestation-{final,isolated}-*.log`.
-
 
 Final complete desk run: **217 tests, 208 passed, 9 setup/provider skips, zero
 failures/cancellations**, 482,059.611334 ms. Command:
@@ -2144,7 +2136,6 @@ Six local screen commits record the test/capture work; the acceptance
 documentation is a separate local commit. No existing secret was opened,
 no board was flashed, and nothing was pushed.
 
-
 ## Agent wallet W1 — part 1 (2026-11-12)
 
 `SIBYL_PY="$PWD/.venv/bin/python" node --test desk/test/agent-wallet{,.live}.test.mjs`:
@@ -2157,7 +2148,6 @@ Explicit local protocol fixtures separately check raw-unit aggregation, unknown
 mints, wrapped/native SOL separation, Jupiter failure and RPC failure.
 RPC and pricing formats: [Solana](https://solana.com/docs/rpc/http/gettokenaccountsbyowner),
 [Jupiter](https://github.com/jup-ag/api-examples/blob/main/apps/price-api/README.md).
-
 
 ## Agent wallet W1 — part 3 (2026-11-12)
 
@@ -2205,7 +2195,6 @@ from actual captured records through `tools/uipreview`. The devnet wallet was
 unfunded; no positive balance is asserted. Mainnet signing authorization was
 unchanged. No existing secrets/environment files were inspected and no push
 was performed. Public logs live under `firmware/build/w1-{native,live,parity,build}.log`.
-
 
 Final isolated desk run on the complete final W1 source: **248 tests,
 238 passed, 10 skipped, zero failures/cancellations**, exit **0**,
@@ -2624,7 +2613,6 @@ The verified final app bundle and F3 1440/375 captures are copied from that run.
 opened, no production release was signed/flashed, no trade was submitted and
 nothing was pushed. See `docs/screens/v4/README.md` for frame provenance.
 
-
 ## Firmware 4 F4 — Panic flatten (2026-11-13)
 
 The final desktop regression runs alone with the exact required command:
@@ -2733,7 +2721,6 @@ F5 does not change `ui.h` or `firmware-screen.wasm`; the shipped WASM SHA-256
 remains `69a2151f505efd2bfb470ba9f3756a2fe97104da5bb849c7ee1c3105faa481b4`.
 No signing step, board flash or push is performed. Physical acoustic/LED checks
 remain hardware work. Logs: `firmware/build/f5-{native,focused,app-build,pro,core,uipreview,desk}.log`.
-
 
 Final complete desktop suite, run alone:
 
@@ -2902,7 +2889,6 @@ only; firmware UI, binaries and hardware are unchanged. The focused F10 run is
 mechanical check reports no findings. The 1440/375 browser captures show the
 existing decision card's disabled control and reason without restyling. Public
 logs and temporary captures are under `firmware/build/f10-*`.
-
 
 The final isolated full desk run exits **0**: **306 tests / 295 passed / 11
 skipped / 0 failures / 0 cancellations**, **1,360,937.18525 ms**. Its pretest

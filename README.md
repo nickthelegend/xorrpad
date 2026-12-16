@@ -26,10 +26,41 @@ below ran on the pad simulator speaking the same encrypted protocol v2.
 | Area | What broke on the hardware | Fix | Proof |
 |---|---|---|---|
 | **Pad firmware** | Rebooted every 4–7 min: lwIP `pbuf_free` asserts and Wi-Fi driver faults while USB carried the desk (every saved core dump). YES never reached the desk from confirm pages. "Desk offline" showed while the desk was up. | `XORR_LINK_USB` build never starts Wi-Fi or Bluetooth; one task makes every socket call; Wi-Fi turns itself off while USB is verified; whole-frame USB writes; YES/NO answer every confirm and notification page; offline only after 8 s with no authenticated frame; one-round-trip re-pair after a desk restart. New "Take this trade?" page (source badge, reason, countdown) and an "Autopilot bought …" notice. | `firmware/test/run.sh`: 362 cases, 0 failed; images 76–81 % of the 3 MB partition. [FIRMWARE.md](docs/hardware-dec16/FIRMWARE.md) |
-| **Pad keys** (desk side) | 88 "invalid pad view" errors on screen; YES with nothing pending got no answer; a refused YES came back as success; KILL left a held voice trade alive; a rebooted pad had to be re-paired by hand; a long voice turn froze the pad's keys. | In-place re-pair (10–180 ms); CALL page accepted; "Nothing waiting"; refusals carry the reason; KILL drops held trades; voice turns run outside the pad's frame chain; backtests cached (warm 0.5 s) and read from CoinGecko's Pro on-chain API. | `padflows.fork` 16/16 and 7 fork fills (SOL, Bonk, pm-AMM, voice-held buy, price alert): [PADFLOWS.md](docs/hardware-dec16/PADFLOWS.md) |
+| **Pad keys** (desk side) | 88 "invalid pad view" errors on screen; YES with nothing pending got no answer; a refused YES came back as success; KILL left a held voice trade alive; a rebooted pad had to be re-paired by hand; a long voice turn froze the pad's keys. | In-place re-pair (10–180 ms) after a link reset; after a pad reboot (new code each boot) or a desk restart, enter the pad's code on the Link page once, then it pairs in one round trip; CALL page accepted; "Nothing waiting"; refusals carry the reason; KILL drops held trades; voice turns run outside the pad's frame chain; backtests cached (warm 0.5 s) and read from CoinGecko's Pro on-chain API. | `padflows.fork` 16/16 and 7 fork fills (SOL, Bonk, pm-AMM, voice-held buy, price alert): [PADFLOWS.md](docs/hardware-dec16/PADFLOWS.md) |
 | **Signals and Autopilot** | About 2.6 calls an hour; bots and rules needed a grant (not deployed on mainnet); JUP, bot and rule signals never reached the pad; every Autopilot needed the grant. | Recording profile on CoinGecko 1-minute candles (about 30 calls an hour, labelled); every signal becomes "Take this trade?" with its source and reason; bots and rules run in signal mode without a grant; the **session Autopilot** (Claude Haiku) trades by itself inside your limits, and KILL stops it. | 85 tests; fork run: live Momentum call → YES → fill, a DCA bot → fill, 3 Autopilot trades by itself, KILL → 0 trades in the next 2 min: [SIGNALS.md](docs/hardware-dec16/SIGNALS.md) |
-| **Voice** | Defaulted to Opus; sent about 90k tokens a turn; 8–18 s to first audio; heard "long SOL" as "long sold"; said "Confirmed and sent" when nothing was sent. | `claude-haiku-5-5` everywhere with refusal handling; cached system prompt and tools; streaming Aura; Deepgram key terms; true confirms; no-grant trades become pad tickets. | 76 tests; first audio 2.2–5.5 s after you stop talking; spoken trades filled on the fork: [VOICE.md](docs/hardware-dec16/VOICE.md) |
+| **Voice** | Defaulted to Opus; sent about 90k tokens a turn; 8–18 s to first audio; heard "long SOL" as "long sold"; said "Confirmed and sent" when nothing was sent. | `claude-haiku-5-5` everywhere with refusal handling; cached system prompt and tools; streaming Aura; Deepgram key terms; true confirms; no-grant trades become pad tickets. | 76 tests; first audio a median 3.1 s after you stop talking for one-tool asks (89 of 97 spoken turns under 5.5 s); quotes and order books take 5–23 s, XOR's look 18–62 s; spoken trades filled on the fork: [VOICE.md](docs/hardware-dec16/VOICE.md) |
 | **Badge** | Every trade ended in a Solana Pay QR to scan with a phone wallet. | The XORR badge server's **built-in wallet** signs and sends the swap on SELECT. Only the owner's badge (Ed25519-signed badge headers) can trade; $25 a trade, $100 a day, 4 a minute; known programs only; bounded slippage and price impact. Solana Pay stays as an option. | 26 unit + 8 fork tests, 5 fork swaps (buy, sell, alert buy-on-hit, XOR call take and close). Live server: `https://xorr-badge.201-18-198-162.sslip.io`, wallet `sEDE39h47w5wV8rkYNgwgC5s9FzM7gAAL7ZAHTuDtXH` (empty until funded): [BADGE.md](docs/hardware-dec16/BADGE.md) |
+
+### Every claim checked (Dec 16 claims audit)
+
+xorrpad got real attention, so on Dec 16 five auditors took every claim we make (this README, `docs/`, the landing
+page, the badge and on-screen text) and ran it: real CoinGecko and GeckoTerminal calls, every signed transaction on a
+local mainnet fork, 126 spoken turns through Deepgram and Claude Haiku 5.5, and all 178 desk routes with a paired pad.
+Each ledger row gives the claim, where it is made, the code, the run or test, the result and the evidence.
+
+| Area | Claims | Pass | Fixed in code | Doc corrected | False when checked | Needs Nick | Ledger |
+|---|---|---|---|---|---|---|---|
+| CoinGecko APIs and data | 37 | 21 | 9 | 5 | 1 | 1 | [COINGECKO](docs/audit-dec16/COINGECKO.md) |
+| Signing and contracts | 40 | 25 | 6 | 4 | 3 | 2 | [SIGNING](docs/audit-dec16/SIGNING.md) |
+| Agents, bots and strategies | 47 | 30 | 6 | 9 | 0 | 2 | [AGENTS](docs/audit-dec16/AGENTS.md) |
+| Voice | 79 | 46 | 14 | 9 | 6 | 4 | [VOICE](docs/audit-dec16/VOICE.md) |
+| Routes, pad, desk app and site | 47 | 17 | 16 | 11 | 2 | 1 | [SURFACE](docs/audit-dec16/SURFACE.md) |
+| **Total** | **250** | **139** | **51** | **38** | **12** | **10** | |
+
+What the audit changed:
+- **Signing.** Before anything signs, the desk decodes every Jupiter, Meteora and pm-AMM swap and the badge every
+  Jupiter swap, and both check which programs it calls. The pad's own screen now shows a swap that pays an override account, or an SPL Approve, as unknown
+  (blind consent only) instead of naming a destination it doesn't pay.
+- **Pad link.** No shared default pad token (each desk makes its own); `/setup` answers only on this machine; no route
+  hangs.
+- **CoinGecko.** Feeds back off on 429 and 5xx; hosted XOR Live watches 4 pools to save credits; every chart credits
+  its data, including the badge's chart screen and the pad's hourly chart ("HOURLY · DATA · GECKOTERMINAL").
+- **Agents.** Bots, backtests, scans and charts all read each asset's most-traded pool.
+- **Voice.** "Confirmed" only after a signed send; short refusals; a strategy's free-text title is never read aloud.
+
+Each of the 12 false claims is rewritten in these docs or fixed in code. "Needs Nick" rows need his money, keys or the
+pad itself: deploying the grant on mainnet (1.7 SOL + 15 USDC), the badge owner id, the CoinGecko credit budget, and
+flashing the pad (the final image is `build-dec16-final-usb`, see [FIRMWARE](docs/hardware-dec16/FIRMWARE.md)).
 
 ## Long Tail entry (Dec 15): XOR Live, one agent on two pieces of hardware
 
@@ -94,18 +125,18 @@ Aura speaks the answer on the pad. The agent has 39 tools ([`desk/main/agent-too
 |---|---|
 | "Set my trade size to ten dollars" | `set_size` (capped by the remembered per-trade limit) |
 | "What is XOR watching?", "Have XOR look now", "Put XOR's call on the pad" | `xor_status`, `xor_look`, `take_xor_call` (CoinGecko long tail + XOR Live) |
-| "Buy ten dollars of SOL", "Long ETH five x" | `route` (real venue quotes), `propose_trade`, `route_trade`, `pad_perp` |
+| "Buy ten dollars of SOL", "Long ETH, ten dollars at five x" | `route` (real venue quotes), `propose_trade`, `route_trade`, `pad_perp` |
 | "Backtest SOL momentum on Jupiter Perps" | `backtest` (GeckoTerminal history, current fee schedules; predictions as `kind=predict`) |
 | "When SOL drops below 120, short ten dollars at 2x" | `pad_perp_when`, `pad_strategies`, `cancel_pad_strategies` |
 | "Buy the dip on JUP 5%", "Alert me when BTC is above 100k" | `add_rule`, `set_alert` (+ `list_`/`cancel_`) |
 | "Run the momentum bot on SOL", "Hire Momo" | `attach_strategy`, `start_bot`, `stop_bot`, `list_bots`, `hire_strategy`, `strategies` |
 | "Turn on autopilot, five dollars a trade, twenty a day, SOL only", "What is autopilot doing?", "Stop autopilot" | `autopilot_session` (status / start / stop / set_policy; start and raised limits wait for your yes) |
-| "Up or down on BTC in 15 minutes?" | `route_trade kind=prediction` (Jupiter Prediction rounds), `pm_markets`, `positions` |
-| "How has XOR been doing?", "What's trending?", "Buy ten dollars of TWO" | `xor_record`, `trending`, `buy_trending` (XOR Live: graded record, CoinGecko trending pools) |
+| "Up or down on BTC in 15 minutes?" | `route_trade kind=prediction` (Jupiter Prediction rounds; needs an open grant), `pm_markets`, `positions` |
+| "How has XOR been doing?", "What's trending?", "Buy ten dollars of TWO" | `xor_record`, `trending`, `buy_trending` (XOR Live: graded record, CoinGecko trending pools; buying needs an open grant) |
 | "Confirm anything over ten dollars" | `set_confirm_over` (spoken confirm, below) |
 | "Turn it on" (after a backtest) | `turn_on_backtest` |
 
-No tool signs. A trade lands on the pad as a ticket and only a held YES signs it; rules and bots trade inside the on-chain grant's caps when a grant is open; with no grant (mainnet today) each fire is
+No tool signs with the pad's key. With no grant open, a trade lands on the pad as a ticket and only a held YES signs it. With a grant open, `route_trade` trades inside the grant's on-chain caps without a new YES (signing the grant was the YES) unless it is over the spoken-confirm threshold, and rules and bots trade inside the same caps; with no grant (mainnet today) each fire is
 a CALL on the pad that YES takes, or the session Autopilot trades it inside its limits. KILL stops all of them
 ([signals](docs/hardware-dec16/SIGNALS.md)).
 
@@ -117,7 +148,7 @@ spoken yes on the next MIC turn, the desk's YES key or the pad's Confirm runs th
 anything else, or 60 s of silence drops it. The pad's own YES signing and the grant limits are untouched behind it
 ([`desk/main/voice-confirm.mjs`](desk/main/voice-confirm.mjs)). After a backtest, "turn it on" starts that book
 strategy on the same symbol's candles as a bot inside the grant, or says what it needs. `buy_trending` pins the trending
-token's exact mint and routes a Jupiter spot buy as a pad-signed `route_trade` proposal. Tests:
+token's exact mint and routes a Jupiter spot buy through `route_trade`; it needs an open grant, and with none it is refused and says so. Tests:
 `desk/test/voice-confirm.test.mjs`, `desk/test/voice-confirm.http.test.mjs`. With the Dec 16 firmware the pad's YES and NO keys answer a held trade from any screen, as well as a spoken yes or the
 Confirm button ([firmware](docs/hardware-dec16/FIRMWARE.md), [pad keys](docs/hardware-dec16/PADFLOWS.md)).
 
@@ -314,8 +345,7 @@ Recorded Dec 8 with the film rig; every shot is labelled live, mainnet simulatio
 
 - **BOOK** reads the live Imperial and Phoenix top of book for the market in hand (Solana mainnet, read-only).
 - **MIC**: ask "what is the SOL book looking like?" and the desk answers aloud from that live book
-  (`desk/main/voice.mjs`; Deepgram Nova-3 hears it, Claude Haiku answers, Deepgram Aura speaks; local Whisper and
-  Chatterbox when no Deepgram key is set).
+  (`desk/main/voice.mjs`; Deepgram Nova-3 hears it, Claude Haiku answers, Deepgram Aura speaks; local Whisper and Chatterbox when you set `XORR_STT=whisper` / `XORR_TTS=chatterbox`; with no Deepgram key and neither set, MIC says Microphone unavailable and replies stay on screen).
 - **Perps and predictions from the pad**: Jupiter Perps and Jupiter Prediction simulated on mainnet
   ([Dec 8 simulations](docs/proof/pad-perps-mainnet-2026-12-08.json)); Phoenix and XORR Markets fills are local-fork tests.
 - **Trade by voice and strategy on the pad's own key**: "go long SOL on Jupiter Perps, fifteen dollars at two x" puts
@@ -391,8 +421,7 @@ and [`docs/screens/v5`](docs/screens/v5).
 
 ## Perps and Prediction on the pad
 
-Hold the knob and tap BUY for perps or SELL for prediction markets. On pads
-with the documented SELL switch fault, knob + SCAN also opens prediction.
+With the knob fitted, hold it and tap BUY for perps or SELL for prediction (knob + SCAN where SELL is faulty). The pictured prototype has no encoder yet, so these combinations are proven in the simulator only.
 Perps lets you size a long or short, review a venue quote, and manage
 collateral, exits and triggers from the position screen. The screen shows
 the instrument, entry, mark, liquidation price and PnL.
@@ -455,8 +484,7 @@ Where no grant is deployed (mainnet today), Claude Haiku (`claude-haiku-5-5`) tr
 with the desk's session wallet, inside limits you set (per trade, per day, markets, venues, cooldown; it trades spot only, so every trade is 1x). Like
 the first XORR's agents it uses the same per-trade and per-day sizing clamp and refusal text, a market allowlist, a
 cooldown and a journal of every decision; unlike them, Claude picks which signals to trade or pass, and it buys and sells
-crypto instead of buying xStocks. Every trade still passes the desk's gate and your Permissions, the pad shows "Autopilot
-bought $2 SOL: …" for each fill, every decision (passes too) is logged, and KILL stops it at once
+crypto instead of buying xStocks. Every trade still passes the desk's gate and your Permissions, the pad shows an AUTOPILOT notice for each fill ("Bought SOL · $2.00", then who and where) for 6 s, every decision (passes too) is logged, and KILL stops it at once
 ([`desk/main/autopilot-session.mjs`](desk/main/autopilot-session.mjs)). Proof on a local mainnet fork (3 trades by
 itself, then KILL and 0 trades in the next 2 minutes): [docs/hardware-dec16/SIGNALS.md](docs/hardware-dec16/SIGNALS.md).
 
@@ -647,8 +675,7 @@ spot buys use USDC, and prediction sizes use devnet mUSDC.
   and removes knowledge of holdings. Corrupt policy fails closed. Ambiguous sends
   retain durable budget reservations and are not automatically retried.
 - Hold KILL to disarm; pending unsigned signals are voided. A transaction already
-  submitted cannot be cancelled. Keep authentication on all pad/phone relays and
-  use a private, unique pad token before making the backend remotely reachable.
+  submitted cannot be cancelled. Keep authentication on all pad/phone relays. The backend listens on the LAN (0.0.0.0) by default so Wi-Fi pads can reach it; XOR Desktop generates a random pad token on first start. Set `HOST=127.0.0.1` for a USB-only desk, and never reuse a token.
 - pm-AMM resolution is creator-operated: the keeper records exact-expiry Pyth
   evidence but the program does not verify a Pyth proof. Confidence intervals
   touching a strike remain unresolved. Mainnet perps plus devnet predictions are
@@ -741,7 +768,7 @@ session wallet inside its limits and your Permissions. With a grant open, chat p
 budgets and expiry. Ollama is available by explicit selection in Models & keys.
 [Haiku tool calls, pad proposal and fork receipts](docs/proof/haiku-brain.json).
 
-Hold MIC to send 16 kHz mono PCM to Deepgram Nova-3 through the desk. The desk converts Aura speech
+Hold MIC and the pad sends 20 ms Opus frames (16 kHz mono) over the encrypted link; the desk decodes them to 16 kHz mono PCM and streams that to Deepgram Nova-3. The desk converts Aura speech
 to the same PCM format for the pad speaker. To use local voice, set `XORR_STT=whisper` and/or
 `XORR_TTS=chatterbox` on the desk. Whisper uses `WHISPER_CLI` and `WHISPER_MODEL`, and
 Chatterbox uses `CHATTERBOX_URL`. The desk keeps completed text replies available if speech fails.
@@ -762,8 +789,6 @@ cap, and each delivered signal is a real USDC payment. Without a reachable Solan
 `Setup required`. On mainnet the payment is refused (`Setup required: mainnet strategy payments spend real USDC; this
 build pays on the local fork or devnet only`). Routes: `GET /autopilot/strategies`, `GET /autopilot/strategies/mine` and
 `POST /autopilot/strategies/hire`.
-
-**BLOCKED** for live Deepgram audio — put DEEPGRAM_API_KEY=… in ~/.config/grokbot/deepgram.env
 
 ### Keeper, backtest and landing
 

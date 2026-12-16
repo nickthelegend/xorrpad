@@ -67,7 +67,7 @@
 
 ### Agent
 - The existing proposal gate (risk limits, allowlist, holdings, daily spend, learned refusals) applies to all three layers.
-- Use Claude Haiku (`claude-haiku-5-5`, low effort) only for the voice explanation, never to decide.
+- Claude Haiku (`claude-haiku-5-5`, low effort for voice) picks tools and proposes; the memory/permissions gate and the pad's YES decide.
 - The key is in `~/.config/grokbot/anthropic.env`. Load it by name only.
 
 ## Milestones (each one shipped, tested, committed)

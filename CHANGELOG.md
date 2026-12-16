@@ -22,7 +22,7 @@ proven, the hand-wired parts list, flashing steps and an honest manufacturing st
 - **Agent**: Claude Haiku (`claude-haiku-5-5`) for desk chat, pad questions and Autopilot. Gated
   spoken agent calls ("Take this trade… Hold YES on the pad"). Plain-word speech for every desk
   notification. Strategies by voice and chat ("what strategies are there", "hire Momo").
-- **Voice**: Deepgram Nova-3 / Aura by default, with Chatterbox and whisper.cpp as local fallbacks.
+- **Voice**: Deepgram Nova-3 / Aura by default, with Chatterbox (`XORR_TTS=chatterbox`) and whisper.cpp (`XORR_STT=whisper`) as local options.
   Text answers still show when speech is down.
 - **Venues**: a venue router across Phoenix, Jupiter Perps, Jupiter spot, Pacifica and Jupiter
   Prediction, with Flight builder orders on Phoenix.
