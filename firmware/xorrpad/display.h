@@ -5,6 +5,7 @@
 #include <Adafruit_ILI9341.h>
 #include <lvgl.h>
 #include "config.h"
+#include "usbwire.h"
 #include "padstate.h"
 #include "ui.h"
 #include <esp_heap_caps.h>
@@ -57,7 +58,7 @@ public:
       _tft->setCursor(12, 62); _tft->setTextSize(1); _tft->println("Enable OPI PSRAM; reboot");
     }
     if (TFT_BLK >= 0) digitalWrite(TFT_BLK, HIGH);
-    if(!XORR_RELEASE)Serial.printf("display: ILI9341 %dx%d over SPI at %u MHz, rotation %u, LVGL %s\n",
+    if(!XORR_RELEASE)usbwire::debugf("display: ILI9341 %dx%d over SPI at %u MHz, rotation %u, LVGL %s\n",
                   W, H, (unsigned)(TFT_SPI_HZ / 1000000), _rotation, _ok ? "ok" : "FAILED");
     return _ok;
   }

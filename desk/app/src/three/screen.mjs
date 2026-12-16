@@ -23,7 +23,11 @@ export function firmwareFields({device, status = {}, now = Date.now()} = {}) {
     Object.assign(fields,{market:signal.market,venue:signal.venue,verdict:`${signal.side} $${Number(signal.sizeUsd).toFixed(2)} ${signal.why || ''}`,
       autoAccept:signal.autoAccept,signalSide:t.side ?? signal.side,signalSize:t.size ?? Number(signal.sizeUsd).toFixed(2),
       signalPrice:t.price || '',signalFee:t.fee || '',fingerprint:signal.fingerprint || '',
-      signalReduceOnly:signal.reduceOnly===true,holdRequired:Number(t.size ?? signal.sizeUsd)>Number(signal.holdThreshold ?? 100)});
+      signalReduceOnly:signal.reduceOnly===true,holdRequired:Number(t.size ?? signal.sizeUsd)>Number(signal.holdThreshold ?? 100),
+      // "Take this trade?": the same source, reason and whole countdown the firmware reads (presentation.h).
+      signalSource:String(signal.source || signal.agent || signal.strategy || '').slice(0,24),
+      signalReason:String(signal.reason || signal.why || '').slice(0,180),
+      signalMs:Math.max(0,Number(signal.remainingMs) || 0)>>>0});
   }
   if(records.hardware && view?.screen===records.hardware.page){
     fields.hardwareRecord=JSON.stringify(records.hardware);

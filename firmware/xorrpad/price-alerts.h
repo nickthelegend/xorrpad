@@ -6,15 +6,18 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <time.h>
-// Network work runs off the key-scan task. Queues carry values, never shared JSON.
+#include <esp_sntp.h>
+#include "netcall.h"
+// Network work runs off the key-scan task, on the one net task that owns every socket (netcall.h).
+// Values travel by copy and through a queue, never shared JSON.
 class PriceAlerts {
   struct Job {uint32_t revision;char mints[8][45];size_t count;};
   struct Result {uint32_t revision;bool ok;int status;xorr::prices::Quote quotes[8];};
-  QueueHandle_t jobs=nullptr,results=nullptr;
+  QueueHandle_t results=nullptr;NetCall *net=nullptr;
   uint32_t revision=0;bool busy=false,clockStarted=false; xorr::prices::Poll poll;
   std::vector<xorr::prices::Alert> alerts;
-  static void worker(void *arg){auto self=static_cast<PriceAlerts*>(arg);Job job;
-    for(;;)if(xQueueReceive(self->jobs,&job,portMAX_DELAY)==pdTRUE){
+  // Net task only.
+  static void fetch(QueueHandle_t results,const Job &job){
       Result result{};result.revision=job.revision;String url="https://api.jup.ag/price/v3?ids=";
       for(size_t i=0;i<job.count;++i){if(i)url+=",";url+=job.mints[i];}
       WiFiClientSecure tls;tls.setCACert(JUPITER_ROOT_CA);tls.setHandshakeTimeout(5);
@@ -37,8 +40,7 @@ class PriceAlerts {
         }
         http.end();
       }
-      xQueueSend(self->results,&result,portMAX_DELAY);
-    }
+      xQueueOverwrite(results,&result); // one slot; never blocks the net task
   }
   bool save(const std::vector<xorr::prices::Alert> &next){
     JsonDocument d;xorr::prices::json(d.to<JsonArray>(),next);String text;serializeJson(d,text);
@@ -46,15 +48,16 @@ class PriceAlerts {
     bool ok=p.putString("rules",text)==text.length();p.end();return ok;
   }
 public:
-  void begin(){
+  void begin(NetCall *netTask){
     Preferences p;if(p.begin("xorralerts",true)){String raw=p.getString("rules","[]");p.end();JsonDocument d;if(!deserializeJson(d,raw))xorr::prices::parse(d,alerts,true);}
-    jobs=xQueueCreate(1,sizeof(Job));results=xQueueCreate(1,sizeof(Result));
-    if(jobs && results){TaskHandle_t task=nullptr;if(xTaskCreate(worker,"price-alerts",12288,this,1,&task)!=pdPASS){vQueueDelete(jobs);vQueueDelete(results);jobs=results=nullptr;}}
+    net=netTask;results=xQueueCreate(1,sizeof(Result));
   }
+  // Wi-Fi went off for the USB link: SNTP stopped with it (net task), so start it again when Wi-Fi is back.
+  void clockStopped(){clockStarted=false;}
   bool message(JsonVariantConst d,bool secure,JsonDocument &out){
     if(d["type"]!="price_alerts")return false;
     out["type"]="price_alerts_state";out["requestId"]=d["requestId"];out["ok"]=false;
-    if(!secure || !jobs){out["error"]="Setup required: paired link and alert worker";return true;}
+    if(!secure || !results){out["error"]="Setup required: paired link and alert worker";return true;}
     if(!d["alerts"].isNull()){
       std::vector<xorr::prices::Alert> next;
       if(!xorr::prices::parse(d["alerts"],next) || !save(next)){out["error"]="Invalid alerts or NVS write failed";return true;}
@@ -64,7 +67,7 @@ public:
   }
   bool tick(bool desk,bool wifi,bool idle,PadState &pad){
     pad.alertsOnly=!desk && wifi && !alerts.empty();
-    if(wifi && !clockStarted){configTime(0,0,"time.cloudflare.com","pool.ntp.org");clockStarted=true;}
+    if(wifi && !clockStarted && net && net->post([]{configTime(0,0,"time.cloudflare.com","pool.ntp.org");}))clockStarted=true;
     if(pad.alertsOnly && time(nullptr)<1700000000)pad.alertNotice="Waiting for network time / TLS";
     idle=idle && time(nullptr)>=1700000000;
     Result result{};bool fired=false;
@@ -83,10 +86,11 @@ public:
         }
       }
     }
-    if(jobs && !busy && !alerts.empty() && poll.due(millis(),desk,wifi,idle)){
+    if(results && net && net->running() && !busy && !alerts.empty() && poll.due(millis(),desk,wifi,idle)){
       bool active=false;Job job{};job.revision=revision;job.count=alerts.size();
       for(size_t i=0;i<alerts.size();++i){active|=!alerts[i].fired;strlcpy(job.mints[i],alerts[i].mint.c_str(),45);}
-      if(active){poll.attempt(millis());busy=xQueueSend(jobs,&job,0)==pdTRUE;}
+      QueueHandle_t out=results;
+      if(active){poll.attempt(millis());busy=net->post([out,job]{fetch(out,job);});}
     }
     return fired;
   }

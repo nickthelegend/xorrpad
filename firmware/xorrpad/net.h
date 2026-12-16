@@ -9,6 +9,7 @@
 #include "certs.h"
 
 #include "padstate.h"
+#include "netcall.h"
 
 // Talks to the xorr-pad backend — the Mac's LAN IP over plain HTTP, or a
 // Tailscale Funnel URL over HTTPS. The backend runs the gate, signs the swaps
@@ -20,16 +21,30 @@
 // When a pad token is set it rides on every request as a Bearer header.
 class Net {
 public:
-  void begin(Settings *s, const bool *legacyEnabled) {
+  void begin(Settings *s, const bool *legacyEnabled, NetCall *netTask = nullptr) {
     _s = s;
     _legacyEnabled = legacyEnabled;
+    _net = netTask;
   }
+  // The legacy v1 HTTP calls. The loop still waits on each one, but the socket work runs on the net task (netcall.h),
+  // the one task that makes socket calls. With v1 off (every secure v2 link) they return false at once, as before.
+  bool pad(PadState &st) { return onNet([&] { return padReq(st); }); }
+  bool chart(ChartState &st) { return onNet([&] { return chartReq(st); }); }
+  bool key(const String &id, String &err) {
+    if (!legacyOn()) { err = "no route to the backend"; return false; }
+    return onNet([&] { return keyReq(id, err); });
+  }
+  bool talk(const int16_t *pcm, size_t samples, Audio &audio, String &transcript, String &reply, String &action, String &voiceOff) {
+    return onNet([&] { return talkReq(pcm, samples, audio, transcript, reply, action, voiceOff); });
+  }
+  bool speak(const String &text, Audio &audio) { return onNet([&] { return speakReq(text, audio); }); }
+
   bool wifiUp() { return WiFi.status() == WL_CONNECTED; }
 
   // GET /pad — one cheap poll carrying everything the LED and the caps need.
   // Deliberately does not touch the chain on the server side, so a Base hiccup
   // dims nothing here.
-  bool pad(PadState &st) {
+  bool padReq(PadState &st) {
     HTTPClient http; WiFiClient plain; WiFiClientSecure tls;
     if (!beginReq(http, plain, tls, url("/pad"))) return false;
     auth(http);
@@ -64,7 +79,7 @@ public:
   }
 
   // GET /pad/chart — flat JSON with one numeric array, parsed by hand like /pad.
-  bool chart(ChartState &st) {
+  bool chartReq(ChartState &st) {
     HTTPClient http; WiFiClient plain; WiFiClientSecure tls;
     if (!beginReq(http, plain, tls, url("/pad/chart"))) return false;
     auth(http);
@@ -100,7 +115,7 @@ public:
 
   // POST /key {id} — the whole deck goes through one route. `err` carries the
   // backend's own refusal so the pad can show it rather than inventing one.
-  bool key(const String &id, String &err) {
+  bool keyReq(const String &id, String &err) {
     HTTPClient http; WiFiClient plain; WiFiClientSecure tls;
     if (!beginReq(http, plain, tls, url("/key"))) { err = "no route to the backend"; return false; }
     auth(http);
@@ -119,7 +134,7 @@ public:
   // POST /voice (raw PCM) → stream the spoken reply to the amp. There is no
   // agent query: the backend already knows who holds the baton, and a pad that
   // second-guessed it could trade through the wrong one.
-  bool talk(const int16_t *pcm, size_t samples,
+  bool talkReq(const int16_t *pcm, size_t samples,
             Audio &audio, String &transcript, String &reply, String &action, String &voiceOff) {
     HTTPClient http; WiFiClient plain; WiFiClientSecure tls;
     if (!beginReq(http, plain, tls, url("/voice"))) return false;
@@ -141,7 +156,7 @@ public:
   }
 
   // GET /speak?text=… → play it (connected cue, telnet `say`).
-  bool speak(const String &text, Audio &audio) {
+  bool speakReq(const String &text, Audio &audio) {
     HTTPClient http; WiFiClient plain; WiFiClientSecure tls;
     if (!beginReq(http, plain, tls, url("/speak") + "?text=" + urlEnc(text))) return false;
     auth(http);
@@ -156,6 +171,15 @@ public:
 private:
   Settings *_s = nullptr;
   const bool *_legacyEnabled = nullptr;
+  NetCall *_net = nullptr;
+  bool legacyOn() const { return _legacyEnabled && *_legacyEnabled; }
+  template <typename F> bool onNet(F f) {
+    if (!legacyOn()) return false;
+    if (!_net || !_net->running() || _net->onTask()) return f();
+    bool r = false;
+    _net->run([&] { r = f(); });
+    return r;
+  }
 
   // backendUrl + path, tolerating a trailing slash on the base.
   String url(const char *path) {

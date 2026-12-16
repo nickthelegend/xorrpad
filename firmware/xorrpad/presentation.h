@@ -131,6 +131,12 @@ inline void presentationMessage(JsonVariantConst d, PadState &pad, ChartState &c
     // What the ticket trades, in words: the desk's title (an outcome market's name), else the signal's own symbol.
     // Empty keeps the old behaviour (the market in hand).
     pad.signalTitle = String(d["title"] | "").substring(0, 40);
+    // "Take this trade?": who raised it and why, in one line each. Only what the desk sent; nothing is made up.
+    const char *source = d["source"].is<const char*>() ? d["source"].as<const char*>()
+                       : d["agent"].is<const char*>() ? d["agent"].as<const char*>()
+                       : d["strategy"].is<const char*>() ? d["strategy"].as<const char*>() : "";
+    pad.signalSource = String(source).substring(0, 24);
+    pad.signalReason = String(d["reason"].is<const char*>() ? d["reason"].as<const char*>() : (d["why"] | "")).substring(0, 180);
   } else if (type == "tick" && !pad.pending) {
     // A live price tick (CoinGecko, via the desk) for the market in hand: move the price and the chart's last point
     // between pulses. `closes` (optional) replaces the whole window, as a pulse does; `roll` means a bucket closed, so

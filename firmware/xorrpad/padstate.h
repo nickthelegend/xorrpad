@@ -78,6 +78,11 @@ struct PadState {
 
   String keyLabels[14];uint32_t keymapUntil=0;
   bool signalReduceOnly=false;
+  // "Take this trade?": who raised the decision (the desk's optional `source` / `agent` / `strategy`), its one-line
+  // reason (`reason`, else the gate's `why`), and the whole countdown the desk gave (pad millis) for the meter.
+  String signalSource, signalReason; uint32_t signalMs=0;
+  // The Autopilot notice: a trade the desk made by itself (logic/desk-answer.h autoNotice), shown as a small sheet.
+  String noticeId, noticeTitle, noticeDetail; uint32_t noticeUntil=0; bool noticeUp=true, noticeFailed=false;
   bool autoAccept = false;
   String link, signalId, signalState, receiptSignature, receiptExplorer, lastKeyLabel;
   // The main screen's six words for a key's answer and an agent's reply (the desk's `headline`); the full text is

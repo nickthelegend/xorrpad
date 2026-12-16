@@ -51,6 +51,9 @@
 #include "health.h"
 #include "tilt-guard.h"
 #include "journal.h"
+#include "netcall.h"
+#include "logic/desk-answer.h"
+#include "logic/link-policy.h"
 // The secure ready/config path runs HTTP + TLS client, ChaCha decrypt and every settings handler on the
 // loop task; the default 8 KB stack overflows there on hardware (panic reset right after pairing).
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
@@ -78,6 +81,10 @@ uint32_t rebootAt=0;
 Profiles profiles;
 Knob knob;
 xorr::KnobControl knobControl;
+// The one task that makes socket calls (netcall.h), and the radio while the USB link is verified (logic/link-policy.h).
+NetCall netcall;
+xorr::RadioPolicy radio;
+volatile bool wifiWanted = !XORR_LINK_USB;   // loop writes, net task reads
 
 void onTelnetCommand(const String &line);
 xorr::UsbDebugGate usbDebugGate;
@@ -162,8 +169,12 @@ inline void led(uint8_t r, uint8_t g, uint8_t b) {
 void ledFromState() {
   uint32_t now=millis();
   if(!killSwitch.killed && !pad.tiltBlocked && !pad.liqGuard.fresh(now) && pad.alertsOnly && (int32_t)(pad.alertUntil-now)>0){led(0,100,40);return;}
+  // The light pulses while the pad is asking: a decision ("Take this trade?"), a strategy call, Alert hit, or a
+  // spoken trade waiting on Confirm. It pulses with sound muted too.
+  const bool asking=pad.ok && (pad.pending || (padDeskAvailable(pad,now) && (pad.deskPage=="call" || pad.deskPage=="alert" ||
+    (pad.deskPage=="market_tools" && xorr::deskCommandIndex(pad.deskActions,pad.deskActionCount,{"confirm"})>=0))));
   auto color=xorr::soundStatusLed(now,pad.tiltBlocked,killSwitch.killed,pad.errorCode.length(),
-    pad.ok && pad.pending,(int32_t)(pad.receiptUntil-now)>0,-1,pad.liqGuard.fresh(now));
+    asking,(int32_t)(pad.receiptUntil-now)>0,-1,pad.liqGuard.fresh(now));
   led(color.r,color.g,color.b);
 }
 
@@ -178,6 +189,47 @@ void benchLog(const char *fmt, ...) {
   telnet.logf("%s", b);
 }
 #endif
+// Net task only (netcall.h): the setup portal, telnet, and Wi-Fi itself, which goes off while USB is verified.
+void netService() {
+  static bool radioOn = true;
+  const bool want = wifiWanted;
+  if (want != radioOn) {
+    radioOn = want;
+    if (!want) {
+      telnet.service(false);                     // close the client and the server first
+      if (esp_sntp_enabled()) esp_sntp_stop();
+      provision.stop();                          // portal closed, disconnected, radio off
+    } else provision.resume();                   // rejoin without blocking
+  }
+  if (!radioOn) return;
+  provision.poll();
+  telnet.service(WiFi.isConnected());
+}
+
+// The Autopilot notice (logic/desk-answer.h): a trade the desk made by itself, for 6 s. Never over a decision.
+void showAutoNotice(const String &id, const String &state, const String &side, const String &market, const String &usd,
+                    const String &venue, const String &source, const String &reason) {
+  static String shownId, shownState;
+  if (id == shownId && state == shownState) return;
+  xorr::AutoNotice n;
+  if (!xorr::autoNotice(id.c_str(), state.c_str(), side.c_str(), market.c_str(), usd.c_str(), venue.c_str(),
+                        source.c_str(), reason.c_str(), n)) return;
+  const bool done = state == "executed" || state == "filled";
+  if (!done && !n.failed) return;   // accepted / auto_accepted: wait for how it ended
+  shownId = id; shownState = state;
+  pad.noticeId = id; pad.noticeTitle = n.title.c_str(); pad.noticeDetail = n.detail.c_str();
+  pad.noticeUp = n.up; pad.noticeFailed = n.failed; pad.noticeUntil = millis() + 6000;
+  accessibility.idle.wake(millis()); screenHoldUntil = 0; screenDirty = true;
+  audio.chime(n.failed ? xorr::Chime::Error : xorr::Chime::Fill);   // obeys mute, quiet hours and volume 0
+}
+// A trade id the desk said it took by itself (auto_accepted comes before the automatic flag is set on the decision).
+bool autoTrade(const String &id, bool add) {
+  static String ids[4]; static uint8_t next = 0;
+  for (auto &k : ids) if (k == id) return true;
+  if (add && id.length()) { ids[next] = id; next = (next + 1) % 4; return true; }
+  return false;
+}
+
 void onPadMessage(JsonVariantConst d) {
   if (factory.active || factoryReset.active) return;
   tradeJournal.message(d,padlink.secureReady(),pad);
@@ -289,15 +341,36 @@ void onPadMessage(JsonVariantConst d) {
       pad.pending=false;pad.errorCode="QUOTE_REQUIRED";pad.errorFix="Refresh the executable quote";return;
     }
     pad.holdRequired=decisionConfirm.needsHold();
+    // "Take this trade?" — a new decision lights the screen and plays the alert earcon (mute, quiet hours and
+    // volume 0 silence it; the LED still pulses). A re-sent one (the desk repeats it after a re-pair) does not.
+    const bool fresh=!pad.pending || pad.signalId!=d["signalId"].as<String>();
+    const uint32_t remaining=min((uint32_t)86400000,d["remainingMs"].as<uint32_t>());
     pad.signalId=d["signalId"].as<String>();pad.signalState="awaiting";
-    pad.signalDeadline=millis()+min((uint32_t)86400000,d["remainingMs"].as<uint32_t>());
-    pad.pending=d["remainingMs"].as<uint32_t>()>0;selectMarket(pad, d["market"].as<String>());
+    pad.signalDeadline=millis()+remaining;
+    if(fresh || remaining>pad.signalMs)pad.signalMs=remaining;
+    pad.pending=remaining>0;selectMarket(pad, d["market"].as<String>());
     pad.verdict=d["side"].as<String>()+" $"+String(d["sizeUsd"].as<float>(),2)+" "+d["why"].as<String>();
     pad.venue=d["venue"].as<String>();pad.receiptUntil=0;
+    if(fresh && pad.pending){accessibility.idle.wake(millis());screenHoldUntil=0;pad.noticeUntil=0;audio.chime(xorr::Chime::Error);}
   } else if(type=="signal_state") {
     if(d["signalId"].as<String>()==pad.signalId){pad.signalState=d["state"].as<String>();pad.pending=!killSwitch.killed && pad.signalState=="awaiting";}
+    // A trade the desk took by itself (auto-accept: a rule, a bot, the Autopilot): the small notice, from the journal
+    // row the desk sent just before (journal_decision), never from anything the pad made up.
+    const String id=d["signalId"] | "",state=d["state"] | "";
+    if(autoTrade(id,d["autoAccept"]==true || state=="auto_accepted") && !killSwitch.killed)
+      if(const auto *row=pad.journal.find(std::string(id.c_str())))
+        showAutoNotice(id,state,row->action.c_str(),row->market.c_str(),row->size.c_str(),row->venue.c_str(),"",d["reason"] | "");
+  } else if(type=="auto_trade") {
+    // The desk's own report of an automatic trade (when it sends one): {signalId, state, side, symbol, sizeUsd, venue,
+    // source, reason}. Same notice, with the source it names.
+    if(!killSwitch.killed) {
+      String usd=d["sizeUsd"].is<float>()?String(d["sizeUsd"].as<float>(),2):String(d["sizeUsd"] | "");
+      showAutoNotice(d["signalId"] | "",d["state"] | "",d["side"] | "",String(d["symbol"].is<const char*>()?d["symbol"].as<const char*>():(d["market"] | "")),
+                     usd,d["venue"] | "",d["source"] | "",d["reason"] | "");
+    }
   } else if(type=="receipt") {
-    audio.chime(xorr::Chime::Fill);
+    // An automatic trade's notice already played the fill earcon for this receipt.
+    if(!(pad.noticeId.length() && pad.noticeId==(d["signalId"] | "") && (int32_t)(pad.noticeUntil-millis())>0))audio.chime(xorr::Chime::Fill);
     pad.pending=false;pad.receiptSignature=d["signature"].as<String>();pad.receiptExplorer=d["explorer"].as<String>();pad.receiptUntil=millis()+15000;
   } else if(type=="result" && d["ok"]==true && d["summary"].is<const char*>()) {
     pad.lastKeyLabel=d["summary"].as<String>();pad.lastKeyHeadline=d["headline"] | "";pad.labelAt=millis();pad.labelUntil=millis()+ui::answerHoldMs(pad,3500);
@@ -337,6 +410,15 @@ bool sendLinkedKey(const String &action) {
     JsonDocument d;d["type"]="key";d["id"]=padlink.eventId();d["edge"]="down";
     d["action"]=xorr::predictKey(true,false,action=="yes");
     d["market"]=pad.predict.markets[pad.predict.selected].market;padlink.send(d);return true;
+  }
+  // ✓ / ✗ with no decision and no desk page on screen still reach the desk (logic/desk-answer.h): a trade it holds
+  // for a spoken yes takes them, and otherwise it answers that nothing is pending. A decision on screen keeps the
+  // trusted path below (signalId, compare code, hold).
+  if(xorr::answersHeldTrade(action.c_str(),pad.pending,pad.deskPage.length() && padDeskAvailable(pad,millis())) &&
+     padlink.secureReady() && !padlink.blePairing && !killSwitch.killed && !clearSigning.active) {
+    JsonDocument d;d["type"]="key";d["id"]=padlink.eventId();d["action"]=action;d["edge"]="down";padlink.send(d);
+    if(action=="yes"){keyFx(xorr::KeyAnim::Confirm,0,"YES");audio.chime(xorr::Chime::Accept);}
+    return true;
   }
   if(action=="yes" && !presentationConfirmationVisible(pad))return true;
   if (action == "yes" && padlink.blePairing)
@@ -503,10 +585,27 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
     if(pad.deskPage=="call") if(const char *action=xorr::callKeyAction(kb.id)) {
       audio.chime(xorr::keyChime(xorr::keyClass(kb.id)));dismissedKeys|=bit;deskRequest(action);return;
     }
+    // ✓ / ✗ answer a confirm or notification page (logic/desk-answer.h): voice confirm's Confirm / Cancel, a
+    // prediction order's Review, Alert hit's Buy $5 / Dismiss, the perp ticket's Review, a fill's position tools.
+    // A page's own command is sent with desk:ticket_action exactly as a knob click on that pill would send it.
+    if(kb.role==ROLE_CONFIRM || kb.role==ROLE_REFUSE) {
+      const auto answer=xorr::deskAnswer(pad.deskPage,pad.deskActions,pad.deskActionCount,kb.role==ROLE_CONFIRM?"yes":"no",pad.deskTicketId.length()>0);
+      if(answer.kind!=xorr::DeskAnswer::Close) {
+        if(answer.kind==xorr::DeskAnswer::Command)pad.deskChoice=answer.command;
+        audio.chime(kb.role==ROLE_CONFIRM?xorr::Chime::Accept:xorr::Chime::Refuse);
+        keyFx(kb.role==ROLE_CONFIRM?xorr::KeyAnim::Confirm:xorr::KeyAnim::Refuse,0,kb.role==ROLE_CONFIRM?"YES":"NO");
+        dismissedKeys|=bit;deskRequest(answer.action);return;
+      }
+    }
     if(pad.deskPage.length()) {pad.deskPage="";dismissedKeys|=bit;return;}
   }
   if (pressed && receiptVisible(pad, millis())) {
     pad.receiptUntil = 0;
+    if (kb.role != ROLE_KILL) { dismissedKeys |= bit; return; }
+  }
+  // The Autopilot notice: the first key only closes it (KILL keeps its job), as on a receipt.
+  if (pressed && ui::noticeVisible(pad, millis())) {
+    pad.noticeUntil = 0;
     if (kb.role != ROLE_KILL) { dismissedKeys |= bit; return; }
   }
   if(pressed && kb.role==ROLE_KILL)pad.deskPage="";
@@ -716,9 +815,10 @@ bool talkKeyHeldAtBoot() {
 
 // ── lifecycle ────────────────────────────────────────────────────────────────
 void setup() {
-#ifdef XORR_BENCH
+#if !XORR_LINK_USB
   // Keep Wi-Fi TX buffers in internal RAM. The default dynamic+PSRAM-cached TX buffers crashed the Wi-Fi
   // driver on this S3 (ppCalTxAMPDULength / rcReachRetryLimit LoadProhibited) under steady desk traffic.
+  // (Was bench-only until Dec 16; every build with Wi-Fi takes it now.)
   WiFi.useStaticBuffers(true);
 #endif
   telnet.debugAllowed = usbDebugAllowed;
@@ -726,7 +826,13 @@ void setup() {
   // Desk frames (pair, ready, keymap, ticks) are longer than the 256-byte default USB CDC RX buffer, and
   // the loop is busy drawing between reads: the tail of a frame was dropped and USB pairing never answered.
   Serial.setRxBufferSize(8192);
+  // And the TX ring: when bool(Serial) blinks false the S3 CDC keeps only the newest bytes that fit its ring (256 by
+  // default), which cut 1-4 KB sealed frames in half until the session's retries ran out and it reset.
+  Serial.setTxBufferSize(8192);
   Serial.begin(115200);
+  // Everything written to USB from here on is a whole line through one lock; debug text stays off the stream while a
+  // desk reads it, and so do ESP-IDF's own error logs (usbwire.h).
+  usbwire::begin();
   uint32_t s = millis(); while (!Serial && millis() - s < 1200) {}
   led(0, 0, 60);                        // blue = booting
 
@@ -756,49 +862,58 @@ void setup() {
     JsonDocument d;d["type"]="earcon";d["id"]=padlink.eventId();d["kind"]=xorr::earcon(kind).name;d["audible"]=audio.sounds.allowed(kind,audio.utcMinute());d["volume"]=audio.volume;padlink.send(d);
   };
   factory.hardware(health.displayUp, audioOK);
-  if (!audioOK) if (!XORR_RELEASE) Serial.println("!! audio init failed");
+  if (!audioOK) if (!XORR_RELEASE) usbwire::debug("!! audio init failed");
   recBuf = (int16_t *)ps_malloc(REC_CAP * sizeof(int16_t));
-  if (!recBuf) if (!XORR_RELEASE) Serial.println("!! PSRAM alloc failed — enable Tools → PSRAM: OPI PSRAM");
+  if (!recBuf) if (!XORR_RELEASE) usbwire::debug("!! PSRAM alloc failed — enable Tools → PSRAM: OPI PSRAM");
 
   settings.load();
-  net.begin(&settings, &padlink.legacy);
-  padlink.begin(&settings,onPadMessage);
+  net.begin(&settings, &padlink.legacy, &netcall);
+  padlink.begin(&settings,onPadMessage,&netcall);
   if (factory.active) { WiFi.mode(WIFI_STA); return; }
+  radio.usbOnly = XORR_LINK_USB;
+  netcall.begin(netService);   // no task in XORR_LINK_USB builds
   abilities.begin();
-  priceAlerts.begin();
+  priceAlerts.begin(&netcall);
   clearSigning.deviceSigner=[](const uint8_t *hash,size_t n){return std::string(padlink.identity.sign(String(reinterpret_cast<const char*>(hash),n)).c_str());};
-  if (!XORR_RELEASE) Serial.printf("xorrpad firmware %s\n",XORR_FW_VERSION);
+  if (!XORR_RELEASE) usbwire::debugf("xorrpad firmware %s\n",XORR_FW_VERSION);
 
+#if XORR_LINK_USB
+  // USB link only: no portal, no Wi-Fi, no Bluetooth, no telnet. The desk pairs over the cable.
+  if (!XORR_RELEASE) usbwire::debug("USB link only: Wi-Fi and Bluetooth stay off");
+  ledFromState();
+  return;
+#endif
   bool forcePortal = talkKeyHeldAtBoot();
   if (forcePortal) {
-    if (!XORR_RELEASE) Serial.println("K1 held → re-provisioning");
+    if (!XORR_RELEASE) usbwire::debug("K1 held → re-provisioning");
     provision.resetWifi();
     led(60, 0, 60);                     // magenta = portal
   } else {
     led(0, 40, 40);                     // cyan = connecting / portal
   }
 
-  if (!XORR_RELEASE) Serial.printf("provisioning… (join \"%s\" if the portal opens)\n", PORTAL_AP_NAME);
-  bool up = provision.run(settings);    // portal stays available while USB/BLE work
+  if (!XORR_RELEASE) usbwire::debugf("provisioning… (join \"%s\" if the portal opens)\n", PORTAL_AP_NAME);
+  bool up = false;                      // portal stays available while USB/BLE work
+  netcall.run([&] { up = provision.run(settings); });   // its sockets belong to the net task
 
   if (!up) {
-    if (!XORR_RELEASE) Serial.println("!! WiFi not connected");
+    if (!XORR_RELEASE) usbwire::debug("!! WiFi not connected");
     ledFromState();
     return;                             // loop() will still scan keys / poll
   }
 
-  if (!XORR_RELEASE) Serial.printf("WiFi up: %s\n", WiFi.localIP().toString().c_str());
+  if (!XORR_RELEASE) usbwire::debugf("WiFi up: %s\n", WiFi.localIP().toString().c_str());
   if (!XORR_RELEASE) { telnet.begin(TELNET_PORT);telnetStarted=true; }
   telnet.onCommand(onTelnetCommand);
-  if (!XORR_RELEASE) Serial.printf("telnet:  telnet %s %u\n", WiFi.localIP().toString().c_str(), TELNET_PORT);
-  if (!XORR_RELEASE) Serial.printf("backend: %s  (token %s)\n", settings.backendUrl, settings.padToken[0] ? "set" : "none");
+  if (!XORR_RELEASE) usbwire::debugf("telnet:  telnet %s %u\n", WiFi.localIP().toString().c_str(), TELNET_PORT);
+  if (!XORR_RELEASE) usbwire::debugf("backend: %s  (token %s)\n", settings.backendUrl, settings.padToken[0] ? "set" : "none");
 
   // Announce we're up — through the amp, from the backend's own TTS, and say
   // something true rather than a generic chime: whether it is armed, and what
   // it still remembers. A pad that says "connected" while the store is wiped
   // has told the operator nothing they needed.
   if (!killSwitch.killed && net.pad(pad)) {
-    if (!XORR_RELEASE) Serial.printf("backend ok (%s, %s)\n", pad.mode.c_str(), pad.armed ? "armed" : "stopped");
+    if (!XORR_RELEASE) usbwire::debugf("backend ok (%s, %s)\n", pad.mode.c_str(), pad.armed ? "armed" : "stopped");
     String hello = String("xorr pad connected. ") +
                    (pad.armed ? "Armed, " : "Trading is stopped, ") +
                    pad.market + " in hand." +
@@ -809,11 +924,11 @@ void setup() {
     if (!net.speak(hello, audio)) audio.beep(1320, 120);
 #endif
   } else {
-    if (!XORR_RELEASE) Serial.println("!! backend not reachable — check the URL in the portal (reset-wifi to change)");
+    if (!XORR_RELEASE) usbwire::debug("!! backend not reachable — check the URL in the portal (reset-wifi to change)");
     audio.beep(880, 60); audio.beep(660, 120);   // fell-back chime
   }
   ledFromState();
-  if (!XORR_RELEASE) Serial.println("Ready. An agent or market key sets the hand; BUY/SELL propose; ✓ executes.");
+  if (!XORR_RELEASE) usbwire::debug("Ready. An agent or market key sets the hand; BUY/SELL propose; ✓ executes.");
 }
 
 // Reset is physical only. Suspend input/network work throughout the countdown.
@@ -851,6 +966,7 @@ bool serviceFactoryReset() {
 void loop() {
   audio.tick();
   telnet.usbDebug = usbDebugAllowed();
+  usbwire::desk(padlink.deskReadsUsb(millis()), telnet.usbDebug);
   if (!factory.active && serviceFactoryReset()) { delay(1); return; }
   if (factory.active) {
     matrix.scan(onKey);
@@ -871,7 +987,18 @@ void loop() {
   ota.health(health.displayUp,health.keysScanned,padlink.secureReady());
   if(rebootAt && (int32_t)(millis()-rebootAt)>=0 && padlink.idle())ESP.restart();
   padlink.killed = killSwitch.killed;
-  provision.poll();padlink.tick();
+  padlink.tick();   // (the setup portal is serviced on the net task: netService)
+  // The radio while the USB link is verified (logic/link-policy.h RadioPolicy): Wi-Fi off once USB has carried a
+  // verified session for 2 s, back on after the cable has had none for 15 s. XORR_LINK_USB: never on.
+  {
+    const bool allow = radio.tick(millis(), padlink.usbVerified());
+    padlink.allowWifi(allow);
+    if (allow != wifiWanted) {
+      wifiWanted = allow;
+      if (!allow) priceAlerts.clockStopped();
+      telnet.logf(allow ? "  radio: no verified USB link for 15 s, Wi-Fi back on\n" : "  radio: USB link verified, Wi-Fi off\n");
+    }
+  }
   pad.killHold = killSwitch.killProgress(millis());
   if(killSwitch.killDue(millis()))latchKill();
   if(killSwitch.killed)agentGesture.cancel();
@@ -1031,7 +1158,9 @@ void loop() {
   static uint32_t tickScreen=0;
   if(millis()-tickScreen>=250){tickScreen=millis();screenDirty=true;}
   if(pad.pending && pad.signalId.length() && (int32_t)(pad.signalDeadline-millis())<=0){pad.pending=false;pad.signalState="expired";tradeJournal.result(pad,"expired","Decision deadline elapsed");}
-  if(!padlink.ready() && !padlink.legacy)pad.ok=false;
+  // "Desk offline" only when nothing authenticated came from the desk for DeskLiveness::offlineMs (any transport).
+  // A cable blink or a one-second re-pair no longer draws it while frames keep arriving.
+  if(!padlink.legacy && !padlink.deskOnline(millis()))pad.ok=false;
   {JsonDocument result;
     bool safe=padlink.secureReady() && !padlink.blePairing && (!killSwitch.killed || (!killSwitch.requested && pad.flatten.review(std::string(pad.signalId.c_str())))) && !ota.busy && health.displayUp && millis()>=screenHoldUntil;
     if(clearSigning.tick(padlink.connectionEpoch(),safe,presentationConfirmationVisible(pad),pad,result)){tradeJournal.response(result,pad);padlink.send(result);audio.chime(xorr::Chime::Accept);}
@@ -1065,13 +1194,13 @@ void loop() {
 
   // One cheap poll a second keeps the light honest — armed, waiting on a ✓,
   // or forgotten. Skipped while recording so the mic never stutters.
-  if (!killSwitch.killed && !recording && !padlink.ready() && WiFi.isConnected() && millis() >= nextPoll) {
+  if (!killSwitch.killed && !recording && !padlink.ready() && padlink.wifiUp() && millis() >= nextPoll) {
     nextPoll = millis() + PAD_POLL_MS;
     PadState fresh;
     if (net.pad(fresh)) {fresh.highContrast=accessibility.highContrast();fresh.journal=pad.journal;fresh.ambient=pad.ambient;fresh.scan=pad.scan;pad = fresh;} else pad.ok = false;
     screenDirty = true;
   }
-  if(priceAlerts.tick(padlink.ready() || (padlink.legacy && pad.ok),WiFi.isConnected(),
+  if(priceAlerts.tick(padlink.ready() || (padlink.legacy && pad.ok),padlink.wifiUp(),
       !killSwitch.killed && !ota.busy && !recording && !pad.pending && !clearSigning.active,pad)){
     accessibility.idle.wake(millis());audio.chime(xorr::Chime::Error);screenDirty=true;
   }
@@ -1080,7 +1209,7 @@ void loop() {
   // The display pod. The chart is hourly candles, so it is fetched once a
   // minute — or at once when the market in hand changes — while the screen
   // redraws after every poll so the price and the state stay live.
-  if (!recording && WiFi.isConnected() && !pad.alertsOnly && !pad.pending && millis() >= nextChart) {
+  if (!recording && padlink.wifiUp() && !pad.alertsOnly && !pad.pending && millis() >= nextChart) {
     nextChart = millis() + CHART_POLL_MS;
     ChartState fresh;
     if (net.chart(fresh)) {

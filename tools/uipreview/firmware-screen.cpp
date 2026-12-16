@@ -128,12 +128,13 @@ void screen_set(const char *k,const char *v){
 
 #define S(name) if(!strcmp(k,#name)){pad.name=String(v);return;}
  S(signalSide) S(signalSize) S(signalPrice) S(signalFee) S(fingerprint) S(agent) S(market) S(mode) S(verdict) S(chain) S(venue) S(hoursState) S(hoursNote) S(nyTime) S(link) S(signalId) S(receiptSignature) S(receiptExplorer) S(lastKeyLabel)
+ S(signalTitle) S(signalSource) S(signalReason) S(noticeTitle) S(noticeDetail)
 #undef S
 #define B(name) if(!strcmp(k,#name)){pad.name=atoi(v)!=0;return;}
- B(holdRequired) B(killed) B(rearmRequested) B(signalReduceOnly) B(ok) B(armed) B(pending) B(chainOk) B(remembers) B(hasPnl) B(autoAccept) B(marketOpen)
+ B(holdRequired) B(killed) B(rearmRequested) B(signalReduceOnly) B(ok) B(armed) B(pending) B(chainOk) B(remembers) B(hasPnl) B(autoAccept) B(marketOpen) B(noticeUp) B(noticeFailed)
 #undef B
 #define N(name) if(!strcmp(k,#name)){pad.name=atof(v);return;}
- N(price) N(unrealised) N(spentToday) N(dayLimit) N(signalDeadline) N(receiptUntil) N(labelUntil)
+ N(price) N(unrealised) N(spentToday) N(dayLimit) N(signalDeadline) N(receiptUntil) N(labelUntil) N(signalMs) N(noticeUntil)
 #undef N
 }
 void screen_close(float value){if(chart.n<169)chart.closes[chart.n++]=value;}

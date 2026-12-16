@@ -163,6 +163,37 @@ int main(int argc, char **argv) {
     shot("04-confirm-buy", "canonical conformance vector layout, not a live quote");
   }
 
+  // Dec 16: "Take this trade?" with who raised it and why, and the Autopilot notice. Layout fixtures only: the same
+  // canonical conformance vector as 04, the gate's own verdict line, no live quote and no new trade.
+  {
+    PadState p; ChartState ch;
+    p.ok = true; p.armed = true; p.remembers = true; p.chainOk = true; p.pending = true;
+    p.signalId="layout-preview";p.signalDeadline=45000;p.signalMs=60000;
+    p.market="SOL";p.venue="Jupiter";p.signalSide="buy";p.signalSize="100";
+    p.signalPrice="150.5";p.signalFee="0.25";p.fingerprint="AgrJHn";
+    p.signalSource="Momentum";p.signalReason="limits recalled from memory (max $100/trade)";
+    ui::drawFrame(p, ch);
+    shot("21-take-this-trade", "decision: source, reason, countdown meter (layout vector)");
+    p.signalDeadline=8000;p.holdRequired=true;p.holdProgress=0.4f;p.autoAccept=true;
+    ui::drawFrame(p, ch);
+    shot("22-take-this-trade-hold", "last 10 s, hold to sign, auto-accept allowed (layout vector)");
+    p.signalSource="";p.signalReason="";p.signalSide="sell";p.holdRequired=false;p.holdProgress=0;p.autoAccept=false;p.signalDeadline=30000;
+    ui::drawFrame(p, ch);
+    shot("23-take-this-trade-bare", "a desk that sends no source or reason: nothing invented");
+  }
+  {
+    PadState p; ChartState ch;
+    p.ok = true; p.armed = true; p.remembers = true; p.chainOk = true;
+    p.agent = "momentum"; p.market = "SOL"; p.chain = "solana"; p.price = 150.5f;
+    fillChart(ch, "SOL", 148.0f, 0.017f);
+    p.noticeId="layout-preview";p.noticeTitle="Bought SOL \xC2\xB7 $100";p.noticeDetail="Momentum \xC2\xB7 Jupiter";p.noticeUp=true;p.noticeUntil=6000;
+    ui::drawFrame(p, ch);
+    shot("24-autopilot-notice", "an automatic trade's notice over Market (layout vector)");
+    p.noticeTitle="Not sent: Sell SOL \xC2\xB7 $100";p.noticeDetail="Refresh the executable quote";p.noticeUp=false;p.noticeFailed=true;
+    ui::drawFrame(p, ch);
+    shot("25-autopilot-notice-failed", "an automatic trade the desk did not send");
+  }
+
   // 5. stopped + memory wiped
   {
     PadState p; ChartState ch;

@@ -35,6 +35,7 @@ public:
       return true;
     }
 #endif
+    _started=true;
     _wm.setDebugOutput(false);
     _url=new WiFiManagerParameter("url", "Backend URL (http://LAN:port or https://machine.ts.net)",s.backendUrl,120);
     _token=new WiFiManagerParameter("token", "Pad token",s.padToken,90);
@@ -54,7 +55,32 @@ public:
     return ok && WiFi.status() == WL_CONNECTED;
   }
 
-  void poll() { _wm.process(); }
+  // Net task only (netcall.h): the portal's web server and DNS are sockets.
+  void poll() { if (_started) _wm.process(); }
+
+  // Net task only. Wi-Fi off while the USB link is verified (logic/link-policy.h RadioPolicy): close the portal if it
+  // is open, drop the network and stop the radio.
+  void stop() {
+    _portalWasActive = _started && _wm.getConfigPortalActive();
+    if (_portalWasActive) _wm.stopConfigPortal();
+    WiFi.disconnect(true, false);   // radio off, keep the saved network
+    WiFi.mode(WIFI_OFF);
+  }
+  // Net task only. The USB link is gone: rejoin the saved (or build-time) network without blocking, and reopen the
+  // portal if it was open when Wi-Fi went off.
+  void resume() {
+    WiFi.mode(WIFI_STA);
+#ifdef XORR_WIFI_SSID
+    WiFi.begin(XORR_WIFI_SSID, XORR_WIFI_PASS);
+#else
+    WiFi.begin();
+#endif
+    if (_portalWasActive) {
+      if (strlen(PORTAL_AP_PASS)) _wm.startConfigPortal(PORTAL_AP_NAME, PORTAL_AP_PASS);
+      else _wm.startConfigPortal(PORTAL_AP_NAME);
+      _portalWasActive = false;
+    }
+  }
 
   // Wipe the saved Wi-Fi so the next boot re-opens the portal.
   void resetWifi() { _wm.resetSettings(); }
@@ -97,6 +123,7 @@ private:
   WiFiManager _wm;
   Settings *_settings=nullptr;
   WiFiManagerParameter *_url=nullptr,*_token=nullptr;
+  bool _started=false,_portalWasActive=false;   // the WiFiManager path ran (not the build-time network)
   void saveParams() {
     const char *given=_url->getValue();
     _settings->set(validUrl(given) ? given : _settings->backendUrl,_token->getValue());

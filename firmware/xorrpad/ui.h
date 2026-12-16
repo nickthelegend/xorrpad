@@ -355,23 +355,46 @@ void drawConfirm(const PadState &pad, const ChartState &ch) {
     }
     return;
   }
-  header(pad, secs, secondsLeft(pad) <= 10 ? XP_DOWN : XP_MUTED);
+  // "Take this trade?" (Dec 16): the question in the header with the countdown, the time left as a meter under it,
+  // then side, asset and size with who raised it, and one row for why. Price and fee share a row; the compare code and
+  // the No / Yes pills are where they always were. NO passes, and so does the countdown running out.
+  const int left = secondsLeft(pad);
+  xp_status_bar("Take this trade?", secs, left <= 10 ? XP_DOWN : XP_MUTED);
+  if (pad.signalMs) {
+    const float frac = std::clamp(float((int32_t)(pad.signalDeadline - millis())) / float(pad.signalMs), 0.f, 1.f);
+    xp_meter(S, M, BAR + 1, W - 2 * M, 3, frac, left <= 10 ? XP_DOWN : XP_ACCENT);
+  }
   // the title: side, market, size, as sent
   const String side = pad.signalReduceOnly ? String("Reduce") : lowerWord(fold(pad.signalSide));
   const String rest = " " + fold(pad.signalTitle.length() ? pad.signalTitle : pad.market) + " \xC2\xB7 $" + pad.signalSize;
-  lv_obj_t *sl = label(S, &xp_inter_20, pad.signalReduceOnly ? XP_DOWN : sideColour(pad.signalSide), side, M, BAR + 6);
+  lv_obj_t *sl = label(S, &xp_inter_20, pad.signalReduceOnly ? XP_DOWN : sideColour(pad.signalSide), side, M, BAR + 8);
   const int sw = xp_height(sl) ? lv_obj_get_width(sl) : 0;
-  const int room = W - 2 * M - sw - (pad.autoAccept ? 56 : 0);
-  int y = BAR + 38;
-  if (xp_text_width(&xp_inter_20, rest.c_str(), 0) <= room) label(S, &xp_inter_20, XP_TEXT, rest, M + sw, BAR + 6);
-  else { lv_obj_t *m = xp_wrap(xp_text_at(S, &xp_inter_16, XP_TEXT, rest.c_str(), M + sw, BAR + 9), room); y = std::max(y, BAR + 9 + xp_height(m) + 4); }
-  if (pad.autoAccept) xp_badge_right(S, "Auto", 4, W - M, BAR + 10);
-  y = rows(y, {
-    {"Venue", fold(pad.venue), XP_TEXT},
-    {"Price", String("$") + String(xorr::displayPrice(pad.signalPrice.c_str()).c_str()), XP_TEXT},
-    // Trim zeros on the display copy. The compare code covers the original fee.
-    {"Fee", pad.signalFee == "unknown" ? String("Unknown") : String("$") + String(xorr::displayFee(pad.signalFee.c_str()).c_str()), uint32_t(pad.signalFee == "unknown" ? XP_MUTED : XP_TEXT)},
-  });
+  // who raised it (the strategy, agent or rule, as the desk named it) and, if the desk may take it alone, "Auto"
+  String who = fold(pad.signalSource);
+  if (pad.autoAccept) who = who.length() ? who + " \xC2\xB7 Auto" : String("Auto");
+  who = fit(who, &xp_inter_12, 120);
+  const int badgeLeft = who.length() ? xp_badge_right(S, who.c_str(), pad.autoAccept ? 4 : 0, W - M, BAR + 12) : W - M;
+  const int room = badgeLeft - 6 - M - sw;
+  int y = BAR + 40;
+  if (xp_text_width(&xp_inter_20, rest.c_str(), 0) <= room) label(S, &xp_inter_20, XP_TEXT, rest, M + sw, BAR + 8);
+  else label(S, &xp_inter_16, XP_TEXT, fit(rest, &xp_inter_16, room), M + sw, BAR + 11);
+  // Trim zeros on the display copy. The compare code covers the original fee.
+  const String price = String("$") + String(xorr::displayPrice(pad.signalPrice.c_str()).c_str());
+  const String fee = pad.signalFee == "unknown" ? String("Unknown") : String("$") + String(xorr::displayFee(pad.signalFee.c_str()).c_str());
+  // Why it was raised, when the desk said; then venue, and price with its fee. With no reason sent, the three rows the
+  // decision always had (Venue, Price, Fee): nothing is filled in.
+  if (pad.signalReason.length())
+    y = rows(y, {
+      {"Why", fold(pad.signalReason), XP_TEXT},
+      {"Venue", fold(pad.venue), XP_TEXT},
+      {"Price", price + " \xC2\xB7 fee " + fee, XP_TEXT},
+    });
+  else
+    y = rows(y, {
+      {"Venue", fold(pad.venue), XP_TEXT},
+      {"Price", price, XP_TEXT},
+      {"Fee", fee, uint32_t(pad.signalFee == "unknown" ? XP_MUTED : XP_TEXT)},
+    });
   if (pad.fingerprint.length()) {
     // the code the desk and the phone show for this exact decision
     label(S, &xp_inter_12, XP_DIM, "Compare code", M, y + 16);
@@ -1114,11 +1137,32 @@ static bool drawScreen(const PadState &pad, const ChartState &ch) {
   return true;
 }
 
+/** The Autopilot notice is up: a trade the desk made by itself, for a few seconds, never over a decision. */
+inline bool noticeVisible(const PadState &p, uint32_t now) {
+  return p.noticeTitle.length() && (int32_t)(p.noticeUntil - now) > 0 && p.ok && !p.pending && !p.killed && !p.factory &&
+         !p.updating && !p.listening && !p.errorCode.length() && !p.pairCode.length() && !p.detailVisible &&
+         p.killHold <= 0 && p.agentHold <= 0 && !p.keyAnim.active(now) && (int32_t)(p.labelUntil - now) <= 0;
+}
+/** The notice: the key sheet's shape, the side's arrow (green up, red down; muted when it was not sent), AUTOPILOT,
+ * what it did, and who and where in one muted line. Any key closes it. */
+static void noticeSheet(const PadState &p) {
+  const int top = H - 76, h = 70;
+  lv_obj_t *c = xp_box(S, 6, top, W - 12, h, XP_SURF2, 18);
+  const int icx = 36, icy = h / 2, tx = 70, tw = W - 12 - tx - 12;
+  const uint32_t col = p.noticeFailed ? XP_MUTED : p.noticeUp ? XP_UP : XP_DOWN;
+  xp_box(c, icx - 22, icy - 22, 44, 44, p.noticeFailed ? XP_SURF3 : p.noticeUp ? XP_UP_BG : XP_DOWN_BG, 22);
+  glyph(c, p.noticeFailed ? "\xE2\x9C\x97" : p.noticeUp ? "\xE2\x86\x91" : "\xE2\x86\x93", icx, icy, 1, col, 0);
+  xp_eyebrow(c, "AUTOPILOT", tx, 10);
+  label(c, &xp_inter_16, XP_TEXT, fit(fold(p.noticeTitle), &xp_inter_16, tw), tx, 26);
+  label(c, &xp_inter_12, XP_MUTED, fit(fold(p.noticeDetail), &xp_inter_12, tw), tx, 48);
+}
+
 /** Build the frame on the active screen. display.h (or tools/uipreview) then refreshes it. */
 static void drawFrame(const PadState &pad, const ChartState &ch) {
   beginFrame();
   const bool host = drawScreen(pad, ch);
   if (!pad.factory && !(pad.detailVisible && pad.detailText.length())) drawKeyAnim(pad, millis(), host);
+  if (noticeVisible(pad, millis())) noticeSheet(pad);
   if (pad.highContrast) whiten(S);
 }
 

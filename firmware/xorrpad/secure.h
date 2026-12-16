@@ -114,7 +114,8 @@ public:
     uint8_t remote[32], deskKey[32], padKey[32];
     String desk = d["deskpk"] | "", challenge = d["challenge"] | "";
     String offeredNonce = d["nonce"] | "";
-    if (offered || established || !offerNonce.length() || offeredNonce != offerNonce ||
+    // A new challenge may replace one still waiting for ready (the desk restarted mid-pairing); never a verified one.
+    if (established || !offerNonce.length() || offeredNonce != offerNonce ||
         !xorr::unhex(desk.c_str(), remote, 32)) return false;
     auto text = xorr::pairingText(i.device.c_str(), hex(i.xpub, 32).c_str(),
                                   desk.c_str(), challenge.c_str(), offeredNonce.c_str());

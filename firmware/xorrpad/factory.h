@@ -37,7 +37,7 @@ public:
     if (!active) return;
     if (reported) {
       // Reopening USB CDC must not lose the signed unit result.
-      if (Serial && millis() - reportAt >= 2000) { Serial.print(reportLine); reportAt = millis(); }
+      if (Serial && millis() - reportAt >= 2000) { usbwire::line(reportLine); reportAt = millis(); }
       return;
     }
     progress.knob(turn, press, millis());
@@ -91,7 +91,7 @@ public:
     frame["payload"] = payload; frame["pk"] = link.identity.ok ? secure::hex(link.identity.epub, 32) : "";
     frame["signature"] = link.identity.ok ? link.identity.sign(payload) : "";
     if (link.secureReady()) link.send(frame);
-    reportLine = secure::line(frame, true); Serial.print(reportLine); reportAt = millis();
+    reportLine = secure::line(frame, true); usbwire::line(reportLine); reportAt = millis();
     instruction = pass ? "PASS - signed report sent; reset to exit" : "FAIL - inspect signed report; reset to exit";
     rgbLedWrite(STATUS_LED, pass ? 0 : 64, pass ? 64 : 0, 0); reported = true;
   }

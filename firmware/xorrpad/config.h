@@ -9,6 +9,17 @@
 #ifndef XORR_CORE
 #define XORR_CORE 0  // Core has no TFT; use the authenticated desktop/phone mirror.
 #endif
+// XORR_LINK_USB=1: the pad talks to the desk over the USB cable only. Wi-Fi and Bluetooth are never started (no
+// portal, no telnet, no backend poll, no price-alert fetch, no SNTP); the hardware RNG takes its entropy from the SAR
+// ADC instead of the radio. The build for a desk on a cable (Dec 16: the Wi-Fi driver and lwIP crashed the pad every
+// few minutes beside a working USB link). Without it the pad still turns Wi-Fi off while USB is verified
+// (logic/link-policy.h RadioPolicy) and back on when the cable has been gone 15 s.
+#ifndef XORR_LINK_USB
+#define XORR_LINK_USB 0
+#endif
+#if XORR_LINK_USB != 0 && XORR_LINK_USB != 1
+#error "XORR_LINK_USB must be 0 or 1"
+#endif
 // ─────────────────────────────────────────────────────────────────────────────
 // Board + wiring for the ESP32-S3 macropad. Only fixed hardware facts live here;
 // WiFi and the backend address are provisioned at runtime through the captive
