@@ -137,8 +137,8 @@ export class CallDesk {
   /** raise(signal): propose() + the signal queue (server.mjs), for spot calls; signals: the queue (fills and passes are followed);
    *  size(): the owner's trade size for spot calls; pendingDecision(): a decision is waiting on the pad; dir: where signal-log.jsonl is kept. */
   constructor({ link, settings, notify = () => {}, journal = async () => {}, brief = async () => null, publish = () => {}, pushTicket, isArmed = () => true,
-    env = process.env, log = m => console.log(`[calls] ${m}`), raise = null, raisePerp = null, perpViaDecision = null, signals = null, size = () => 10, pendingDecision = () => false, dir = null } = {}) {
-    Object.assign(this, { link, settings, notify, journal, brief, publish, pushTicket, isArmed, env, log, raise, size, pendingDecision, raisePerp, perpViaDecision });
+    env = process.env, log = m => console.log(`[calls] ${m}`), raise = null, raisePerp = null, perpViaDecision = null, acceptNow = null, signals = null, size = () => 10, pendingDecision = () => false, dir = null } = {}) {
+    Object.assign(this, { link, settings, notify, journal, brief, publish, pushTicket, isArmed, env, log, raise, size, pendingDecision, raisePerp, perpViaDecision, acceptNow });
     this.calls = new Map(); this.history = []; this.mode = "off"; this.error = null; this.connected = false; this.stopped = true;
     this.scanner = null; this.prices = null; this.chart = null; this.tickTimer = null; this.peerTicks = new Map(); this.ctrl = null;
     this.logFile = dir ? path.join(dir, "signal-log.jsonl") : null; this.autopilot = null; this.profile = PROFILES.standard;
@@ -375,6 +375,25 @@ export class CallDesk {
       { pad: false, source: "CoinGecko" }, c.ticket ? `${what === "agree" ? "Agreed" : "Faded"}. ${side} ${c.asset}, ${usd} dollars at ${p.leverage} x. Hold yes to sign.` : `The ticket failed. ${c.ticketDetail || ""}`);
     return page;
   }
+  /** One-press calls (XORR_CALL_ONE_PRESS): the ↑/✓ press on the CALL page, which shows the side, size and leverage,
+   *  is the owner's YES. The decision passes the same gate and signs from the desk wallet now; the result goes back to
+   *  the pad as a reply ("Sent" with the signature, or the reason it did not fill). */
+  async fillNow(c, entry, label) {
+    let done;
+    try { done = await this.acceptNow(entry.id); }
+    catch (e) { c.state = "failed"; this.record("failed", c, { why: e.message }); this.publish({ type: "strategy_call", call: this.view(c) });
+      this.log(`call fill failed: ${label}: ${e.message}`); return { type: "reply", headline: "Not sent", text: `${label} not sent: ${e.message}`.slice(0, 160) }; }
+    const ex = done?.execution || done || {}, sig = ex.receipt?.signature || ex.signature || ex.transaction?.signature || null;
+    const err = ex.state === "failed" || ex.error ? String(ex.error || ex.why || ex.setupRequired || "failed") : null;
+    c.state = err ? "failed" : sig ? "filled" : "accepted"; c.signature = sig;
+    this.record(c.state, c, { signature: sig, why: err });
+    this.publish({ type: "strategy_call", call: this.view(c) });
+    this.log(`call ${c.state}: ${label}${sig ? " · " + sig : ""}${err ? " · " + err : ""}`);
+    this.notify("call", err ? `${label} did not fill: ${err}` : `${label} sent from the desk wallet${sig ? ": " + sig : ""}.`,
+      { pad: false, source: CALL_SOURCES[c.source] }, err ? `Not sent. ${err}` : `${label.replace("$", "")} dollars. Sent.`);
+    setTimeout(() => this.next(), 4000).unref?.();
+    return { type: "reply", headline: err ? "Not sent" : sig ? "Sent" : "Accepted", text: err ? `${label}: ${err}`.slice(0, 160) : `${label}${sig ? " · " + sig.slice(0, 8) : ""}` };
+  }
   async takePerpDecision(c, what, side, usd, leverage) {
     const reason = `${what === "agree" ? "Agreed with" : "Faded"} the ${c.strategy} call (${CALL_SOURCES[c.source]}): ${c.reason}`;
     let r;
@@ -395,6 +414,7 @@ export class CallDesk {
       forward: { signalId: entry.id, venue: c.venue, why: "perp decision on the pad; the desk wallet signs only on YES" } });
     this.record("decision", c, { signalId: entry.id, venue: c.venue, usd: v.sizeUsd });
     this.publish({ type: "strategy_call", call: this.view(c) });
+    if (this.acceptNow) return this.fillNow(c, entry, `${side} ${c.asset} $${v.sizeUsd} · ${leverage}x`);
     this.notify("call", `${side} ${c.asset} $${v.sizeUsd} · ${leverage}x on ${c.venue}: the decision is on the pad. YES fills, NO passes.`,
       { pad: false, source: CALL_SOURCES[c.source] }, `${side} ${c.asset}, ${v.sizeUsd} dollars at ${leverage} x. Yes on the pad fills it.`);
     return { type: "hardware", page: "" };
@@ -427,6 +447,7 @@ export class CallDesk {
     this.publish({ type: "strategy_call", call: this.view(c) });
     this.notify("call", `${side === "buy" ? "Buy" : "Sell"} ${c.asset} $${v.sizeUsd} on ${c.venue || "the best venue"}: the decision is on the pad. YES fills, NO passes.`,
       { pad: false, source: CALL_SOURCES[c.source] }, `${side === "buy" ? "Buy" : "Sell"} ${c.asset}, ${v.sizeUsd} dollars. Yes on the pad fills it.`);
+    if (this.acceptNow) return this.fillNow(c, entry, `${side === "buy" ? "Buy" : "Sell"} ${c.asset} $${v.sizeUsd}`);
     // The decision page replaces the CALL page (padlink sends it with the queue's signal event).
     return { type: "hardware", page: "" };
   }
