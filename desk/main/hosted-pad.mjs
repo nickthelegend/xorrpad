@@ -294,6 +294,10 @@ export class HostedPad {
   /** One tool call the way the desk would make it, with the web pad's refusals in front. */
   async tool(s, name, args, transcript = []) {
     if (name === "send_to_badge") return { sent: false, error: "The web pad can't send to a badge: the badge belongs to the pad's owner and signs with their phone wallet." };
+    // Rules and bots trade inside a grant, or raise calls on the owner's pad (agent-desk signal mode): the web pad has neither.
+    if (name === "add_rule" || name === "attach_strategy") throw new Error(`${NO_GRANT}: sign a grant that includes it first`);
+    // The session Autopilot trades with the desk's session wallet: the web pad has no wallet, so it has no Autopilot.
+    if (name === "autopilot_session") throw new Error("this web pad has no wallet, so it has no Autopilot: the session Autopilot runs on the owner's desk");
     const request = async (route, body) => {
       try { return await this.request(s, route, body); }
       catch (e) { throw Object.assign(new Error(e.message), { status: e.status }); }
@@ -358,25 +362,27 @@ export class HostedPad {
       const system = assemblePrompt({ persona: DEFAULT_PERSONA, brief: this.brief(s) }) + VOICE_RULE + WEB_RULE +
         `\n\nNow: ${new Date().toISOString()} (unix ${Math.floor(Date.now() / 1000)} seconds).`;
       const transcript = [...s.messages, { role: "user", content: message }], tools = [], before = s.confirm.pending(), started = Date.now();
+      // This turn's thinking blocks go back to Claude unchanged (llm.mjs); earlier turns are rebuilt from text and tools.
+      const thinkingFrom = s.messages.length;
       let text = null, calls = 0, tickets = [];
       for (let round = 0; round < 5 && text === null; round++) {
-        const response = await this.llm.chat({ messages: transcript, system, tools: TOOLS });
+        const response = await this.llm.chat({ messages: transcript, system, tools: TOOLS, thinkingFrom });
         transcript.push(response);
         if (!response.toolCalls?.length) { text = response.content; break; }
         for (const call of response.toolCalls) {
-          const t0 = Date.now(); let result;
+          const t0 = Date.now(); let result, isError = false;
           try {
             if (++calls > 10) throw new Error("tool call limit for one web turn reached");
             if (Date.now() - started > 150_000) throw new Error("time limit for one web turn reached: answer with what you have");
             result = await this.tool(s, call.name, call.arguments, transcript);
-          } catch (e) { result = { error: e.message }; }
+          } catch (e) { result = { error: e.message }; isError = true; }
           if (call.name === "backtest" && !result?.error)
             s.backtestTrail = [{ role: "assistant", content: "", toolCalls: [call] },
               { role: "tool", name: call.name, toolCallId: call.id, content: json({ symbol: result.symbol, strategy: result.strategy, venue: result.venue, returnPct: result.returnPct, tradeCount: result.tradeCount }) }];
           if (result?.ticket) tickets.push(result.ticket);
           let content = json(result);
           if (content.length > 16_000) content = content.slice(0, 16_000) + "…(truncated)";
-          transcript.push({ role: "tool", name: call.name, toolCallId: call.id, content });
+          transcript.push({ role: "tool", name: call.name, toolCallId: call.id, content, ...(isError ? { isError } : {}) });
           tools.push({ name: call.name, args: call.arguments, ok: !result?.error, short: result?.held ? `held for a yes: ${short(result.say, 90)}` : summarize(call.name, result), ms: Date.now() - t0 });
         }
       }
@@ -387,7 +393,10 @@ export class HostedPad {
       const held = s.confirm.pending();
       if (held && held !== before) text = held.say;
       text = dropped + text;
-      transcript.push({ role: "assistant", content: text });
+      // What was said replaces the model's last message (one assistant turn, not two in a row).
+      const last = transcript.at(-1);
+      if (last?.role === "assistant" && !last.toolCalls?.length) transcript[transcript.length - 1] = { role: "assistant", content: text };
+      else transcript.push({ role: "assistant", content: text });
       this.remember(s, transcript);
       return done({ text, tools, ticket: held && held !== before ? null : tickets.at(-1) || null });
     } finally { s.busy = false; }

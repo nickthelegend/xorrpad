@@ -78,3 +78,19 @@ test('Aura streaming WAV with a 0x7FFF0000 placeholder data size decodes to pad 
   const cut=Buffer.from(pcmToWav(pcm,24000));cut.writeUInt32LE(1000000,40);
   assert.throws(()=>wavToPadPcm(cut),/truncated WAV/);
 });
+
+test('streamed Aura asks for the pad format itself (16 kHz headerless linear16), and Nova-3 hears "long SOL" and "BTC"',()=>{
+  const stream=speechRequest('stream','Done, ser.','request-shape-fixture');
+  assert.equal(stream.url,'https://api.deepgram.com/v1/speak?model=aura-2-thalia-en&encoding=linear16&sample_rate=16000&container=none');
+  assert.deepEqual(stream.headers.get('content-type'),'application/json');
+  for (const k of ['BTC','ETH','XOR','long SOL']) assert.ok(KEYTERMS.includes(k),k);
+});
+test('live: Aura streams whole 16 kHz samples to the pad as they arrive',{skip:!process.env.DEEPGRAM_API_KEY && 'set DEEPGRAM_API_KEY'},async()=>{
+  const voice=new DeepgramVoice({getKey:async()=>process.env.DEEPGRAM_API_KEY}),parts=[];let first=null;const t0=Date.now();
+  const pcm=await voice.speakStream('Your trade size is five dollars.',p=>{first??=Date.now()-t0;parts.push(p.length);});
+  assert.ok(parts.length>1,'more than one piece: it streamed');
+  assert.ok(parts.every(n=>n%2===0));
+  assert.equal(parts.reduce((a,b)=>a+b,0),pcm.length);
+  assert.ok(pcm.length/32000>1 && pcm.length/32000<6,`${pcm.length/32000} s of audio`);
+  assert.ok(first<pcm.length/32000*1000,'the first audio arrived before the whole reply could have played');
+});

@@ -136,6 +136,18 @@ export async function tts(text) {
   const said = spokenText(text);
   return ttsProvider() === 'chatterbox' ? chatterboxPcm(said) : deepgram.speak(said);
 }
+/** tts() for the pad's speaker, as it is made: Aura's 16 kHz PCM goes to `onPcm` while it streams (the first audio
+ * leaves within a few hundred ms); Chatterbox answers with one WAV, handed over whole. Resolves to all the PCM. */
+export async function ttsStream(text, onPcm = () => {}) {
+  if (typeof text !== "string" || !text.trim() || text.length > 10000) throw new Error("invalid speech text");
+  const said = spokenText(text);
+  if (ttsProvider() === 'chatterbox') { const pcm = await chatterboxPcm(said); await onPcm(pcm); return pcm; }
+  return deepgram.speakStream(said, onPcm);
+}
+/** MIC is down: warm the speech connection so the answer's first audio is not a TLS handshake (Aura only). */
+export function warmSpeech() {
+  try { return ttsProvider() === 'chatterbox' ? Promise.resolve(false) : deepgram.warm(); } catch { return Promise.resolve(false); }
+}
 
 /** The memory a spoken answer must be grounded in. */
 // The pad trades assets from $0.64 to $79,000. Rounding to whole dollars said
@@ -186,7 +198,7 @@ const SYSTEM = assemblePrompt();
  *    with an `is_error` flag; the old code took the last non-empty stdout line,
  *    which silently turned an error message into the pad's spoken answer.
  */
-const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5";
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
 const CLAUDE_TIMEOUT_MS = Number(process.env.CLAUDE_TIMEOUT_MS || 60000);
 const NO_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep",
                   "WebSearch", "WebFetch", "Task", "NotebookEdit"];

@@ -11,7 +11,8 @@ const BOOK_NAMES = Object.keys(BOOK).join(', ');
 import { TOOLS as AUTOPILOT_TOOLS } from './agent-desk.mjs';
 import { validatePrediction } from './prediction-backtest.mjs';
 import { tokenOf } from './spot-book.mjs';
-import { TRADE_TOOLS } from './voice-confirm.mjs';
+import { TRADE_TOOLS, policyWords } from './voice-confirm.mjs';
+import { validPolicy } from './autopilot-session.mjs';
 import { xorRecord, xorTrending, trendingToken } from './longtail/xorlive.mjs';
 const object = (properties={},required=[]) => ({type:'object',properties,required,additionalProperties:false});
 const str = {type:'string',minLength:1}, number = {type:'number',exclusiveMinimum:0};
@@ -51,6 +52,10 @@ export const TOOLS = [
   {name:'buy_trending',description:"Buy a token from the trending list (the trending tool) by its symbol or mint: the desk pins that exact mint and routes a Jupiter spot buy through route_trade, a pad-signed proposal checked against the grant's caps. It does not execute by itself: the owner holds YES on the pad.",parameters:object({symbol:str,mint:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}},['usd'])},
   {name:'set_confirm_over',description:'Set the spoken-confirm threshold: any trade the voice agent would send above this many dollars (exposure: stake times leverage) waits for the owner to say yes or press Confirm on the pad. "Confirm anything over ten dollars" is 10; 0 confirms every trade. Kept with the desk settings. Say the new threshold.',parameters:object({usd:{type:'number',minimum:0,maximum:100000}},['usd'])},
   {name:'turn_on_backtest',description:'Turn on the strategy from the last backtest in this conversation ("turn it on", "run that live", "start it"): the same book strategy on the same symbol\'s hourly candles, as a running bot through attach_strategy and start_bot, trading inside the on-chain grant\'s caps. market: the grant token the bot trades when the backtested symbol is not in the grant. usd: size per trade (default the backtest\'s trade size when it was set, else the desk size). Say what it started, or what it needs.',parameters:object({market:str,usd:{type:'number',exclusiveMinimum:0,maximum:1000}})},
+  {name:'autopilot_session',description:'The session Autopilot (autopilot-session.mjs): Claude trades the desk\'s open signals (bots, rules, strategy calls) by itself with the desk\'s session wallet, no pad YES per trade, inside the owner\'s policy; KILL stops it. action status: what it is doing ("what is autopilot doing": running or not, its limits, today\'s spend, recent decisions; only a recent decision "filled" with a signature is a trade). start: turn it on, with any limits given set first ("turn on autopilot with five dollars a trade, twenty a day, SOL only" = perTradeUsd 5, dailyUsd 20, markets ["SOL"]); it always waits for the owner\'s yes. stop: off at once ("stop autopilot"). set_policy: change limits; a lower limit applies at once, a higher one waits for the owner\'s yes. Limits: perTradeUsd 1-1000, dailyUsd 1-10000 and at least perTradeUsd, markets = assets it may trade, venues (meteora, jupiter), maxLeverage 1-20, cooldownSec 0-86400 between trades. Omitted limits stay as they are. Say what came back, including every "Setup required" step.',parameters:object({action:{enum:['status','start','stop','set_policy']},
+    perTradeUsd:{type:'number',minimum:1,maximum:1000},dailyUsd:{type:'number',minimum:1,maximum:10000},
+    markets:{type:'array',items:{type:'string',minLength:1,maxLength:60},minItems:1,maxItems:50},venues:{type:'array',items:{type:'string',minLength:1,maxLength:60},minItems:1,maxItems:50},
+    maxLeverage:{type:'number',minimum:1,maximum:20},cooldownSec:{type:'number',minimum:0,maximum:86400}},['action'])},
 ];
 // The Autopilot desk's tools (agent-desk.mjs), minus the ones the voice agent already has under its own name.
 const AUTOPILOT = ['set_alert','list_alerts','cancel_alert','add_rule','list_rules','cancel_rule','attach_strategy','start_bot','stop_bot','list_bots','route_trade'];
@@ -92,6 +97,7 @@ export function validateTool(name,args) {
  * unchanged, only on their yes; everything else runs as before. */
 export async function executeTool(name,args,ctx) {
   validateTool(name,args);
+  if (name === 'autopilot_session') return autopilotSession(args,ctx);
   if (name === 'buy_trending') {
     // Resolve the token before anything is held, so the owner confirms the exact mint and a live price.
     const token = await trendingToken(args.mint || args.symbol);
@@ -105,6 +111,54 @@ export async function executeTool(name,args,ctx) {
     if (held) return held;
   }
   return runTool(name,args,ctx);
+}
+/** The policy fields the voice tool may set (autopilot-session.mjs DEFAULT_POLICY, minus the scheduler's tickSec). */
+export const AUTOPILOT_POLICY_FIELDS = Object.freeze(['perTradeUsd','dailyUsd','markets','venues','maxLeverage','cooldownSec']);
+/** Which limits a new policy loosens: more per trade or per day, more leverage, a shorter cooldown, a new market or venue. */
+export function policyRaises(cur,next) {
+  const has = (list,x) => list.some(y => String(y).toUpperCase() === String(x).toUpperCase());
+  return [next.perTradeUsd > cur.perTradeUsd && 'perTradeUsd',next.dailyUsd > cur.dailyUsd && 'dailyUsd',next.maxLeverage > cur.maxLeverage && 'maxLeverage',
+    next.cooldownSec < cur.cooldownSec && 'cooldownSec',next.markets.some(m => !has(cur.markets,m)) && 'markets',next.venues.some(v => !has(cur.venues,v)) && 'venues'].filter(Boolean);
+}
+/** What the voice agent needs from GET /autopilot/session: state, limits, today, and the last few decisions. */
+export function sessionBrief(s) {
+  return {running:!!s.running,killed:s.killed || null,model:s.model,policy:s.policy,today:s.today,lastTradeAt:s.lastTradeAt || null,openSignals:(s.open || []).length,
+    recent:(s.recent || []).slice(0,6).map(r => ({at:r.at,decision:r.decision,asset:r.asset,side:r.side,usd:r.usd,venue:r.venue,why:r.why || r.reason,signature:r.signature,cluster:r.cluster,ticks:r.ticks}))};
+}
+/** autopilot_session: status and stop run at once; start, and any change that loosens a limit, are held for the owner's
+ * yes (voice-confirm.mjs holdAction), like a trade over the threshold. The module's own validPolicy() checks every limit
+ * against its caps before anything is held, and its start() reports each missing step as "Setup required: …". */
+async function autopilotSession(args,{request,confirm,device}) {
+  const {action} = args;
+  if (action === 'stop') return {...sessionBrief(await request('/autopilot/session/stop',{})),stopped:true};
+  const now = await request('/autopilot/session');
+  if (action === 'status') return sessionBrief(now);
+  const patch = {};
+  for (const k of AUTOPILOT_POLICY_FIELDS) if (args[k] !== undefined)
+    patch[k] = k === 'markets' ? [].concat(args[k]).map(m => String(m).trim().toUpperCase()) : k === 'venues' ? [].concat(args[k]).map(v => String(v).trim().toLowerCase()) : args[k];
+  if (action === 'set_policy' && !Object.keys(patch).length) throw new Error(`set_policy needs at least one limit: ${AUTOPILOT_POLICY_FIELDS.join(', ')}`);
+  const next = validPolicy(patch,now.policy), raises = policyRaises(now.policy,next), start = action === 'start';
+  const setPolicy = async () => Object.keys(patch).length ? request('/autopilot/session/policy',patch) : now;
+  // A lower limit only narrows what it may do: it applies at once (and on a running Autopilot, start changes nothing else).
+  if (!raises.length && (!start || now.running)) {
+    const s = await setPolicy();
+    return {...sessionBrief(s),updated:Object.keys(patch).length > 0,say:`${s.running ? 'Autopilot is running' : 'Autopilot is off'}; its limits are ${policyWords(s.policy)}.`};
+  }
+  if (!confirm) throw new Error(`${start ? 'Starting the Autopilot' : 'Raising an Autopilot limit'} needs the owner's spoken yes: hold MIC on the pad and ask there, or use the desk's Autopilot page`);
+  const run = async () => {
+    let saved = false;
+    try {
+      const s = await setPolicy(); saved = Object.keys(patch).length > 0;
+      if (!start) return {...sessionBrief(s),updated:true,say:`Done. Autopilot's limits are now ${policyWords(s.policy)}.`};
+      const on = await request('/autopilot/session/start',{});
+      return {...sessionBrief(on),started:true,say:`Autopilot is on: ${policyWords(on.policy)}. It trades open signals by itself with the session wallet, and KILL stops it.`};
+    } catch (e) { return {error:e.message,started:false,policySaved:saved}; }
+  };
+  const said = start ? `That starts Autopilot trading by itself with the session wallet: ${policyWords(next)}.` : `That raises Autopilot's limits to ${policyWords(next)}.`;
+  return confirm.holdAction('autopilot_session',args,run,{device,say:`${said} Say yes, or press Confirm on the pad.`,
+    headline:start ? 'Start Autopilot?' : 'Raise Autopilot limits?',venue:'Autopilot',cancelLine:'Cancelled. Autopilot is unchanged.',
+    trade:{asset:'Autopilot',side:start ? 'start' : 'raise',usd:next.perTradeUsd,leverage:next.maxLeverage,exposureUsd:next.dailyUsd,kind:'autopilot'},
+    rows:[['Limits',`$${next.perTradeUsd} a trade, $${next.dailyUsd}/day`.slice(0,24)],['Markets',next.markets.join(' ').slice(0,24)],['Expires','60 s']]});
 }
 /** A ticker route_trade accepts (A-Z, 0-9, dot; 16 at most) for a trending token whose symbol may not be one. */
 export const assetTicker = sym => String(sym || '').toUpperCase().replace(/[^A-Z0-9.]/g,'').slice(0,16) || 'TOKEN';
@@ -169,6 +223,21 @@ async function runTool(name,args,{request,signals,transcript}) {
     return {confirmOverUsd:s.confirmOverUsd,say:s.confirmOverUsd === 0 ? 'Every trade now waits for your yes.' : `Trades over $${s.confirmOverUsd} now wait for your yes.`};
   }
   if (name === 'turn_on_backtest') return turnOnBacktest(args,{request,transcript});
+  if (name === 'route_trade') {
+    const out = await request('/autopilot/tool',{name,arguments:args}), p = out?.proposal;
+    if (p?.status !== 'refused' || !/^no open grant/.test(p.reason || '')) return out;
+    // No grant is open (none is on mainnet yet), so route_trade refuses. The owner's spot or perp ask still reaches the
+    // pad: a spot buy/sell through the memory and permissions gate (propose_trade's signal), a SOL/ETH/BTC long or short
+    // as a pad perp ticket. Either way the owner holds YES on the pad; the result says which path it took and why.
+    const asset = String(args.asset).trim().toUpperCase(), ctx = {request,signals,transcript};
+    const spot = (!args.kind || args.kind === 'spot') && ['buy','sell'].includes(args.side) && !(args.leverage > 1) && !args.minutes && !args.mint;
+    if (spot) return {...await runTool('propose_trade',{kind:'spot',market:asset,side:args.side,size:args.usd,reason:`asked for by voice: ${args.side} $${args.usd} of ${asset}`},ctx),
+      via:'propose_trade',routeRefused:p.reason};
+    const perp = (args.kind === 'perp' || args.leverage > 1 || ['long','short'].includes(args.side)) && ['long','short'].includes(args.side) && ['SOL','ETH','BTC'].includes(asset) && !args.minutes;
+    if (perp) return {...await runTool('pad_perp',{market:asset,side:args.side,usd:args.usd,...(args.leverage ? {leverage:args.leverage} : {})},ctx),
+      via:'pad_perp',routeRefused:p.reason};
+    return out;
+  }
   if (AUTOPILOT.includes(name)) return request('/autopilot/tool',{name,arguments:args});
   if (name === 'order_book') return request('/books/compare?'+query({market:String(args.market).toUpperCase()}));
   if (name === 'propose_trade') {

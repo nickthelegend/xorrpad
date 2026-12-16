@@ -58,9 +58,22 @@ export function confirmHeadline(t) {
 /** The pad's confirm page (pad-market-menu.mjs market_tools: status bar, a headline, three rows, two knob buttons). */
 export function confirmPage(h) {
   const t = h.trade;
-  return { venue: "Voice confirm", network: "Say yes", headline: h.headline,
-    rows: [["Trade", `${t.side} $${t.usd}${t.leverage > 1 ? ` ${t.leverage}x` : ""} ${t.asset}`.slice(0, 24)], ["Price", sayPrice(h.priceUsd) || "no live price"], ["Expires", "60 s"]],
+  return { venue: h.venue || "Voice confirm", network: "Say yes", headline: h.headline,
+    rows: h.rows || [["Trade", `${t.side} $${t.usd}${t.leverage > 1 ? ` ${t.leverage}x` : ""} ${t.asset}`.slice(0, 24)], ["Price", sayPrice(h.priceUsd) || "no live price"], ["Expires", "60 s"]],
     actions: [["Confirm", "confirm"], ["Cancel", "cancel"]], detail: h.say };
+}
+
+/** A session Autopilot policy (autopilot-session.mjs) said aloud: "up to $5 a trade and $20 a day, SOL only, on Meteora
+ * or Jupiter, no leverage, at most one trade a minute". */
+export function policyWords(p) {
+  const list = (a, join) => a.length === 1 ? a[0] : `${a.slice(0, -1).join(", ")} ${join} ${a.at(-1)}`;
+  const cool = s => s === 0 ? "no cooldown" : s === 60 ? "at most one trade a minute" : s % 60 === 0 ? `at most one trade every ${s / 60} minutes` : `at most one trade every ${s} seconds`;
+  return `up to ${dollars(p.perTradeUsd)} a trade and ${dollars(p.dailyUsd)} a day, ${list(p.markets, "and")}${p.markets.length === 1 ? " only" : ""}, ` +
+    `on ${list(p.venues.map(v => v.charAt(0).toUpperCase() + v.slice(1)), "or")}, ${p.maxLeverage > 1 ? `up to ${p.maxLeverage}x` : "no leverage"}, ${cool(p.cooldownSec)}`;
+}
+/** "Setup required: A (why): POST /x {...}; Setup required: B" as speech: each step's name, without routes or JSON. */
+export function speakSetup(message) {
+  return String(message || "").split("\n")[0].split(/;\s*/).map(m => m.replace(/\s*\([^)]*\)/g, "").replace(/:\s*(POST|GET)\s.*$/, "").trim()).filter(Boolean).join(". ");
 }
 
 /** The answer on the turn after a held trade: "yes", "no", or null for anything else. A yes must be only a yes
@@ -103,15 +116,25 @@ export class VoiceConfirm {
     if (!(t.exposureUsd > (Number.isFinite(over) && over >= 0 ? over : DEFAULT_CONFIRM_OVER_USD))) return null;
     const priceUsd = known ?? await this.price(t);
     const say = confirmLine(t, priceUsd);
+    const held = this.#keep({ name, args, trade: t, priceUsd, say, headline: confirmHeadline(t), device, overUsd: over, run });
+    return { held: true, confirmId: held.id, overUsd: over, say,
+      note: `Not sent: trades over $${over} need the owner's spoken yes. Say exactly the "say" line and stop; the desk runs this call when they say yes or press Confirm, and drops it on no or after 60 seconds. Do not call it again.` };
+  }
+  /** Hold a call that always needs the owner's yes, whatever the threshold (the session Autopilot's start, or a raised
+   * limit). `trade` keeps the shape the desk reads (asset names it in "Nothing was sent for …"); `rows` is the pad page. */
+  holdAction(name, args, run, { say, headline, trade, rows, venue, cancelLine, device = "desk" }) {
+    const held = this.#keep({ name, args, trade, priceUsd: null, say, headline, rows, venue, cancelLine, device, run });
+    return { held: true, confirmId: held.id, say,
+      note: `Not done yet: this needs the owner's spoken yes. Say exactly the "say" line and stop; the desk runs it when they say yes or press Confirm, and drops it on no or after 60 seconds. Do not call it again.` };
+  }
+  #keep(h) {
     this.cancel("replaced");
-    const held = { id: `vc-${randomUUID().slice(0, 8)}`, name, args: structuredClone(args), trade: t, priceUsd, say, headline: confirmHeadline(t),
-      device, overUsd: over, at: this.now(), expiresAt: this.now() + this.ttlMs, run };
+    const held = { id: `vc-${randomUUID().slice(0, 8)}`, ...h, args: structuredClone(h.args), at: this.now(), expiresAt: this.now() + this.ttlMs };
     this.held = held;
     this.timer = setTimeout(() => { if (this.held === held) { this.#drop("expired"); this.onExpire(held); } }, this.ttlMs);
     this.timer.unref?.();
     try { this.show(held); } catch {}
-    return { held: true, confirmId: held.id, overUsd: over, say,
-      note: `Not sent: trades over $${over} need the owner's spoken yes. Say exactly the "say" line and stop; the desk runs this call when they say yes or press Confirm, and drops it on no or after 60 seconds. Do not call it again.` };
+    return held;
   }
   pending() { return this.held && this.held.expiresAt > this.now() ? this.held : null; }
   /** Run the held call (yes / YES / Confirm). Throws when nothing is waiting. */
@@ -133,14 +156,43 @@ export class VoiceConfirm {
     clearTimeout(this.timer); this.timer = null; this.held = null;
     if (h) try { this.clear(h, why); } catch {}
   }
+  /** The owner's answer to the held trade, from any surface (the pad's YES / NO key, Confirm / Cancel, the desk's
+   * YES / NO, a spoken yes / no): "yes" runs the held call exactly as asked, "no" drops it. Resolves to
+   * {ok, reply, headline, tool, confirmed | cancelled, result?}; `reply` is the line to speak. With nothing held (or a
+   * different id) it resolves to {ok:false, error, reply:"Nothing is waiting for a yes."}. Never throws. */
+  async answer(key, { id } = {}) {
+    const h = this.pending();
+    if (!h || (id && h.id !== id)) return { ok: false, error: "Nothing waiting to confirm", reply: "Nothing is waiting for a yes.", headline: "Nothing pending" };
+    if (String(key).toLowerCase() !== "yes") {
+      this.cancel("cancelled");
+      return { ok: true, cancelled: h.id, tool: h.name, reply: h.cancelLine || `Cancelled. Nothing was sent for ${h.trade.asset}.`, headline: "Cancelled" };
+    }
+    // h is pending and its id checked, so confirm() can only fail inside the held call itself: that is the result.
+    const result = await this.confirm(h.id).then(out => out.result, e => ({ error: e.message }));
+    return { ok: !result?.error, confirmed: h.id, tool: h.name, result, reply: confirmedSpeech(h, result), headline: result?.error ? "Not sent" : "Confirmed" };
+  }
+}
+
+/** For the pad link (PADFLOWS): the pad's YES or NO key pressed while no trade decision is on its screen. Returns null
+ * when the key is not an answer to a held trade (nothing held, or a pad decision is waiting, which YES/NO keep
+ * answering); else what VoiceConfirm.answer returns. The caller speaks `reply` and shows `headline`. */
+export async function answerHeldKey(confirm, key, { id, decisionPending = false } = {}) {
+  if (!confirm?.pending?.() || decisionPending || !["yes", "no"].includes(String(key).toLowerCase())) return null;
+  return confirm.answer(key, { id });
 }
 
 /** What the desk says after a confirmed call ran, from the tool's own result (never "filled" unless it says so). */
 export function confirmedSpeech(held, result) {
+  if (held.name === "autopilot_session") {
+    if (result?.error) return `${held.args?.action === "start" ? "Autopilot did not start" : "Autopilot kept its old limits"}. ${speakSetup(result.error)}.`;
+    return result?.say || "Done. The desk shows Autopilot's state.";
+  }
   if (result?.error) return `I couldn't send it: ${String(result.error).split("\n")[0]}`;
   if (result?.say) return result.say;
   const t = held.trade;
-  if (held.name === "propose_trade") {
+  // route_trade with no grant open goes on as propose_trade's gated signal or a pad perp ticket (agent-tools.mjs).
+  const via = result?.via;
+  if (held.name === "propose_trade" || via === "propose_trade") {
     if (result?.awaitingPadYes) return `Confirmed. ${t.side === "sell" ? "Sell" : "Buy"} ${dollars(t.usd)} of ${t.asset} is on the pad. Hold YES to sign it.`;
     return `The desk refused it: ${result?.verdict?.why?.at?.(-1) || result?.signalState || "no reason given"}.`;
   }
@@ -151,6 +203,11 @@ export function confirmedSpeech(held, result) {
     if (p?.status === "refused") return `The desk refused it: ${p.reason}.`;
     if (p?.status === "setup") return `${p.setupRequired}.`;
   }
-  if (held.name === "pad_perp") return `Confirmed. The ${t.asset} ${t.side} ticket is on the pad. Hold YES to take it.`;
-  return "Confirmed and sent.";
+  if (held.name === "pad_perp" || via === "pad_perp") {
+    // pushPerpTicket says ok:false when the page on the pad is not a takeable ticket (no quote): never "hold YES" then.
+    if (result?.ok === false) return `The ${t.asset} ${t.side} ticket could not be quoted: ${String(result.detail || result.headline || "quote unavailable").split("\n")[0]}. Nothing is waiting on the pad.`;
+    return `Confirmed. The ${t.asset} ${t.side} ticket is on the pad. Hold YES to take it.`;
+  }
+  // Never "sent" or "filled" without the tool saying so.
+  return "Confirmed. The desk ran it; the pad shows what came back.";
 }

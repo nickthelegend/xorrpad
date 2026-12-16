@@ -50,6 +50,7 @@ test('held trades are answered by voice text and by the YES and NO keys, and the
   } finally {
     vc.cancel();
     await new Promise(r=>server.close(r));server.closeAllConnections?.();
+    mem.stop(); // the memory bridge is a child process: left running, it kept this file's test process alive
     await rm(dir,{recursive:true,force:true});
   }
 });
