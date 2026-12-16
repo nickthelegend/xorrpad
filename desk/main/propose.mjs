@@ -92,7 +92,7 @@ export async function buildRouted(proposal, {owner, request = true} = {}) {
  }
  if(sig.reduceOnly) {
   assertSigningCluster(best.network);
-  if(!best.closeInput || best.closeInput.reducePct!==50)throw Error('invalid reduce-only route');
+  if(!best.closeInput || !(best.closeInput.reducePct===50 || (best.closeInput.reducePct===100 && best.venue==='jupperps')))throw Error('invalid reduce-only route');
   if(owner && owner!==best.closeInput.authority)throw Error('reduce-only owner differs from live position authority');
   return (best.venue==='phoenix'?phoenix:jupperps).buildClose(best.closeInput,{request});
  }

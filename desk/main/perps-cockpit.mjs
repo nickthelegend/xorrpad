@@ -50,13 +50,15 @@ export function guardKey({peer,message,pending,killed,now=Date.now()}) {
 }
 
 export function reducePosition(sig, positions, approvedSize) {
-  if(sig.kind!=='perp' || sig.reducePct!==50 || !['phoenix','jupperps'].includes(sig.venue) || !sig.positionId)
+  // 50% on either venue; a full close (100%) on Jupiter Perps, whose API closes the entire position in one request.
+  const pct=sig.reducePct;
+  if(sig.kind!=='perp' || !(pct===50 || (pct===100 && sig.venue==='jupperps')) || !['phoenix','jupperps'].includes(sig.venue) || !sig.positionId)
     throw Error('invalid reduce-only proposal');
-  if(approvedSize!==sig.sizeUsd)throw Error('Reduce 50% exceeds caps; review permissions before proposing');
+  if(approvedSize!==sig.sizeUsd)throw Error(`Reduce ${pct}% exceeds caps; review permissions before proposing`);
   const p=positions.find(p=>p.id===sig.positionId && p.venue===sig.venue && p.market===sig.market);
   if(!p || sig.side!==(p.side==='long'?'SHORT':'LONG'))throw Error('open perp position changed; refresh liquidation guard');
-  if(!(p.notionalUsd>0) || Math.abs(p.notionalUsd/2-sig.sizeUsd)>Math.max(0.000001,sig.sizeUsd*1e-9))throw Error('position size changed; refresh liquidation guard');
+  if(!(p.notionalUsd>0) || Math.abs(p.notionalUsd*pct/100-sig.sizeUsd)>Math.max(0.000001,sig.sizeUsd*1e-9))throw Error('position size changed; refresh liquidation guard');
   return {authority:p.authority,owner:p.authority,market:p.market,position:p.position,
-    traderPdaIndex:p.traderPdaIndex,subaccountIndex:p.subaccountIndex,reducePct:50,
+    traderPdaIndex:p.traderPdaIndex,subaccountIndex:p.subaccountIndex,reducePct:pct,
     expectedSide:p.side,expectedNotionalUsd:p.notionalUsd};
 }

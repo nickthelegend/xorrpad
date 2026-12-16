@@ -20,12 +20,28 @@ export async function portfolioSnapshot(mem,executor) {
   }
   const rows = Object.entries(wallet.balances);
   const prices = Object.fromEntries(rows.filter(([,r]) => r.priceUsd != null).map(([key,r]) => [key,r.priceUsd]));
+  // Open Jupiter Perps positions of the same wallet count toward what the owner has: collateral plus unrealised P&L.
+  let perps = [], perpsUsd = 0, perpsError = null;
+  try {
+    const jup = await import('./chains/jupperps.mjs');
+    perps = (await jup.positions(wallet.address)).map(x => {
+      const collateral = x.leverage > 0 ? x.notionalUsd / x.leverage : 0, value = Math.max(0, collateral + (x.unrealizedPnlUsd || 0));
+      return {symbol:`${x.market} ${x.side} ${Math.round(x.leverage)}x`, amount:x.markPrice > 0 ? +(x.notionalUsd / x.markPrice).toPrecision(4) : 0,
+        usd:+value.toFixed(2), pnlUsd:+(x.unrealizedPnlUsd || 0).toFixed(2), entry:x.entryPrice, liq:x.liquidationPrice, position:x.position};
+    });
+    perpsUsd = perps.reduce((n, x) => n + x.usd, 0);
+  } catch (e) { perpsError = e.message; }
   const top = rows.filter(([key,r]) => !['SOL','USDC'].includes(key) && r.amount > 0)
     .sort((a,b) => (b[1].usd ?? -1)-(a[1].usd ?? -1) || b[1].amount-a[1].amount).slice(0,3).map(([,r]) => r);
   return {chain:{chain:'solana',mode:'solana',chainId:501,label:'Solana',address:wallet.address,cluster:wallet.cluster,slot:wallet.slot,signing:'external'},
-    route:'jupiter',balances:wallet.balances,prices,totalUsd:wallet.totalUsd,wallet,
+    route:'jupiter',balances:wallet.balances,prices,totalUsd:wallet.totalUsd == null ? null : +(wallet.totalUsd + perpsUsd).toFixed(2),wallet,
+    perps,perpsUsd:+perpsUsd.toFixed(2),...(perpsError ? {perpsError} : {}),
     memory:await mem.recallBrief(),agents:AGENT_KINDS,markets:active().markets(),
-    portfolio:{address:wallet.address,source:wallet.source,cluster:wallet.cluster,totalUsd:wallet.totalUsd,
-      partial:wallet.unpricedMints.length > 0,valuation:wallet.valuation,
-      rows:[wallet.balances.SOL,wallet.balances.USDC,...top].map(({mint,symbol,amount,usd}) => ({mint,symbol,amount,usd}))}};
+    portfolio:{address:wallet.address,source:wallet.source,cluster:wallet.cluster,
+      totalUsd:wallet.totalUsd == null ? null : +(wallet.totalUsd + perpsUsd).toFixed(2),cashUsd:wallet.totalUsd,perpsUsd:+perpsUsd.toFixed(2),
+      partial:wallet.unpricedMints.length > 0 || !!perpsError,valuation:wallet.valuation,
+      // The pad shows at most 5 rows: SOL, USDC, open perps first, then the largest other tokens.
+      rows:[...[wallet.balances.SOL,wallet.balances.USDC].map(({mint,symbol,amount,usd}) => ({mint,symbol,amount,usd})),
+        ...perps.map(({symbol,amount,usd}) => ({symbol,amount,usd})),
+        ...top.map(({mint,symbol,amount,usd}) => ({mint,symbol,amount,usd}))].slice(0,5)}};
 }

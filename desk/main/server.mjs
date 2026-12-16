@@ -1547,16 +1547,19 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     if(o.operation==="open")
       r=await spot.raisePerp({asset:o.symbol,side:o.side,usd:o.size,leverage:o.leverage,source:"strategy",strategy:"Pad",agent:"pad",
         reason:`${o.side} ${o.symbol} $${o.size} x ${o.leverage} from the PERPS page`});
-    else if(o.operation==="half"){
+    else if(o.operation==="half" || o.operation==="full"){
+      // Close 50% or all of the desk wallet's Jupiter Perps position: a reduce-only decision through the same gate.
+      const pct=o.operation==="half"?50:100;
       const {readPerps}=await import("./perps-cockpit.mjs");
       const pos=(await readPerps()).positions.find(p=>p.venue==="jupperps" && p.market===o.symbol && p.side===o.side);
       if(!pos)throw Error(`No open ${o.symbol} ${o.side} in the desk wallet`);
       const sig={agent:"pad",kind:"perp",symbol:o.symbol,market:o.symbol,venue:"jupperps",side:o.side==="long"?"SHORT":"LONG",positionId:pos.id,
-        reduceOnly:true,reducePct:50,sizeUsd:pos.notionalUsd/2,leverage:1,confidence:1,manualConfirmation:true,source:"Pad",reason:`Close 50% of ${o.symbol} ${o.side}`};
+        reduceOnly:true,reducePct:pct,sizeUsd:pos.notionalUsd*pct/100,leverage:1,confidence:1,manualConfirmation:true,source:"Pad",
+        reason:pct===100?`Close ${o.symbol} ${o.side}`:`Close 50% of ${o.symbol} ${o.side}`};
       const proposal=await propose(sig,await mem.recallBrief());
       r={proposal,entry:proposal.verdict.action==="EXECUTE"?await spot.queue(proposal):null};
     }
-    else throw Error("Close all: hold KILL to flatten every position from the desk wallet");
+    else throw Error(`Unknown perp operation ${o.operation}`);
     if(!r.entry){const v=r.proposal?.verdict||{};throw Error(`Desk refused: ${(v.why||[]).at(-1)||v.ruleId||"no quote"}`);}
     // Holding YES on the ticket is the owner's confirmation: accept the decision and fill it now.
     const done=await acceptTrade(r.entry.id,signals.get(r.entry.id)?.fingerprint,true);
@@ -1564,7 +1567,7 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     const failed=ex?.state==="failed" || ex?.error;
     note(`PERPS ${o.operation} ${o.side} ${o.symbol} $${o.size} x ${o.leverage}: ${failed?"failed: "+(ex.error||ex.why||ex.state):sig||ex?.state||done.state}`);
     return {type:"reply",headline:failed?"Not sent":sig?"Sent":"On the pad",
-      text:failed?String(ex.error||ex.why||"failed"):`${o.operation==="open"?"Opened":"Closed 50% of"} ${o.side} ${o.symbol} from the desk wallet${sig?" · "+sig.slice(0,8):""}`};
+      text:failed?String(ex.error||ex.why||"failed"):`${o.operation==="open"?"Opened":o.operation==="full"?"Closed":"Closed 50% of"} ${o.side} ${o.symbol} from the desk wallet${sig?" · "+sig.slice(0,8):""}`};
   }
   srv.padlink.hardwareAction = async (m, peer) => {
     if (["desk:call_agree","desk:call_fade","desk:call_skip"].includes(m.action)) return callDesk.action(peer,m);
