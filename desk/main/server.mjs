@@ -231,7 +231,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
     }});
   const agentWallet = new AgentWallet(executor);
   // The perps cockpit reads the wallet that signs perp trades (session mode: the desk's session wallet).
-  usePerpsOwner(async () => process.env.JUPPERPS_AUTHORITY || (executor.mode() === "session" ? (await executor.wallet.info()).publicKey : process.env.SOLANA_ADDRESS) || null);
+  // Session mode: the desk wallet signs every perp, so its positions are the ones on the pad (JUPPERPS_AUTHORITY is the phone owner).
+  usePerpsOwner(async () => (executor.mode() === "session" ? (await executor.wallet.info()).publicKey : process.env.JUPPERPS_AUTHORITY || process.env.SOLANA_ADDRESS) || null);
   let grantDesk;
   // The Autopilot's alerts, rules, bots and strategy market (agent-desk.mjs): its tools join the grant agent's.
   const agentDesk = bindAgentDesk(new AgentDesk({grants:() => grants(),publish:e => signals.publish(e),speak:text => speakReply(text),isArmed:() => state.armed}));
@@ -716,10 +717,12 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
         } catch (e) { return send(400, {error: e.message}); }
       }
       if (url.pathname === '/pad/perp-positions') {
-        const st = await srv.padlink.sessionStatus(url.searchParams.get('device'));
-        if (!st?.venuePublicKey) return send(409, {error: 'Pair the pad first'});
+        // Session mode: the desk wallet signs perps, so its positions are shown; otherwise the pad's own venue key.
+        const st = executor.mode() === 'session' ? null : await srv.padlink.sessionStatus(url.searchParams.get('device'));
+        const owner = st ? st.venuePublicKey : executor.mode() === 'session' ? (await executor.wallet.info()).publicKey : null;
+        if (!owner) return send(409, {error: 'Pair the pad first'});
         const jup = await import('./chains/jupperps.mjs');
-        return send(200, {owner: st.venuePublicKey, positions: await jup.positions(st.venuePublicKey)});
+        return send(200, {owner, positions: await jup.positions(owner)});
       }
       if (url.pathname === '/pad/venue-owner/fund' && req.method === 'POST') {
         if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return send(403,{error:'moving funds is local only'});
