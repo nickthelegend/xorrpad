@@ -18,7 +18,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import path from "node:path";
-import { parseStrategy, evalStrategy, strategyCatalog, PRICE_ASSETS } from "./agent-rules.mjs";
+import { parseStrategy, evalStrategy, strategyCatalog, PRICE_ASSETS, BOOK_WIDE_KINDS, bookWideRefusal } from "./agent-rules.mjs";
 
 export const SCHEMA = "xorrpad.strategy/v1";
 const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
@@ -45,7 +45,11 @@ export function verifyStrategyFile(file) {
   const b = file.body;
   str(b.title, 80, "title"); str(b.author, 80, "author");
   if (!b.source?.name || !b.source?.url) throw new Error("strategy file: source name and url are required (attribution)");
-  if (b.kind === "spec") { parseStrategy(b.spec); str(b.asset, 16, "asset"); return { ...file, runnable: true }; }
+  if (b.kind === "spec") {
+    const st = parseStrategy(b.spec); str(b.asset, 16, "asset");
+    if (st.type === "bot" && BOOK_WIDE_KINDS.includes(st.name)) return { ...file, runnable: false, why: bookWideRefusal(st.name) };
+    return { ...file, runnable: true };
+  }
   if (b.kind === "reference") { str(b.engine, 200, "engine"); return { ...file, runnable: false, why: `logic lives in ${b.engine}; kept with its measured results, not run by this desk yet` }; }
   if (b.kind === "pine") { str(b.pineSource, 200_000, "pineSource"); return { ...file, runnable: false, why: "Pine Script from another engine: kept with its attribution; this desk runs book, bot and level specs" }; }
   throw new Error(`strategy file: unknown kind ${b.kind}`);

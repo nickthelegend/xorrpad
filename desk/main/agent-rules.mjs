@@ -88,8 +88,14 @@ export function evalRule(r, price, now = Date.now()) {
 }
 /** After a fire, the next leg measures from the price it fired at. */
 export function rearmRule(r, price) { r.ref = price; if (chainFires(r) >= r.maxFires) r.status = "done"; }
-/** Only attempts the chain (or the pad) decided count toward maxFires; an error before sending only waits the cooldown. */
-export const chainFires = r => r.fires.filter(f => f.signature || f.proposal).length;
+/** Only attempts the chain (or the pad) decided count toward maxFires; an error before sending only waits the cooldown.
+ * In signal mode (no grant) a fire offered as a call counts too: the pad (YES/NO) or the session Autopilot decides it,
+ * so a rule with maxFires 1 raises one call, not one per cooldown. A call that was dropped (never offered) does not. */
+export const chainFires = r => r.fires.filter(f => f.signature || f.proposal || (f.offered && f.callState !== "dropped")).length;
+/** Bot kinds that read the whole book (every holding, its target weight, idle USDC). A one-market bot only sees its own
+ * fills, so on a bot they could never fire (yield) or would buy on a drift of another symbol (rebalance): refused there. */
+export const BOOK_WIDE_KINDS = Object.freeze(["rebalance", "yield"]);
+export const bookWideRefusal = name => `bot:${name} reads the whole book (every holding, its target weight and idle USDC), which a one-market bot does not see: it runs in agent calls (POST /autopilot/call) and the pad's agent keys, not on a bot or a strategy file`;
 
 /** Strategy specs: `book:<name>` (strategies.mjs BOOK, hourly candles), `bot:<kind>` (agents.mjs),
  * `level:below:<usd>` (buy when at or below) and `level:above:<usd>` (sell when at or above). */
@@ -104,6 +110,11 @@ export function parseStrategy(s) {
 }
 export function strategyCatalog() {
   return [...Object.keys(BOOK).map(n => `book:${n}`), ...AGENT_KINDS.map(k => `bot:${k}`), "level:below:<usd>", "level:above:<usd>"];
+}
+/** A book entry's exits from its fill price, as backtest.mjs applies them (defaults: stop 8%, target 16%, hold 24 h). */
+export function exitPlan({ stopPct, takeProfitPct, maxHoldMin } = {}, entry, at = Date.now()) {
+  stopPct = stopPct ?? 8; takeProfitPct = takeProfitPct ?? 16; maxHoldMin = maxHoldMin ?? 1440;
+  return { entry, stop: entry * (1 - stopPct / 100), target: entry * (1 + takeProfitPct / 100), until: at + maxHoldMin * 60000, stopPct, takeProfitPct, maxHoldMin };
 }
 /** One evaluation of a strategy for `assetName` on real inputs. Returns {side: buy|sell, reason, confidence, bar?} or null.
  * `candles` are closed hourly bars (needed by book and momentum); `state` is the bot's own memory. */
@@ -123,13 +134,25 @@ export function evalStrategy(spec, { assetName, price, candles = null, state = {
     return s ? { ...s, bar } : { none: true, bar };
   }
   if (st.type === "book") {
+    // The backtest's contract (backtest.mjs): one position at a time, out at its stop, its target or its maximum hold.
+    if (state.qty > 0) {
+      const x = state.exit || (state.avgEntry > 0 ? exitPlan({}, state.avgEntry, Infinity) : null);
+      if (!x || !Number.isFinite(price)) return null;
+      if (price <= x.stop) return { side: "sell", reason: `${assetName} ${fmtUsd(price)} hit the stop ${fmtUsd(x.stop)} (${x.stopPct}% under the entry)`, confidence: 0.9, exitBy: "stop" };
+      if (price >= x.target) return { side: "sell", reason: `${assetName} ${fmtUsd(price)} reached the target ${fmtUsd(x.target)} (${x.takeProfitPct}% over the entry)`, confidence: 0.9, exitBy: "target" };
+      if (now >= x.until) return { side: "sell", reason: `${assetName} held ${Math.round(x.maxHoldMin / 60)} h, the strategy's maximum hold`, confidence: 0.7, exitBy: "maxHold" };
+      return null;
+    }
     if (!candles?.length) throw new Error(`Setup required: hourly candles for ${assetName}`);
     const bar = candles.at(-1).time ?? candles.at(-1).t ?? candles.length;
     if (state.lastBar === bar) return null;  // one look per closed bar
     const s = BOOK[st.name](candles, { symbol: assetName, regime: state.regime || "CHOP", uptrend: !!state.uptrend });
-    return s ? { side: s.side === "SELL" ? "sell" : "buy", reason: s.rationale, confidence: s.confidence, bar } : { none: true, bar };
+    if (!s) return { none: true, bar };
+    const side = s.side === "SELL" ? "sell" : "buy";
+    return { side, reason: s.rationale, confidence: s.confidence, bar, ...(side === "buy" ? { plan: { stopPct: s.stopPct, takeProfitPct: s.takeProfitPct, maxHoldMin: s.maxHoldMin } } : {}) };
   }
   // bot kinds: the agents.mjs evaluators, fed this bot's own remembered entry and last fire.
+  if (BOOK_WIDE_KINDS.includes(st.name)) throw Object.assign(new Error(bookWideRefusal(st.name)), { status: 400 });
   const prices = { [assetName]: price }, change24hPct = {};
   if (candles?.length > 24) { const then = candles.at(-25).close; if (then > 0) change24hPct[assetName] = (candles.at(-1).close - then) / then * 100; }
   const positions = state.qty > 0 ? { [assetName]: { qty: state.qty, avg_entry_usd: state.avgEntry } } : {};

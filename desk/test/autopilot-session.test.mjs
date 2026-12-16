@@ -120,3 +120,90 @@ test("a fill tells the pad through padlink autoTrade() (source badge and reason)
     } finally { p.stop(); rmSync(dir, { recursive: true, force: true }); }
   }
 });
+
+// ── Dec 16 AGENTS audit ───────────────────────────────────────────────────────────────────────────────────────────────
+/** A pilot whose model answers with the given turns (Claude's own tool-call shape from llm.mjs) and whose queue fills. */
+function thinking(turns, { policy = { perTradeUsd: 2, dailyUsd: 3, markets: ["SOL"], venues: ["meteora"], cooldownSec: 0 } } = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "xorr-pilot-")), signals = new EventEmitter(), asked = [], quoted = [];
+  signals.refuse = async () => {}; signals.get = () => null;
+  const llm = { getKey: async () => "k", chat: async req => { asked.push(req); return turns.shift() || { role: "assistant", content: "", toolCalls: [], stopReason: "end_turn", model: MODEL }; } };
+  const mk = () => new SessionAutopilot({ dir, signals, executor: { mode: () => "session" }, permissions: () => ({ autoAccept: { venues: { meteora: true }, kinds: { spot: true } } }), llm,
+    quote: async a => { quoted.push(a); return { signal: { kind: "spot", venue: "meteora" }, verdict: { action: "EXECUTE", sizeUsd: a.usd, autoAccept: true } }; },
+    queue: async pr => ({ id: `s${quoted.length}`, state: "executed", proposal: pr, receipt: { signature: `SIG${quoted.length}`, usd: pr.verdict.sizeUsd, venue: "meteora", cluster: "localfork" } }) });
+  const p = mk(); p.setPolicy(policy);
+  const log = () => readFileSync(path.join(dir, "autopilot-session.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
+  return { p, mk, dir, asked, quoted, log, done: () => { p.stop(); rmSync(dir, { recursive: true, force: true }); } };
+}
+const open = (id, over = {}) => ({ id, asset: "SOL", side: "buy", source: "bot", strategy: "Bot lv", reason: "SOL at or below $1000", expiresAt: new Date(Date.now() + 60000).toISOString(), ...over });
+
+test("Claude's refusal (stop_reason refusal) is a logged pass by the model: no trade, no content read as a decision", async () => {
+  const r = thinking([{ role: "assistant", content: "I can't help with that.", toolCalls: [], stopReason: "refusal", refusal: { category: null }, model: MODEL }]);
+  try {
+    await r.p.start(); r.p.consider(open("c1")); await r.p.tick("signal");
+    assert.equal(r.quoted.length, 0);
+    const pass = r.log().find(l => l.decision === "pass");
+    assert.equal(pass.by, "model"); assert.equal(pass.why, "the model declined (refusal)"); assert.equal(pass.callId, "c1");
+    // The request carries no sampling parameters: only the system prompt, the turn and the two tools.
+    assert.deepEqual(Object.keys(r.asked[0]).sort(), ["messages", "system", "tools"]);
+    assert.deepEqual(r.asked[0].tools.map(t => t.name), ["trade", "pass"]);
+  } finally { r.done(); }
+});
+
+test("the model's own pass is logged with its reason (by: model); a contradiction is its to call", async () => {
+  const r = thinking([
+    { role: "assistant", content: "", stopReason: "tool_use", model: MODEL, toolCalls: [{ id: "t1", name: "pass", arguments: { signal_id: "c2", reason: "sell contradicts the open buy on SOL" } },
+      { id: "t2", name: "trade", arguments: { signal_id: "c1", usd: 50, reason: "buy at or below level" } }] }]);
+  try {
+    await r.p.start(); r.p.consider(open("c1")); r.p.consider(open("c2", { side: "sell", strategy: "Bot hi", reason: "SOL at or above $1" })); await r.p.tick("signal");
+    const rows = r.log();
+    const pass = rows.find(l => l.decision === "pass");
+    assert.deepEqual({ by: pass.by, why: pass.why, callId: pass.callId, model: pass.model }, { by: "model", why: "sell contradicts the open buy on SOL", callId: "c2", model: MODEL });
+    const fill = rows.find(l => l.decision === "filled");
+    assert.equal(fill.usd, 2, "the model asked $50; the per-trade limit clamped it to $2"); assert.equal(fill.signature, "SIG1");
+  } finally { r.done(); }
+});
+
+test("per day: the XORR clamp to what is left today, then a refusal with the day's spend; cooldown holds a signal, it does not trade it", async () => {
+  const r = thinking([]);
+  try {
+    await r.p.start();
+    assert.equal((await r.p.trade({ call: open("a"), side: "buy" }, 2, "one")).usd, 2);
+    const second = await r.p.trade({ call: open("b"), side: "buy" }, 2, "two");
+    assert.equal(second.usd, 1, "$3 a day with $2 spent: clamped to $1"); assert.equal(r.quoted.at(-1).usd, 1);
+    const third = await r.p.trade({ call: open("c"), side: "buy" }, 2, "three");
+    assert.equal(third.ok, false); assert.equal(third.error, "has placed $3 today, its limit of $3 a day");
+    assert.equal(r.p.status().today.spentUsd, 3); assert.equal(r.p.status().today.leftUsd, 0);
+    // Cooldown: a fresh day's budget, a 120 s cooldown after a trade: the next signal waits in the inbox (no model call, no trade).
+    r.p.setPolicy({ dailyUsd: 100, cooldownSec: 120 });
+    r.p.consider(open("d")); await r.p.tick("signal");
+    assert.equal(r.asked.length, 0, "held by the cooldown before the model is asked"); assert.equal(r.p.status().open.length, 1);
+    assert.match(policyCheck(r.p.policy, r.p.status().today, { asset: "SOL", usd: 2, lastTradeAt: Date.parse(r.p.status().lastTradeAt) }).why, /^cooldown: 1[12]\ds until the next trade$/);
+  } finally { r.done(); }
+});
+
+test("a desk restart: the Autopilot comes back off, logged as stopped by the restart; policy, today's spend, cooldown and recent decisions survive", async () => {
+  const r = thinking([]);
+  try {
+    await r.p.start();
+    await r.p.trade({ call: open("a"), side: "buy" }, 2, "one");
+    const before = r.p.status();
+    clearInterval(r.p.timer);                     // the desk process dies with the Autopilot running (no stop row)
+    const again = r.mk();                         // the desk starts again on the same data dir
+    const s = again.status();
+    assert.equal(s.running, false);
+    assert.deepEqual(s.policy, before.policy); assert.equal(s.today.spentUsd, 2); assert.equal(s.lastTradeAt, before.lastTradeAt);
+    assert.equal(s.recent[0].decision, "stop"); assert.match(s.recent[0].why, /the desk restarted/);
+    assert.ok(s.recent.some(x => x.decision === "filled" && x.signature === "SIG1"), "decisions before the restart are still listed");
+    assert.equal((await again.start()).running, true, "it can be started again");
+    again.stop();
+    const third = r.mk();                         // a clean stop is not logged twice
+    assert.equal(third.status().recent[0].decision, "stop"); assert.equal(third.status().recent.filter(x => /the desk restarted/.test(x.why || "")).length, 1);
+  } finally { r.done(); }
+});
+
+test("max leverage: the session Autopilot trades spot only, so every trade is 1x; a policy can only narrow it", () => {
+  assert.throws(() => validPolicy({ maxLeverage: 0 }), /maxLeverage must be 1 to 20/);
+  const p = validPolicy({ maxLeverage: 1 });
+  assert.equal(policyCheck(p, day(), { asset: "SOL", usd: 2 }).ok, true, "a spot trade is 1x");
+  assert.match(policyCheck(p, day(), { asset: "SOL", usd: 2, leverage: 2 }).why, /leverage 2x is over the Autopilot's 1x/);
+});

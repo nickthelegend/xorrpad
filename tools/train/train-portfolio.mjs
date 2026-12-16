@@ -15,6 +15,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { signals } from "../../desk/main/trained-rules.mjs";
 import { bodyHash, SCHEMA } from "../../desk/main/strategy-files.mjs";
+import { coingeckoHourly } from "./coingecko-hourly.mjs";
+
+// Reproduce a stated window: XORR_TRAIN_END=<ISO time> fixes the end (default now); XORR_TRAIN_SOURCE=coingecko reads
+// CoinGecko hourly OHLC instead of Binance klines (a cross-check on another venue's prices).
+const TRAIN_END = process.env.XORR_TRAIN_END ? Date.parse(process.env.XORR_TRAIN_END) : null;
+if (process.env.XORR_TRAIN_END && !Number.isFinite(TRAIN_END)) { console.error("XORR_TRAIN_END must be an ISO time"); process.exit(2); }
+const SOURCE = (process.env.XORR_TRAIN_SOURCE || "binance").toLowerCase();
+if (!["binance", "coingecko"].includes(SOURCE)) { console.error("XORR_TRAIN_SOURCE must be binance or coingecko"); process.exit(2); }
 
 const [cacheDir, outDir, daysArg] = process.argv.slice(2);
 if (!cacheDir || !outDir) { console.error("usage: train-portfolio.mjs <cacheDir> <outDir> [days]"); process.exit(2); }
@@ -29,9 +37,16 @@ const GRID = {
 await mkdir(cacheDir, { recursive: true }); await mkdir(outDir, { recursive: true });
 
 async function klines(asset) {
-  const file = path.join(cacheDir, `${asset}USDT_1h_${DAYS}d.json`);
-  try { const c = JSON.parse(await readFile(file, "utf8")); if (Date.now() - c.fetchedAt < 6 * 3.6e6) return c; } catch { /* fetch */ }
-  const end = Date.now(), start = end - DAYS * 86400000, rows = [];
+  const file = path.join(cacheDir, `${asset}USDT_1h_${DAYS}d${SOURCE === "binance" ? "" : "_" + SOURCE}${TRAIN_END ? "_" + new Date(TRAIN_END).toISOString().replace(/[:.]/g, "") : ""}.json`);
+  try { const c = JSON.parse(await readFile(file, "utf8")); if (TRAIN_END || Date.now() - c.fetchedAt < 6 * 3.6e6) return c; } catch { /* fetch */ }
+  const end = TRAIN_END ?? Date.now(), start = end - DAYS * 86400000, rows = [];
+  if (SOURCE === "coingecko") {
+    const candles = await coingeckoHourly(asset, { start, end });
+    if (!candles.length) throw new Error(`CoinGecko sent no hourly candles for ${asset}`);
+    const c = { asset, source: "CoinGecko Pro /coins/{id}/ohlc/range, hourly (no volume)", fetchedAt: Date.now(), from: new Date(candles[0].t).toISOString(), to: new Date(candles.at(-1).t + 3599999).toISOString(), candles };
+    await writeFile(file, JSON.stringify(c));
+    return c;
+  }
   for (let t = start; t < end;) {
     const u = `https://data-api.binance.vision/api/v3/klines?symbol=${asset}USDT&interval=1h&startTime=${t}&limit=1000`;
     let r;
@@ -104,10 +119,10 @@ const window = Object.fromEntries(UNIVERSE.map(a => [a, { from: data[a].from, sp
 for (const s of survivors) for (const asset of DESK_ASSETS) {
   const pa = s.perAsset.find(p => p.asset === asset);
   const body = { kind: "spec", title: `Trained by XORR, Dec 2026: ${s.spec} (portfolio) on ${asset}`, author: "XORR (trained on this desk)", spec: s.spec, asset, usdPerTrade: 3, cooldownMin: 60,
-    notes: `Judged on a ${UNIVERSE.length}-asset portfolio (${UNIVERSE.join(", ")}), Binance 1h, ${window.SOL.from.slice(0, 10)} → ${window.SOL.to.slice(0, 10)}. Pooled out-of-sample: ${s.outOfSample.returnPct}% on flat $1,000 trades per asset, Sharpe ${s.outOfSample.sharpe}, ${s.outOfSample.trades} trades, max drawdown ${s.outOfSample.maxDdPct}%. ${asset} alone out of sample: ${pa.returnPct}% over ${pa.trades} trades. A backtest, not a track record.`,
+    notes: `Judged on a ${UNIVERSE.length}-asset portfolio (${UNIVERSE.join(", ")}), ${SOURCE === "binance" ? "Binance 1h" : "CoinGecko hourly"}, ${window.SOL.from.slice(0, 10)} → ${window.SOL.to.slice(0, 10)}. Pooled out-of-sample: ${s.outOfSample.returnPct}% on flat $1,000 trades per asset, Sharpe ${s.outOfSample.sharpe}, ${s.outOfSample.trades} trades, max drawdown ${s.outOfSample.maxDdPct}%. ${asset} alone out of sample: ${pa.returnPct}% over ${pa.trades} trades. A backtest, not a track record.`,
     stats: { mode: "portfolio", universe: UNIVERSE, inSample: s.inSample, outOfSample: s.outOfSample, doubleCost: s.doubleCost, perAssetOutOfSample: s.perAsset, costs: "10 bps a side (20 bps round trip); double cost 20 bps a side", sizing: "flat $1,000 a trade per asset" },
     window, gates: GATE,
-    source: { kind: "trained", name: "XORR trainer (tools/train/train-portfolio.mjs)", url: "https://github.com/nickthelegend/xorrpad/tree/main/tools/train", attribution: "Trained by XORR, Dec 2026, on Binance public klines", license: "MIT" },
+    source: { kind: "trained", name: "XORR trainer (tools/train/train-portfolio.mjs)", url: "https://github.com/nickthelegend/xorrpad/tree/main/tools/train", attribution: `Trained by XORR, Dec 2026, on ${SOURCE === "binance" ? "Binance public klines" : "CoinGecko Pro hourly OHLC"}`, license: "MIT" },
     createdAt: new Date().toISOString() };
   await writeFile(path.join(outDir, `trained-portfolio-${asset.toLowerCase()}-${s.spec.replace(/[:.]/g, "-")}.xorr-strategy.json`), JSON.stringify({ schema: SCHEMA, body, sha256: bodyHash(body) }, null, 2));
 }

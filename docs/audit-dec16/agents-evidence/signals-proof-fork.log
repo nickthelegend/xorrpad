@@ -1,0 +1,77 @@
+[calls] call source: XORR_SIGNALS_PROFILE=recording: a local CallScanner on 1-minute CoinGecko on-chain candles (SOL, BTC, ETH, JUP); labelled recording profile
+[sibyl] sibyl_bridge up, db=/var/folders/tp/gcpvr1451r350sq27v4csrq40000gn/T/xorr-signals-proof-sCQgVo/memory.db
+[07:12:20] desk http://127.0.0.1:8715, pad on 8716, session wallet HWtiC2idYExN25o1zRzpcGwdYSGzwsEXcFbjjrymnKay, calls: XORR_SIGNALS_PROFILE=recording: a local CallScanner on 1-minute CoinGecko on-chain candles (SOL, BTC, ETH, JUP); labelled recording profile, phases: alerts,files,agentcall,pad,limits,autopilot,kill,restart,mcp
+[07:12:22] ALERTS [{"id":"a1","direction":"above","level":1000000,"status":"active","firedPrice":null},{"id":"a2","direction":"below","level":55.53,"status":"fired","firedPrice":54.98315322},{"id":"a3","direction":"above","level":55.53,"status":"active","firedPrice":null},{"id":"a4","direction":"below","level":54.43,"status":"active","firedPrice":null}]; notes 1; pad alert pages 1
+[calls] call on the pad: Buy SOL? · Rule r6 · buy the dip · rule r6: SOL at $54.983 is at or below $57.730
+[calls] call SOL up · Fade · 1.9 sd under 20-min mean
+  Confirmed 2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww · https://explorer.solana.com/tx/2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:12:26] CALL Buy SOL? · rule r6: SOL at $54.983 is at or below $57.730 -> filled 2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww
+[calls] call on the pad: SOL moving up · Fade · 1.9 sd under 20-min mean · recording profile
+[07:12:28] RULE dip done fires=1 calls=1 fill=2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww; high active fires=0
+  strategy file XORR agent: momentum: XORR agent: momentum: no signal on the latest closed bar
+[07:12:35] FILE XORR agent: momentum: 200 XORR agent: momentum: no signal on the latest closed bar
+  strategy file Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: no signal on the latest closed bar
+[07:12:35] FILE Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: 200 Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: no signal on the latest closed bar
+  strategy file XORR agent: grid: XORR agent: grid: no signal on the latest closed bar
+[07:12:35] FILE XORR agent: grid: 200 XORR agent: grid: no signal on the latest closed bar
+  strategy file XORR agent: dca: buy (recurring buy every 24h)
+  Confirmed 5ZT4oph1tAL9Fq78DLkqeinobVY82VkYb5fjHxfptjkiqnkRZa2YcYkcDNArQnw9o6iRa7xXzTWEtr9BSjnFT7Pi · https://explorer.solana.com/tx/5ZT4oph1tAL9Fq78DLkqeinobVY82VkYb5fjHxfptjkiqnkRZa2YcYkcDNArQnw9o6iRa7xXzTWEtr9BSjnFT7Pi?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:12:36] FILE XORR agent: dca: 200 buy · recurring buy every 24h -> 5ZT4oph1tAL9Fq78DLkqeinobVY82VkYb5fjHxfptjkiqnkRZa2YcYkcDNArQnw9o6iRa7xXzTWEtr9BSjnFT7Pi
+  strategy file Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: no signal on the latest closed bar
+[07:12:37] FILE Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: 200 Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: no signal on the latest closed bar
+  strategy file XORR agent: risk: XORR agent: risk: no signal on the latest closed bar
+[07:12:37] FILE XORR agent: risk: 200 XORR agent: risk: no signal on the latest closed bar
+  strategy file Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: no signal on the latest closed bar
+[07:12:39] FILE Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: 200 Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: no signal on the latest closed bar
+[07:12:39] BOT rsi-sol: lastBar 1797400800000 error none fires 0
+  Confirmed 3cQW6g6vYHZWwn9bD96C7GvhRBzaHqhHi8YQXSh3YJ722QDkJx8NAkpQGxrQu1baUeSU3RPbwsPjdHUe8vY1CsF3 · https://explorer.solana.com/tx/3cQW6g6vYHZWwn9bD96C7GvhRBzaHqhHi8YQXSh3YJ722QDkJx8NAkpQGxrQu1baUeSU3RPbwsPjdHUe8vY1CsF3?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:12:41] AGENT CALL 200 raised=true risk 3cQW6g6vYHZWwn9bD96C7GvhRBzaHqhHi8YQXSh3YJ722QDkJx8NAkpQGxrQu1baUeSU3RPbwsPjdHUe8vY1CsF3; again: next call in 299 s
+[07:12:41] bot dca-sol mode signal: No grant is open, so this runs in signal mode: each fire is a call on the pad (YES takes it through the same gate as the BUY/SELL keys, NO passes), or the session Autopilot trades it inside its limits.
+  Confirmed 2TBNKmx5w8X8U24P1N6Jn2EQfexD23JAmduk1N336TGcAfzWdWq6Y62AY4c7vTyUcjQ9n46xy5GqrW8p4zS2Z3Ku · https://explorer.solana.com/tx/2TBNKmx5w8X8U24P1N6Jn2EQfexD23JAmduk1N336TGcAfzWdWq6Y62AY4c7vTyUcjQ9n46xy5GqrW8p4zS2Z3Ku?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:12:43] CALL SOL moving up · 1.9 sd under 20-min mean -> filled 2TBNKmx5w8X8U24P1N6Jn2EQfexD23JAmduk1N336TGcAfzWdWq6Y62AY4c7vTyUcjQ9n46xy5GqrW8p4zS2Z3Ku
+[07:12:43] bot dca-sol started
+[calls] call on the pad: Buy SOL? · Bot dca-sol · dca · bot dca-sol: recurring buy every 24h
+  Confirmed 2Cg8jK1jAAUg92h7DWTBeWC1vc9UP5JEZ6zdchoKs2n3zpM8LKQNtQy1YQdg48bVLMrkTmUfu3QvUiB42CKwC7Gu · https://explorer.solana.com/tx/2Cg8jK1jAAUg92h7DWTBeWC1vc9UP5JEZ6zdchoKs2n3zpM8LKQNtQy1YQdg48bVLMrkTmUfu3QvUiB42CKwC7Gu?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:12:55] CALL Buy SOL? · bot dca-sol: recurring buy every 24h -> filled 2Cg8jK1jAAUg92h7DWTBeWC1vc9UP5JEZ6zdchoKs2n3zpM8LKQNtQy1YQdg48bVLMrkTmUfu3QvUiB42CKwC7Gu
+[07:12:55] session Autopilot running=true model=claude-haiku-5-5
+  Auto-accepting. Ser. BUY SOL. Venue meteora. Size 2 dollars. Price 70.15389519681536. Fees 0.000729 dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $10/trade); $13 already executed today (journal); already holding 0.0570 SOL @ $70.15; auto-accept allowed for venue and kind. No confirmed execution without a signature.
+  Confirmed 5SF8brSfEwAVHr6VVHVPCZ6hR6QtPpBxCutSnEBK2uBLW83RG97bXg3sxq4MVJuDFqT9nJ55BgkUR8WgBxPYmWjX · https://explorer.solana.com/tx/5SF8brSfEwAVHr6VVHVPCZ6hR6QtPpBxCutSnEBK2uBLW83RG97bXg3sxq4MVJuDFqT9nJ55BgkUR8WgBxPYmWjX?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+  Auto-accepting. Ser. BUY SOL. Venue meteora. Size 1 dollars. Price 70.15364911922795. Fees 0.000361 dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $10/trade); $15 already executed today (journal); already holding 0.0855 SOL @ $70.15; auto-accept allowed for venue and kind. No confirmed execution without a signature.
+  Confirmed SJjz2Aq1yXjye9CHf5z3FrADU3qJbHVenQKaXFpxgT3WvpioJKQTyuRNfGktHH4hkSBTs8XBt1sEDQCJfSC2B66 · https://explorer.solana.com/tx/SJjz2Aq1yXjye9CHf5z3FrADU3qJbHVenQKaXFpxgT3WvpioJKQTyuRNfGktHH4hkSBTs8XBt1sEDQCJfSC2B66?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:13:37] LIMIT per trade $2 and per day $3 (bot asks $5 each fire): trade $2 (Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open.) | filled $2 (Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open.) | trade $1 (Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room.) | filled $1 (Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room.) | pass (has placed $3 today, its limit of $3 a day)
+[07:13:38] LIMIT markets (a JUP bot signal; markets = SOL): policy | pass (JUP is not in the Autopilot's markets (SOL))
+[07:13:53] LIMIT venues (venues = jupiter; the fork routes SOL to Meteora): policy | refused (venue meteora is not in the Autopilot's venues (jupiter)) | policy
+[07:14:09] LIMIT Permissions (auto-accept off for Meteora): refused (Permissions do not auto-accept spot on meteora; the Autopilot never asks the pad)
+  Auto-accepting. Ser. BUY SOL. Venue meteora. Size 2 dollars. Price 70.15361466850348. Fees 0.000721 dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $10/trade); $16 already executed today (journal); already holding 0.0998 SOL @ $70.15; auto-accept allowed for venue and kind. No confirmed execution without a signature.
+  Confirmed 3LEgEPizodSEsyTxbSNnqn7sB24SjKyN8wa3thZ3UYW51njh4nL1v1KrUNDDYefHHRFRHJ8zTnmk4WBoXCnSb63a · https://explorer.solana.com/tx/3LEgEPizodSEsyTxbSNnqn7sB24SjKyN8wa3thZ3UYW51njh4nL1v1KrUNDDYefHHRFRHJ8zTnmk4WBoXCnSb63a?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+  Auto-accepting. Ser. BUY SOL. Venue meteora. Size 2 dollars. Price 70.15361466850348. Fees 0.000721 dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $10/trade); $18 already executed today (journal); already holding 0.1283 SOL @ $70.15; auto-accept allowed for venue and kind. No confirmed execution without a signature.
+  Confirmed 455jJBv6biJx6xCXGCz2vHoLBqc7xNYgN8TKgsEXk6csWzCQtwswzk8UX58DXwgJSLFAc7YEgUWNeSUKFkL5mxep · https://explorer.solana.com/tx/455jJBv6biJx6xCXGCz2vHoLBqc7xNYgN8TKgsEXk6csWzCQtwswzk8UX58DXwgJSLFAc7YEgUWNeSUKFkL5mxep?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:16:45] LIMIT cooldown 90 s (two fills; signals in between are held, then expire as passes): policy | trade $2 (SOL buy at bot level under $55.14, within per-trade limit) | filled $2 (SOL buy at bot level under $55.14, within per-trade limit) | pass (Duplicate of the same SOL buy level; one trade covers it, cooldown applies) | pass (Duplicate of the same SOL buy level; one trade covers it, cooldown applies) | pass (expired before the Autopilot could act) | pass (expired before the Autopilot could act) | pass (expired before the Autopilot could act) | trade $2 (SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max.) | filled $2 (SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max.) | pass (Same bot level as the buy just taken; stacking repeat buys and the 90s cooldown.) | pass (Duplicate of the same bot level; one position is enough and the cooldown applies.)
+[07:16:55] LIMIT two contradicting signals at once (a buy and a sell on SOL in one pass): policy | pass (Conflicts with the open SOL sell signal; holding off until the direction is clear.) | pass (Conflicts with the open SOL buy signals at nearly the same price; no trade.) | pass (Conflicts with the open SOL sell signal at nearly the same price; no trade.)
+[calls] call BTC down · Momentum · -0.09% in 3 min, 10-min low
+[calls] call ETH up · Momentum · +0.16% in 3 min, 10-min high
+[calls] call JUP up · Momentum · +0.24% in 3 min, 10-min high
+[calls] call SOL up · Momentum · +0.42% in 3 min, 10-min high
+  Auto-accepting. Ser. BUY SOL. Venue meteora. Size 2 dollars. Price 70.15358021781283. Fees 0.00072 dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $10/trade); $20 already executed today (journal); already holding 0.1568 SOL @ $70.15; auto-accept allowed for venue and kind. No confirmed execution without a signature.
+  Confirmed DUXfrk5pTtWG4t7KJJrihQ512SqWTQY4GqCtCX1KqKxGS2fQqMctcD5Zt2PnZfKSdDr9TXqf7SW874PduwdCuXv · https://explorer.solana.com/tx/DUXfrk5pTtWG4t7KJJrihQ512SqWTQY4GqCtCX1KqKxGS2fQqMctcD5Zt2PnZfKSdDr9TXqf7SW874PduwdCuXv?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:25:02] AUTOPILOT buy SOL $2: DUXfrk5pTtWG4t7KJJrihQ512SqWTQY4GqCtCX1KqKxGS2fQqMctcD5Zt2PnZfKSdDr9TXqf7SW874PduwdCuXv
+[calls] call BTC up · Momentum · +0.42% in 3 min, 10-min high
+[calls] call JUP up · Momentum · +0.20% in 3 min, 10-min high
+[calls] call SOL down · Fade · 2.2 sd over 20-min mean
+  Auto-accepting. Ser. SELL SOL. Venue meteora. Size 2 dollars. Price 70.09746379381237. Fees 0.000913790538016138 dollars. Liquidation unavailable. Risk: price moves and slippage can lose money. Gate: limits recalled from memory (max $10/trade); $22 already executed today (journal); already holding 0.1853 SOL @ $70.15; auto-accept allowed for venue and kind. No confirmed execution without a signature.
+  Confirmed iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE · https://explorer.solana.com/tx/iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:27:59] AUTOPILOT sell SOL $2: iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE
+  KILL
+[07:27:59] KILL: Autopilot running=false killed={"at":"2026-12-16T07:27:59.041Z","reason":"KILL"}
+[calls] call ETH up · Momentum · +0.12% in 3 min, 10-min high
+[calls] call on the pad: ETH moving up · Momentum · +0.12% in 3 min, 10-min high · recording profile
+[07:30:03] RESTART running=false spent=$11 recent=30 -> start 200 true
+[07:30:03] MCP tools grant_status, markets, open_trade, close_trade, activity_log; grant_status: refused: no open grant: it was revoked or never signed; sign one on your pad | markets: refused: no grant | open_trade: refused: no open grant: it was revoked or never signed; sign one on your pad | close_trade: refused: no open grant: it was revoked or never signed; sign one on your pad | activity_log: ok | open_trade (after /panic): refused: no open grant: it was revoked or never signed; sign one on your pad
+[07:30:05] proof written: /Volumes/Extreme SSD/Projects/xorrpad/docs/audit-dec16/agents-evidence/signals-proof-fork.json
+[07:30:05] PAD Buy SOL?: 2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww
+[07:30:05] PAD file XORR agent: dca: 5ZT4oph1tAL9Fq78DLkqeinobVY82VkYb5fjHxfptjkiqnkRZa2YcYkcDNArQnw9o6iRa7xXzTWEtr9BSjnFT7Pi
+[07:30:05] PAD agent call risk: 3cQW6g6vYHZWwn9bD96C7GvhRBzaHqhHi8YQXSh3YJ722QDkJx8NAkpQGxrQu1baUeSU3RPbwsPjdHUe8vY1CsF3
+[07:30:05] PAD SOL moving up: 2TBNKmx5w8X8U24P1N6Jn2EQfexD23JAmduk1N336TGcAfzWdWq6Y62AY4c7vTyUcjQ9n46xy5GqrW8p4zS2Z3Ku
+[07:30:05] PAD Buy SOL?: 2Cg8jK1jAAUg92h7DWTBeWC1vc9UP5JEZ6zdchoKs2n3zpM8LKQNtQy1YQdg48bVLMrkTmUfu3QvUiB42CKwC7Gu
+[07:30:05] AUTOPILOT buy SOL $2: DUXfrk5pTtWG4t7KJJrihQ512SqWTQY4GqCtCX1KqKxGS2fQqMctcD5Zt2PnZfKSdDr9TXqf7SW874PduwdCuXv
+[07:30:05] AUTOPILOT sell SOL $2: iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE

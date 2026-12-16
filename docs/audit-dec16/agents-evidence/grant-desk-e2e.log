@@ -1,0 +1,13 @@
+[calls] call source: Setup required: XORR_BRAIN_URL (the hosted brain's call feed), or XORR_CALLS=local for development
+[sibyl] sibyl_bridge up, db=/var/folders/tp/gcpvr1451r350sq27v4csrq40000gn/T/xorr-grant-desk-Bg8pNA/memory.db
+  PANIC — disarmed, pending cleared
+  ARMED — trading re-enabled
+✔ LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outside the grant, pad revokes (70752.567959ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83826.730875

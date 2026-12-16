@@ -1,0 +1,48 @@
+[calls] call source: XORR_SIGNALS_PROFILE=recording: a local CallScanner on 1-minute CoinGecko on-chain candles (SOL, BTC, ETH, JUP); labelled recording profile
+[sibyl] sibyl_bridge up, db=/var/folders/tp/gcpvr1451r350sq27v4csrq40000gn/T/xorr-signals-proof-OEuNlz/memory.db
+[07:05:00] desk http://127.0.0.1:8715, pad on 8716, session wallet 9i4AQLtz7GNdZrFrz3XPV2youuCJ5pQKfN2G225RSibB, calls: XORR_SIGNALS_PROFILE=recording: a local CallScanner on 1-minute CoinGecko on-chain candles (SOL, BTC, ETH, JUP); labelled recording profile, phases: alerts,files,agentcall,pad,limits,autopilot,kill,restart,mcp
+[07:05:01] ALERTS [{"id":"a1","direction":"above","level":1000000,"status":"active","firedPrice":null},{"id":"a2","direction":"below","level":55.69,"status":"fired","firedPrice":55.16307563},{"id":"a3","direction":"above","level":55.69,"status":"active","firedPrice":null},{"id":"a4","direction":"below","level":54.58,"status":"active","firedPrice":null}]; notes 1; pad alert pages 1
+[calls] call on the pad: Buy SOL? · Rule r6 · buy the dip · rule r6: SOL at $55.163 is at or below $57.890
+[calls] call SOL down · Momentum · -0.23% in 3 min, 10-min low
+  Confirmed 2NR4oGmPMtyXK3WzBTDKV2WjMbGrzPxSsnfQTntQSyxjLH6gQQ8LbK9VdGkC4WWnnQRzY2YYybYLVjD6wWxsvkXm · https://explorer.solana.com/tx/2NR4oGmPMtyXK3WzBTDKV2WjMbGrzPxSsnfQTntQSyxjLH6gQQ8LbK9VdGkC4WWnnQRzY2YYybYLVjD6wWxsvkXm?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:05:03] CALL Buy SOL? · rule r6: SOL at $55.163 is at or below $57.890 -> filled 2NR4oGmPMtyXK3WzBTDKV2WjMbGrzPxSsnfQTntQSyxjLH6gQQ8LbK9VdGkC4WWnnQRzY2YYybYLVjD6wWxsvkXm
+[calls] call on the pad: SOL moving down · Momentum · -0.23% in 3 min, 10-min low · recording profile
+[07:05:06] RULE dip done fires=1 calls=1 fill=2NR4oGmPMtyXK3WzBTDKV2WjMbGrzPxSsnfQTntQSyxjLH6gQQ8LbK9VdGkC4WWnnQRzY2YYybYLVjD6wWxsvkXm; high active fires=0
+  strategy file XORR agent: momentum: XORR agent: momentum: no signal on the latest closed bar
+[07:05:09] FILE XORR agent: momentum: 200 XORR agent: momentum: no signal on the latest closed bar
+  strategy file Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: no signal on the latest closed bar
+[07:05:09] FILE Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: 200 Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: no signal on the latest closed bar
+  strategy file XORR agent: grid: XORR agent: grid: no signal on the latest closed bar
+[07:05:09] FILE XORR agent: grid: 200 XORR agent: grid: no signal on the latest closed bar
+  strategy file XORR agent: dca: buy (recurring buy every 24h)
+  Confirmed 4pgddV5txWJpVaq6FnBG3xKnsybDdvgVM76AUsMNuJthodHHyuM4Kka6MBmYFFStZnK7cf91EJCnotGNMSmBLzar · https://explorer.solana.com/tx/4pgddV5txWJpVaq6FnBG3xKnsybDdvgVM76AUsMNuJthodHHyuM4Kka6MBmYFFStZnK7cf91EJCnotGNMSmBLzar?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:05:10] FILE XORR agent: dca: 200 buy · recurring buy every 24h -> 4pgddV5txWJpVaq6FnBG3xKnsybDdvgVM76AUsMNuJthodHHyuM4Kka6MBmYFFStZnK7cf91EJCnotGNMSmBLzar
+  strategy file Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: no signal on the latest closed bar
+[07:05:11] FILE Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: 200 Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: no signal on the latest closed bar
+  strategy file XORR agent: risk: XORR agent: risk: no signal on the latest closed bar
+[07:05:11] FILE XORR agent: risk: 200 XORR agent: risk: no signal on the latest closed bar
+  strategy file Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: no signal on the latest closed bar
+[07:05:12] FILE Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: 200 Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: no signal on the latest closed bar
+[07:05:13] BOT rsi-sol: lastBar 1797400800000 error none fires 0
+  Confirmed 3ybW5FdPykdZf39vsmttVqJWFT2syix1oTkQZXjYwWkEZhnLosxXDVcDzCBCDbiaWrcSCLphLMeucRtCgvLMAsD1 · https://explorer.solana.com/tx/3ybW5FdPykdZf39vsmttVqJWFT2syix1oTkQZXjYwWkEZhnLosxXDVcDzCBCDbiaWrcSCLphLMeucRtCgvLMAsD1?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:05:14] AGENT CALL 200 raised=true risk 3ybW5FdPykdZf39vsmttVqJWFT2syix1oTkQZXjYwWkEZhnLosxXDVcDzCBCDbiaWrcSCLphLMeucRtCgvLMAsD1; again: next call in 299 s
+[07:05:14] bot dca-sol mode signal: No grant is open, so this runs in signal mode: each fire is a call on the pad (YES takes it through the same gate as the BUY/SELL keys, NO passes), or the session Autopilot trades it inside its limits.
+  Confirmed 62ptG8bm5AGNJveb7GFyLnzHAYdbTvY8h3HDQBHYBUUL84HnBQu7h7y3ZS1BEy8cq9V2zzeBTfFPVf5ZjKfzbRLv · https://explorer.solana.com/tx/62ptG8bm5AGNJveb7GFyLnzHAYdbTvY8h3HDQBHYBUUL84HnBQu7h7y3ZS1BEy8cq9V2zzeBTfFPVf5ZjKfzbRLv?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:05:16] CALL SOL moving down · -0.23% in 3 min, 10-min low -> filled 62ptG8bm5AGNJveb7GFyLnzHAYdbTvY8h3HDQBHYBUUL84HnBQu7h7y3ZS1BEy8cq9V2zzeBTfFPVf5ZjKfzbRLv
+[07:05:16] bot dca-sol started
+[calls] call on the pad: Buy SOL? · Bot dca-sol · dca · bot dca-sol: recurring buy every 24h
+  Confirmed 5ykMjR8esaeHHrhT6yvE5i4C6FCS4HK6AxZF9chXAxsmrxgncpB8v5tas3nt5rsUhtN6WzFNVXU3dBhcGTJdEwVj · https://explorer.solana.com/tx/5ykMjR8esaeHHrhT6yvE5i4C6FCS4HK6AxZF9chXAxsmrxgncpB8v5tas3nt5rsUhtN6WzFNVXU3dBhcGTJdEwVj?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A28899
+[07:05:33] CALL Buy SOL? · bot dca-sol: recurring buy every 24h -> filled 5ykMjR8esaeHHrhT6yvE5i4C6FCS4HK6AxZF9chXAxsmrxgncpB8v5tas3nt5rsUhtN6WzFNVXU3dBhcGTJdEwVj
+[07:05:33] session Autopilot running=true model=claude-haiku-5-5
+FAILED: timeout: buyer: () => s().some(r => r.decision === "pass" && r.by === "policy" && /today/.test(r.why))
+signal b3d90738-e179-490a-899c-f44484c94c49 executed permissions.manual  
+signal e8085195-4564-4fb1-9c90-6fe999f7d7e2 executed permissions.manual  
+signal 5c55ee7f-bb3d-41ff-90af-fa6ab7028bf9 executed permissions.manual  
+signal 1d2ddb22-b46f-49ac-8462-e01c17fe3f3f executed permissions.manual  
+signal 08b8df9d-4f53-4b80-9a71-c19b794436b5 executed permissions.manual  
+[07:11:33] proof written: /Volumes/Extreme SSD/Projects/xorrpad/docs/audit-dec16/agents-evidence/signals-proof-fork.json (FAILED: timeout: buyer: () => s().some(r => r.decision === "pass" && r.by === "policy" && /today/.test(r.why)))
+[07:11:33] PAD Buy SOL?: 2NR4oGmPMtyXK3WzBTDKV2WjMbGrzPxSsnfQTntQSyxjLH6gQQ8LbK9VdGkC4WWnnQRzY2YYybYLVjD6wWxsvkXm
+[07:11:33] PAD file XORR agent: dca: 4pgddV5txWJpVaq6FnBG3xKnsybDdvgVM76AUsMNuJthodHHyuM4Kka6MBmYFFStZnK7cf91EJCnotGNMSmBLzar
+[07:11:33] PAD agent call risk: 3ybW5FdPykdZf39vsmttVqJWFT2syix1oTkQZXjYwWkEZhnLosxXDVcDzCBCDbiaWrcSCLphLMeucRtCgvLMAsD1
+[07:11:33] PAD SOL moving down: 62ptG8bm5AGNJveb7GFyLnzHAYdbTvY8h3HDQBHYBUUL84HnBQu7h7y3ZS1BEy8cq9V2zzeBTfFPVf5ZjKfzbRLv
+[07:11:33] PAD Buy SOL?: 5ykMjR8esaeHHrhT6yvE5i4C6FCS4HK6AxZF9chXAxsmrxgncpB8v5tas3nt5rsUhtN6WzFNVXU3dBhcGTJdEwVj

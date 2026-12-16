@@ -45,3 +45,39 @@ test('prediction model and agent schema enforce required inputs and forbid fee/c
   assert.throws(()=>validateTool('backtest',{kind:'predict',...p,venue:'phoenix'}),/invalid/);
   assert.throws(()=>validateTool('backtest',{...base,rule:[]}),/invalid/);
 });
+
+// Dec 16 fix: history.mjs picks a market's largest USDC/USDT-quoted pool, a thin one for ETH (WETH/USDC Orca), JUP and BTC.
+// Strategies, bots and backtests now read SOL/BTC/ETH/JUP from the same most-traded pools as the 1-minute calls
+// (MINUTE_POOLS). The recorded response is CoinGecko on-chain's real WETH/SOL Orca hourly page (fixture file names it).
+test('strategy history reads the most-traded pool (MINUTE_POOLS), priced in USD for the asset, and leaves other markets to history.mjs',async()=>{
+  const {pinnedPool,MostTradedHistory}=await import('../main/backtest.mjs');
+  const {MINUTE_POOLS}=await import('../main/strategy-calls.mjs');
+  const {readFile}=await import('node:fs/promises');
+  for(const a of ['SOL','BTC','ETH','JUP'])assert.equal(pinnedPool({symbol:a,from:1,to:7200}).pool,MINUTE_POOLS[a].pool,a);
+  assert.equal(pinnedPool({symbol:'Crypto.ETH/USD',from:1,to:7200}).name,'WETH / SOL · Orca');
+  assert.equal(pinnedPool({symbol:'BONK',from:1,to:7200}),null);
+  const rec=JSON.parse(await readFile(new URL('./fixtures/geckoterminal-pools/ETH-WETH-SOL-orca-hour.json',import.meta.url),'utf8'));
+  const urls=[];
+  const fetchImpl=async url=>{urls.push(url);return {ok:true,status:200,json:async()=>url.includes(`before_timestamp=${Date.UTC(2026,11,16)/1000-1}&`)&&url.includes('aggregate=1&')?rec.response:{...rec.response,data:{...rec.response.data,attributes:{ohlcv_list:[]}}}};};
+  let fellBack=0;const h=new MostTradedHistory({fetchImpl,fallback:{get:async()=>{fellBack++;return {candles:[]};}}});
+  const to=Date.UTC(2026,11,16)/1000,from=to-24*3600;
+  const r=await h.get({symbol:'ETH',from,to,resolution:'60'});
+  assert.match(urls[0],/\/pools\/HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF\/ohlcv\/hour\?/);
+  assert.match(urls[0],/currency=usd/);assert.match(urls[0],/token=7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs/);
+  assert.equal(r.source,'GeckoTerminal · WETH / SOL · Orca (most-traded pool)');
+  assert.equal(r.candles.length,24);assert.equal(r.complete,true);
+  const last=rec.response.data.attributes.ohlcv_list.find(row=>row[0]===to-3600);
+  assert.equal(r.candles.at(-1).close,last[4]);
+  assert.ok(r.candles.every(c=>c.close>500&&c.close<5000),'ETH priced in USD, not in SOL');
+  await assert.rejects(h.get({symbol:'ETH',from,to,resolution:'240'}),/no completed candles/);
+  assert.ok(urls.at(-1).includes('/ohlcv/hour?')&&urls.at(-1).includes('aggregate=4'),'4-hour bars are asked of the same pool');
+  await h.get({symbol:'BONK',from,to,resolution:'60'});assert.equal(fellBack,1);
+  // SOL: history.mjs's answer is kept while it names SOL/USDC Orca (the most-traded pool); any other pool is read past.
+  const solPool=MINUTE_POOLS.SOL.pool,solUrls=[];
+  const sol=new MostTradedHistory({fetchImpl:async u=>{solUrls.push(u);throw new Error('offline');},fallback:{get:async()=>({provider:'geckoterminal',pool:{address:solPool},candles:[{t:0}]})}});
+  assert.equal((await sol.get({symbol:'SOL',from,to,resolution:'60'})).pool.address,solPool);assert.equal(solUrls.length,0);
+  const moved=new MostTradedHistory({fetchImpl:async u=>{solUrls.push(u);return {ok:false,status:404};},fallback:{get:async()=>({provider:'geckoterminal',pool:{address:'SomeOtherPool1111111111111111111111111111111'},candles:[]})}});
+  await assert.rejects(moved.get({symbol:'SOL',from,to,resolution:'60'}),/HTTP 404/);assert.match(solUrls[0],new RegExp(`/pools/${solPool}/ohlcv/hour`));
+  const other=new MostTradedHistory({fetchImpl:async()=>({ok:true,status:200,json:async()=>({...rec.response,meta:{base:{address:'x'},quote:{address:'y'}}})}),fallback:{get:async()=>null}});
+  await assert.rejects(other.get({symbol:'ETH',from,to,resolution:'60'}),/answered for another token/);
+});

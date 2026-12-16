@@ -1,7 +1,10 @@
 /** Completed-bar decisions, next-open fills, one unlevered position at a time. */
 import { BOOK, ema, rsi, relativeVolume } from './strategies.mjs';
-import { regimeOf, candleCache } from './candles.mjs';
-import { historyRequest } from './history.mjs';
+import path from 'node:path';
+import { regimeOf, CandleCache } from './candles.mjs';
+import { appDataDir } from './permissions.mjs';
+import { History, historyRequest, historyMint, HistoryUnavailable, GECKO_HISTORY, geckoRoute, barMaySettle, UNDERLYING_MINTS } from './history.mjs';
+import { MINUTE_POOLS } from './strategy-calls.mjs';
 import { feeSchedule, fundingHistory } from './backtest-fees.mjs';
 import { MARKETS } from './markets.mjs';
 
@@ -164,9 +167,84 @@ export function replay({candles,options,fees,funding={status:'funding not modell
     warnings,trades,equityCurve,...metrics(equityCurve,trades,o.initialCash,exposedMs)};
 }
 
-// Candles come through the desk's candle cache (candles.mjs): a repeat or a "turn it on" re-reads no history, and a
+// ── Most-traded pools ─────────────────────────────────────────────────────────────────────────────────────────────
+// history.mjs picks a market's largest USDC/USDT-quoted pool, which for ETH, JUP and BTC is a thin one (ETH: WETH/USDC
+// Orca, about $80k a day, beside WETH/SOL Orca at about $5.6M a day). Strategies, bots and backtests read SOL, BTC, ETH and
+// JUP from the same most-traded pools as the recording profile's 1-minute calls (MINUTE_POOLS in strategy-calls.mjs),
+// priced in USD by GeckoTerminal / CoinGecko on-chain (currency=usd, token=<the asset's mint>); every other market keeps
+// history.mjs. BTC is cbBTC/USDC (the WBTC mint history.mjs names for BTC maps to it too).
+const PINNED=Object.freeze(Object.fromEntries([...Object.entries(MINUTE_POOLS).map(([a,p])=>[p.token,{asset:a,...p}]),
+  [UNDERLYING_MINTS.BTC,{asset:'BTC',...MINUTE_POOLS.BTC}]]));
+const NATIVE={1:['minute',1,60],5:['minute',5,300],15:['minute',15,900],30:['minute',15,900],60:['hour',1,3600],120:['hour',1,3600],240:['hour',4,14400],'1D':['day',1,86400]};
+const pinnedPages=new Map(); let pinnedNext=0;
+async function pinnedJson(url,fetchImpl=fetch) {
+  if(fetchImpl===fetch&&pinnedPages.has(url))return pinnedPages.get(url);
+  const r=geckoRoute(url);
+  for(let k=0;;k++) {
+    const wait=pinnedNext-Date.now(); if(wait>0)await new Promise(res=>setTimeout(res,wait)); pinnedNext=Date.now()+r.spacing;
+    let res; try { res=await fetchImpl(r.url,{headers:r.headers,signal:AbortSignal.timeout(20000)}); } catch(e) { if(k>=2)throw new HistoryUnavailable(`GeckoTerminal: ${e.cause?.code||e.message}`); continue; }
+    if(res.ok)return res.json();
+    if(k>=2||(res.status<500&&res.status!==429))throw new HistoryUnavailable(`GeckoTerminal: HTTP ${res.status}`);
+    await new Promise(r2=>setTimeout(r2,2000*(k+1)));
+  }
+}
+/** The pinned pool for a history request, or null (then history.mjs answers). */
+export function pinnedPool(input) {
+  let mint=null; try { mint=historyMint(historyRequest(input).symbol); } catch { return null; }
+  return PINNED[mint]||null;
+}
+export class MostTradedHistory {
+  constructor({fallback=new History(),fetchImpl=fetch}={}) { this.fallback=fallback; this.fetchImpl=fetchImpl; }
+  async get(input) {
+    const pin=pinnedPool(input); if(!pin)return this.fallback.get(input);
+    // SOL: history.mjs already reads SOL/USDC Orca, the most-traded pool; keep its answer (and its disk cache) whenever it
+    // names that pool, and read the pinned pool directly only if it ever picks another.
+    if(pin.token===historyMint(historyRequest(input).symbol)&&/ \/ USDC /.test(pin.name)) {
+      const h=await this.fallback.get(input); if(h?.pool?.address===pin.pool)return h;
+    }
+    const perp=input.kind==='perp'||['phoenix','jupperps'].includes(input.venue);
+    const req=historyRequest(input),[unit,aggregate,src]=NATIVE[req.resolution],rows=new Map();
+    let before=req.to-1,requests=0;
+    while(before>=req.from) {
+      const q=new URLSearchParams({aggregate,limit:1000,before_timestamp:before,currency:'usd',token:pin.token,include_empty_intervals:false});
+      const url=`${GECKO_HISTORY}/pools/${pin.pool}/ohlcv/${unit}?${q}`,j=await pinnedJson(url,this.fetchImpl); requests++;
+      if(j?.meta?.base?.address!==pin.token&&j?.meta?.quote?.address!==pin.token)throw new Error(`GeckoTerminal: ${pin.name} answered for another token`);
+      const list=j?.data?.attributes?.ohlcv_list; if(!Array.isArray(list))throw new Error('invalid GeckoTerminal OHLCV payload');
+      const page=list.map(([t,open,high,low,close,volume])=>({t:t*1000,tClose:(t+src)*1000,open:+open,high:+high,low:+low,close:+close,volume:+volume}))
+        .filter(c=>c.t%(src*1000)===0&&[c.open,c.high,c.low,c.close].every(v=>v>0)).sort((a,b)=>a.t-b.t);
+      if(!page.length)break;
+      if(!barMaySettle(before+1))pinnedPages.set(url,j); if(pinnedPages.size>400)pinnedPages.delete(pinnedPages.keys().next().value);
+      for(const c of page)if(c.t>=req.from*1000&&c.tClose<=req.to*1000&&!barMaySettle(c.tClose/1000))rows.set(c.t,c);
+      const oldest=page[0].t/1000; if(oldest>=before||oldest<=req.from)break; before=oldest-1;
+    }
+    let candles=[...rows.values()].sort((a,b)=>a.t-b.t);
+    if(src!==req.step) { const g=new Map(); for(const c of candles){const t=Math.floor(c.t/1000/req.step)*req.step*1000;(g.get(t)||g.set(t,[]).get(t)).push(c);}
+      candles=[...g.entries()].flatMap(([t,r])=>r.length!==req.step/src||r.some((x,i)=>x.t!==t+i*src*1000)?[]:[{t,tClose:t+req.step*1000,open:r[0].open,high:Math.max(...r.map(x=>x.high)),low:Math.min(...r.map(x=>x.low)),close:r.at(-1).close,volume:r.reduce((a,x)=>a+x.volume,0)}]); }
+    if(!candles.length)throw new HistoryUnavailable(`GeckoTerminal: no completed candles for ${req.symbol} in ${pin.name}`);
+    const gaps=candles.slice(1).filter((c,i)=>c.t!==candles[i].tClose).length;
+    return {provider:'geckoterminal',source:`GeckoTerminal · ${pin.name} (most-traded pool)`,pool:{address:pin.pool,mint:pin.token,name:pin.name},symbol:req.symbol,mint:pin.token,
+      resolution:req.resolution,from:req.from,to:req.to,networkRequests:requests,volumeAvailable:candles.some(c=>c.volume>0),volumeUnit:'USD',
+      complete:!gaps&&candles[0].t===req.from*1000&&candles.at(-1).tClose===req.to*1000,
+      coverage:{firstOpen:candles[0].t,lastClose:candles.at(-1).tClose,gaps,requestedBars:Math.floor((req.to-req.from)/req.step),returnedBars:candles.length},
+      aggregation:src===req.step?'Provider OHLCV':`${req.step/src} consecutive provider ${src}s bars; incomplete groups omitted`,
+      reference:perp?'spot reference for the perp':'on-chain spot pool',providers:[{provider:'geckoterminal',status:'used',pool:pin.pool}],
+      warnings:[...(perp?['Spot pool candles are an underlying reference, not historical perpetual fills or marks.']:[]),...(gaps?['No-swap intervals are omitted, never filled or interpolated.']:[]),...(candles[0].t>req.from*1000?['Requested start predates the available pool history.']:[])],
+      candles};
+  }
+}
+/** The strategies' and backtests' history: most-traded pools for SOL, BTC, ETH and JUP, history.mjs for the rest, held by a
+ * candle cache of its own (a repeat or a "turn it on" re-reads no history). */
+// Built on first use, not at import: the desk may set XORR_USER_DATA after this module loads (and tests do).
+let strategyCache=null;
+export const strategyHistory=Object.freeze({get(input) {
+  const d=appDataDir();
+  if(strategyCache?.d!==d)strategyCache={d,cache:new CandleCache({history:new MostTradedHistory(),dir:path.join(d,'history','candles-most-traded-v1')})};
+  return strategyCache.cache.get(input);
+}});
+
+// Candles come through strategyHistory (most-traded pools, its own candle cache, candles.mjs CandleCache): a repeat or a "turn it on" re-reads no history, and a
 // cold run fetches the market, the BTC gate, fees and funding at once rather than one after another.
-export async function backtest(input,{history=candleCache}={}) {
+export async function backtest(input,{history=strategyHistory}={}) {
   const o=validateBacktest(input);
   const needsGate=o.strategy==='book'||GATED_BOOK.includes(o.strategy)||o.rule?.requireUptrend;
   let market=o.symbol.startsWith('mint:')?o.symbol.slice(5):o.symbol.replace(/^Crypto\./,'').replace(/^Equity\.[A-Z]{2}\./,'').replace('/USD','');

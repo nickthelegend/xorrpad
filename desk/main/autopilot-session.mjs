@@ -79,6 +79,17 @@ export class SessionAutopilot {
     this.logFile = dir ? path.join(dir, "autopilot-session.jsonl") : null;
     this.inbox = new Map(); this.timer = null; this.busy = null; this.soon = null; this.killed = null; this.recent = [];
     this.saved = this.#load();
+    this.#resume();
+  }
+  /** After a desk restart: the recent decisions come back from the log, and an Autopilot that was running when the desk
+   * stopped is logged as stopped (it never restarts by itself: start it again; policy, today's spend and cooldown persist). */
+  #resume() {
+    if (!this.logFile) return;
+    let rows = [];
+    try { rows = readFileSync(this.logFile, "utf8").trim().split("\n").slice(-100).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return; }
+    this.recent = rows.reverse();
+    const last = this.recent.find(r => ["start", "stop", "kill"].includes(r.decision));
+    if (last?.decision === "start") this.record("stop", { why: "the desk restarted: the Autopilot stays off until it is started again" });
   }
   #load() {
     try { const j = JSON.parse(readFileSync(this.file, "utf8")); return { policy: validPolicy(j.policy || {}), day: j.day || { date: today(), spentUsd: 0, trades: 0 }, lastTradeAt: j.lastTradeAt || 0 }; }

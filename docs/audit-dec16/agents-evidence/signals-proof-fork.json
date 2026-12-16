@@ -1,0 +1,1576 @@
+{
+  "cluster": "localfork",
+  "rpc": "http://127.0.0.1:28899",
+  "genesis": "ssM79CUt5ZPBcvuzrYWqqRFa2ksDDe3n8oXB8QoBQsu",
+  "startedAt": "2026-12-16T07:12:18.242Z",
+  "phases": [
+    "alerts",
+    "files",
+    "agentcall",
+    "pad",
+    "limits",
+    "autopilot",
+    "kill",
+    "restart",
+    "mcp"
+  ],
+  "profile": "recording (XORR_SIGNALS_PROFILE=recording, XORR_CALL_KIND=spot)",
+  "alerts": {
+    "livePriceAtSet": 54.98315322,
+    "source": "Pyth on-chain SOL/USD (mainnet read)",
+    "alerts": [
+      {
+        "id": "a1",
+        "direction": "above",
+        "level": 1000000,
+        "status": "active",
+        "firedPrice": null
+      },
+      {
+        "id": "a2",
+        "direction": "below",
+        "level": 55.53,
+        "status": "fired",
+        "firedPrice": 54.98315322
+      },
+      {
+        "id": "a3",
+        "direction": "above",
+        "level": 55.53,
+        "status": "active",
+        "firedPrice": null
+      },
+      {
+        "id": "a4",
+        "direction": "below",
+        "level": 54.43,
+        "status": "active",
+        "firedPrice": null
+      }
+    ],
+    "expected": {
+      "a2": "fires (price is below)",
+      "a3": "stays (price is not above)",
+      "a4": "stays (price is not below)",
+      "a1": "stays"
+    },
+    "notes": [
+      "SOL fell below $55.530: now $54.983."
+    ],
+    "padPages": [
+      {
+        "headline": "SOL below $55.53",
+        "detail": "SOL fell below $55.530: now $54.983."
+      }
+    ]
+  },
+  "rules": {
+    "mode": "signal",
+    "note": "No grant is open, so this runs in signal mode: each fire is a call on the pad (YES takes it through the same gate as the BUY/SELL keys, NO passes), or the session Autopilot trades it inside its limits.",
+    "dip": {
+      "id": "r6",
+      "mode": "dip",
+      "market": "SOL",
+      "venue": "meteora",
+      "createdAt": "2026-12-16T07:12:22.115Z",
+      "status": "done",
+      "cooldownMin": 0,
+      "maxFires": 1,
+      "fires": [
+        {
+          "at": "2026-12-16T07:12:22.834Z",
+          "price": 54.98315322,
+          "why": "SOL at $54.983 is at or below $57.730",
+          "ok": false,
+          "offered": true,
+          "callId": "rule-mxpsm4aa-2jf8j",
+          "callState": "shown",
+          "mode": "signal",
+          "settled": "filled",
+          "signature": "2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww",
+          "filledUsd": 2
+        }
+      ],
+      "ref": 54.98315322,
+      "level": 57.73,
+      "usd": 2,
+      "priceAsset": "SOL",
+      "mode_": "signal",
+      "priceAtSet": 54.98315322
+    },
+    "high": {
+      "id": "r7",
+      "mode": "high",
+      "market": "SOL",
+      "venue": "meteora",
+      "createdAt": "2026-12-16T07:12:22.581Z",
+      "status": "active",
+      "cooldownMin": 0,
+      "maxFires": 1,
+      "fires": [],
+      "ref": 54.98315322,
+      "level": 57.73,
+      "fraction": 1,
+      "priceAsset": "SOL",
+      "mode_": "signal",
+      "priceAtSet": 54.98315322
+    },
+    "callsRaisedByRules": 1,
+    "fill": "2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww",
+    "slot": 680
+  },
+  "files": {
+    "seeded": 19,
+    "runnable": 7,
+    "reference": [
+      {
+        "title": "XORR book: B200 Sess 8",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_sess_8\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: B200 Compress 9",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_compress_9\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR agent: yield",
+        "spec": "bot:yield",
+        "why": "bot:yield reads the whole book (every holding, its target weight and idle USDC), which a one-market bot does not see: it runs in agent calls (POST /autopilot/call) and the pad's agent keys, not on a bot or a strategy file"
+      },
+      {
+        "title": "XORR book: B200 Sess 2",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_sess_2\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: B100 Geom 4",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100.py, strategy \"b100_geom_4\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: B100 Volume 5",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100.py, strategy \"b100_volume_5\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: Liq Absorption",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/liq_perf_v2.py, strategy \"liq_absorption\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: Liq Squeeze Break",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/liq_perf_v2.py, strategy \"liq_squeeze_break_perp\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: B200 Compress 8",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_compress_8\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR agent: rebalance",
+        "spec": "bot:rebalance",
+        "why": "bot:rebalance reads the whole book (every holding, its target weight and idle USDC), which a one-market bot does not see: it runs in agent calls (POST /autopilot/call) and the pad's agent keys, not on a bot or a strategy file"
+      },
+      {
+        "title": "XORR book: B200 Sess 4",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_sess_4\"); kept with its measured results, not run by this desk yet"
+      },
+      {
+        "title": "XORR book: B200 Vwap 6",
+        "spec": null,
+        "why": "logic lives in the first XORR's Python engine (backend/strategies/breadth100b.py, strategy \"b200_vwap_6\"); kept with its measured results, not run by this desk yet"
+      }
+    ],
+    "runs": [
+      {
+        "title": "XORR agent: momentum",
+        "spec": "bot:momentum",
+        "asset": "SOL",
+        "status": 200,
+        "fired": false,
+        "side": null,
+        "reason": "XORR agent: momentum: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · SOL / USDC · Orca",
+          "bars": 300,
+          "price": 55.31329709301827
+        },
+        "decision": null
+      },
+      {
+        "title": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL",
+        "spec": "rsi:21:25:50",
+        "asset": "SOL",
+        "status": 200,
+        "fired": false,
+        "side": null,
+        "reason": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on SOL: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · SOL / USDC · Orca",
+          "bars": 300,
+          "price": 55.31329709301827
+        },
+        "decision": null
+      },
+      {
+        "title": "XORR agent: grid",
+        "spec": "bot:grid",
+        "asset": "SOL",
+        "status": 200,
+        "fired": false,
+        "side": null,
+        "reason": "XORR agent: grid: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · SOL / USDC · Orca",
+          "bars": 300,
+          "price": 55.31329709301827
+        },
+        "decision": null
+      },
+      {
+        "title": "XORR agent: dca",
+        "spec": "bot:dca",
+        "asset": "SOL",
+        "status": 200,
+        "fired": true,
+        "side": "buy",
+        "reason": "recurring buy every 24h",
+        "candles": null,
+        "decision": {
+          "id": "c027268a-1139-4a06-a93f-9cea7e9d8e80",
+          "state": "awaiting",
+          "verdict": "EXECUTE",
+          "sizeUsd": 3,
+          "why": "manual acceptance required"
+        },
+        "answer": "YES",
+        "signature": "5ZT4oph1tAL9Fq78DLkqeinobVY82VkYb5fjHxfptjkiqnkRZa2YcYkcDNArQnw9o6iRa7xXzTWEtr9BSjnFT7Pi",
+        "slot": 690,
+        "refused": null
+      },
+      {
+        "title": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH",
+        "spec": "rsi:21:25:50",
+        "asset": "ETH",
+        "status": 200,
+        "fired": false,
+        "side": null,
+        "reason": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on ETH: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · WETH / USDC · Orca",
+          "bars": 300,
+          "price": 1392.5155681630142
+        },
+        "decision": null
+      },
+      {
+        "title": "XORR agent: risk",
+        "spec": "bot:risk",
+        "asset": "SOL",
+        "status": 200,
+        "fired": false,
+        "side": null,
+        "reason": "XORR agent: risk: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · SOL / USDC · Orca",
+          "bars": 300,
+          "price": 55.31329709301827
+        },
+        "decision": null
+      },
+      {
+        "title": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC",
+        "spec": "rsi:21:25:50",
+        "asset": "BTC",
+        "status": 200,
+        "fired": false,
+        "side": null,
+        "reason": "Trained by XORR, Dec 2026: rsi:21:25:50 (portfolio) on BTC: no signal on the latest closed bar",
+        "candles": {
+          "source": "GeckoTerminal · WBTC / USDC · Orca",
+          "bars": 300,
+          "price": 44431.290802655676
+        },
+        "decision": null
+      }
+    ],
+    "bot": {
+      "name": "rsi-sol",
+      "strategy": "rsi:21:25:50",
+      "mode": "signal",
+      "lastBar": 1797400800000,
+      "lastError": null,
+      "fires": [],
+      "note": "one scheduler pass; the bot then waits for the next closed hour"
+    }
+  },
+  "agentCall": {
+    "status": 200,
+    "raised": true,
+    "agent": "risk",
+    "why": null,
+    "speech": "Take this trade: sell four dollars of SOL on Meteora. Risk: SOL is twenty one point six percent below your entry, past your stop. Hold YES on the pad.",
+    "text": "Take this trade: SELL SOL $4 on Meteora · risk: SOL -21.6% below remembered entry — stop at -8%. Hold YES on the pad.",
+    "skipped": [],
+    "inputs": {
+      "market": "SOL",
+      "price": 55.009141683208796,
+      "change24hPct": 0.89,
+      "source": "jupiter",
+      "candles": "GeckoTerminal · SOL / USDC · Orca",
+      "failed": {},
+      "at": "2026-12-16T07:12:39.849Z"
+    },
+    "signature": "3cQW6g6vYHZWwn9bD96C7GvhRBzaHqhHi8YQXSh3YJ722QDkJx8NAkpQGxrQu1baUeSU3RPbwsPjdHUe8vY1CsF3",
+    "slot": 694,
+    "refused": null,
+    "second": {
+      "status": 200,
+      "raised": false,
+      "why": "next call in 299 s"
+    }
+  },
+  "calls": [
+    {
+      "id": "rule-mxpsm4aa-2jf8j",
+      "at": "2026-12-16T07:12:22.838Z",
+      "headline": "Buy SOL?",
+      "rows": [
+        [
+          "Strategy",
+          "Rule r6 · buy the dip"
+        ],
+        [
+          "Why",
+          "rule r6: SOL at $54.983 is at or below $57.730"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "Rule signal",
+      "ttl": 60,
+      "source": "rule",
+      "strategy": "Rule r6 · buy the dip",
+      "profile": null,
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Rule r6",
+        "why": "Took the Rule r6 · buy the dip call (Rule): rule r6: SOL at $54.983 is at or below $57.730"
+      },
+      "signature": "2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww",
+      "cluster": "localfork",
+      "slot": 680
+    },
+    {
+      "id": "a3cd3e16-3d0d-4acf-ac76-84e16aec3648",
+      "at": "2026-12-16T07:12:41.105Z",
+      "headline": "SOL moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Fade · 1m"
+        ],
+        [
+          "Why",
+          "1.9 sd under 20-min mean"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 56,
+      "source": "coingecko",
+      "strategy": "Fade",
+      "profile": "recording",
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Fade",
+        "why": "Took the Fade call (CoinGecko): 1.9 sd under 20-min mean"
+      },
+      "signature": "2TBNKmx5w8X8U24P1N6Jn2EQfexD23JAmduk1N336TGcAfzWdWq6Y62AY4c7vTyUcjQ9n46xy5GqrW8p4zS2Z3Ku",
+      "cluster": "localfork",
+      "slot": 696
+    },
+    {
+      "id": "bot-mxpsmr9z-sr0sl",
+      "at": "2026-12-16T07:12:52.796Z",
+      "headline": "Buy SOL?",
+      "rows": [
+        [
+          "Strategy",
+          "Bot dca-sol · dca"
+        ],
+        [
+          "Why",
+          "bot dca-sol: recurring buy every 24h"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "Bot signal",
+      "ttl": 60,
+      "source": "bot",
+      "strategy": "Bot dca-sol · dca",
+      "profile": null,
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Bot dca-sol",
+        "why": "Took the Bot dca-sol · dca call (Bot): bot dca-sol: recurring buy every 24h"
+      },
+      "signature": "2Cg8jK1jAAUg92h7DWTBeWC1vc9UP5JEZ6zdchoKs2n3zpM8LKQNtQy1YQdg48bVLMrkTmUfu3QvUiB42CKwC7Gu",
+      "cluster": "localfork",
+      "slot": 707
+    }
+  ],
+  "padDecisions": [
+    {
+      "id": "rule-mxpsm4aa-2jf8j",
+      "at": "2026-12-16T07:12:22.838Z",
+      "headline": "Buy SOL?",
+      "rows": [
+        [
+          "Strategy",
+          "Rule r6 · buy the dip"
+        ],
+        [
+          "Why",
+          "rule r6: SOL at $54.983 is at or below $57.730"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "Rule signal",
+      "ttl": 60,
+      "source": "rule",
+      "strategy": "Rule r6 · buy the dip",
+      "profile": null,
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Rule r6",
+        "why": "Took the Rule r6 · buy the dip call (Rule): rule r6: SOL at $54.983 is at or below $57.730"
+      },
+      "signature": "2c56P9Lnex58QDvEFSbo3AdggCSfBaaRxMEBhw7ybofFx8MtcAM5j7qvnF2smbq3Yjbo1JraF8z1i6JfZ3DFB9ww",
+      "cluster": "localfork",
+      "slot": 680
+    },
+    {
+      "headline": "file XORR agent: dca",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 3,
+        "title": "SOL",
+        "badge": "XORR agent: dca",
+        "why": "XORR agent: dca: recurring buy every 24h"
+      },
+      "signature": "5ZT4oph1tAL9Fq78DLkqeinobVY82VkYb5fjHxfptjkiqnkRZa2YcYkcDNArQnw9o6iRa7xXzTWEtr9BSjnFT7Pi",
+      "cluster": "localfork",
+      "slot": 690
+    },
+    {
+      "headline": "agent call risk",
+      "signal": {
+        "side": "sell",
+        "venue": "meteora",
+        "usd": 4,
+        "title": "SOL",
+        "badge": "Risk call",
+        "why": "SOL -21.6% below remembered entry — stop at -8%"
+      },
+      "signature": "3cQW6g6vYHZWwn9bD96C7GvhRBzaHqhHi8YQXSh3YJ722QDkJx8NAkpQGxrQu1baUeSU3RPbwsPjdHUe8vY1CsF3",
+      "cluster": "localfork",
+      "slot": 694
+    },
+    {
+      "id": "a3cd3e16-3d0d-4acf-ac76-84e16aec3648",
+      "at": "2026-12-16T07:12:41.105Z",
+      "headline": "SOL moving up",
+      "rows": [
+        [
+          "Strategy",
+          "Fade · 1m"
+        ],
+        [
+          "Why",
+          "1.9 sd under 20-min mean"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "CoinGecko 1m · recording",
+      "ttl": 56,
+      "source": "coingecko",
+      "strategy": "Fade",
+      "profile": "recording",
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Fade",
+        "why": "Took the Fade call (CoinGecko): 1.9 sd under 20-min mean"
+      },
+      "signature": "2TBNKmx5w8X8U24P1N6Jn2EQfexD23JAmduk1N336TGcAfzWdWq6Y62AY4c7vTyUcjQ9n46xy5GqrW8p4zS2Z3Ku",
+      "cluster": "localfork",
+      "slot": 696
+    },
+    {
+      "id": "bot-mxpsmr9z-sr0sl",
+      "at": "2026-12-16T07:12:52.796Z",
+      "headline": "Buy SOL?",
+      "rows": [
+        [
+          "Strategy",
+          "Bot dca-sol · dca"
+        ],
+        [
+          "Why",
+          "bot dca-sol: recurring buy every 24h"
+        ],
+        [
+          "Size",
+          "$2 · buy spot"
+        ]
+      ],
+      "network": "Bot signal",
+      "ttl": 60,
+      "source": "bot",
+      "strategy": "Bot dca-sol · dca",
+      "profile": null,
+      "answer": "BUY (take it)",
+      "signal": {
+        "side": "buy",
+        "venue": "meteora",
+        "usd": 2,
+        "title": "SOL",
+        "badge": "Bot dca-sol",
+        "why": "Took the Bot dca-sol · dca call (Bot): bot dca-sol: recurring buy every 24h"
+      },
+      "signature": "2Cg8jK1jAAUg92h7DWTBeWC1vc9UP5JEZ6zdchoKs2n3zpM8LKQNtQy1YQdg48bVLMrkTmUfu3QvUiB42CKwC7Gu",
+      "cluster": "localfork",
+      "slot": 707
+    }
+  ],
+  "limits": [
+    {
+      "limit": "per trade $2 and per day $3 (bot asks $5 each fire)",
+      "seconds": 42,
+      "policy": {
+        "perTradeUsd": 2,
+        "dailyUsd": 3
+      },
+      "today": {
+        "date": "2026-12-16",
+        "spentUsd": 3,
+        "trades": 2,
+        "leftUsd": 0
+      },
+      "decisions": [
+        {
+          "at": "2026-12-16T07:13:09.723Z",
+          "decision": "trade",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 2,
+          "venue": "meteora",
+          "why": "Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.16"
+        },
+        {
+          "at": "2026-12-16T07:13:13.861Z",
+          "decision": "filled",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 2,
+          "venue": "meteora",
+          "why": "Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.16",
+          "signature": "5SF8brSfEwAVHr6VVHVPCZ6hR6QtPpBxCutSnEBK2uBLW83RG97bXg3sxq4MVJuDFqT9nJ55BgkUR8WgBxPYmWjX",
+          "slot": 737
+        },
+        {
+          "at": "2026-12-16T07:13:24.583Z",
+          "decision": "trade",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 1,
+          "venue": "meteora",
+          "why": "Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.16"
+        },
+        {
+          "at": "2026-12-16T07:13:27.770Z",
+          "decision": "filled",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 1,
+          "venue": "meteora",
+          "why": "Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.16",
+          "signature": "SJjz2Aq1yXjye9CHf5z3FrADU3qJbHVenQKaXFpxgT3WvpioJKQTyuRNfGktHH4hkSBTs8XBt1sEDQCJfSC2B66",
+          "slot": 761
+        },
+        {
+          "at": "2026-12-16T07:13:37.566Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "policy",
+          "why": "has placed $3 today, its limit of $3 a day",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.16"
+        }
+      ]
+    },
+    {
+      "limit": "markets (a JUP bot signal; markets = SOL)",
+      "seconds": 1,
+      "offered": {
+        "ok": true,
+        "id": "bot-mxpsnq5f-b10qr",
+        "state": "autopilot"
+      },
+      "decisions": [
+        {
+          "at": "2026-12-16T07:13:37.826Z",
+          "decision": "policy"
+        },
+        {
+          "at": "2026-12-16T07:13:38.327Z",
+          "decision": "pass",
+          "asset": "JUP",
+          "side": "buy",
+          "by": "policy",
+          "why": "JUP is not in the Autopilot's markets (SOL)",
+          "source": "bot",
+          "strategy": "Bot jup-dip"
+        }
+      ]
+    },
+    {
+      "limit": "venues (venues = jupiter; the fork routes SOL to Meteora)",
+      "seconds": 16,
+      "decisions": [
+        {
+          "at": "2026-12-16T07:13:38.330Z",
+          "decision": "policy"
+        },
+        {
+          "at": "2026-12-16T07:13:53.786Z",
+          "decision": "refused",
+          "asset": "SOL",
+          "side": "buy",
+          "venue": "meteora",
+          "by": "policy",
+          "why": "venue meteora is not in the Autopilot's venues (jupiter)",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.16"
+        },
+        {
+          "at": "2026-12-16T07:13:53.952Z",
+          "decision": "policy"
+        }
+      ]
+    },
+    {
+      "limit": "Permissions (auto-accept off for Meteora)",
+      "seconds": 16,
+      "decisions": [
+        {
+          "at": "2026-12-16T07:14:09.482Z",
+          "decision": "refused",
+          "asset": "SOL",
+          "side": "buy",
+          "venue": "meteora",
+          "by": "policy",
+          "why": "Permissions do not auto-accept spot on meteora; the Autopilot never asks the pad",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.15"
+        }
+      ]
+    },
+    {
+      "limit": "cooldown 90 s (two fills; signals in between are held, then expire as passes)",
+      "seconds": 156,
+      "gapSec": 103,
+      "decisions": [
+        {
+          "at": "2026-12-16T07:14:09.684Z",
+          "decision": "policy"
+        },
+        {
+          "at": "2026-12-16T07:14:58.792Z",
+          "decision": "trade",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 2,
+          "venue": "meteora",
+          "why": "SOL buy at bot level under $55.14, within per-trade limit",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:15:02.869Z",
+          "decision": "filled",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 2,
+          "venue": "meteora",
+          "why": "SOL buy at bot level under $55.14, within per-trade limit",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14",
+          "signature": "3LEgEPizodSEsyTxbSNnqn7sB24SjKyN8wa3thZ3UYW51njh4nL1v1KrUNDDYefHHRFRHJ8zTnmk4WBoXCnSb63a",
+          "slot": 919
+        },
+        {
+          "at": "2026-12-16T07:15:02.869Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "model",
+          "why": "Duplicate of the same SOL buy level; one trade covers it, cooldown applies",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:15:02.869Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "model",
+          "why": "Duplicate of the same SOL buy level; one trade covers it, cooldown applies",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:05.583Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "why": "expired before the Autopilot could act",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:22.222Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "why": "expired before the Autopilot could act",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:35.590Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "why": "expired before the Autopilot could act",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:40.437Z",
+          "decision": "trade",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 2,
+          "venue": "meteora",
+          "why": "SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:45.847Z",
+          "decision": "filled",
+          "asset": "SOL",
+          "side": "buy",
+          "usd": 2,
+          "venue": "meteora",
+          "why": "SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14",
+          "signature": "455jJBv6biJx6xCXGCz2vHoLBqc7xNYgN8TKgsEXk6csWzCQtwswzk8UX58DXwgJSLFAc7YEgUWNeSUKFkL5mxep",
+          "slot": 1015
+        },
+        {
+          "at": "2026-12-16T07:16:45.851Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "model",
+          "why": "Same bot level as the buy just taken; stacking repeat buys and the 90s cooldown.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:45.851Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "model",
+          "why": "Duplicate of the same bot level; one position is enough and the cooldown applies.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        }
+      ]
+    },
+    {
+      "limit": "two contradicting signals at once (a buy and a sell on SOL in one pass)",
+      "seconds": 10,
+      "decisions": [
+        {
+          "at": "2026-12-16T07:16:45.967Z",
+          "decision": "policy"
+        },
+        {
+          "at": "2026-12-16T07:16:55.357Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "model",
+          "why": "Conflicts with the open SOL sell signal; holding off until the direction is clear.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.14"
+        },
+        {
+          "at": "2026-12-16T07:16:55.358Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "sell",
+          "by": "model",
+          "why": "Conflicts with the open SOL buy signals at nearly the same price; no trade.",
+          "source": "bot",
+          "strategy": "Bot seller · level:above:54.79"
+        },
+        {
+          "at": "2026-12-16T07:16:55.358Z",
+          "decision": "pass",
+          "asset": "SOL",
+          "side": "buy",
+          "by": "model",
+          "why": "Conflicts with the open SOL sell signal at nearly the same price; no trade.",
+          "source": "bot",
+          "strategy": "Bot buyer · level:below:55.12"
+        }
+      ]
+    },
+    {
+      "limit": "max leverage",
+      "decisions": [],
+      "note": "not exercisable: the session Autopilot trades spot only (every trade 1x); a policy's maxLeverage is 1 to 20 and a spot trade never exceeds it"
+    }
+  ],
+  "autopilot": {
+    "trades": [
+      {
+        "at": "2026-12-16T07:25:02.233Z",
+        "decision": "filled",
+        "callId": "73bb7828-73f3-4cfd-801a-6a7fc504a51a",
+        "asset": "SOL",
+        "side": "buy",
+        "source": "coingecko",
+        "strategy": "Momentum",
+        "signal": "+0.42% in 3 min, 10-min high",
+        "signalId": "da7580b6-1a7d-47af-90df-15c5f9f0cc36",
+        "usd": 2,
+        "venue": "meteora",
+        "signature": "DUXfrk5pTtWG4t7KJJrihQ512SqWTQY4GqCtCX1KqKxGS2fQqMctcD5Zt2PnZfKSdDr9TXqf7SW874PduwdCuXv",
+        "cluster": "localfork",
+        "reason": "SOL momentum buy: +0.42% in 3 min, at 10-min high; no conflicting signal",
+        "model": "claude-haiku-5-5",
+        "slot": 1502
+      },
+      {
+        "at": "2026-12-16T07:27:58.839Z",
+        "decision": "filled",
+        "callId": "a107c008-39eb-47c8-966d-3835652fed14",
+        "asset": "SOL",
+        "side": "sell",
+        "source": "coingecko",
+        "strategy": "Fade",
+        "signal": "2.2 sd over 20-min mean",
+        "signalId": "4c8f3fe7-efc7-4903-98d8-41e14bb7f941",
+        "usd": 2,
+        "venue": "meteora",
+        "signature": "iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE",
+        "cluster": "localfork",
+        "reason": "SOL 2.2 sd above 20-min mean; fade sell at the per-trade max, no conflicting signal",
+        "model": "claude-haiku-5-5",
+        "slot": 1715
+      }
+    ],
+    "notices": [
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Bot buyer · level:below:55.16): Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open."
+      },
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 1,
+        "source": "Autopilot",
+        "reason": "Autopilot (Bot buyer · level:below:55.16): Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room."
+      },
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Bot buyer · level:below:55.14): SOL buy at bot level under $55.14, within per-trade limit"
+      },
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Bot buyer · level:below:55.14): SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max."
+      },
+      {
+        "type": "auto_trade",
+        "side": "BUY",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Momentum): SOL momentum buy: +0.42% in 3 min, at 10-min high; no conflicting signal"
+      },
+      {
+        "type": "auto_trade",
+        "side": "SELL",
+        "symbol": "SOL",
+        "sizeUsd": 2,
+        "source": "Autopilot",
+        "reason": "Autopilot (Fade): SOL 2.2 sd above 20-min mean; fade sell at the per-trade max, no conflicting signal"
+      }
+    ],
+    "passes": 17,
+    "decisions": [
+      {
+        "at": "2026-12-16T07:12:55.549Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:12:55.553Z",
+        "decision": "start",
+        "model": "claude-haiku-5-5"
+      },
+      {
+        "at": "2026-12-16T07:13:09.723Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open."
+      },
+      {
+        "at": "2026-12-16T07:13:13.861Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Bot buy signal on SOL at $55.021, under its $55.160 trigger; no conflicting signal open.",
+        "signature": "5SF8brSfEwAVHr6VVHVPCZ6hR6QtPpBxCutSnEBK2uBLW83RG97bXg3sxq4MVJuDFqT9nJ55BgkUR8WgBxPYmWjX"
+      },
+      {
+        "at": "2026-12-16T07:13:24.583Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 1,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room."
+      },
+      {
+        "at": "2026-12-16T07:13:27.770Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 1,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Bot buy SOL at $54.991, under its $55.16 trigger; $1 fits the day's remaining room.",
+        "signature": "SJjz2Aq1yXjye9CHf5z3FrADU3qJbHVenQKaXFpxgT3WvpioJKQTyuRNfGktHH4hkSBTs8XBt1sEDQCJfSC2B66"
+      },
+      {
+        "at": "2026-12-16T07:13:37.566Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "policy",
+        "source": "bot",
+        "why": "has placed $3 today, its limit of $3 a day"
+      },
+      {
+        "at": "2026-12-16T07:13:37.826Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:13:38.327Z",
+        "decision": "pass",
+        "asset": "JUP",
+        "side": "buy",
+        "by": "policy",
+        "source": "bot",
+        "why": "JUP is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-16T07:13:38.330Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:13:53.786Z",
+        "decision": "refused",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "policy",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "venue meteora is not in the Autopilot's venues (jupiter)"
+      },
+      {
+        "at": "2026-12-16T07:13:53.952Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:14:09.482Z",
+        "decision": "refused",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "policy",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Permissions do not auto-accept spot on meteora; the Autopilot never asks the pad"
+      },
+      {
+        "at": "2026-12-16T07:14:09.684Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:14:58.792Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "SOL buy at bot level under $55.14, within per-trade limit"
+      },
+      {
+        "at": "2026-12-16T07:15:02.869Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "SOL buy at bot level under $55.14, within per-trade limit",
+        "signature": "3LEgEPizodSEsyTxbSNnqn7sB24SjKyN8wa3thZ3UYW51njh4nL1v1KrUNDDYefHHRFRHJ8zTnmk4WBoXCnSb63a"
+      },
+      {
+        "at": "2026-12-16T07:15:02.869Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Duplicate of the same SOL buy level; one trade covers it, cooldown applies"
+      },
+      {
+        "at": "2026-12-16T07:15:02.869Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Duplicate of the same SOL buy level; one trade covers it, cooldown applies"
+      },
+      {
+        "at": "2026-12-16T07:16:05.583Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "source": "bot",
+        "why": "expired before the Autopilot could act"
+      },
+      {
+        "at": "2026-12-16T07:16:22.222Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "source": "bot",
+        "why": "expired before the Autopilot could act"
+      },
+      {
+        "at": "2026-12-16T07:16:35.590Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "source": "bot",
+        "why": "expired before the Autopilot could act"
+      },
+      {
+        "at": "2026-12-16T07:16:40.437Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max."
+      },
+      {
+        "at": "2026-12-16T07:16:45.847Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "SOL at 54.93, under the 55.14 buy level; one buy only, at the per-trade max.",
+        "signature": "455jJBv6biJx6xCXGCz2vHoLBqc7xNYgN8TKgsEXk6csWzCQtwswzk8UX58DXwgJSLFAc7YEgUWNeSUKFkL5mxep"
+      },
+      {
+        "at": "2026-12-16T07:16:45.851Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Same bot level as the buy just taken; stacking repeat buys and the 90s cooldown."
+      },
+      {
+        "at": "2026-12-16T07:16:45.851Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Duplicate of the same bot level; one position is enough and the cooldown applies."
+      },
+      {
+        "at": "2026-12-16T07:16:45.967Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:16:55.357Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Conflicts with the open SOL sell signal; holding off until the direction is clear."
+      },
+      {
+        "at": "2026-12-16T07:16:55.358Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "sell",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Conflicts with the open SOL buy signals at nearly the same price; no trade."
+      },
+      {
+        "at": "2026-12-16T07:16:55.358Z",
+        "decision": "pass",
+        "asset": "SOL",
+        "side": "buy",
+        "by": "model",
+        "model": "claude-haiku-5-5",
+        "source": "bot",
+        "why": "Conflicts with the open SOL sell signal at nearly the same price; no trade."
+      },
+      {
+        "at": "2026-12-16T07:16:58.495Z",
+        "decision": "policy"
+      },
+      {
+        "at": "2026-12-16T07:19:24.001Z",
+        "decision": "pass",
+        "asset": "BTC",
+        "side": "sell",
+        "by": "policy",
+        "source": "coingecko",
+        "why": "BTC is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-16T07:22:44.063Z",
+        "decision": "pass",
+        "asset": "ETH",
+        "side": "buy",
+        "by": "policy",
+        "source": "coingecko",
+        "why": "ETH is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-16T07:23:44.078Z",
+        "decision": "pass",
+        "asset": "JUP",
+        "side": "buy",
+        "by": "policy",
+        "source": "coingecko",
+        "why": "JUP is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-16T07:24:47.857Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "coingecko",
+        "why": "SOL momentum buy: +0.42% in 3 min, at 10-min high; no conflicting signal"
+      },
+      {
+        "at": "2026-12-16T07:25:02.233Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "buy",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "coingecko",
+        "why": "SOL momentum buy: +0.42% in 3 min, at 10-min high; no conflicting signal",
+        "signature": "DUXfrk5pTtWG4t7KJJrihQ512SqWTQY4GqCtCX1KqKxGS2fQqMctcD5Zt2PnZfKSdDr9TXqf7SW874PduwdCuXv"
+      },
+      {
+        "at": "2026-12-16T07:25:44.104Z",
+        "decision": "pass",
+        "asset": "BTC",
+        "side": "buy",
+        "by": "policy",
+        "source": "coingecko",
+        "why": "BTC is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-16T07:26:44.125Z",
+        "decision": "pass",
+        "asset": "JUP",
+        "side": "buy",
+        "by": "policy",
+        "source": "coingecko",
+        "why": "JUP is not in the Autopilot's markets (SOL)"
+      },
+      {
+        "at": "2026-12-16T07:27:49.037Z",
+        "decision": "trade",
+        "asset": "SOL",
+        "side": "sell",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "coingecko",
+        "why": "SOL 2.2 sd above 20-min mean; fade sell at the per-trade max, no conflicting signal"
+      },
+      {
+        "at": "2026-12-16T07:27:58.839Z",
+        "decision": "filled",
+        "asset": "SOL",
+        "side": "sell",
+        "usd": 2,
+        "model": "claude-haiku-5-5",
+        "source": "coingecko",
+        "why": "SOL 2.2 sd above 20-min mean; fade sell at the per-trade max, no conflicting signal",
+        "signature": "iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE"
+      },
+      {
+        "at": "2026-12-16T07:27:59.041Z",
+        "decision": "stop",
+        "why": "stopped by KILL"
+      },
+      {
+        "at": "2026-12-16T07:27:59.042Z",
+        "decision": "kill",
+        "why": "KILL"
+      }
+    ],
+    "policy": {
+      "perTradeUsd": 2,
+      "dailyUsd": 40,
+      "markets": [
+        "SOL"
+      ],
+      "venues": [
+        "meteora"
+      ],
+      "maxLeverage": 1,
+      "cooldownSec": 30,
+      "tickSec": 15
+    },
+    "passesByModel": [
+      {
+        "at": "2026-12-16T07:15:02.869Z",
+        "asset": "SOL",
+        "side": "buy",
+        "why": "Duplicate of the same SOL buy level; one trade covers it, cooldown applies",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      },
+      {
+        "at": "2026-12-16T07:15:02.869Z",
+        "asset": "SOL",
+        "side": "buy",
+        "why": "Duplicate of the same SOL buy level; one trade covers it, cooldown applies",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      },
+      {
+        "at": "2026-12-16T07:16:45.851Z",
+        "asset": "SOL",
+        "side": "buy",
+        "why": "Same bot level as the buy just taken; stacking repeat buys and the 90s cooldown.",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      },
+      {
+        "at": "2026-12-16T07:16:45.851Z",
+        "asset": "SOL",
+        "side": "buy",
+        "why": "Duplicate of the same bot level; one position is enough and the cooldown applies.",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      },
+      {
+        "at": "2026-12-16T07:16:55.357Z",
+        "asset": "SOL",
+        "side": "buy",
+        "why": "Conflicts with the open SOL sell signal; holding off until the direction is clear.",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      },
+      {
+        "at": "2026-12-16T07:16:55.358Z",
+        "asset": "SOL",
+        "side": "sell",
+        "why": "Conflicts with the open SOL buy signals at nearly the same price; no trade.",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      },
+      {
+        "at": "2026-12-16T07:16:55.358Z",
+        "asset": "SOL",
+        "side": "buy",
+        "why": "Conflicts with the open SOL sell signal at nearly the same price; no trade.",
+        "model": "claude-haiku-5-5",
+        "source": "bot"
+      }
+    ]
+  },
+  "kill": {
+    "at": "2026-12-16T07:27:59.290Z",
+    "stoppedWithin": "the KILL record (2 s hold) -> /key kill -> AgentDesk.kill -> SessionAutopilot.kill",
+    "status": {
+      "at": "2026-12-16T07:27:59.041Z",
+      "reason": "KILL"
+    },
+    "armed": false,
+    "tradesBeforeKill": 12,
+    "tradesInTwoMinutesAfter": 0,
+    "callsSeenAfter": 1,
+    "startWhileKilled": {
+      "status": 503,
+      "error": "Killed: re-arm on the pad first"
+    }
+  },
+  "restart": {
+    "pid": 52343,
+    "afterRestart": {
+      "running": false,
+      "killed": null,
+      "policy": {
+        "perTradeUsd": 2,
+        "dailyUsd": 40,
+        "markets": [
+          "SOL"
+        ],
+        "venues": [
+          "meteora"
+        ],
+        "maxLeverage": 1,
+        "cooldownSec": 30,
+        "tickSec": 15
+      },
+      "today": {
+        "date": "2026-12-16",
+        "spentUsd": 11,
+        "trades": 6,
+        "leftUsd": 29
+      },
+      "lastTradeAt": "2026-12-16T07:27:49.036Z",
+      "recentRows": 30,
+      "newest": [
+        {
+          "at": "2026-12-16T07:27:59.042Z",
+          "decision": "kill",
+          "why": "KILL"
+        },
+        {
+          "at": "2026-12-16T07:27:59.041Z",
+          "decision": "stop",
+          "why": "stopped by KILL"
+        },
+        {
+          "at": "2026-12-16T07:27:58.839Z",
+          "decision": "filled",
+          "callId": "a107c008-39eb-47c8-966d-3835652fed14",
+          "asset": "SOL",
+          "side": "sell",
+          "source": "coingecko",
+          "strategy": "Fade",
+          "signal": "2.2 sd over 20-min mean",
+          "signalId": "4c8f3fe7-efc7-4903-98d8-41e14bb7f941",
+          "usd": 2,
+          "venue": "meteora",
+          "signature": "iF3ECUrBiwjydjcnpqpMBVTiFJ72cTcdNyoY546yBi9qbPLGMUJVfMV5UD1iDv3PnHRBZegiJTAwxp8VdWmwqTE",
+          "cluster": "localfork",
+          "reason": "SOL 2.2 sd above 20-min mean; fade sell at the per-trade max, no conflicting signal",
+          "model": "claude-haiku-5-5"
+        }
+      ]
+    },
+    "startAgain": {
+      "status": 200,
+      "running": true,
+      "error": null
+    },
+    "stop": {
+      "status": 200,
+      "running": false
+    }
+  },
+  "mcp": {
+    "transport": "stdio, @modelcontextprotocol/sdk Client",
+    "tools": [
+      {
+        "name": "grant_status",
+        "args": []
+      },
+      {
+        "name": "markets",
+        "args": []
+      },
+      {
+        "name": "open_trade",
+        "args": [
+          "venue",
+          "market",
+          "side",
+          "usd",
+          "reason"
+        ]
+      },
+      {
+        "name": "close_trade",
+        "args": [
+          "venue",
+          "market",
+          "side",
+          "fraction",
+          "reason"
+        ]
+      },
+      {
+        "name": "activity_log",
+        "args": []
+      }
+    ],
+    "calls": [
+      {
+        "name": "grant_status",
+        "args": {},
+        "isError": true,
+        "text": "no open grant: it was revoked or never signed; sign one on your pad"
+      },
+      {
+        "name": "markets",
+        "args": {},
+        "isError": true,
+        "text": "no grant"
+      },
+      {
+        "name": "open_trade",
+        "args": {
+          "venue": "meteora",
+          "market": "Bonk",
+          "side": "buy",
+          "usd": 1,
+          "reason": "audit: no grant open"
+        },
+        "isError": true,
+        "text": "no open grant: it was revoked or never signed; sign one on your pad"
+      },
+      {
+        "name": "close_trade",
+        "args": {
+          "venue": "meteora",
+          "market": "Bonk"
+        },
+        "isError": true,
+        "text": "no open grant: it was revoked or never signed; sign one on your pad"
+      },
+      {
+        "name": "activity_log",
+        "args": {},
+        "isError": false,
+        "text": "[]"
+      },
+      {
+        "name": "open_trade (after /panic)",
+        "isError": true,
+        "text": "no open grant: it was revoked or never signed; sign one on your pad"
+      }
+    ]
+  },
+  "owner": "HWtiC2idYExN25o1zRzpcGwdYSGzwsEXcFbjjrymnKay",
+  "signalLog": "66 lines in signal-log.jsonl",
+  "finishedAt": "2026-12-16T07:30:05.415Z"
+}

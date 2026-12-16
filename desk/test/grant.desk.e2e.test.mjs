@@ -8,7 +8,7 @@
 import { Credentials } from "../main/credentials.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
@@ -23,6 +23,8 @@ const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { PmAmmClient } = require("@pm-amm/sdk");
 
 const RPC = process.env.SOLANA_RPC, DIR = process.env.XORR_LOCALFORK_DIR, TOKEN = "grant-desk-test";
+const PAD_PORT = Number(process.env.GRANT_PAD_PORT || 8714);
+const PROOF_DIR = process.env.XORR_PROOF_DIR ? new URL(`file://${process.env.XORR_PROOF_DIR.replace(/\/?$/, "/")}`) : new URL("../../docs/proof/", import.meta.url); // a run beside others writes its proof elsewhere
 const PM = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
 const MUSDC = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
 const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
@@ -57,8 +59,8 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
     };
 
     log("listening");
-    await pad.listen(8714);
-    const peer = server.padlink.attach(net.createConnection(8714, "127.0.0.1"), "usb");
+    await pad.listen(PAD_PORT);
+    const peer = server.padlink.attach(net.createConnection(PAD_PORT, "127.0.0.1"), "usb");
     await until(() => peer.candidate || server.padlink.pendingPairings.has(pad.device));
     server.padlink.pair(pad.pairing); await until(() => peer.verified && pad.verified);
     log("paired");
@@ -237,7 +239,7 @@ test("LOCAL FORK: pad-signed grant, Autopilot trades alone, chain refuses outsid
     const timed = proof.steps.filter(x => x.at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     proof.steps = proof.steps.map(x => x.at ? timed.shift() : x);
     proof.at = new Date().toISOString();
-    await writeFile(new URL("../../docs/proof/autopilot-fork.json", import.meta.url), JSON.stringify(proof, null, 2) + "\n");
+    await mkdir(PROOF_DIR, { recursive: true }); await writeFile(new URL("autopilot-fork.json", PROOF_DIR), JSON.stringify(proof, null, 2) + "\n");
   } catch (e) { log("FAIL", e.stack); throw e; } finally {
     await fetch(`http://127.0.0.1:${server.address()?.port}/grant/autopilot`, { method: "POST", headers, body: JSON.stringify({ on: false }) }).catch(() => {});
     server.padlink.close(); server.signals.close(); await pad.close().catch(() => {});

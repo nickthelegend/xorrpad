@@ -10,10 +10,10 @@ const dir=await mkdtemp(path.join(tmpdir(),'xorrpad-t6-http-'));
 process.env.PAD_TOKEN='xorrpad-t6-test';process.env.XORR_USER_DATA=dir;
 const {createServer}=await import('../main/server.mjs');
 let mem,server;
-const base='http://127.0.0.1:8728',headers={authorization:'Bearer xorrpad-t6-test','content-type':'application/json'};
+const base=`http://127.0.0.1:${Number(process.env.XORR_TEST_PORT||8728)}`,headers={authorization:'Bearer xorrpad-t6-test','content-type':'application/json'};
 const options={symbol:'SOL',from:1793491200,to:1794096000,strategy:'rule',venue:'phoenix',
   rule:{name:'positive price',entry:[{left:{indicator:'close'},op:'gt',right:0}],maxHoldMin:240}};
-before(async()=>{mem=new Memory({db:path.join(dir,'memory.db')});await mem.ping();server=createServer(mem);await new Promise((r,j)=>{server.once('error',j);server.listen(8728,'127.0.0.1',r);});});
+before(async()=>{mem=new Memory({db:path.join(dir,'memory.db')});await mem.ping();server=createServer(mem);await new Promise((r,j)=>{server.once('error',j);server.listen(Number(process.env.XORR_TEST_PORT||8728),'127.0.0.1',r);});});
 after(async()=>{if(server)await new Promise(r=>server.close(r));mem?.stop();delete process.env.XORR_USER_DATA;await rm(dir,{recursive:true,force:true});});
 async function call(endpoint,body,method) {
   const r=await fetch(base+endpoint,{headers,method:method??(body?'POST':'GET'),...(body?{body:JSON.stringify(body)}:{})});

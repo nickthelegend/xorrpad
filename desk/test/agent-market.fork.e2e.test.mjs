@@ -30,6 +30,7 @@ const { Connection, Keypair, PublicKey, Transaction, sendAndConfirmTransaction }
 const { getOrCreateAssociatedTokenAccount, mintTo, getAssociatedTokenAddressSync } = require("@solana/spl-token");
 
 const RPC = process.env.SOLANA_RPC, DIR = process.env.XORR_LOCALFORK_DIR;
+const PROOF_DIR = process.env.XORR_PROOF_DIR ? new URL(`file://${process.env.XORR_PROOF_DIR.replace(/\/?$/, "/")}`) : new URL("../../docs/proof/", import.meta.url); // a run beside others writes its proof elsewhere
 const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
 const BONK = new PublicKey("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263");
 const BONK_POOL = new PublicKey("31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777");
@@ -194,8 +195,8 @@ test("LOCAL FORK: rules trade inside the grant; a hired strategy pays its author
     }
 
     proof.at = new Date().toISOString();
-    await mkdir(new URL("../../docs/proof/", import.meta.url), { recursive: true });
-    await writeFile(new URL("../../docs/proof/agent-market-fork.json", import.meta.url), JSON.stringify(proof, null, 2) + "\n");
+    await mkdir(PROOF_DIR, { recursive: true });
+    await writeFile(new URL("agent-market-fork.json", PROOF_DIR), JSON.stringify(proof, null, 2) + "\n");
     console.log(JSON.stringify(proof, null, 2));
   } finally {
     desk?.stop();

@@ -47,12 +47,16 @@ read double-cost *expectancy* together with the other tests. The files keep both
 (`backend/strategies/breadth100.py`, `breadth100b.py`, `liq_perf_v2.py`). Porting them to the desk is follow-up work.
 
 **Agent roster:** the first XORR's six agent kinds (dca, grid, momentum, rebalance, yield, risk) are `bot:<kind>` files.
-The desk runs them as bots (`attach_strategy`, then `start_bot`), checked on every scheduler pass. With a grant open, a bot
-trades inside the grant. With no grant (none is deployed on mainnet), a spot bot runs in **signal mode**: each fire is a
-CALL on the pad (YES takes it through the same gate and router as the BUY/SELL keys, NO passes), or the session Autopilot
-trades it inside its own limits. These six are simple rules (a recurring buy, a ladder around the remembered entry, a ±2%
-24 h move, a drift back to target weights, idle USDC above a buffer deployed, a stop below the remembered entry); they
-carry no backtest of their own.
+Four of them run as bots (`attach_strategy`, then `start_bot`), checked on every scheduler pass: **dca, grid, momentum and
+risk**. With a grant open, a bot trades inside the grant. With no grant (none is deployed on mainnet), a spot bot runs in
+**signal mode**: each fire is a CALL on the pad (YES takes it through the same gate and router as the BUY/SELL keys, NO
+passes), or the session Autopilot trades it inside its own limits. A filled call becomes the bot's remembered entry, so
+grid and risk see the position the owner actually took; a DCA bot raises its buy once per 24 h, taken or not.
+**Rebalance and yield** read the whole book (every holding, its target weight, idle USDC), which a one-market bot does not
+see: they run in agent calls (`POST /autopilot/call`, the pad's agent keys), and attaching one to a bot, a listing or a
+strategy file is refused with that reason (their files are listed as not runnable). These six are simple rules (a
+recurring buy, a ladder around the remembered entry, a ±2% 24 h move, a drift back to target weights, idle USDC above a
+buffer deployed, a stop below the remembered entry); they carry no backtest of their own.
 
 ## 2. Trained by XORR, Dec 2026
 
@@ -120,7 +124,13 @@ mean reversion.
 | | | BTC | −19.7% |
 
 **On the desk:** it ships as three runnable files (SOL, BTC, ETH, the assets whose hourly candles the desk reads). The
-per-asset numbers above are in each file. It is an hourly rule, so a bot on it acts at most once per closed hour. The
+per-asset numbers above are in each file. It is an hourly rule, so a bot on it acts at most once per closed hour, and,
+as the walk-forward test measured it, it holds one position: it enters only when the bot is flat and exits only what the
+bot holds (a filled call counts, with no grant open). On the desk it reads each asset's hourly candles from its
+most-traded Solana pool (SOL/USDC, cbBTC/USDC and WETH/SOL on Orca, CoinGecko on-chain OHLCV in USD; the same pools as the
+recording profile), not the Binance klines it was trained on. Over the 300 hours to Dec 16, 2026 07:00 UTC those hourly
+closes differed from Binance's by a median of 11 bps (SOL), 15 bps (BTC) and 12 bps (ETH), 90th percentile 28 to 36 bps,
+so a signal near the 25 or 50 line can land an hour apart. The
 portfolio result above comes mostly from the long-tail assets: of the three assets the desk runs it on, only SOL was
 positive out of sample (+2.5%); BTC (−19.7%) and ETH (−6.0%) were not. The full report is in
 [`strategies/trained/report-portfolio.json`](../strategies/trained/report-portfolio.json).
@@ -132,18 +142,34 @@ node tools/train/train.mjs /tmp/xorr-train/cache /tmp/xorr-train/out 730        
 node tools/train/train-portfolio.mjs /tmp/xorr-train/cache /tmp/xorr-train/out 730  # portfolio
 ```
 
-Fresh candles move the window, so expect a re-run on a later day to differ.
+Fresh candles move the window, so a re-run on a later day differs. To re-run the published window, fix its end:
+`XORR_TRAIN_END=2026-12-07T11:43:40.374Z` (single asset) and `XORR_TRAIN_END=2026-12-07T11:45:13.144Z` (portfolio), the
+`createdAt` of the committed files.
+
+**Reproduced Dec 16, 2026** with those two commands and fixed ends, on fresh Binance klines (17,519 bars per asset,
+2024-12-07 12:00 → 2026-12-07 10:59 UTC, split 2026-05-02 11:00 UTC): both reports match the committed
+`report-single.json` and `report-portfolio.json` exactly (every number, apart from the run time), and the three
+`rsi:21:25:50` files match byte for byte apart from `createdAt` and the hash over it.
+
+**Cross-check on another venue's prices** (`XORR_TRAIN_SOURCE=coingecko`: CoinGecko hourly OHLC, same window, same code).
+The survivor as published, `rsi:21:25:50`, out of sample on CoinGecko prices: **+9.66%, Sharpe 0.86, 79 trades, max
+drawdown 7.75%, 63.3% wins, +7.90% at double cost, positive on 7 of 9** (SOL +13.8%, BTC −23.3%, ETH −1.5%); it would
+pass every gate there too. Re-running the whole search on CoinGecko prices picks different settings: `rsi:21:20:50`
+in-sample (rejected out of sample, −0.16%) and `ema:24:8` (survives, +6.66%, Sharpe 0.83, 37 trades). The in-sample
+choice is sensitive to the price source; the published survivor is not.
 
 ## 3. Short-term calls, and the recording profile
 
 The CALL page's live calls come from two simple rules in [`desk/main/strategy-calls.mjs`](../desk/main/strategy-calls.mjs),
 on CoinGecko's live prices: **Momentum** (a move of 0.25% in 5 min that breaks the prior hour's range) and **Fade** (2.2
-standard deviations from the 20-bar mean of 5-minute bars, no longer extending), for SOL, BTC and ETH. Replayed on
-CoinGecko's 24 hours to Dec 15, 2026 21:00 UTC they fired 62 times (SOL 23, BTC 22, ETH 17), about 2.6 an hour. They are market-state signals,
-not backtested strategies, and the pad says so by naming the rule and its numbers.
+standard deviations from the 20-bar mean of 5-minute bars, no longer extending), for SOL, BTC and ETH. Replayed
+(`replay()` in `strategy-calls.mjs`) on the recorded CoinGecko 5-minute prices in `desk/test/fixtures/coingecko-calls`
+(Dec 14 15:10 → Dec 15 15:07 UTC) they fire 66 times (SOL 23, BTC 24, ETH 19), about 2.75 an hour; on CoinGecko's
+24 hours to Dec 16, 2026 07:01 UTC, 66 times (SOL 23, BTC 22, ETH 21), 2.76 an hour (checked Dec 16). They are
+market-state signals, not backtested strategies, and the pad says so by naming the rule and its numbers.
 
 `XORR_SIGNALS_PROFILE=recording` runs the same two rules on the shortest real timeframe: 1-minute candles of each asset's
-deepest Solana pool (CoinGecko on-chain OHLCV), for SOL, BTC, ETH and JUP, with a 0.08% move over 3 min past the prior
+most-traded Solana pool (CoinGecko on-chain OHLCV), for SOL, BTC, ETH and JUP, with a 0.08% move over 3 min past the prior
 10 minutes' range, z ≥ 1.8 over 20 one-minute bars, a 3-minute cooldown per asset and rule, and a 60 s call. It exists
 so a film shows a real call every one to three minutes. The thresholds were tuned for that cadence on recorded candles
 (`desk/test/fixtures/coingecko-minute`), not for profit: **it has no measured edge**, and every call it makes is

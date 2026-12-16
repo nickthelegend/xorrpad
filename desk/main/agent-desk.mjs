@@ -16,10 +16,10 @@ import { pythPrice } from "./pyth.mjs";
 import { tokenOf } from "./spot-book.mjs";
 import * as meteora from "./chains/meteora.mjs";
 import * as pmamm from "./chains/pmamm.mjs";
-import { History } from "./history.mjs";
+import { strategyHistory } from "./backtest.mjs";
 import { regimeOf } from "./candles.mjs";
 import { PRICE_ASSETS, newAlert, evalAlert, newRule, evalRule, rearmRule, parseStrategy, evalStrategy, strategyCatalog,
-  capRefusal, fmtUsd, asset as assetName } from "./agent-rules.mjs";
+  capRefusal, fmtUsd, asset as assetName, BOOK_WIDE_KINDS, bookWideRefusal, exitPlan } from "./agent-rules.mjs";
 import { payAuthor, paymentCluster } from "./strategy-market.mjs";
 import { routeIntent, liveContext, buildRouted, mainnetConnection } from "./venue-route.mjs";
 import { assertSigningCluster } from "./session-wallet.mjs";
@@ -68,6 +68,8 @@ const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 const shortSig = s => s ? s.slice(0, 8) : "";
 const SIGNAL_MODE = "No grant is open, so this runs in signal mode: each fire is a call on the pad (YES takes it through the same gate as the BUY/SELL keys, NO passes), or the session Autopilot trades it inside its limits.";
 const fail = (m, status = 400) => { throw Object.assign(new Error(m), { status }); };
+/** Strategies that read closed hourly candles: the book, the trained rules (rsi/ema/donchian…) and the momentum bot (24 h change). */
+const needsCandles = st => st.type === "book" || st.type === "trained" || st.name === "momentum";
 
 export class AgentDesk {
   /** grants: () => GrantDesk (lazy); speak: text => Promise (Chatterbox). */
@@ -163,6 +165,7 @@ export class AgentDesk {
           if (!hire) fail(`no hire ${a.strategy.slice(5)}: hire_strategy first`);
           strategy = { type: "hire", spec: a.strategy, hire: hire.id };
         } else strategy = parseStrategy(a.strategy);
+        if (strategy.type === "bot" && BOOK_WIDE_KINDS.includes(strategy.name)) fail(bookWideRefusal(strategy.name));
         const m = await this.#grantMarket(a.venue, a.market, a.side);
         const signalAsset = hire ? hire.asset : a.signalAsset ? assetName(a.signalAsset) : m.priceAsset;
         if (strategy.type === "book" && !PRICE_ASSETS.includes(signalAsset)) fail("book strategies read SOL, BTC or ETH hourly candles: set signalAsset");
@@ -220,7 +223,9 @@ export class AgentDesk {
     if (typeof author !== "string" || !author.trim() || author.length > 64) fail("invalid author");
     try { new PublicKey(wallet); } catch { fail("invalid author wallet"); }
     if (!Number.isFinite(priceUsd) || priceUsd <= 0 || priceUsd > 100) fail("price per signal must be $0 to $100");
-    const listing = { id: this.#id("s"), author: author.trim(), wallet, strategy: parseStrategy(strategy).spec, asset: assetName(asset), priceUsd,
+    const st = parseStrategy(strategy);
+    if (st.type === "bot" && BOOK_WIDE_KINDS.includes(st.name)) fail(bookWideRefusal(st.name));
+    const listing = { id: this.#id("s"), author: author.trim(), wallet, strategy: st.spec, asset: assetName(asset), priceUsd,
       title: title ? String(title).slice(0, 80) : "", uses: 0, earningsUsd: 0, createdAt: new Date().toISOString() };
     this.state.listings.unshift(listing); this.save();
     this.publish({ type: "agent_market", listing });
@@ -344,9 +349,11 @@ export class AgentDesk {
     if (!(q.amountOut > 0)) throw new Error(`no Meteora quote for ${a}`);
     return 1 / q.amountOut;
   }
-  async #candles(asset) {
+  /** Closed hourly candles, the last 300 hours: SOL, BTC, ETH and JUP from their most-traded pools (backtest.mjs
+   * strategyHistory, the same pools as the 1-minute calls), any other market from history.mjs. */
+  async candles(asset) {
     const to = Math.floor(Date.now() / 3600000) * 3600;
-    const h = await new History().get({ symbol: asset, from: to - 300 * 3600, to, resolution: "60" });
+    const h = await strategyHistory.get({ symbol: asset, from: to - 300 * 3600, to, resolution: "60" });
     return h.candles;
   }
 
@@ -412,8 +419,9 @@ export class AgentDesk {
     const s = this.state, now = Date.now(), prices = new Map(), candles = new Map();
     const live = () => epoch === this.epoch;
     const priceOf = a => { if (!prices.has(a)) prices.set(a, this.price(a).then(v => ({ v }), e => ({ e: e.message }))); return prices.get(a); };
-    const candlesOf = a => { if (!candles.has(a)) candles.set(a, this.#candles(a).then(v => ({ v }), e => ({ e: e.message }))); return candles.get(a); };
+    const candlesOf = a => { if (!candles.has(a)) candles.set(a, this.candles(a).then(v => ({ v }), e => ({ e: e.message }))); return candles.get(a); };
     this.lastPass = new Date(now).toISOString();
+    this.#settleSignals();
 
     for (const a of s.alerts.filter(x => x.status === "active")) {
       const p = await priceOf(a.asset);
@@ -450,7 +458,7 @@ export class AgentDesk {
       if (!live()) return;
       const last = h.uses.at(-1);
       if (last && Date.now() - Date.parse(last.at) < h.cooldownMin * 60000) continue;
-      const st = parseStrategy(h.strategy), p = await priceOf(h.asset), c = st.type === "book" || st.name === "momentum" ? await candlesOf(h.asset) : { v: null };
+      const st = parseStrategy(h.strategy), p = await priceOf(h.asset), c = needsCandles(st) ? await candlesOf(h.asset) : { v: null };
       if (p.e || c.e) { h.lastError = p.e || c.e; continue; }
       let sig;
       try { sig = evalStrategy(st, { assetName: h.asset, price: p.v, candles: c.v, state: h.evalState ||= {}, usd: 1 }); }
@@ -486,7 +494,7 @@ export class AgentDesk {
         sig = { side: use.signal.side, reason: `hired ${b.strategy} use ${use.n} (paid ${shortSig(use.signature)}): ${use.signal.reason}` };
       } else {
         const st = parseStrategy(b.strategy), p = await priceOf(b.signalAsset);
-        const c = st.type === "book" || st.name === "momentum" ? await candlesOf(b.signalAsset) : { v: null };
+        const c = needsCandles(st) ? await candlesOf(b.signalAsset) : { v: null };
         if (p.e || c.e) { b.lastError = p.e || c.e; continue; }
         price = p.v;
         if (st.type === "book" && c.v?.length) { b.state.regime = regimeOf(c.v); }
@@ -494,21 +502,65 @@ export class AgentDesk {
         catch (e) { b.lastError = e.message; continue; }
         if (sig?.bar !== undefined) b.state.lastBar = sig.bar;
         if (!sig || sig.none) continue;
+        // A trained rule is long-only with one position, as the walk-forward test measured it (tools/train): it enters
+        // only when the bot is flat and exits only what the bot holds. A buy while holding or a sell while flat is no signal.
+        if (st.type === "trained" && (sig.side === "buy" ? b.state.qty > 0 : !(b.state.qty > 0))) continue;
       }
-      const fire = { at: new Date().toISOString(), side: sig.side, reason: sig.reason };
+      const fire = { at: new Date().toISOString(), side: sig.side, reason: sig.reason, ...(price > 0 ? { price } : {}), ...(sig.plan ? { plan: sig.plan } : {}) };
       b.fires.push(fire); b.fires = b.fires.slice(-50);
       Object.assign(fire, await this.#trade({ venue: b.venue, market: b.market, side: b.side, buy: sig.side === "buy", usd: b.usd, fraction: 1, origin: "bot", reason: `bot ${b.name}: ${sig.reason}`,
         mode: b.mode, name: `Bot ${b.name} · ${b.strategy.replace(/^(bot|book):/, "")}` }));
+      // Signal mode: an offered call is this bot's fire (a DCA bot raises its buy once per interval, taken or not);
+      // the fill, when the pad or the session Autopilot takes it, is settled on a later pass (#settleSignals).
+      if (fire.offered && fire.callState !== "dropped") b.state.lastFireMs = Date.now();
       if (fire.ok) {
         b.state.lastFireMs = Date.now();
         if (sig.side === "buy" && price) { const q = b.usd / price, qty = (b.state.qty || 0) + q; b.state.avgEntry = ((b.state.avgEntry || 0) * (b.state.qty || 0) + b.usd) / qty; b.state.qty = qty; }
-        if (sig.side === "sell") { b.state.qty = 0; b.state.avgEntry = null; }
+        if (sig.side === "buy" && price && sig.plan) b.state.exit = exitPlan(sig.plan, price);
+        if (sig.side === "sell") { b.state.qty = 0; b.state.avgEntry = null; b.state.exit = null; }
       }
       this.notify("bot", `Bot ${b.name} ${sig.side === "buy" ? "bought" : "sold"} ${b.market.length > 20 ? "outcome" : b.market}: ${sig.reason}. ${this.#said(fire)}`, { bot: b.name, signature: fire.signature || null },
         say.bot({ name: b.name, market: b.market, usd: b.usd }, sig.side, fire));
       this.save();
     }
     this.save();
+  }
+  /** Signal mode: how each offered call ended (YES/NO on the pad, expiry, or the session Autopilot), written on the fire.
+   * A filled buy becomes the bot's remembered entry (quantity at the fire's price, average entry), a filled sell clears it,
+   * exactly as a grant fill does; so grid, risk and the trained rules see the position the owner actually took. */
+  #settleSignals() {
+    const settle = (fires, bot) => {
+      for (const f of fires || []) {
+        if (!f.offered || f.settled) continue;
+        const o = this.#callOutcome(f.callId);
+        if (!o) { if (Date.now() - Date.parse(f.at) > 3_600_000) f.settled = "unknown"; continue; }
+        f.settled = o.state;
+        if (o.state !== "filled") continue;
+        Object.assign(f, { signature: o.signature || null, filledUsd: o.usd ?? null });
+        if (!bot) continue;
+        if (f.side === "buy") {
+          const usd = Number(o.usd) > 0 ? Number(o.usd) : bot.usd;
+          if (f.price > 0) { const qty = (bot.state.qty || 0) + usd / f.price; bot.state.avgEntry = ((bot.state.avgEntry || 0) * (bot.state.qty || 0) + usd) / qty; bot.state.qty = qty; }
+          if (f.price > 0 && f.plan) bot.state.exit = exitPlan(f.plan, f.price, Date.parse(f.at));
+        } else { bot.state.qty = 0; bot.state.avgEntry = null; bot.state.exit = null; }
+      }
+    };
+    for (const b of this.state.bots) if (b.mode === "signal") settle(b.fires, b);
+    for (const r of this.state.rules) if (r.mode_ === "signal") settle(r.fires, null);
+  }
+  /** Where a call this desk offered ended: filled (signature, dollars), passed/skipped/expired/refused/failed/missed, or null while open. */
+  #callOutcome(id) {
+    const cd = this.callDesk;
+    if (!cd || !id) return null;
+    const c = cd.calls?.get(id) || cd.history?.find(h => h.id === id);
+    if (!c) return null;
+    if (c.state === "filled") return { state: "filled", signature: c.signature || null, usd: c.verdict?.sizeUsd ?? c.usd ?? null };
+    if (["skipped", "passed", "expired", "refused", "failed", "missed"].includes(c.state)) return { state: c.state };
+    if (c.state === "autopilot") {
+      const r = (this.session?.recent || []).find(x => x.callId === id && ["filled", "pass", "refused", "failed"].includes(x.decision));
+      if (r) return r.decision === "filled" ? { state: "filled", signature: r.signature || null, usd: r.usd ?? null } : { state: r.decision === "pass" ? "passed" : r.decision };
+    }
+    return null;
   }
   #said(f) {
     if (f.offered) return f.callState === "autopilot" ? "Signal handed to the Autopilot." : f.callState === "dropped" ? "Signal not offered (expired or invalid)." : "Signal on the pad: YES takes it, NO passes.";

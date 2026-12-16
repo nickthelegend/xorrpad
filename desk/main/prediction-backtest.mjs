@@ -3,7 +3,7 @@ import BN from 'bn.js';
 import { capitalPhi, phi } from '@pm-amm/sdk/math';
 import { marketState, quoteSwap } from './chains/pm-amm-helpers.mjs';
 import { History, historyRequest } from './history.mjs';
-import { metrics } from './backtest.mjs';
+import { metrics, strategyHistory } from './backtest.mjs';
 
 export function validatePrediction(input) {
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>
@@ -86,7 +86,7 @@ export function replayPrediction(candles,input) {
       timing:'Decide and quote at completed-bar close; no underlying-price execution. Curve state depends only on prior model trades and elapsed time.',
       settlement:'Expiry candle close > strike. This candle-resolution model is not the keeper exact-publish-time/confidence settlement.'}};
 }
-export async function predictionBacktest(input,{history=new History()}={}) {
+export async function predictionBacktest(input,{history=strategyHistory}={}) {
   const o=validatePrediction(input),h=await history.get(o);
   return {...replayPrediction(h.candles,input),history:{...h,candles:undefined,barCount:h.candles.length}};
 }

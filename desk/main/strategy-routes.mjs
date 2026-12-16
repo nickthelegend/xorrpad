@@ -8,7 +8,7 @@
  *   GET  /strategies/mcp/tools?url=          list any MCP server's tools (official SDK, streamable HTTP)
  *   POST /strategies/mcp/import {url, strategyId}   a public strategy from a known MCP source, as a file */
 import { StrategyLibrary, exportStrategy, evaluateOnce, mcpTools, importFromMcp, publicLeaderboard, MCP_SOURCES } from "./strategy-files.mjs";
-import { History } from "./history.mjs";
+import { strategyHistory } from "./backtest.mjs";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,7 +47,7 @@ export function strategyDesk({ dir, mem, signals, state, note = () => {} }) {
       if (!file.runnable) return send(409, { error: file.why }), true;
       if (!state.armed) return send(409, { error: "Killed: re-arm on the pad to trade" }), true;
       const b = file.body, to = Math.floor(Date.now() / 3600000) * 3600;
-      const h = await new History().get({ symbol: b.asset, from: to - 300 * 3600, to, resolution: "60" });
+      const h = await strategyHistory.get({ symbol: b.asset, from: to - 300 * 3600, to, resolution: "60" });
       const price = h.candles.at(-1)?.close;
       const look = await evaluateOnce(file, { candles: h.candles, price });
       note(`strategy file ${b.title}: ${look.fired ? `${look.side} (${look.reason})` : look.why}`);

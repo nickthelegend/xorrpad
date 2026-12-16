@@ -12,12 +12,12 @@ import {executeTool} from '../main/agent-tools.mjs';
 for (const k of ['ANTHROPIC_API_KEY','OPENAI_API_KEY','DEEPGRAM_API_KEY','GROQ_API_KEY']) delete process.env[k];
 process.env.PAD_TOKEN='xorr-t3-http';
 const {createServer,state}=await import('../main/server.mjs');
-const base='http://127.0.0.1:8727',headers={authorization:'Bearer xorr-t3-http','content-type':'application/json'};
+const base=`http://127.0.0.1:${Number(process.env.XORR_TEST_PORT||8727)}`,headers={authorization:'Bearer xorr-t3-http','content-type':'application/json'};
 
 test('chats, models, persona and agent tools use real authenticated desk routes',{timeout:30000},async()=>{
   const dir=await mkdtemp(path.join(tmpdir(),'xorr-t3-http-'));process.env.XORR_USER_DATA=dir;
   const mem=new Memory({db:path.join(dir,'memory.db')}),server=createServer(mem,{credentials:new Credentials({dir,configDir:dir})});
-  await new Promise((r,j)=>{server.once('error',j);server.listen(8727,'127.0.0.1',r);});
+  await new Promise((r,j)=>{server.once('error',j);server.listen(Number(process.env.XORR_TEST_PORT||8727),'127.0.0.1',r);});
   const call=async(route,body,method=body?'POST':'GET')=>{
     const response=await fetch(base+route,{method,headers,...(body?{body:JSON.stringify(body)}:{})});
     return {status:response.status,body:await response.json()};

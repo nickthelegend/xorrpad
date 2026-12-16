@@ -21,7 +21,7 @@ async function lab(fn){
  const dir=mkdtempSync(path.join(tmpdir(),'xorr-crew-')),link=new PadLink({dir}),events=[];
  const pads=[new CrewPadSimulator({device:'crew-alpha',serial:true}),new CrewPadSimulator({device:'crew-beta',serial:true})];
  try{
-  for(let i=0;i<2;++i){await pads[i].listen(8726+i);const p=link.attach(net.createConnection(8726+i,'127.0.0.1'),'usb');await until(()=>p.candidate);link.pair(pads[i].pairing);await until(()=>p.verified&&pads[i].verified);}
+  for(let i=0;i<2;++i){await pads[i].listen(Number(process.env.XORR_TEST_PORT||8726)+i);const p=link.attach(net.createConnection(Number(process.env.XORR_TEST_PORT||8726)+i,'127.0.0.1'),'usb');await until(()=>p.candidate);link.pair(pads[i].pairing);await until(()=>p.verified&&pads[i].verified);}
   const members=pads.map((p,i)=>({device:p.device,publicKey:rawPublic(p.identity.publicKey),name:i?'Bob':'Alice'}));
   const gate=new CrewGate({dir,link,publish:e=>events.push(structuredClone(e))});gate.write({enabled:true,aboveUsd:100,required:2,members});
   await fn({pads,link,gate,dir,events,members});
