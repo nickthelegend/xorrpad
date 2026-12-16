@@ -762,7 +762,8 @@ not prove a phone wallet signed and returned the correct message.
 The desk reads `ANTHROPIC_API_KEY` from `~/.config/grokbot/anthropic.env` when it calls Anthropic.
 Pad questions, desk chat and Autopilot default to `claude-haiku-5-5`. Set `XORR_AGENT_MODEL` on the desk
 to override the model, or `XORR_VOICE_MODEL` for voice; the session Autopilot always uses `claude-haiku-5-5`. Missing credentials return
-`Setup required: ANTHROPIC_API_KEY`. Chat trades wait for YES on the paired pad. The grant Autopilot trades
+`Setup required: ANTHROPIC_API_KEY`. With no grant open, chat trades wait for YES on the paired pad; with one open, `route_trade` trades inside its
+caps without a new YES (signing the grant was the YES). The grant Autopilot trades
 through its pad-signed grant (local fork until the program is deployed); the session Autopilot trades with the desk's
 session wallet inside its limits and your Permissions. With a grant open, chat proposals also check its markets, live
 budgets and expiry. Ollama is available by explicit selection in Models & keys.

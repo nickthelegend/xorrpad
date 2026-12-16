@@ -10,6 +10,9 @@ import { PadLink } from '../main/padlink.mjs';
 import { wire, rawPublic } from '../main/pad-v2.mjs';
 import { PadSimulatorV2 } from '../../tools/padsim/v2.mjs';
 import { PadSimulator } from '../../tools/padsim/index.mjs';
+// XORR_TEST_PAD_PORT: run beside other suites on other ports (default 8725, then +1, +2, +3).
+const PAD_BASE=Number(process.env.XORR_TEST_PAD_PORT||8725);
+
 async function until(fn) {
   for(let i=0;i<500;i++) { if(fn()) return; await delay(10); }
   throw Error('condition timeout');
@@ -21,7 +24,7 @@ async function lab(fn) {
   async function connect(name, identity) {
     const pad=new PadSimulatorV2({device:'s2-test',serial:name==='usb',fragmentBytes:17,...identity});
     pads.push(pad); pad.on('protocol_error',e=>{pad.lastError=e;});
-    const port=8725+pads.length;
+    const port=PAD_BASE+pads.length;
     await pad.listen(port);
     const stream=net.createConnection(port,'127.0.0.1');
     const peer=link.attach(stream,name);
@@ -83,8 +86,8 @@ test('USB to BLE to Wi-Fi policy rejects standby trade inputs and never stores o
 test('v1 remains accepted while v2-only transports reject plaintext',async()=>lab(async({link})=>{
   const pad=new PadSimulator({device:'v1-test'});
   try {
-    await pad.listen(8728);
-    const p=link.attach(net.createConnection(8728,'127.0.0.1'),'usb');
+    await pad.listen(PAD_BASE+3);
+    const p=link.attach(net.createConnection(PAD_BASE+3,'127.0.0.1'),'usb');
     await pad.waitFor(m=>m.type==='keymap');
     assert.equal(p.firmware,'1.0.0'); assert.equal(p.secure,undefined);
     p.v2Only=true;

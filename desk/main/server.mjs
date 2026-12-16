@@ -662,7 +662,8 @@ export function createServer(mem, {credentials = new Credentials()} = {}) {
       try { if (await grants().route(url, req, body, send)) return; }
       catch (e) {
         const msg = String(e.message || e);
-        return send(msg.startsWith('Setup required:') ? 503 : /must|pick|invalid|not in|already|no grant|no open grant|revoke it|one grant per|caps must/.test(msg) ? 400 : 502,
+        // A bad request (an unknown tool or argument from MCP, a bad cap) is 400, not an upstream failure (Dec 16 audit).
+        return send(e.status || (msg.startsWith('Setup required:') ? 503 : /must|pick|invalid|not in|already|no grant|no open grant|revoke it|one grant per|caps must|unknown tool|tool requires/.test(msg) ? 400 : 502),
           { error: msg, ...(msg.startsWith('Setup required:') ? { status: 'Setup required' } : {}) });
       }
     }

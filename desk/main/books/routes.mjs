@@ -57,6 +57,9 @@ export async function route(url, send, body) {
     return send(200, await imperial.quote({ asset: sym(q.get("market")), side: q.get("side") === "short" ? "short" : "long", notionalUsd: Number(q.get("usd") || 10), wallet })), true;
   }
   if (url.pathname === "/imperial/order") {
+    // A missing wallet or side is the caller's mistake: answer 400 before reading the book (Dec 16 audit).
+    if (!body.wallet || !body.market) return send(400, { error: "Imperial order: wallet and market are required" }), true;
+    if (!["long", "short"].includes(body.side)) return send(400, { error: "Imperial order: side is long or short" }), true;
     const market = sym(body.market), b = await imperial.orderbook(market, { depth: 1 });
     if (!b.live) return send(503, { error: `Imperial's ${market} price feed is not live right now` }), true;
     if (b.halted) return send(409, { error: `Imperial has halted ${market}` }), true;

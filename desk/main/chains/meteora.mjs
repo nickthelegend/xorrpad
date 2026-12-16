@@ -17,7 +17,9 @@ function connection() {
 }
 async function pools(filter) {
   const hit = cache.get(filter);
-  if (hit && Date.now()-hit.at < 60000) return hit.promise;
+  // Ten minutes: the pool list (which pools, their TVL) moves slowly, and the all-USDC listing is many 1,000-pool pages
+  // that ran into the 25 s venue timeout (Dec 16 audit). Quotes still read each pool's live state.
+  if (hit && Date.now()-hit.at < 600000) return hit.promise;
   const entry = {at:Date.now(),promise:null};
   entry.promise = (async()=>{
     const rows = [];

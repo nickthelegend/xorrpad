@@ -14,11 +14,11 @@ export function longtailRoute({ longtail, mem, note = () => {} }) {
     if (url.pathname === "/longtail/look") return send(200, await longtail.look({ origin: "desk" })), true;
     if (url.pathname === "/longtail/take") return send(200, await longtail.take(String(body?.pool || ""))), true;
     if (url.pathname === "/longtail/xor/live") {
-      if (!longtail.xorLive) return send(409, { error: "Setup required: XOR_LIVE_URL (the desk is not following XOR Live)" }), true;
+      if (!longtail.xorLive) return send(503, { error: "Setup required: XOR_LIVE_URL (the desk is not following XOR Live)", status: "Setup required" }), true;
       try { return send(200, await longtail.xorLive.live()), true; } catch (e) { return send(502, { error: `XOR Live: ${e.message}` }), true; }
     }
     if (url.pathname === "/longtail/xor") {
-      if (!longtail.xorLive) return send(409, { error: "Setup required: XOR_LIVE_URL (the desk is not following XOR Live)" }), true;
+      if (!longtail.xorLive) return send(503, { error: "Setup required: XOR_LIVE_URL (the desk is not following XOR Live)", status: "Setup required" }), true;
       try { return send(200, await longtail.xorLive.openNow()), true; } catch (e) { return send(502, { error: `XOR Live: ${e.message}` }), true; }
     }
     if (url.pathname === "/longtail/enable") {

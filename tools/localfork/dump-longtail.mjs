@@ -11,7 +11,8 @@
  *
  *   XORR_LOCALFORK_DIR=… node tools/localfork/dump-longtail.mjs [count=4] [pool …] */
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync, existsSync, rmSync, readdirSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync, rmSync, readdirSync, copyFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 const require = createRequire(new URL("../../desk/package.json", import.meta.url));
@@ -89,8 +90,12 @@ infos.forEach((a, i) => {
 for (const id of programs) {
   const out = path.join(progs, `${id}.so`);
   // stdio ignored: an RPC URL can carry a key, and the CLI echoes it on errors.
-  if (!existsSync(out)) try { execFileSync("solana", ["program", "dump", "-u", RPC, id, out], { stdio: "ignore" }); }
-  catch { throw new Error(`solana program dump failed for ${id} (check XORR_MAINNET_READ_RPC)`); }
+  // The Solana CLI fails to write to a path with a space in it ("/Volumes/Extreme SSD/…"), so dump to the temp dir first.
+  if (!existsSync(out)) try {
+    const tmp = path.join(tmpdir(), `xorr-dump-${process.pid}-${id}.so`);
+    execFileSync("solana", ["program", "dump", "-u", RPC, id, tmp], { stdio: "ignore" });
+    copyFileSync(tmp, out); rmSync(tmp);
+  } catch { throw new Error(`solana program dump failed for ${id} (check XORR_MAINNET_READ_RPC)`); }
   console.log(`program ${id} -> ${path.basename(out)}`);
 }
 writeFileSync(path.join(dir, "manifest.json"), JSON.stringify({ at: new Date().toISOString(), slot, plan: scout.cg.cfg.plan, owner, pools, accounts: written, programs: [...programs] }, null, 2));
