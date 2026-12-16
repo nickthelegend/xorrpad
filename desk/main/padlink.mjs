@@ -143,7 +143,7 @@ export class Lines {
       this.pending = this.pending.subarray(end + 1);
       if (line.length > 4095) throw new Error("pad record too large");
       const text = line.toString("utf8").trim();
-      if (!text.startsWith("{")) continue; // boot/telnet diagnostics on CDC
+      if (!text.startsWith("{")) { if (text) this.onText?.(text); continue; } // boot/telnet diagnostics on CDC
       const message = JSON.parse(text);
       if (![1, 2].includes(message.v) || typeof message.type !== "string")
         throw new Error("unsupported pad record");
@@ -394,6 +394,7 @@ export class PadLink extends EventEmitter {
       p.inflight.add(work);
       work.finally(() => p.inflight.delete(work));
     });
+    p.lines.onText = (text) => this.serialText(p, text);
     this.peers.add(p);
     return p;
   }
@@ -940,6 +941,25 @@ export class PadLink extends EventEmitter {
     p.clearReview={id:input.signalId,fingerprint:prepared.fingerprint,messageHash:prepared.messageHash,expiresAt:Date.now()+prepared.request.remainingMs};
     for(const frame of prepared.frames)this.send(p,frame);
     return {ok:true,fingerprint:prepared.fingerprint,messageHash:prepared.messageHash};
+  }
+  /** A pad's serial diagnostics ("# " lines over USB, on when the usbDebug option is set). Printed with
+   * XORR_PAD_SERIAL_LOG=1; the desk trace overrides this to log every line. */
+  serialText(p, text) {
+    if (process.env.XORR_PAD_SERIAL_LOG === "1") console.log(`[serial ${new Date().toISOString().slice(11, 19)}] ${text.replace(/^#\s?/, "")}`);
+  }
+  /** Debug console commands for the paired pad (usbDebug on): read-only ones and "press <key> [ms]". The firmware
+   * refuses a remote YES and a call's agree/fade; BUY/SELL are refused here while any auto-accept is on, because a
+   * decision they open would then fill without YES. */
+  debugCommand(device, command, { autoAccept = false } = {}) {
+    if (!this.options.usbDebug) throw Error("Setup required: turn on the pad option usbDebug (POST /pad/options)");
+    const c = String(command || "").trim();
+    if (!/^(press [a-z:]+( \d{2,4})?|screen|status|pad|map|heap)$/.test(c)) throw Error("debug command not allowed");
+    if (/^press (yes|long|short)\b/.test(c)) throw Error("remote presses never send YES or a trade side");
+    if (/^press (buy|sell)\b/.test(c) && autoAccept) throw Error("BUY/SELL refused: auto-accept is on, a decision would fill without YES");
+    const peers = [...this.peers].filter((p) => (!device || p.device === device) && p.secure && p.verified);
+    if (!peers.length) throw Error("connect the paired pad");
+    for (const p of peers) this.send(p, { type: "debug", command: c });
+    return { ok: true, sent: peers.length, command: c };
   }
   rearm(device) {
     const peers = [...this.peers].filter(

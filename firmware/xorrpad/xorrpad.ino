@@ -87,6 +87,11 @@ xorr::RadioPolicy radio;
 volatile bool wifiWanted = !XORR_LINK_USB;   // loop writes, net task reads
 
 void onTelnetCommand(const String &line);
+// Debug console "press <key> [ms]": the desk presses a key through the same onKey path as the matrix (pages, chimes,
+// key effects), then releases it after ms. Never YES, never a call's agree/fade: money moves only by the owner's hand.
+struct RemotePress { uint8_t r=0,c=0; uint32_t releaseAt=0; bool down=false; } remotePress;
+uint32_t lastActionChime=0;
+void actionChime(xorr::Chime kind){ if(uint32_t(millis()-lastActionChime)<250)return; lastActionChime=millis(); audio.chime(kind); }
 xorr::UsbDebugGate usbDebugGate;
 bool telnetStarted=false, keymapShown=false;
 PadLink::Transport recTransport=PadLink::NONE;
@@ -261,7 +266,12 @@ void onPadMessage(JsonVariantConst d) {
   if(debugType=="hardware" && !padlink.secureReady())return;
   if(debugType=="hardware" && (d["page"]=="alert" || d["page"]=="call") && pad.deskAlertId!=(d["id"] | "")){
     accessibility.idle.wake(millis());screenHoldUntil=0;audio.chime(xorr::Chime::Error);
-  }
+  } else if(debugType=="hardware" && (d["page"] | "")[0]) actionChime(xorr::Chime::Select);   // a desk page opened
+  if(debugType=="reply"){ String h=d["headline"] | ""; actionChime(h=="Sent"?xorr::Chime::Fill:(h=="Not sent"||h=="Refused")?xorr::Chime::Error:xorr::Chime::Select); }
+  if(debugType=="result" && d["ok"]==false) actionChime(xorr::Chime::Refuse);
+  if(debugType=="portfolio" || debugType=="fund") actionChime(xorr::Chime::Ledger);
+  if(debugType=="hardware" || debugType=="reply" || debugType=="result")
+    telnet.logf("  ◂ %s %s %s\n",debugType.c_str(),(const char*)(d["page"] | ""),(const char*)(d["headline"] | ""));
   if (debugType == "result" && pad.keyAnim.kind == xorr::KeyAnim::Refuse && !(d["headline"] | "")[0])
     telnet.println("Refused by desk: missing headline");
   presentationMessage(d,pad,chartNow);
@@ -587,7 +597,7 @@ void onKey(uint8_t r, uint8_t c, bool pressed) {
       if(!strcmp(action,"desk:perp")){pad.deskOperation="open";pad.deskSide="long";pad.deskVenue="";pad.deskSize=10;pad.deskLeverage=5;
         // PERPS opens the market in hand when Jupiter Perps lists it (BTC, ETH), else SOL.
         pad.deskMarket=(pad.market=="cbBTC"||pad.market=="BTC")?"BTC":(pad.market=="ETH"||pad.market.startsWith("ETH@"))?"ETH":"SOL";}
-      deskChord=true;dismissedKeys|=bit;deskRequest(action);return;
+      deskChord=true;dismissedKeys|=bit;actionChime(xorr::Chime::Select);deskRequest(action);return;
     }
     // A strategy call (logic/call.h): BUY / YES agree, SELL fades, NO skips. The desk answers with the perp ticket
     // (which still needs YES / hold-to-sign) or closes the page; any other key closes it as on every desk page.
@@ -777,6 +787,20 @@ void onTelnetCommand(const String &line) {
     else telnet.logf("armed=%d pending=%d chain=%d remembers=%d agent=%s market=%s price=%.4f spent=%.2f/%.2f\n",
                      st.armed, st.pending, st.chainOk, st.remembers,
                      st.agent.c_str(), st.market.c_str(), st.price, st.spentToday, st.dayLimit);
+  } else if (cmd.startsWith("press ")) {
+    String rest=line.substring(6); rest.trim();
+    int sp=rest.indexOf(' '); String id=sp<0?rest:rest.substring(0,sp);
+    uint32_t ms=sp<0?120:(uint32_t)constrain(rest.substring(sp+1).toInt(),40,3000);
+    int fr=-1,fc=-1;
+    for(int r=0;r<4 && fr<0;r++)for(int c=0;c<4;c++){const KeyBind &k=accessibility.key(r,c);if(k.id && id==k.id){fr=r;fc=c;break;}}
+    if(fr<0){telnet.logf("  ✗ press %s: no such key on this map\n",id.c_str());return;}
+    const KeyBind &kb=accessibility.key(fr,fc);
+    const char *call=pad.deskPage=="call"?xorr::callKeyAction(kb.id):nullptr;
+    if(kb.role==ROLE_CONFIRM){telnet.logf("  ✗ press %s refused: remote presses never send YES (owner's hand)\n",id.c_str());return;}
+    if(call && strcmp(call,"desk:call_skip")){telnet.logf("  ✗ press %s refused: a call's agree/fade trades; owner's hand\n",id.c_str());return;}
+    if(remotePress.down){telnet.logf("  ✗ press %s: previous press still held\n",id.c_str());return;}
+    telnet.logf("  ▸ press %s [%d,%d] %u ms · before view=%s page=%s\n",id.c_str(),fr,fc,ms,padMirrorView(pad,millis()),pad.deskPage.c_str());
+    onKey(fr,fc,true); remotePress.r=fr; remotePress.c=fc; remotePress.releaseAt=millis()+ms; remotePress.down=true;
   } else if (cmd.startsWith("key ")) {
     String id = line.substring(4); id.trim();
     if(id=="kill") { latchKill(); return; }
@@ -1207,6 +1231,10 @@ void loop() {
   abilities.tick(padlink.connectionEpoch(),padlink.secureReady(),health.displayUp && !padlink.blePairing && !accessibility.idle.blank(millis()) && !killSwitch.killed && !ota.busy && !pad.pending && !recording && !pad.listening && !clearSigning.active && !pad.errorCode.length() && !pad.pairCode.length() && !killSwitch.requested,pad,abilityChime);
   if(abilityChime>=0)audio.chime(abilityChime?xorr::Chime::Fill:xorr::Chime::Accept);
   matrix.scan(onKey);
+  if(remotePress.down && int32_t(millis()-remotePress.releaseAt)>=0){
+    remotePress.down=false; onKey(remotePress.r,remotePress.c,false);
+    telnet.logf("  ▸ released · view=%s page=%s killed=%d pending=%d\n",padMirrorView(pad,millis()),pad.deskPage.c_str(),killSwitch.killed,pad.pending);
+  }
   if(killSwitch.killed || ota.busy || pad.pending || recording || !padlink.ready())portfolioKey.cancel();
   else walletKeyAction(portfolioKey.tick(millis()));
   health.keysScanned=true;
